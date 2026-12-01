@@ -315,6 +315,16 @@ fun TriggerConfigScreen(
     val units = rememberUnits()
     LaunchedEffect(Unit) { caps = CapabilitiesCache.refresh(context) }
 
+    // Auto-save: every edit is written back immediately, so Done and the
+    // back arrow behave identically — a time-range change is never lost
+    // just because the user backed out instead of tapping Done.
+    fun updateTrigger(updated: Trigger) {
+        trigger = updated
+        navController.previousBackStackEntry
+            ?.savedStateHandle
+            ?.set("trigger_result", Json.encodeToString(updated))
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -395,7 +405,7 @@ fun TriggerConfigScreen(
                 ) {
                     TriggerConfigContent(
                         trigger = trigger,
-                        onUpdate = { trigger = it },
+                        onUpdate = { updateTrigger(it) },
                         caps = caps,
                     )
                 }
@@ -417,7 +427,7 @@ fun TriggerConfigScreen(
             if (showTypePicker) {
                 TriggerTypePickerDialog(
                     selected = trigger,
-                    onSelect = { trigger = it },
+                    onSelect = { updateTrigger(it) },
                     onDismiss = { showTypePicker = false },
                     caps = caps,
                 )

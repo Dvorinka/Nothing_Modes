@@ -41,6 +41,7 @@ import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.model.VolumeStream
 import com.tdvorak.nothingmodes.ui.components.CatalogEntry
 import com.tdvorak.nothingmodes.ui.components.CatalogPickerContent
+import com.tdvorak.nothingmodes.ui.components.UnsavedChangesDialog
 import com.tdvorak.nothingmodes.ui.theme.NothingBottomActionBar
 import com.tdvorak.nothingmodes.ui.theme.NothingCard
 import com.tdvorak.nothingmodes.ui.theme.NothingColors
@@ -87,6 +88,24 @@ fun ConditionCatalogScreen(navController: NavController) {
     LaunchedEffect(Unit) { caps = CapabilitiesCache.refresh(context) }
     val resolver = remember(caps) { CapabilityResolver(caps) }
     val units = rememberUnits()
+    // Back with a pending selection asks to commit instead of silently dropping it.
+    var showLeavePrompt by remember { mutableStateOf(false) }
+
+    fun commitSelection() {
+        if (selected.isNotEmpty()) {
+            val json = Json.encodeToString(selected)
+            navController.previousBackStackEntry
+                ?.savedStateHandle
+                ?.set("condition_results", json)
+        }
+        navController.popBackStack()
+    }
+
+    fun tryLeave() {
+        if (selected.isNotEmpty()) showLeavePrompt = true else navController.popBackStackOr("automations")
+    }
+
+    androidx.activity.compose.BackHandler { tryLeave() }
 
     val items =
         remember {
@@ -324,7 +343,7 @@ fun ConditionCatalogScreen(navController: NavController) {
         topBar = {
             NothingTopBar(
                 title = stringResource(R.string.picker_add_condition),
-                onBack = { navController.popBackStackOr("automations") },
+                onBack = { tryLeave() },
             )
         },
     ) { padding ->
@@ -402,15 +421,7 @@ fun ConditionCatalogScreen(navController: NavController) {
                     } else {
                         pluralStringResource(R.plurals.picker_add_n_conditions, selected.size, selected.size)
                     },
-                onClick = {
-                    if (selected.isNotEmpty()) {
-                        val json = Json.encodeToString(selected)
-                        navController.previousBackStackEntry
-                            ?.savedStateHandle
-                            ?.set("condition_results", json)
-                    }
-                    navController.popBackStack()
-                },
+                onClick = { commitSelection() },
                 enabled = selected.isNotEmpty(),
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
@@ -446,6 +457,23 @@ fun ConditionCatalogScreen(navController: NavController) {
                 configCondition = null
                 editingIndex = null
             },
+        )
+    }
+
+    if (showLeavePrompt) {
+        UnsavedChangesDialog(
+            title = "Add selected conditions?",
+            body = "You picked ${selected.size} condition${if (selected.size > 1) "s" else ""} that haven't been added yet.",
+            confirmText = "Add ${selected.size}",
+            onConfirm = {
+                showLeavePrompt = false
+                commitSelection()
+            },
+            onDiscard = {
+                showLeavePrompt = false
+                navController.popBackStack()
+            },
+            onCancel = { showLeavePrompt = false },
         )
     }
 }

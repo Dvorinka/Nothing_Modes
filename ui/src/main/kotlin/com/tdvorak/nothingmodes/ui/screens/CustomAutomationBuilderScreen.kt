@@ -151,12 +151,71 @@ enum class ConditionMode { ALL, ANY }
 /** Per-action "when the mode ends" behavior shown in the AFTER IT ENDS card. */
 private enum class EndChoice { REVERT, KEEP, SET }
 
+/** Serializable mirror of [BuilderState] persisted in pending_drafts.draftJson. */
+@kotlinx.serialization.Serializable
+private data class BuilderDraft(
+    val name: String = "",
+    val type: AutomationType = AutomationType.ROUTINE,
+    val trigger: Trigger = Trigger.Manual,
+    val actions: List<Action> = emptyList(),
+    val endActions: List<Action> = emptyList(),
+    val conditions: List<Condition> = emptyList(),
+    val priority: Int = 5,
+    val icon: String = "",
+    val iconBackground: String = "",
+    val iconTint: String = "",
+    val enabled: Boolean = true,
+    val quickAction: Boolean = true,
+    val cooldownMs: Long = 0,
+    val notifyRules: List<NotifyRule> = emptyList(),
+    val conditionMode: ConditionMode = ConditionMode.ALL,
+)
+
+private fun BuilderState.toDraft() =
+    BuilderDraft(
+        name = name,
+        type = type,
+        trigger = trigger,
+        actions = actions,
+        endActions = endActions,
+        conditions = conditions,
+        priority = priority,
+        icon = icon,
+        iconBackground = iconBackground,
+        iconTint = iconTint,
+        enabled = enabled,
+        quickAction = quickAction,
+        cooldownMs = cooldownMs,
+        notifyRules = notifyRules,
+        conditionMode = conditionMode,
+    )
+
+private fun BuilderDraft.toState() =
+    BuilderState(
+        name = name,
+        type = type,
+        trigger = trigger,
+        actions = actions,
+        endActions = endActions,
+        conditions = conditions,
+        priority = priority,
+        icon = icon,
+        iconBackground = iconBackground,
+        iconTint = iconTint,
+        enabled = enabled,
+        quickAction = quickAction,
+        cooldownMs = cooldownMs,
+        notifyRules = notifyRules,
+        conditionMode = conditionMode,
+    )
+
 @HiltViewModel
 class CustomBuilderViewModel
     @Inject
     constructor(
         @ApplicationContext private val context: android.content.Context,
         private val store: AutomationStore,
+        private val draftDao: com.tdvorak.nothingmodes.data.dao.DraftDao,
     ) : ViewModel() {
         private val _state = MutableStateFlow(BuilderState())
         val state: StateFlow<BuilderState> = _state.asStateFlow()
@@ -174,6 +233,76 @@ class CustomBuilderViewModel
         private val _originalState = MutableStateFlow<BuilderState?>(null)
         val originalState: StateFlow<BuilderState?> = _originalState.asStateFlow()
 
+        /** A saved draft for this builder session, if one exists. */
+        private val _pendingDraft =
+            MutableStateFlow<com.tdvorak.nothingmodes.data.entities.PendingDraftEntity?>(null)
+        val pendingDraft: StateFlow<com.tdvorak.nothingmodes.data.entities.PendingDraftEntity?> =
+            _pendingDraft.asStateFlow()
+
+        private var draftChecked = false
+
+        private fun draftKey(automationId: String?) = "builder-${automationId ?: "new"}"
+
+        /** One-shot draft lookup for this builder session. */
+        fun checkForDraft(automationId: String?) {
+            if (draftChecked) return
+            draftChecked = true
+            viewModelScope.launch {
+                _pendingDraft.value = draftDao.get(draftKey(automationId))
+            }
+        }
+
+        /** Restore the saved draft into the editor. */
+        fun resumeDraft() {
+            val draft = _pendingDraft.value ?: return
+            _pendingDraft.value = null
+            runCatching { Json.decodeFromString<BuilderDraft>(draft.draftJson).toState() }
+                .getOrNull()
+                ?.let { _state.value = it }
+        }
+
+        /** Drop the saved draft without restoring it. */
+        fun discardDraft() {
+            val draft = _pendingDraft.value
+            _pendingDraft.value = null
+            viewModelScope.launch {
+                draftDao.delete(draft?.id ?: return@launch)
+            }
+        }
+
+        /** Persist the current editor state as a draft, then invoke [onDone]. */
+        fun saveDraft(
+            automationId: String?,
+            onDone: () -> Unit,
+        ) {
+            viewModelScope.launch {
+                val id = draftKey(automationId)
+                val existing = draftDao.get(id)
+                val now = System.currentTimeMillis()
+                val s = _state.value
+                draftDao.upsert(
+                    com.tdvorak.nothingmodes.data.entities.PendingDraftEntity(
+                        id = id,
+                        automationId = automationId ?: "",
+                        name = s.name.ifBlank { "Untitled draft" },
+                        revision = (existing?.revision ?: 0) + 1,
+                        fingerprint = "",
+                        createdBy = "builder",
+                        priority = s.priority,
+                        schemaVersion = 1,
+                        createdAtMillis = existing?.createdAtMillis ?: now,
+                        updatedAtMillis = now,
+                        draftJson = Json.encodeToString(s.toDraft()),
+                    ),
+                )
+                onDone()
+            }
+        }
+
+        private suspend fun deleteDraftFor(automationId: String?) {
+            runCatching { draftDao.delete(draftKey(automationId)) }
+        }
+
         fun clearSaveError() {
             _saveError.value = null
         }
@@ -183,6 +312,10 @@ class CustomBuilderViewModel
         }
 
         fun loadForEdit(automationId: String) {
+            // Load once — returning from a child screen (trigger config,
+            // catalogs) recomposes this screen and re-fires the effect; a
+            // reload would clobber unsaved edits, e.g. a just-picked time range.
+            if (_editingId.value == automationId) return
             viewModelScope.launch {
                 val automation = store.get(AutomationId(automationId)) ?: return@launch
                 _editingId.value = automationId
@@ -468,6 +601,7 @@ class CustomBuilderViewModel
                 runCatching {
                     store.save(automation)
                     WidgetRefreshHelper.refresh(context)
+                    deleteDraftFor(existingId)
                     _originalState.value = s
                     _saved.value = true
                 }.onFailure { _saveError.value = it.message ?: "Save failed" }
@@ -521,6 +655,7 @@ class CustomBuilderViewModel
                 runCatching {
                     store.save(automation)
                     WidgetRefreshHelper.refresh(context)
+                    deleteDraftFor(_editingId.value)
                     _saved.value = true
                 }.onFailure { _saveError.value = it.message ?: "Save failed" }
             }
@@ -546,6 +681,7 @@ fun CustomAutomationBuilderScreen(
     val state by viewModel.state.collectAsState()
     val saved by viewModel.saved.collectAsState()
     val originalState by viewModel.originalState.collectAsState()
+    val pendingDraft by viewModel.pendingDraft.collectAsState()
     val context = LocalContext.current
 
     // Dirty tracking — editing an untouched mode shows no save/cancel UI.
@@ -570,6 +706,7 @@ fun CustomAutomationBuilderScreen(
 
     androidx.compose.runtime.LaunchedEffect(automationId) {
         if (automationId != null) viewModel.loadForEdit(automationId)
+        viewModel.checkForDraft(automationId)
     }
 
     // Handle trigger config result.
@@ -1392,6 +1529,14 @@ fun CustomAutomationBuilderScreen(
                                 enabled = state.actions.isNotEmpty(),
                                 modifier = Modifier.fillMaxWidth(),
                             )
+                            NothingSecondaryButton(
+                                text = "Save as draft",
+                                onClick = {
+                                    showDiscardDialog = false
+                                    viewModel.saveDraft(automationId) { onBack() }
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
@@ -1405,11 +1550,60 @@ fun CustomAutomationBuilderScreen(
                                     text = "Discard",
                                     onClick = {
                                         showDiscardDialog = false
+                                        viewModel.discardDraft()
                                         onBack()
                                     },
                                     modifier = Modifier.weight(1f),
                                 )
                             }
+                        }
+                    }
+                }
+            }
+        }
+
+        pendingDraft?.let { draft ->
+            BasicAlertDialog(
+                onDismissRequest = { viewModel.discardDraft() },
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = NothingSpacing.md),
+            ) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
+                    shape = NothingShapes.dialog,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(modifier = Modifier.padding(NothingSpacing.lg)) {
+                        Text(
+                            text = "Resume unsaved draft?",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontFamily = NothingFonts.mono(),
+                        )
+                        Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                        Text(
+                            text = "\"${draft.name}\" was saved as a draft. Continue editing it?",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(modifier = Modifier.height(NothingSpacing.lg))
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
+                        ) {
+                            NothingPillButton(
+                                text = "Resume draft",
+                                onClick = { viewModel.resumeDraft() },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            NothingDestructiveButton(
+                                text = "Delete draft",
+                                onClick = { viewModel.discardDraft() },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                         }
                     }
                 }

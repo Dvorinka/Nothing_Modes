@@ -161,8 +161,10 @@ class Engine(
 
                 // Window ends bypass the condition gate too — an unmet ONLY IF
                 // at end-time would otherwise strand the mode ACTIVE with its
-                // settings still applied.
-                if (automation.conditions != null && event !is TriggerEvent.ModeWindowEnd) {
+                // settings still applied. A user-confirmed "run anyway" manual
+                // fire bypasses it as well.
+                val bypassed = event is TriggerEvent.ManualFired && event.bypassConditions
+                if (automation.conditions != null && event !is TriggerEvent.ModeWindowEnd && !bypassed) {
                     val state = runCatching { stateProvider.read() }.getOrDefault(DeviceState(now = batchNow))
                     when (evaluator.result(automation.conditions, state)) {
                         ConditionEvaluator.Result.MET -> Unit

@@ -70,6 +70,7 @@ import com.tdvorak.nothingmodes.ui.theme.NothingPillButton
 import com.tdvorak.nothingmodes.ui.theme.NothingSectionHeader
 import com.tdvorak.nothingmodes.ui.theme.NothingSpacing
 import com.tdvorak.nothingmodes.ui.theme.NothingStatusDot
+import com.tdvorak.nothingmodes.ui.theme.NothingToggle
 import com.tdvorak.nothingmodes.ui.theme.NothingTopBar
 import com.tdvorak.nothingmodes.ui.theme.TopBarAction
 import com.tdvorak.nothingmodes.ui.util.rememberUnits
@@ -106,6 +107,13 @@ class AutomationDetailViewModel
                     putExtra(AutomationService.EXTRA_MANUAL_ID, current.id.value)
                 }
             context.startForegroundServiceSafely(intent)
+        }
+
+        fun setEnabled(enabled: Boolean) {
+            val current = _automation.value ?: return
+            val updated = current.copy(enabled = enabled)
+            _automation.value = updated
+            viewModelScope.launch { store.save(updated) }
         }
 
         fun load(id: String) {
@@ -421,6 +429,10 @@ fun AutomationDetailScreen(
                                 )
                             }
                         }
+                        NothingToggle(
+                            checked = data.enabled,
+                            onCheckedChange = viewModel::setEnabled,
+                        )
                     }
 
                     if (!data.enabled) {

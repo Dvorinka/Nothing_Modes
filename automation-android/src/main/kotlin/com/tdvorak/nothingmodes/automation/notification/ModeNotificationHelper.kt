@@ -43,13 +43,15 @@ class ModeNotificationHelper(
     /** Rules that apply for this automation. */
     fun effectiveRules(automation: Automation): List<NotifyRule> = if (automation.notifyRules.isNotEmpty()) automation.notifyRules else prefs.getDefaultRules()
 
-    /** Call after a mode fires and its actions have run. */
+    /** Call after a mode fires and its actions have run.
+     *  [force] skips the NotifyRule check — manual runs always confirm. */
     fun postOnTrigger(
         automation: Automation,
         results: List<ActionResult>,
+        force: Boolean = false,
     ) {
         if (!canPost()) return
-        if (!effectiveRules(automation).contains(NotifyRule.OnTrigger)) return
+        if (!force && !effectiveRules(automation).contains(NotifyRule.OnTrigger)) return
 
         val applied =
             automation.actions
@@ -173,6 +175,61 @@ class ModeNotificationHelper(
 
     fun cancelGate(automationId: AutomationId) {
         notificationManager.cancel(gateNotificationId(automationId))
+    }
+
+    /**
+     * A manual run hit the ONLY-IF gate. Bypasses NotifyRules — it asks for a
+     * decision (run anyway / dismiss), it isn't a fire report.
+     */
+    fun postRunBlocked(automation: Automation) {
+        if (!canPost()) return
+        val text = "Conditions aren't met right now — run it anyway?"
+
+        val launch =
+            context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
+                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                putExtra(EXTRA_AUTOMATION_ID, automation.id.value)
+            }
+        val contentIntent =
+            launch?.let {
+                PendingIntent.getActivity(
+                    context,
+                    automation.id.value.hashCode(),
+                    it,
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                )
+            }
+
+        val runIntent =
+            PendingIntent.getBroadcast(
+                context,
+                runRequestCode(automation.id),
+                Intent(context, com.tdvorak.nothingmodes.automation.lifecycle.RunConfirmReceiver::class.java).apply {
+                    action = com.tdvorak.nothingmodes.automation.lifecycle.RunConfirmReceiver.ACTION_RUN_ANYWAY
+                    putExtra(
+                        com.tdvorak.nothingmodes.automation.lifecycle.AutomationService.EXTRA_MANUAL_ID,
+                        automation.id.value,
+                    )
+                },
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+
+        val notification =
+            NotificationCompat
+                .Builder(context, CHANNEL_ID)
+                .setContentTitle("Run blocked · ${automation.name.ifBlank { "Untitled" }}")
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setSmallIcon(R.drawable.ic_notification)
+                .setLargeIcon(appIcon())
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_STATUS)
+                .setAutoCancel(true)
+                .setContentIntent(contentIntent)
+                .addAction(0, "Run anyway", runIntent)
+                .build()
+
+        notificationManager.notify(runNotificationId(automation.id), notification)
     }
 
     /** Call for a BEFORE rule. */
@@ -306,6 +363,12 @@ class ModeNotificationHelper(
 
     private fun gateRequestCode(id: AutomationId): Int =
         (id.value.hashCode() and 0x7FFFFFFF) xor 0x6A7E
+
+    private fun runNotificationId(id: AutomationId): Int =
+        (id.value.hashCode() and 0x7FFFFFFF) + 4000
+
+    private fun runRequestCode(id: AutomationId): Int =
+        (id.value.hashCode() and 0x7FFFFFFF) xor 0x51DE
 
     private fun createChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

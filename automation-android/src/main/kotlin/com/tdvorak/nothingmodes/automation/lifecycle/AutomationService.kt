@@ -68,6 +68,8 @@ class AutomationService : Service() {
 
     @Inject lateinit var auditSink: com.tdvorak.nothingmodes.engine.runtime.AuditSink
 
+    @Inject lateinit var stateProvider: com.tdvorak.nothingmodes.engine.runtime.StateProvider
+
     // Every trigger flows through coroutines on this scope — without a
     // handler, one controller throw reaches the default handler and kills
     // the process mid-automation.
@@ -744,12 +746,47 @@ class AutomationService : Service() {
     private fun handleManual(intent: Intent) {
         val idStr = intent.getStringExtra(EXTRA_MANUAL_ID) ?: return
         val automationId = AutomationId(idStr)
-        dispatchEvent(
-            TriggerEvent.ManualFired(
-                eventId = "manual:${System.currentTimeMillis()}",
-                automationId = automationId,
-            ),
-        )
+        val bypass = intent.getBooleanExtra(EXTRA_MANUAL_BYPASS, false)
+        if (bypass) {
+            // Confirmed "run anyway" — skip the pre-check and the engine's
+            // ONLY-IF gate entirely.
+            dispatchEvent(
+                TriggerEvent.ManualFired(
+                    eventId = "manual:${System.currentTimeMillis()}",
+                    automationId = automationId,
+                    bypassConditions = true,
+                ),
+            )
+            return
+        }
+        // Pre-check the ONLY-IF conditions so a blocked manual run asks the
+        // user to confirm instead of silently skipping.
+        val job =
+            scope.launch {
+                val automation = store.get(automationId) ?: return@launch
+                val conditions = automation.conditions
+                val met =
+                    if (conditions == null) {
+                        true
+                    } else {
+                        val state = runCatching { stateProvider.read() }.getOrNull()
+                        state != null &&
+                            com.tdvorak.nothingmodes.engine.runtime.ConditionEvaluator()
+                                .result(conditions, state) ==
+                            com.tdvorak.nothingmodes.engine.runtime.ConditionEvaluator.Result.MET
+                    }
+                if (met) {
+                    dispatchEvent(
+                        TriggerEvent.ManualFired(
+                            eventId = "manual:${System.currentTimeMillis()}",
+                            automationId = automationId,
+                        ),
+                    )
+                } else {
+                    ModeNotificationHelper(this@AutomationService).postRunBlocked(automation)
+                }
+            }
+        trackJob(job)
     }
 
     private fun handleDeviceState(intent: Intent) {
@@ -809,7 +846,14 @@ class AutomationService : Service() {
                                 clearGateState(outcome.automation.id)
                                 helper.postOnEnd(outcome.automation)
                             }
-                            else -> helper.postOnTrigger(outcome.automation, outcome.results)
+                            // Manual runs always confirm — the user tapped
+                            // Run and expects to see what happened.
+                            else ->
+                                helper.postOnTrigger(
+                                    outcome.automation,
+                                    outcome.results,
+                                    force = event is TriggerEvent.ManualFired,
+                                )
                         }
                     }
                     val deferred =
@@ -942,6 +986,7 @@ class AutomationService : Service() {
         const val EXTRA_MEDIA_ARTIST = "media_artist"
         const val EXTRA_MEDIA_TITLE = "media_title"
         const val EXTRA_MANUAL_ID = "manual_automation_id"
+        const val EXTRA_MANUAL_BYPASS = "manual_bypass_conditions"
         const val EXTRA_PACKAGE_INSTALLED = "package_installed"
         const val EXTRA_PACKAGE_NAME = "package_name"
         const val EXTRA_INTENT_ACTION = "intent_action"
