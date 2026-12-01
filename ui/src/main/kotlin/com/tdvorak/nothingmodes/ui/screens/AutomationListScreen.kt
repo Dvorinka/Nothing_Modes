@@ -63,6 +63,7 @@ import androidx.lifecycle.viewModelScope
 import com.tdvorak.nothingmodes.automation.lifecycle.AutomationService
 import com.tdvorak.nothingmodes.automation.lifecycle.startForegroundServiceSafely
 import com.tdvorak.nothingmodes.automation.widget.WidgetRefreshHelper
+import com.tdvorak.nothingmodes.capabilities.CapabilitiesCache
 import com.tdvorak.nothingmodes.data.dao.ScheduledTimeAlarmDao
 import com.tdvorak.nothingmodes.engine.model.Automation
 import com.tdvorak.nothingmodes.engine.model.AutomationId
@@ -91,10 +92,13 @@ import com.tdvorak.nothingmodes.ui.theme.NothingLabel
 import com.tdvorak.nothingmodes.ui.theme.NothingScreenHero
 import com.tdvorak.nothingmodes.ui.theme.NothingShapes
 import com.tdvorak.nothingmodes.ui.theme.NothingSpacing
+import com.tdvorak.nothingmodes.ui.theme.NothingStatusDot
 import com.tdvorak.nothingmodes.ui.theme.NothingToggle
 import com.tdvorak.nothingmodes.ui.theme.NothingTopBar
 import com.tdvorak.nothingmodes.ui.theme.ThemeManager
 import com.tdvorak.nothingmodes.ui.theme.TopBarAction
+import com.tdvorak.nothingmodes.ui.util.isFailing
+import com.tdvorak.nothingmodes.ui.util.permissionHealth
 import com.tdvorak.nothingmodes.ui.util.rememberUnits
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -143,6 +147,9 @@ class AutomationListViewModel
         private val _importWarnings = MutableStateFlow<List<String>>(emptyList())
         val importWarnings: StateFlow<List<String>> = _importWarnings.asStateFlow()
 
+        private val _healthAlerts = MutableStateFlow(0)
+        val healthAlerts: StateFlow<Int> = _healthAlerts.asStateFlow()
+
         private val importExportService =
             ImportExportService(
                 store,
@@ -168,6 +175,9 @@ class AutomationListViewModel
                                 val next = scheduledTimeAlarmDao.getNextStart(automation.id.value)
                                 next?.let { automation.id.value to it.wakeAtMillis }
                             }.toMap()
+                    _healthAlerts.value =
+                        permissionHealth(context, CapabilitiesCache.refresh(context), all)
+                            .count { it.isFailing }
                 } finally {
                     _loading.value = false
                 }
@@ -378,6 +388,7 @@ fun AutomationListScreen(
     onCreateClick: () -> Unit = {},
     onTemplatesClick: () -> Unit = {},
     onGuideClick: () -> Unit = {},
+    onHealthClick: () -> Unit = {},
     savedMessageFlow: StateFlow<String>? = null,
     onSavedMessageConsumed: () -> Unit = {},
     viewModel: AutomationListViewModel = hiltViewModel(),
@@ -392,6 +403,7 @@ fun AutomationListScreen(
     val loading by viewModel.loading.collectAsState()
     val importResult by viewModel.importResult.collectAsState()
     val importWarnings by viewModel.importWarnings.collectAsState()
+    val healthAlerts by viewModel.healthAlerts.collectAsState()
     val inSelection = selected.isNotEmpty()
 
     val visibleItems = items
@@ -579,6 +591,47 @@ fun AutomationListScreen(
                                 totalActions = visibleItems.sumOf { it.actions.size },
                                 dotStates = dotStates,
                             )
+                        }
+                    }
+
+                    if (healthAlerts > 0 && !inSelection) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            NothingCard(
+                                modifier = Modifier.clickable(onClick = onHealthClick),
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    NothingStatusDot(color = NothingColors.accent, size = 8f)
+                                    Column(
+                                        modifier =
+                                            Modifier
+                                                .weight(1f)
+                                                .padding(start = NothingSpacing.sm),
+                                    ) {
+                                        NothingLabel(
+                                            text =
+                                                if (healthAlerts == 1) {
+                                                    "1 grant needs attention"
+                                                } else {
+                                                    "$healthAlerts grants need attention"
+                                                },
+                                            color = NothingColors.accent,
+                                        )
+                                        Spacer(modifier = Modifier.height(NothingSpacing.xs))
+                                        Text(
+                                            text = "Some modes won't run reliably.",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    NothingCompactPillButton(
+                                        text = "REVIEW",
+                                        onClick = onHealthClick,
+                                    )
+                                }
+                            }
                         }
                     }
 

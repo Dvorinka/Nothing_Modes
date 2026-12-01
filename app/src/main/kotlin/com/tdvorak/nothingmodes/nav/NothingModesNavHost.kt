@@ -25,6 +25,7 @@ import com.tdvorak.nothingmodes.ui.screens.GuideScreen
 import com.tdvorak.nothingmodes.ui.screens.IntegratedBrowserScreen
 import com.tdvorak.nothingmodes.ui.screens.NotificationLogScreen
 import com.tdvorak.nothingmodes.ui.screens.OnboardingScreen
+import com.tdvorak.nothingmodes.ui.screens.PermissionHealthScreen
 import com.tdvorak.nothingmodes.ui.screens.SettingsScreen
 import com.tdvorak.nothingmodes.ui.screens.TemplateCatalogScreen
 import com.tdvorak.nothingmodes.ui.screens.TriggerConfigScreen
@@ -53,6 +54,7 @@ object Routes {
     const val GLYPH_MUSEUM = "glyph_museum"
     const val COMMUNITY_LIBRARY = "community_library"
     const val SETTINGS = "settings"
+    const val PERMISSION_HEALTH = "permission_health"
     const val QUICK_SETTINGS = "quick_settings"
     const val TEMPLATES = "templates"
 
@@ -106,6 +108,7 @@ fun NothingModesNavHost(navController: NavHostController = rememberNavController
                 onCreateClick = { navController.navigate(Routes.CREATE_AUTOMATION) },
                 onTemplatesClick = { navController.navigate(Routes.TEMPLATES) },
                 onGuideClick = { navController.navigate(Routes.GUIDE) },
+                onHealthClick = { navController.navigate(Routes.PERMISSION_HEALTH) },
                 savedMessageFlow = entry.savedStateHandle.getStateFlow("mode_saved_msg", ""),
                 onSavedMessageConsumed = { entry.savedStateHandle["mode_saved_msg"] = "" },
             )
@@ -333,6 +336,13 @@ fun NothingModesNavHost(navController: NavHostController = rememberNavController
                 onGlyphPreview = { navController.navigate(Routes.GLYPH_PREVIEW) },
                 onNotificationLog = { navController.navigate(Routes.NOTIFICATION_LOG) },
                 onQuickSettings = { navController.navigate(Routes.QUICK_SETTINGS) },
+                onPermissionHealth = { navController.navigate(Routes.PERMISSION_HEALTH) },
+            )
+        }
+
+        composable(Routes.PERMISSION_HEALTH) {
+            PermissionHealthScreen(
+                onBack = { navController.popBackStackOr(Routes.AUTOMATION_LIST) },
             )
         }
 
