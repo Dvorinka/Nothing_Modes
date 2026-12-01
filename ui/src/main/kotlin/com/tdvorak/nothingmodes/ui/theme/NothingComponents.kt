@@ -344,7 +344,7 @@ fun NothingDotRow(
     }
 }
 
-enum class ModeDotState { ACTIVE, FIRING_SOON, ENABLED, DISABLED }
+enum class ModeDotState { ACTIVE, PAUSED, FIRING_SOON, ENABLED, DISABLED }
 
 @Composable
 fun ModeDotRow(
@@ -372,6 +372,7 @@ fun ModeDotRow(
             val color =
                 when (state) {
                     ModeDotState.ACTIVE -> activeColor.copy(alpha = pulseAlpha)
+                    ModeDotState.PAUSED -> enabledColor.copy(alpha = 0.3f)
                     ModeDotState.FIRING_SOON -> Color.Transparent
                     ModeDotState.ENABLED -> enabledColor
                     ModeDotState.DISABLED -> disabledColor

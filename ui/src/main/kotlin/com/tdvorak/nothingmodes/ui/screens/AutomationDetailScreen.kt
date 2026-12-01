@@ -471,7 +471,7 @@ fun AutomationDetailScreen(
                             NothingStatusDot(color = NothingColors.accent, size = 6f)
                             Spacer(modifier = Modifier.width(NothingSpacing.sm))
                             Text(
-                                text = "PAUSED — automatic runs resume after midnight.",
+                                text = "PAUSED — automatic runs resume ${formatPauseEnd(pausedUntil)}.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = NothingColors.accent,
                                 fontFamily = NothingFonts.mono(),
@@ -798,4 +798,13 @@ private fun actionDetailText(action: com.tdvorak.nothingmodes.engine.model.Actio
     actionFeatureDescription(action)?.let { lines += it }
     actionRequirementHint(action)?.let { lines += "\nRequires: $it" }
     return lines.joinToString("\n").ifBlank { "No extra details." }
+}
+
+/** "at 09:30" or "at 09:30 tomorrow" — matches the paused-card wording. */
+private fun formatPauseEnd(untilMillis: Long): String {
+    val zone = java.time.ZoneId.systemDefault()
+    val time = java.time.ZonedDateTime.ofInstant(java.time.Instant.ofEpochMilli(untilMillis), zone)
+    val now = java.time.ZonedDateTime.now(zone)
+    val hm = java.time.format.DateTimeFormatter.ofPattern("HH:mm").format(time)
+    return "at " + hm + if (time.toLocalDate() != now.toLocalDate()) " tomorrow" else ""
 }

@@ -597,6 +597,9 @@ class CustomBuilderViewModel
                         icon = s.icon,
                         iconBackground = s.iconBackground,
                         iconTint = s.iconTint,
+                        // Pause is runtime state, not configuration — an edit
+                        // must not silently un-pause the mode.
+                        pausedUntilMillis = existing?.pausedUntilMillis,
                     )
                 runCatching {
                     store.save(automation)

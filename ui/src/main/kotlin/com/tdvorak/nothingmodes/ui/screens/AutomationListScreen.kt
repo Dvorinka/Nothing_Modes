@@ -567,6 +567,7 @@ fun AutomationListScreen(
                                     visibleItems.map { automation ->
                                         when {
                                             activeIds.contains(automation.id.value) -> ModeDotState.ACTIVE
+                                            automation.enabled && (automation.pausedUntilMillis ?: 0L) > now -> ModeDotState.PAUSED
                                             isFiringSoon(automation, nextFires[automation.id.value], now) -> ModeDotState.FIRING_SOON
                                             automation.enabled -> ModeDotState.ENABLED
                                             else -> ModeDotState.DISABLED

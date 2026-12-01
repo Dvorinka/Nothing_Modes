@@ -176,6 +176,7 @@ class AutomationService : Service() {
                 ACTION_MODE_END_NOW -> handleModeEndNow(intent)
                 ACTION_MODE_PAUSE -> handleModePause(intent)
                 ACTION_MODE_STOP -> handleModeStop(intent)
+                ACTION_MODE_RESUME -> handleModeResume(intent)
                 ACTION_CALENDAR_EVENT -> handleCalendarEvent(intent)
                 ACTION_DEVICE_STATE -> handleDeviceState(intent)
                 ACTION_AUTOMATION_REMOVED -> handleAutomationRemoved(intent)
@@ -246,13 +247,19 @@ class AutomationService : Service() {
      *  the modes outlive their notifications. */
     private suspend fun repostActiveControls() {
         runCatching {
-            val activeIds = modeActivationProvider.activeModeIds().toSet()
-            if (activeIds.isEmpty()) return
             val helper = ModeNotificationHelper(this@AutomationService)
-            store.armed()
+            val armed = store.armed()
+            val now = System.currentTimeMillis()
+            val activeIds = modeActivationProvider.activeModeIds().toSet()
+            armed
                 .filter { it.id.value in activeIds }
                 .filter { helper.effectiveRules(it).contains(com.tdvorak.nothingmodes.engine.model.NotifyRule.Controls) }
                 .forEach { helper.postControls(it, ongoing = true) }
+            // Paused cards are visual state too — rebuild them while the
+            // pause is still in the future.
+            armed
+                .filter { (it.pausedUntilMillis ?: 0L) > now }
+                .forEach { helper.postPaused(it, it.pausedUntilMillis!!) }
         }.onFailure { android.util.Log.w("AutomationService", "repostActiveControls failed", it) }
     }
 
@@ -635,20 +642,26 @@ class AutomationService : Service() {
                 store.get(automationId)?.let { automation ->
                     engineMutex.withLock { engine.endAutomation(automation) }
                 }
-                ModeNotificationHelper(this@AutomationService).cancelControls(automationId)
+                ModeNotificationHelper(this@AutomationService).apply {
+                    cancelControls(automationId)
+                    cancelPaused(automationId)
+                }
             },
         )
     }
 
-    /** "Pause today" — tear down and suppress automatic fires until midnight. */
+    /** "Pause" — tear down and suppress automatic fires. A positive minutes
+     *  extra pauses for that long; anything else means the rest of today. */
     private fun handleModePause(intent: Intent) {
         val automationId =
             intent.getStringExtra(EXTRA_MANUAL_ID)?.let(::AutomationId) ?: return
+        val minutes = intent.getIntExtra(EXTRA_PAUSE_MINUTES, -1)
         trackJob(
             scope.launch {
-                store.get(automationId)?.let { automation ->
-                    engineMutex.withLock { engine.endAutomation(automation) }
-                    val midnight =
+                val until =
+                    if (minutes > 0) {
+                        System.currentTimeMillis() + minutes * 60_000L
+                    } else {
                         java.time.ZonedDateTime
                             .now()
                             .plusDays(1)
@@ -656,9 +669,31 @@ class AutomationService : Service() {
                             .atStartOfDay(java.time.ZoneId.systemDefault())
                             .toInstant()
                             .toEpochMilli()
-                    store.save(automation.copy(pausedUntilMillis = midnight))
+                    }
+                store.get(automationId)?.let { automation ->
+                    engineMutex.withLock { engine.endAutomation(automation) }
+                    val paused = automation.copy(pausedUntilMillis = until)
+                    store.save(paused)
+                    val helper = ModeNotificationHelper(this@AutomationService)
+                    helper.cancelControls(automationId)
+                    helper.postPaused(paused, until)
+                } ?: ModeNotificationHelper(this@AutomationService).cancelControls(automationId)
+            },
+        )
+    }
+
+    /** "Resume" on the paused confirmation card — clear the pause early. */
+    private fun handleModeResume(intent: Intent) {
+        val automationId =
+            intent.getStringExtra(EXTRA_MANUAL_ID)?.let(::AutomationId) ?: return
+        trackJob(
+            scope.launch {
+                store.get(automationId)?.let { automation ->
+                    if (automation.pausedUntilMillis != null) {
+                        store.save(automation.copy(pausedUntilMillis = null))
+                    }
                 }
-                ModeNotificationHelper(this@AutomationService).cancelControls(automationId)
+                ModeNotificationHelper(this@AutomationService).cancelPaused(automationId)
             },
         )
     }
@@ -673,7 +708,10 @@ class AutomationService : Service() {
                     engineMutex.withLock { engine.endAutomation(automation) }
                     store.save(automation.copy(enabled = false))
                 }
-                ModeNotificationHelper(this@AutomationService).cancelControls(automationId)
+                ModeNotificationHelper(this@AutomationService).apply {
+                    cancelControls(automationId)
+                    cancelPaused(automationId)
+                }
             },
         )
     }
@@ -751,7 +789,10 @@ class AutomationService : Service() {
                 EngineJson.json.decodeFromString(Automation.serializer(), json)
             }.getOrNull() ?: return
         clearGateState(automation.id)
-        ModeNotificationHelper(this).cancelControls(automation.id)
+        ModeNotificationHelper(this).apply {
+            cancelControls(automation.id)
+            cancelPaused(automation.id)
+        }
         trackJob(scope.launch { engineMutex.withLock { engine.endAutomation(automation) } })
     }
 
@@ -1081,8 +1122,10 @@ class AutomationService : Service() {
         const val EXTRA_MANUAL_ID = "manual_automation_id"
         const val EXTRA_MANUAL_BYPASS = "manual_bypass_conditions"
         const val ACTION_MODE_END_NOW = "com.tdvorak.nothingmodes.MODE_END_NOW"
-        const val ACTION_MODE_PAUSE = "com.tdvorak.nothingmodes.MODE_PAUSE_TODAY"
+        const val ACTION_MODE_PAUSE = "com.tdvorak.nothingmodes.MODE_PAUSE"
         const val ACTION_MODE_STOP = "com.tdvorak.nothingmodes.MODE_STOP"
+        const val ACTION_MODE_RESUME = "com.tdvorak.nothingmodes.MODE_RESUME"
+        const val EXTRA_PAUSE_MINUTES = "pause_minutes"
         const val EXTRA_PACKAGE_INSTALLED = "package_installed"
         const val EXTRA_PACKAGE_NAME = "package_name"
         const val EXTRA_INTENT_ACTION = "intent_action"
