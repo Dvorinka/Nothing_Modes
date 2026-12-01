@@ -32,14 +32,13 @@ class ModeControlsReceiver : BroadcastReceiver() {
                 putExtra(AutomationService.EXTRA_MANUAL_ID, automationId)
                 if (intent.action == ACTION_PAUSE) {
                     val minutes =
-                        RemoteInput
-                            .getResultsFromIntent(intent)
-                            ?.getCharSequence(KEY_PAUSE_MINUTES)
-                            ?.toString()
-                            ?.trim()
-                            ?.toIntOrNull()
+                        ModeControlMath.parsePauseMinutes(
+                            RemoteInput
+                                .getResultsFromIntent(intent)
+                                ?.getCharSequence(KEY_PAUSE_MINUTES),
+                        )
                     // -1 = no valid input → rest-of-today semantics.
-                    putExtra(AutomationService.EXTRA_PAUSE_MINUTES, minutes ?: -1)
+                    putExtra(AutomationService.EXTRA_PAUSE_MINUTES, minutes)
                 }
             }
         context.startForegroundServiceSafely(serviceIntent)

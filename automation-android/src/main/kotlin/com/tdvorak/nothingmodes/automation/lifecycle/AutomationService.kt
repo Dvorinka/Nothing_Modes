@@ -252,13 +252,12 @@ class AutomationService : Service() {
             val now = System.currentTimeMillis()
             val activeIds = modeActivationProvider.activeModeIds().toSet()
             armed
-                .filter { it.id.value in activeIds }
-                .filter { helper.effectiveRules(it).contains(com.tdvorak.nothingmodes.engine.model.NotifyRule.Controls) }
+                .filter { ModeControlMath.shouldRepostControls(it, activeIds, helper.effectiveRules(it)) }
                 .forEach { helper.postControls(it, ongoing = true) }
             // Paused cards are visual state too — rebuild them while the
             // pause is still in the future.
             armed
-                .filter { (it.pausedUntilMillis ?: 0L) > now }
+                .filter { ModeControlMath.shouldRepostPaused(it, now) }
                 .forEach { helper.postPaused(it, it.pausedUntilMillis!!) }
         }.onFailure { android.util.Log.w("AutomationService", "repostActiveControls failed", it) }
     }
@@ -625,10 +624,7 @@ class AutomationService : Service() {
             intent.getStringExtra(AutomationAlarmReceiver.EXTRA_AUTOMATION_ID)?.let(::AutomationId)
                 ?: return
         val minutes =
-            intent.getStringExtra(EXTRA_SNOOZE_MINUTES)
-                ?.toIntOrNull()
-                ?.coerceIn(1, 24 * 60)
-                ?: DEFAULT_GATE_SNOOZE_MINUTES
+            ModeControlMath.parseSnoozeMinutes(intent.getStringExtra(EXTRA_SNOOZE_MINUTES))
         ModeNotificationHelper(this).cancelGate(automationId)
         scheduler.scheduleGeofenceRecheck(automationId, minutes * 60_000L)
     }
@@ -659,17 +655,11 @@ class AutomationService : Service() {
         trackJob(
             scope.launch {
                 val until =
-                    if (minutes > 0) {
-                        System.currentTimeMillis() + minutes * 60_000L
-                    } else {
-                        java.time.ZonedDateTime
-                            .now()
-                            .plusDays(1)
-                            .toLocalDate()
-                            .atStartOfDay(java.time.ZoneId.systemDefault())
-                            .toInstant()
-                            .toEpochMilli()
-                    }
+                    ModeControlMath.pauseUntilMillis(
+                        minutes,
+                        System.currentTimeMillis(),
+                        java.time.ZoneId.systemDefault(),
+                    )
                 store.get(automationId)?.let { automation ->
                     engineMutex.withLock { engine.endAutomation(automation) }
                     val paused = automation.copy(pausedUntilMillis = until)
@@ -1134,7 +1124,6 @@ class AutomationService : Service() {
         const val EXTRA_SCREEN_STATE = "screen_state"
         private const val CHANNEL_ID = "automation_engine"
         private const val NOTIFICATION_ID = 1001
-        private const val DEFAULT_GATE_SNOOZE_MINUTES = 15
         private const val MAX_GATE_RETRIES = 48
     }
 }
