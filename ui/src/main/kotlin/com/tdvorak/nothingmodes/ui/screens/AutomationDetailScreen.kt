@@ -49,6 +49,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tdvorak.nothingmodes.automation.lifecycle.AutomationService
 import com.tdvorak.nothingmodes.automation.lifecycle.startForegroundServiceSafely
+import com.tdvorak.nothingmodes.capabilities.CapabilitiesCache
 import com.tdvorak.nothingmodes.engine.model.Automation
 import com.tdvorak.nothingmodes.engine.model.AutomationStatus
 import com.tdvorak.nothingmodes.data.community.CommunityApi
@@ -74,6 +75,9 @@ import com.tdvorak.nothingmodes.ui.theme.NothingStatusDot
 import com.tdvorak.nothingmodes.ui.theme.NothingToggle
 import com.tdvorak.nothingmodes.ui.theme.NothingTopBar
 import com.tdvorak.nothingmodes.ui.theme.TopBarAction
+import com.tdvorak.nothingmodes.ui.util.PermissionHealth
+import com.tdvorak.nothingmodes.ui.util.isFailing
+import com.tdvorak.nothingmodes.ui.util.permissionHealth
 import com.tdvorak.nothingmodes.ui.util.rememberUnits
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -100,6 +104,9 @@ class AutomationDetailViewModel
 
         private val _nextFireAt = MutableStateFlow<Long?>(null)
         val nextFireAt: StateFlow<Long?> = _nextFireAt.asStateFlow()
+
+        private val _missingGrants = MutableStateFlow<List<PermissionHealth>>(emptyList())
+        val missingGrants: StateFlow<List<PermissionHealth>> = _missingGrants.asStateFlow()
 
         private val _recentEvents = MutableStateFlow<List<AuditEntry>>(emptyList())
         val recentEvents: StateFlow<List<AuditEntry>> = _recentEvents.asStateFlow()
@@ -146,6 +153,16 @@ class AutomationDetailViewModel
                             .AutomationId(id),
                     )
                 _nextFireAt.value = scheduledTimeAlarmDao.getNextStart(id)?.wakeAtMillis
+                _automation.value?.let { automation ->
+                    runCatching {
+                        _missingGrants.value =
+                            permissionHealth(
+                                context,
+                                CapabilitiesCache.refresh(context),
+                                listOf(automation),
+                            ).filter { it.isFailing }
+                    }
+                }
             }
             viewModelScope.launch {
                 auditDao.observeForAutomation(id, limit = 6).collect { entities ->
@@ -340,6 +357,11 @@ fun AutomationDetailScreen(
     val sharing by viewModel.sharing.collectAsState()
     val shareResult by viewModel.shareResult.collectAsState()
     val recentEvents by viewModel.recentEvents.collectAsState()
+    val missingGrants by viewModel.missingGrants.collectAsState()
+    val nextFireAt =
+        viewModel.nextFireAt.collectAsState().value
+            ?.takeIf { it > System.currentTimeMillis() }
+    val context = androidx.compose.ui.platform.LocalContext.current
     var detailAction by remember { mutableStateOf<com.tdvorak.nothingmodes.engine.model.Action?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
     val appLabel = rememberAppLabelResolver()
@@ -503,8 +525,6 @@ fun AutomationDetailScreen(
                         }
                     }
 
-                    val nextFireAt = viewModel.nextFireAt.collectAsState().value
-                        ?.takeIf { it > System.currentTimeMillis() }
                     if (data.enabled && pausedUntil == null && nextFireAt != null) {
                         Spacer(modifier = Modifier.height(NothingSpacing.md))
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -714,6 +734,109 @@ fun AutomationDetailScreen(
                     }
                 }
 
+                // Why it may not fire — a verdict folded from current
+                // state, missing grants, and the last blocking audit row.
+                // The pause and disabled gates never write audit entries,
+                // so this card is the only place those skips surface.
+                run {
+                    val blocker = recentEvents.firstOrNull { it.kind in BLOCKING_AUDIT_KINDS }
+                    val verdict: String
+                    val verdictDetail: String?
+                    val problem: Boolean
+                    when {
+                        !data.enabled -> {
+                            verdict = "DISABLED"
+                            verdictDetail = "It will not run until you enable it."
+                            problem = true
+                        }
+                        pausedUntil != null -> {
+                            verdict = "PAUSED ${formatPauseEnd(pausedUntil).uppercase()}"
+                            verdictDetail = "Automatic runs are skipped until then."
+                            problem = true
+                        }
+                        missingGrants.isNotEmpty() -> {
+                            verdict = "MISSING GRANT"
+                            verdictDetail = "Required by this mode's trigger or actions."
+                            problem = true
+                        }
+                        blocker != null -> {
+                            verdict = "LAST RUN BLOCKED"
+                            verdictDetail =
+                                auditKindLabel(blocker.kind) +
+                                    (if (blocker.detail.isNotEmpty()) " — ${blocker.detail}" else "") +
+                                    " · ${units.formatTimestamp(blocker.timestamp)}"
+                            problem = true
+                        }
+                        recentEvents.isEmpty() -> {
+                            verdict = "NO TRIGGER SEEN"
+                            verdictDetail = nextFireAt?.let { "Next scheduled run ${formatPauseEnd(it)}." }
+                            problem = false
+                        }
+                        else -> {
+                            verdict = "NO BLOCKERS"
+                            verdictDetail =
+                                "Last event: ${auditKindLabel(recentEvents.first().kind)} · " +
+                                    units.formatTimestamp(recentEvents.first().timestamp)
+                            problem = false
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(NothingSpacing.xl))
+
+                    NothingCardLarge {
+                        NothingSectionHeader(text = "Why it may not fire")
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            NothingStatusDot(
+                                color =
+                                    if (problem) {
+                                        NothingColors.accent
+                                    } else {
+                                        MaterialTheme.colorScheme.primary
+                                    },
+                                size = 6f,
+                            )
+                            Spacer(modifier = Modifier.width(NothingSpacing.sm))
+                            Text(
+                                text = verdict,
+                                style = MaterialTheme.typography.labelMedium,
+                                color =
+                                    if (problem) {
+                                        NothingColors.accent
+                                    } else {
+                                        MaterialTheme.colorScheme.primary
+                                    },
+                                fontFamily = NothingFonts.mono(),
+                            )
+                        }
+                        verdictDetail?.let {
+                            Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                            Text(
+                                text = it,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        missingGrants.forEachIndexed { index, grant ->
+                            if (index == 0) NothingDivider()
+                            NothingListRow(
+                                title = grant.label,
+                                titleColor = NothingColors.accent,
+                                subtitle = grant.detail,
+                                trailing = {
+                                    Text(
+                                        text = "[ FIX ]",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        fontFamily = NothingFonts.mono(),
+                                        modifier =
+                                            Modifier.clickable { grant.fix(context) },
+                                    )
+                                },
+                            )
+                        }
+                    }
+                }
+
                 if (recentEvents.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(NothingSpacing.xl))
 
@@ -831,6 +954,21 @@ fun AutomationDetailScreen(
         }
     }
 }
+
+/** Audit kinds that blocked or degraded a run — the raw material for the
+ *  "why it may not fire" verdict. Pause and disabled never reach the audit
+ *  log (the engine skips them silently), so they aren't listed here. */
+private val BLOCKING_AUDIT_KINDS =
+    setOf(
+        "SUPPRESSED_COOLDOWN",
+        "SUPPRESSED_CONFLICT",
+        "SUPPRESSED_DUPLICATE",
+        "CONDITIONS_NOT_MET",
+        "BLOCKED_POLICY",
+        "END_DEFERRED",
+        "ERROR",
+        "ACTION_FAILED",
+    )
 
 /** Detail text for the action overview dialog — description plus requirement. */
 private fun actionDetailText(action: com.tdvorak.nothingmodes.engine.model.Action): String {
