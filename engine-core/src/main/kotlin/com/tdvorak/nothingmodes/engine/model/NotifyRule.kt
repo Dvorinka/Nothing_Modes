@@ -19,4 +19,9 @@ sealed interface NotifyRule {
     @Serializable
     @SerialName("on_end")
     data object OnEnd : NotifyRule
+
+    /** Ongoing notification with end / pause / stop actions while a mode is active. */
+    @Serializable
+    @SerialName("controls")
+    data object Controls : NotifyRule
 }

@@ -55,6 +55,11 @@ data class Automation(
     val iconBackground: String = "",
     /** Icon tint color as a hex string. */
     val iconTint: String = "",
+    /** User-paused until this epoch-millis ("pause today" from the controls
+     *  notification). Automatic fires are skipped while it lies in the
+     *  future; explicit manual runs and window ends are not. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val pausedUntilMillis: Long? = null,
 )
 
 @Serializable

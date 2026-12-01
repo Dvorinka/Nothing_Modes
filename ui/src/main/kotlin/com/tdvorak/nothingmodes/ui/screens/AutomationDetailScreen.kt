@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -112,6 +113,14 @@ class AutomationDetailViewModel
         fun setEnabled(enabled: Boolean) {
             val current = _automation.value ?: return
             val updated = current.copy(enabled = enabled)
+            _automation.value = updated
+            viewModelScope.launch { store.save(updated) }
+        }
+
+        /** Clears an active pause ("pause today") — automatic fires resume at once. */
+        fun resume() {
+            val current = _automation.value ?: return
+            val updated = current.copy(pausedUntilMillis = null)
             _automation.value = updated
             viewModelScope.launch { store.save(updated) }
         }
@@ -367,16 +376,18 @@ fun AutomationDetailScreen(
                         .padding(horizontal = NothingSpacing.md),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
+                val pausedUntil = data.pausedUntilMillis?.takeIf { it > System.currentTimeMillis() }
                 val statusText =
-                    if (!data.enabled) {
-                        "OFF"
-                    } else {
-                        when (data.status) {
-                            AutomationStatus.ARMED -> "ON"
-                            AutomationStatus.DISABLED -> "OFF"
-                            AutomationStatus.PENDING_APPROVAL -> "PENDING REVIEW"
-                            AutomationStatus.NEEDS_REVIEW -> "NEEDS REVIEW"
-                        }
+                    when {
+                        !data.enabled -> "OFF"
+                        pausedUntil != null -> "PAUSED"
+                        else ->
+                            when (data.status) {
+                                AutomationStatus.ARMED -> "ON"
+                                AutomationStatus.DISABLED -> "OFF"
+                                AutomationStatus.PENDING_APPROVAL -> "PENDING REVIEW"
+                                AutomationStatus.NEEDS_REVIEW -> "NEEDS REVIEW"
+                            }
                     }
                 val statusColor =
                     if (!data.enabled) {
@@ -450,6 +461,30 @@ fun AutomationDetailScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = NothingColors.accent,
                                 fontFamily = NothingFonts.mono(),
+                            )
+                        }
+                    }
+
+                    if (data.enabled && pausedUntil != null) {
+                        Spacer(modifier = Modifier.height(NothingSpacing.md))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            NothingStatusDot(color = NothingColors.accent, size = 6f)
+                            Spacer(modifier = Modifier.width(NothingSpacing.sm))
+                            Text(
+                                text = "PAUSED — automatic runs resume after midnight.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = NothingColors.accent,
+                                fontFamily = NothingFonts.mono(),
+                                modifier = Modifier.weight(1f),
+                            )
+                            Spacer(modifier = Modifier.width(NothingSpacing.sm))
+                            Text(
+                                text = "[ RESUME ]",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontFamily = NothingFonts.mono(),
+                                modifier =
+                                    Modifier.clickable { viewModel.resume() },
                             )
                         }
                     }

@@ -136,6 +136,14 @@ class Engine(
                 // An already-active lifecycle mode ignores a repeated edge.
                 if (modeLike && event !is TriggerEvent.ModeWindowEnd && isLifecycleActive(automation)) continue
 
+                // A user-paused automation stays dark until the pause expires.
+                // Manual runs are explicit intent and window ends must never
+                // be blocked — a swallowed end strands the mode active.
+                if (!forcedRun && event !is TriggerEvent.ModeWindowEnd) {
+                    val pausedUntil = automation.pausedUntilMillis ?: 0L
+                    if (pausedUntil > batchNow) continue
+                }
+
                 // Check day-of-week filter for time-based triggers
                 if (!forcedRun && !shouldFireOnDay(automation.trigger, event, batchNow)) continue
 

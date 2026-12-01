@@ -67,6 +67,11 @@
             android:name=".lifecycle.RunConfirmReceiver"
             android:exported="false" />
 
+        <!-- End / pause / stop actions on the active-mode controls notification. -->
+        <receiver
+            android:name=".lifecycle.ModeControlsReceiver"
+            android:exported="false" />
+
         <receiver
             android:name=".lifecycle.FlipReceiver"
             android:exported="true"
