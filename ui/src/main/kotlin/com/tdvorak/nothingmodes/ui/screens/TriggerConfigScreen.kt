@@ -111,6 +111,7 @@ import com.tdvorak.nothingmodes.ui.theme.NothingShapes
 import com.tdvorak.nothingmodes.ui.theme.NothingSpacing
 import com.tdvorak.nothingmodes.ui.theme.NothingToggle
 import com.tdvorak.nothingmodes.ui.theme.NothingTopBar
+import com.tdvorak.nothingmodes.ui.util.postTriggerResult
 import com.tdvorak.nothingmodes.ui.util.DisplayUnits
 import com.tdvorak.nothingmodes.ui.util.capabilityGaps
 import com.tdvorak.nothingmodes.ui.util.defaultTimeZone
@@ -127,7 +128,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.decodeFromString
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.util.Locale
 import kotlin.coroutines.resume
@@ -322,7 +322,7 @@ fun TriggerConfigScreen(
         trigger = updated
         navController.previousBackStackEntry
             ?.savedStateHandle
-            ?.set("trigger_result", Json.encodeToString(updated))
+            ?.postTriggerResult(updated)
     }
 
     Scaffold(
@@ -414,10 +414,9 @@ fun TriggerConfigScreen(
                 NothingPillButton(
                     text = "Done",
                     onClick = {
-                        val result = Json.encodeToString(trigger)
                         navController.previousBackStackEntry
                             ?.savedStateHandle
-                            ?.set("trigger_result", result)
+                            ?.postTriggerResult(trigger)
                         navController.popBackStack()
                     },
                     modifier = Modifier.fillMaxWidth(),

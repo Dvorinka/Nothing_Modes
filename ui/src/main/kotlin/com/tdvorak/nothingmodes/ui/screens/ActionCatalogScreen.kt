@@ -71,6 +71,7 @@ import com.tdvorak.nothingmodes.ui.theme.NothingListRow
 import com.tdvorak.nothingmodes.ui.theme.NothingSectionHeader
 import com.tdvorak.nothingmodes.ui.theme.NothingSpacing
 import com.tdvorak.nothingmodes.ui.theme.NothingTopBar
+import com.tdvorak.nothingmodes.ui.util.postActionResults
 import com.tdvorak.nothingmodes.ui.util.capabilityGaps
 import com.tdvorak.nothingmodes.ui.util.isHardwareBlocked
 import com.tdvorak.nothingmodes.ui.util.missingCapabilityHint
@@ -81,8 +82,6 @@ import androidx.compose.ui.res.stringResource
 import com.tdvorak.nothingmodes.ui.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
 
 private data class ActionItem(
     val label: String,
@@ -114,10 +113,9 @@ fun ActionCatalogScreen(navController: NavController) {
 
     fun commitSelection() {
         if (selected.isNotEmpty()) {
-            val json = Json.encodeToString(selected)
             navController.previousBackStackEntry
                 ?.savedStateHandle
-                ?.set("action_results", json)
+                ?.postActionResults(selected)
         }
         navController.popBackStack()
     }

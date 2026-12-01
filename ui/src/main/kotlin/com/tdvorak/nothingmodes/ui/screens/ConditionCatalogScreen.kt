@@ -52,6 +52,7 @@ import com.tdvorak.nothingmodes.ui.theme.NothingListRow
 import com.tdvorak.nothingmodes.ui.theme.NothingSectionHeader
 import com.tdvorak.nothingmodes.ui.theme.NothingSpacing
 import com.tdvorak.nothingmodes.ui.theme.NothingTopBar
+import com.tdvorak.nothingmodes.ui.util.postConditionResults
 import com.tdvorak.nothingmodes.ui.util.BOOLEAN_STATE_ITEMS
 import com.tdvorak.nothingmodes.ui.util.NUMERIC_STATE_ITEMS
 import com.tdvorak.nothingmodes.ui.util.capabilityGaps
@@ -66,8 +67,6 @@ import androidx.compose.ui.res.stringResource
 import com.tdvorak.nothingmodes.ui.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
 
 private data class ConditionItem(
     val label: String,
@@ -93,10 +92,9 @@ fun ConditionCatalogScreen(navController: NavController) {
 
     fun commitSelection() {
         if (selected.isNotEmpty()) {
-            val json = Json.encodeToString(selected)
             navController.previousBackStackEntry
                 ?.savedStateHandle
-                ?.set("condition_results", json)
+                ?.postConditionResults(selected)
         }
         navController.popBackStack()
     }
