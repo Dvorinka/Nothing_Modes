@@ -96,6 +96,10 @@ class AutomationDetailViewModel
         val automation: StateFlow<Automation?> = _automation.asStateFlow()
 
         private val auditDao = db.auditDao()
+        private val scheduledTimeAlarmDao = db.scheduledTimeAlarmDao()
+
+        private val _nextFireAt = MutableStateFlow<Long?>(null)
+        val nextFireAt: StateFlow<Long?> = _nextFireAt.asStateFlow()
 
         private val _recentEvents = MutableStateFlow<List<AuditEntry>>(emptyList())
         val recentEvents: StateFlow<List<AuditEntry>> = _recentEvents.asStateFlow()
@@ -125,6 +129,15 @@ class AutomationDetailViewModel
             viewModelScope.launch { store.save(updated) }
         }
 
+        /** Pauses until just past the next scheduled fire — skips exactly one run. */
+        fun skipNext() {
+            val current = _automation.value ?: return
+            val next = _nextFireAt.value ?: return
+            val updated = current.copy(pausedUntilMillis = next + 60_000L)
+            _automation.value = updated
+            viewModelScope.launch { store.save(updated) }
+        }
+
         fun load(id: String) {
             viewModelScope.launch {
                 _automation.value =
@@ -132,6 +145,7 @@ class AutomationDetailViewModel
                         com.tdvorak.nothingmodes.engine.model
                             .AutomationId(id),
                     )
+                _nextFireAt.value = scheduledTimeAlarmDao.getNextStart(id)?.wakeAtMillis
             }
             viewModelScope.launch {
                 auditDao.observeForAutomation(id, limit = 6).collect { entities ->
@@ -485,6 +499,32 @@ fun AutomationDetailScreen(
                                 fontFamily = NothingFonts.mono(),
                                 modifier =
                                     Modifier.clickable { viewModel.resume() },
+                            )
+                        }
+                    }
+
+                    val nextFireAt = viewModel.nextFireAt.collectAsState().value
+                        ?.takeIf { it > System.currentTimeMillis() }
+                    if (data.enabled && pausedUntil == null && nextFireAt != null) {
+                        Spacer(modifier = Modifier.height(NothingSpacing.md))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            NothingStatusDot(color = MaterialTheme.colorScheme.onSurfaceVariant, size = 6f)
+                            Spacer(modifier = Modifier.width(NothingSpacing.sm))
+                            Text(
+                                text = "Next run ${formatPauseEnd(nextFireAt!!)}.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontFamily = NothingFonts.mono(),
+                                modifier = Modifier.weight(1f),
+                            )
+                            Spacer(modifier = Modifier.width(NothingSpacing.sm))
+                            Text(
+                                text = "[ SKIP ]",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontFamily = NothingFonts.mono(),
+                                modifier =
+                                    Modifier.clickable { viewModel.skipNext() },
                             )
                         }
                     }
