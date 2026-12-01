@@ -1,0 +1,562 @@
+package com.tdvorak.nothingmodes.ui.screens
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.tdvorak.nothingmodes.automation.widget.WidgetRefreshHelper
+import com.tdvorak.nothingmodes.engine.model.Action
+import com.tdvorak.nothingmodes.engine.model.Automation
+import com.tdvorak.nothingmodes.engine.model.AutomationId
+import com.tdvorak.nothingmodes.engine.model.AutomationStatus
+import com.tdvorak.nothingmodes.engine.model.AutomationType
+import com.tdvorak.nothingmodes.engine.model.Condition
+import com.tdvorak.nothingmodes.engine.model.CreatedBy
+import com.tdvorak.nothingmodes.engine.model.NotifyRule
+import com.tdvorak.nothingmodes.engine.model.Trigger
+import com.tdvorak.nothingmodes.engine.model.hasStateLifecycle
+import com.tdvorak.nothingmodes.engine.runtime.AutomationStore
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import javax.inject.Inject
+
+data class BuilderState(
+    val name: String = "",
+    val type: AutomationType = AutomationType.ROUTINE,
+    val trigger: Trigger = Trigger.Manual,
+    val actions: List<Action> = emptyList(),
+    val endActions: List<Action> = emptyList(),
+    val conditions: List<Condition> = emptyList(),
+    val priority: Int = 5,
+    val icon: String = "",
+    val iconBackground: String = "",
+    val iconTint: String = "",
+    val enabled: Boolean = true,
+    val quickAction: Boolean = true,
+    val cooldownMs: Long = 0,
+    val notifyRules: List<NotifyRule> = emptyList(),
+    /** How multiple conditions combine — engine maps to Condition.And / Condition.Or. */
+    val conditionMode: ConditionMode = ConditionMode.ALL,
+)
+
+enum class ConditionMode { ALL, ANY }
+
+/** Serializable mirror of [BuilderState] persisted in pending_drafts.draftJson. */
+@Serializable
+private data class BuilderDraft(
+    val name: String = "",
+    val type: AutomationType = AutomationType.ROUTINE,
+    val trigger: Trigger = Trigger.Manual,
+    val actions: List<Action> = emptyList(),
+    val endActions: List<Action> = emptyList(),
+    val conditions: List<Condition> = emptyList(),
+    val priority: Int = 5,
+    val icon: String = "",
+    val iconBackground: String = "",
+    val iconTint: String = "",
+    val enabled: Boolean = true,
+    val quickAction: Boolean = true,
+    val cooldownMs: Long = 0,
+    val notifyRules: List<NotifyRule> = emptyList(),
+    val conditionMode: ConditionMode = ConditionMode.ALL,
+)
+
+private fun BuilderState.toDraft() =
+    BuilderDraft(
+        name = name,
+        type = type,
+        trigger = trigger,
+        actions = actions,
+        endActions = endActions,
+        conditions = conditions,
+        priority = priority,
+        icon = icon,
+        iconBackground = iconBackground,
+        iconTint = iconTint,
+        enabled = enabled,
+        quickAction = quickAction,
+        cooldownMs = cooldownMs,
+        notifyRules = notifyRules,
+        conditionMode = conditionMode,
+    )
+
+private fun BuilderDraft.toState() =
+    BuilderState(
+        name = name,
+        type = type,
+        trigger = trigger,
+        actions = actions,
+        endActions = endActions,
+        conditions = conditions,
+        priority = priority,
+        icon = icon,
+        iconBackground = iconBackground,
+        iconTint = iconTint,
+        enabled = enabled,
+        quickAction = quickAction,
+        cooldownMs = cooldownMs,
+        notifyRules = notifyRules,
+        conditionMode = conditionMode,
+    )
+
+@HiltViewModel
+class CustomBuilderViewModel
+    @Inject
+    constructor(
+        @ApplicationContext private val context: android.content.Context,
+        private val store: AutomationStore,
+        private val draftDao: com.tdvorak.nothingmodes.data.dao.DraftDao,
+    ) : ViewModel() {
+        private val _state = MutableStateFlow(BuilderState())
+        val state: StateFlow<BuilderState> = _state.asStateFlow()
+
+        private val _saved = MutableStateFlow(false)
+        val saved: StateFlow<Boolean> = _saved.asStateFlow()
+
+        private val _saveError = MutableStateFlow<String?>(null)
+        val saveError: StateFlow<String?> = _saveError.asStateFlow()
+
+        private val _editingId = MutableStateFlow<String?>(null)
+        val editingId: StateFlow<String?> = _editingId.asStateFlow()
+
+        /** Snapshot taken when an existing automation was loaded — dirty check. */
+        private val _originalState = MutableStateFlow<BuilderState?>(null)
+        val originalState: StateFlow<BuilderState?> = _originalState.asStateFlow()
+
+        /** A saved draft for this builder session, if one exists. */
+        private val _pendingDraft =
+            MutableStateFlow<com.tdvorak.nothingmodes.data.entities.PendingDraftEntity?>(null)
+        val pendingDraft: StateFlow<com.tdvorak.nothingmodes.data.entities.PendingDraftEntity?> =
+            _pendingDraft.asStateFlow()
+
+        private var draftChecked = false
+
+        private fun draftKey(automationId: String?) = "builder-${automationId ?: "new"}"
+
+        /** One-shot draft lookup for this builder session. */
+        fun checkForDraft(automationId: String?) {
+            if (draftChecked) return
+            draftChecked = true
+            viewModelScope.launch {
+                _pendingDraft.value = draftDao.get(draftKey(automationId))
+            }
+        }
+
+        /** Restore the saved draft into the editor. */
+        fun resumeDraft() {
+            val draft = _pendingDraft.value ?: return
+            _pendingDraft.value = null
+            runCatching { Json.decodeFromString<BuilderDraft>(draft.draftJson).toState() }
+                .getOrNull()
+                ?.let { _state.value = it }
+        }
+
+        /** Drop the saved draft without restoring it. */
+        fun discardDraft() {
+            val draft = _pendingDraft.value
+            _pendingDraft.value = null
+            viewModelScope.launch {
+                draftDao.delete(draft?.id ?: return@launch)
+            }
+        }
+
+        /** Persist the current editor state as a draft, then invoke [onDone]. */
+        fun saveDraft(
+            automationId: String?,
+            onDone: () -> Unit,
+        ) {
+            viewModelScope.launch {
+                val id = draftKey(automationId)
+                val existing = draftDao.get(id)
+                val now = System.currentTimeMillis()
+                val s = _state.value
+                draftDao.upsert(
+                    com.tdvorak.nothingmodes.data.entities.PendingDraftEntity(
+                        id = id,
+                        automationId = automationId ?: "",
+                        name = s.name.ifBlank { "Untitled draft" },
+                        revision = (existing?.revision ?: 0) + 1,
+                        fingerprint = "",
+                        createdBy = "builder",
+                        priority = s.priority,
+                        schemaVersion = 1,
+                        createdAtMillis = existing?.createdAtMillis ?: now,
+                        updatedAtMillis = now,
+                        draftJson = Json.encodeToString(s.toDraft()),
+                    ),
+                )
+                onDone()
+            }
+        }
+
+        private suspend fun deleteDraftFor(automationId: String?) {
+            runCatching { draftDao.delete(draftKey(automationId)) }
+        }
+
+        fun clearSaveError() {
+            _saveError.value = null
+        }
+
+        fun clearSaved() {
+            _saved.value = false
+        }
+
+        fun loadForEdit(automationId: String) {
+            // Load once — returning from a child screen (trigger config,
+            // catalogs) recomposes this screen and re-fires the effect; a
+            // reload would clobber unsaved edits, e.g. a just-picked time range.
+            if (_editingId.value == automationId) return
+            viewModelScope.launch {
+                val automation = store.get(AutomationId(automationId)) ?: return@launch
+                _editingId.value = automationId
+                _state.value =
+                    BuilderState(
+                        name = automation.name,
+                        type = automation.type,
+                        trigger = automation.trigger,
+                        actions = automation.actions,
+                        endActions = automation.endActions,
+                        conditions = flattenConditions(automation.conditions),
+                        conditionMode = if (automation.conditions is Condition.Or) ConditionMode.ANY else ConditionMode.ALL,
+                        priority = automation.priority,
+                        icon = automation.icon,
+                        iconBackground = automation.iconBackground,
+                        iconTint = automation.iconTint,
+                        enabled = automation.enabled,
+                        quickAction = automation.quickAction,
+                        cooldownMs = automation.cooldownMs,
+                        notifyRules = automation.notifyRules,
+                    )
+                _originalState.value = _state.value
+            }
+        }
+
+        fun updateName(name: String) {
+            _state.value = _state.value.copy(name = name)
+        }
+
+        fun updateType(type: AutomationType) {
+            _state.value = _state.value.copy(type = type)
+        }
+
+        fun updateTrigger(trigger: Trigger) {
+            _state.value = _state.value.copy(trigger = trigger)
+        }
+
+        fun updatePriority(priority: Int) {
+            _state.value = _state.value.copy(priority = priority)
+        }
+
+        fun updateConditionMode(mode: ConditionMode) {
+            _state.value = _state.value.copy(conditionMode = mode)
+        }
+
+        fun updateIcon(icon: String) {
+            _state.value = _state.value.copy(icon = icon)
+        }
+
+        fun updateEnabled(enabled: Boolean) {
+            _state.value = _state.value.copy(enabled = enabled)
+        }
+
+        fun updateQuickAction(quick: Boolean) {
+            _state.value = _state.value.copy(quickAction = quick)
+        }
+
+        fun updateCooldown(minutes: Long) {
+            _state.value = _state.value.copy(cooldownMs = minutes.coerceIn(0, 1440) * 60_000)
+        }
+
+        fun addNotifyRule(rule: NotifyRule) {
+            _state.value = _state.value.copy(notifyRules = _state.value.notifyRules + rule)
+        }
+
+        fun removeNotifyRule(rule: NotifyRule) {
+            _state.value = _state.value.copy(notifyRules = _state.value.notifyRules - rule)
+        }
+
+        fun updateNotifyRules(rules: List<NotifyRule>) {
+            _state.value = _state.value.copy(notifyRules = rules)
+        }
+
+        fun updateIconBackground(color: String) {
+            _state.value = _state.value.copy(iconBackground = color)
+        }
+
+        fun updateIconTint(color: String) {
+            _state.value = _state.value.copy(iconTint = color)
+        }
+
+        fun addAction(action: Action) {
+            // Identical duplicates are usually noise — except the Glyph light
+            // on/off, which users deliberately stack to blink or sequence.
+            val repeatable = action is Action.SetGlyph || action is Action.SetGlyphMatrix
+            if (!repeatable && action in _state.value.actions) return
+            _state.value = _state.value.copy(actions = _state.value.actions + action)
+        }
+
+        fun updateAction(
+            index: Int,
+            action: Action,
+        ) {
+            _state.value =
+                _state.value.copy(
+                    actions =
+                        _state.value.actions
+                            .toMutableList()
+                            .also { it[index] = action },
+                )
+        }
+
+        fun removeAction(index: Int) {
+            _state.value =
+                _state.value.copy(
+                    actions =
+                        _state.value.actions
+                            .toMutableList()
+                            .also { it.removeAt(index) },
+                )
+        }
+
+        fun moveAction(
+            fromIndex: Int,
+            toIndex: Int,
+        ) {
+            val actions = _state.value.actions.toMutableList()
+            if (fromIndex < 0 || fromIndex >= actions.size || toIndex < 0 || toIndex >= actions.size) return
+            val moved = actions.removeAt(fromIndex)
+            actions.add(toIndex, moved)
+            _state.value = _state.value.copy(actions = actions)
+        }
+
+        /** Group actions [startIndex, endIndex] inclusive into a new Action.Group. */
+        fun groupActions(
+            startIndex: Int,
+            endIndex: Int,
+        ) {
+            val actions = _state.value.actions.toMutableList()
+            if (startIndex < 0 || endIndex >= actions.size || startIndex > endIndex) return
+            val grouped = actions.slice(startIndex..endIndex)
+            repeat(endIndex - startIndex + 1) { actions.removeAt(startIndex) }
+            val name =
+                if (grouped.size == 2 && grouped[0] is Action.Group) {
+                    (grouped[0] as Action.Group).name
+                } else {
+                    "Group"
+                }
+            val children =
+                grouped.flatMap {
+                    when (it) {
+                        is Action.Group -> it.actions
+                        else -> listOf(it)
+                    }
+                }
+            actions.add(startIndex, Action.Group(name = name, actions = children))
+            _state.value = _state.value.copy(actions = actions)
+        }
+
+        fun ungroup(index: Int) {
+            val actions = _state.value.actions.toMutableList()
+            if (index < 0 || index >= actions.size) return
+            val group = actions[index] as? Action.Group ?: return
+            actions.removeAt(index)
+            actions.addAll(index, group.actions)
+            _state.value = _state.value.copy(actions = actions)
+        }
+
+        fun toggleGroupCollapsed(index: Int) {
+            val actions = _state.value.actions.toMutableList()
+            if (index < 0 || index >= actions.size) return
+            val group = actions[index] as? Action.Group ?: return
+            actions[index] = group.copy(collapsed = !group.collapsed)
+            _state.value = _state.value.copy(actions = actions)
+        }
+
+        fun addEndAction(action: Action) {
+            _state.value = _state.value.copy(endActions = _state.value.endActions + action)
+        }
+
+        fun updateEndAction(
+            index: Int,
+            action: Action,
+        ) {
+            _state.value =
+                _state.value.copy(
+                    endActions =
+                        _state.value.endActions
+                            .toMutableList()
+                            .also { it[index] = action },
+                )
+        }
+
+        fun removeEndAction(index: Int) {
+            _state.value =
+                _state.value.copy(
+                    endActions =
+                        _state.value.endActions
+                            .toMutableList()
+                            .also { it.removeAt(index) },
+                )
+        }
+
+        fun addCondition(condition: Condition) {
+            _state.value = _state.value.copy(conditions = _state.value.conditions + condition)
+        }
+
+        fun removeCondition(index: Int) {
+            _state.value =
+                _state.value.copy(
+                    conditions =
+                        _state.value.conditions
+                            .toMutableList()
+                            .also { it.removeAt(index) },
+                )
+        }
+
+        fun updateCondition(
+            index: Int,
+            condition: Condition,
+        ) {
+            _state.value =
+                _state.value.copy(
+                    conditions =
+                        _state.value.conditions
+                            .toMutableList()
+                            .also { it[index] = condition },
+                )
+        }
+
+        fun moveCondition(
+            fromIndex: Int,
+            toIndex: Int,
+        ) {
+            val conditions = _state.value.conditions.toMutableList()
+            if (fromIndex < 0 || fromIndex >= conditions.size || toIndex < 0 || toIndex >= conditions.size) return
+            val moved = conditions.removeAt(fromIndex)
+            conditions.add(toIndex, moved)
+            _state.value = _state.value.copy(conditions = conditions)
+        }
+
+        // ponytail: save() accepts icon/color directly to eliminate any state-propagation race
+        //          between the picker sheet and the async store write.
+        fun save(
+            icon: String? = null,
+            color: String? = null,
+        ) {
+            viewModelScope.launch {
+                val current = _state.value
+                val s =
+                    if (icon != null || color != null) {
+                        current.copy(
+                            icon = icon ?: current.icon,
+                            iconBackground = color ?: current.iconBackground,
+                        )
+                    } else {
+                        current
+                    }
+                _state.value = s
+                val existingId = _editingId.value
+                val id = existingId?.let { AutomationId(it) } ?: AutomationId("auto-${System.currentTimeMillis()}")
+                val conditions =
+                    when {
+                        s.conditions.isEmpty() -> null
+                        s.conditions.size == 1 -> s.conditions[0]
+                        else -> Condition.And(s.conditions)
+                    }
+                val existing = if (existingId != null) store.get(id) else null
+                val automation =
+                    Automation(
+                        id = id,
+                        name = s.name.ifBlank { "Untitled" },
+                        // jarvis: modes and routines merged — any state-lifecycle
+                        // trigger (window, charger on, torch on, ...) is a mode.
+                        // So is anything with end actions: they only run on the
+                        // mode-end path, which requires mode semantics.
+                        type = if (s.trigger.hasStateLifecycle || s.endActions.isNotEmpty()) AutomationType.MODE else AutomationType.ROUTINE,
+                        createdBy = existing?.createdBy ?: CreatedBy.USER,
+                        status = existing?.status ?: AutomationStatus.ARMED,
+                        trigger = s.trigger,
+                        actions = s.actions,
+                        endActions = s.endActions,
+                        conditions = conditions,
+                        priority = s.priority,
+                        quickAction = s.quickAction,
+                        cooldownMs = s.cooldownMs,
+                        notifyRules = s.notifyRules,
+                        enabled = s.enabled,
+                        icon = s.icon,
+                        iconBackground = s.iconBackground,
+                        iconTint = s.iconTint,
+                        // Pause is runtime state, not configuration — an edit
+                        // must not silently un-pause the mode.
+                        pausedUntilMillis = existing?.pausedUntilMillis,
+                    )
+                runCatching {
+                    store.save(automation)
+                    WidgetRefreshHelper.refresh(context)
+                    deleteDraftFor(existingId)
+                    _originalState.value = s
+                    _saved.value = true
+                }.onFailure { _saveError.value = it.message ?: "Save failed" }
+            }
+        }
+
+        /** Save a copy as a new automation (Save as). Leaves the original untouched. */
+        fun saveAs(
+            icon: String? = null,
+            color: String? = null,
+        ) {
+            viewModelScope.launch {
+                val current = _state.value
+                val s =
+                    if (icon != null || color != null) {
+                        current.copy(
+                            icon = icon ?: current.icon,
+                            iconBackground = color ?: current.iconBackground,
+                        )
+                    } else {
+                        current
+                    }
+                _state.value = s
+                val id = AutomationId("auto-${System.currentTimeMillis()}")
+                val conditions =
+                    when {
+                        s.conditions.isEmpty() -> null
+                        s.conditions.size == 1 -> s.conditions[0]
+                        else -> Condition.And(s.conditions)
+                    }
+                val automation =
+                    Automation(
+                        id = id,
+                        name = "${s.name.ifBlank { "Untitled" }} (copy)",
+                        type = if (s.trigger.hasStateLifecycle || s.endActions.isNotEmpty()) AutomationType.MODE else AutomationType.ROUTINE,
+                        createdBy = CreatedBy.USER,
+                        status = AutomationStatus.ARMED,
+                        trigger = s.trigger,
+                        actions = s.actions,
+                        endActions = s.endActions,
+                        conditions = conditions,
+                        priority = s.priority,
+                        quickAction = s.quickAction,
+                        cooldownMs = s.cooldownMs,
+                        notifyRules = s.notifyRules,
+                        enabled = s.enabled,
+                        icon = s.icon,
+                        iconBackground = s.iconBackground,
+                        iconTint = s.iconTint,
+                    )
+                runCatching {
+                    store.save(automation)
+                    WidgetRefreshHelper.refresh(context)
+                    deleteDraftFor(_editingId.value)
+                    _saved.value = true
+                }.onFailure { _saveError.value = it.message ?: "Save failed" }
+            }
+        }
+    }

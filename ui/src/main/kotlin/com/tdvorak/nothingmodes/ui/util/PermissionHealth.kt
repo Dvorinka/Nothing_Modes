@@ -1,0 +1,187 @@
+package com.tdvorak.nothingmodes.ui.util
+
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.PowerManager
+import android.provider.Settings
+import com.tdvorak.nothingmodes.capabilities.DeviceCapabilities
+import com.tdvorak.nothingmodes.capabilities.controllers.UltraDimController
+import com.tdvorak.nothingmodes.engine.model.Automation
+import com.tdvorak.nothingmodes.engine.model.CapabilityIds
+import com.tdvorak.nothingmodes.engine.model.CapabilityRequirements
+import com.tdvorak.nothingmodes.engine.model.Trigger
+
+/**
+ * One system grant plus the enabled modes that need it — the unit the
+ * permission-health screen and the modes-list banner both render.
+ */
+data class PermissionHealth(
+    val label: String,
+    val detail: String,
+    val granted: Boolean,
+    /** Names of enabled modes that stop working (or degrade) without the grant. */
+    val affectedModes: List<String>,
+    val fixLabel: String,
+    val fix: (Context) -> Unit,
+    /** True when the grant only degrades the feature — shown on the health
+     *  screen but never turns the modes-list banner red. */
+    val degradedOnly: Boolean = false,
+)
+
+/** Missing and blocking at least one enabled mode. */
+val PermissionHealth.isFailing: Boolean
+    get() = !granted && !degradedOnly && affectedModes.isNotEmpty()
+
+private val WRITE_SETTINGS_IDS =
+    setOf(
+        CapabilityIds.ACTION_SET_BRIGHTNESS,
+        CapabilityIds.ACTION_SET_AUTO_BRIGHTNESS,
+        CapabilityIds.ACTION_SET_SCREEN_TIMEOUT,
+        CapabilityIds.ACTION_SET_AUTO_ROTATE,
+        CapabilityIds.ACTION_SET_REFRESH_RATE,
+        CapabilityIds.ACTION_SET_SCREEN_ROTATION,
+        CapabilityIds.ACTION_SET_AOD,
+        CapabilityIds.ACTION_SET_FONT_SCALE,
+    )
+
+private val NOTIFICATION_LISTENER_IDS =
+    setOf(
+        CapabilityIds.TRIGGER_NOTIFICATION,
+        CapabilityIds.TRIGGER_MEDIA_PLAYBACK,
+        CapabilityIds.TRIGGER_MEDIA_TRACK,
+        CapabilityIds.ACTION_CLEAR_NOTIFICATIONS,
+    )
+
+private val LOCATION_IDS =
+    setOf(
+        CapabilityIds.TRIGGER_GEOFENCE,
+        CapabilityIds.STATE_LOCATION,
+    )
+
+/** Builds the full health list. [automations] may include disabled modes —
+ *  only enabled ones count as affected. */
+fun permissionHealth(
+    context: Context,
+    caps: DeviceCapabilities,
+    automations: List<Automation>,
+): List<PermissionHealth> {
+    val enabled = automations.filter { it.enabled }
+    val requiredByMode =
+        enabled.associateWith {
+            CapabilityRequirements.derive(it.trigger, it.actions, it.conditions, it.endActions)
+        }
+
+    fun affectedBy(ids: Set<String>): List<String> =
+        requiredByMode.filter { (_, required) -> required.any { it in ids } }.keys.map { it.name }
+
+    fun appIntent(action: String): Intent =
+        Intent(action).apply {
+            data = Uri.parse("package:${context.packageName}")
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+
+    val rows =
+        mutableListOf(
+            PermissionHealth(
+                label = "Exact alarms",
+                detail = "Time triggers fire at the exact minute instead of being delayed by doze batching.",
+                granted = caps.hasExactAlarm,
+                affectedModes =
+                    enabled
+                        .filter { it.trigger is Trigger.Time || it.trigger is Trigger.TimeWindow }
+                        .map { it.name },
+                fixLabel = "Allow exact alarms",
+                fix = { ctx ->
+                    runCatching { ctx.startActivity(appIntent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)) }
+                },
+            ),
+            PermissionHealth(
+                label = "Write settings",
+                detail = "Brightness, screen timeout, rotation and other system-setting actions.",
+                granted = caps.hasWriteSettings,
+                affectedModes = affectedBy(WRITE_SETTINGS_IDS),
+                fixLabel = "Allow write settings",
+                fix = { ctx ->
+                    runCatching { ctx.startActivity(appIntent(Settings.ACTION_MANAGE_WRITE_SETTINGS)) }
+                },
+            ),
+            PermissionHealth(
+                label = "Do Not Disturb",
+                detail = "Lets modes change DND and silence the phone automatically.",
+                granted = caps.hasNotificationPolicyAccess,
+                affectedModes = affectedBy(setOf(CapabilityIds.ACTION_SET_DND)),
+                fixLabel = "Open DND settings",
+                fix = { ctx ->
+                    runCatching {
+                        ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+                    }
+                },
+            ),
+            PermissionHealth(
+                label = "Battery optimization",
+                detail = "Exempting the app keeps alarms, receivers and monitors alive in the background.",
+                granted = isIgnoringBatteryOptimizations(context),
+                affectedModes = enabled.map { it.name },
+                fixLabel = "Exclude app",
+                fix = { ctx ->
+                    runCatching {
+                        ctx.startActivity(appIntent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS))
+                    }
+                },
+            ),
+            PermissionHealth(
+                label = "Post notifications",
+                detail = "Shows the keep-alive notification and output from Show notification actions.",
+                granted = caps.hasPostNotifications,
+                affectedModes = enabled.map { it.name },
+                fixLabel = "Allow notifications",
+                fix = { ctx -> openAppPermissionPage(ctx, Manifest.permission.POST_NOTIFICATIONS) },
+            ),
+            PermissionHealth(
+                label = "Location",
+                detail = "Geofence triggers and at-location conditions.",
+                granted = caps.hasLocationPermission,
+                affectedModes = affectedBy(LOCATION_IDS),
+                fixLabel = "Allow location",
+                fix = { ctx -> openAppPermissionPage(ctx, Manifest.permission.ACCESS_FINE_LOCATION) },
+            ),
+            PermissionHealth(
+                label = "Notification listener",
+                detail = "Notification triggers, media-session triggers and Clear notifications.",
+                granted = caps.hasNotificationListenerAccess,
+                affectedModes = affectedBy(NOTIFICATION_LISTENER_IDS),
+                fixLabel = "Grant notification access",
+                fix = { ctx ->
+                    runCatching {
+                        ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                    }
+                },
+            ),
+        )
+
+    // The Play manifest strips the dim accessibility service — the row is
+    // meaningless there, so it only exists when the build declares it.
+    if (UltraDimController.serviceDeclared(context)) {
+        rows +=
+            PermissionHealth(
+                label = "Accessibility service",
+                detail = "Ultra dim taps keep working in secure UIs when the trusted host is enabled.",
+                granted = UltraDimController.accessibilityServiceEnabled(context),
+                affectedModes = affectedBy(setOf(CapabilityIds.ACTION_SET_ULTRA_DIM)),
+                fixLabel = "Enable service",
+                fix = { ctx ->
+                    runCatching { ctx.startActivity(UltraDimController.accessibilitySettingsIntent()) }
+                },
+                degradedOnly = true,
+            )
+    }
+
+    return rows
+}
+
+private fun isIgnoringBatteryOptimizations(context: Context): Boolean {
+    val pm = context.getSystemService(PowerManager::class.java) ?: return true
+    return runCatching { pm.isIgnoringBatteryOptimizations(context.packageName) }.getOrDefault(true)
+}

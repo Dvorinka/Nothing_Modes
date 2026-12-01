@@ -43,13 +43,15 @@ class ModeNotificationHelper(
     /** Rules that apply for this automation. */
     fun effectiveRules(automation: Automation): List<NotifyRule> = if (automation.notifyRules.isNotEmpty()) automation.notifyRules else prefs.getDefaultRules()
 
-    /** Call after a mode fires and its actions have run. */
+    /** Call after a mode fires and its actions have run.
+     *  [force] skips the NotifyRule check — manual runs always confirm. */
     fun postOnTrigger(
         automation: Automation,
         results: List<ActionResult>,
+        force: Boolean = false,
     ) {
         if (!canPost()) return
-        if (!effectiveRules(automation).contains(NotifyRule.OnTrigger)) return
+        if (!force && !effectiveRules(automation).contains(NotifyRule.OnTrigger)) return
 
         val applied =
             automation.actions
@@ -173,6 +175,244 @@ class ModeNotificationHelper(
 
     fun cancelGate(automationId: AutomationId) {
         notificationManager.cancel(gateNotificationId(automationId))
+    }
+
+    /**
+     * A manual run hit the ONLY-IF gate. Bypasses NotifyRules — it asks for a
+     * decision (run anyway / dismiss), it isn't a fire report.
+     */
+    fun postRunBlocked(automation: Automation) {
+        if (!canPost()) return
+        val text = "Conditions aren't met right now — run it anyway?"
+
+        val launch =
+            context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
+                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                putExtra(EXTRA_AUTOMATION_ID, automation.id.value)
+            }
+        val contentIntent =
+            launch?.let {
+                PendingIntent.getActivity(
+                    context,
+                    automation.id.value.hashCode(),
+                    it,
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                )
+            }
+
+        val runIntent =
+            PendingIntent.getBroadcast(
+                context,
+                runRequestCode(automation.id),
+                Intent(context, com.tdvorak.nothingmodes.automation.lifecycle.RunConfirmReceiver::class.java).apply {
+                    action = com.tdvorak.nothingmodes.automation.lifecycle.RunConfirmReceiver.ACTION_RUN_ANYWAY
+                    putExtra(
+                        com.tdvorak.nothingmodes.automation.lifecycle.AutomationService.EXTRA_MANUAL_ID,
+                        automation.id.value,
+                    )
+                },
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+
+        val notification =
+            NotificationCompat
+                .Builder(context, CHANNEL_ID)
+                .setContentTitle("Run blocked · ${automation.name.ifBlank { "Untitled" }}")
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setSmallIcon(R.drawable.ic_notification)
+                .setLargeIcon(appIcon())
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_STATUS)
+                .setAutoCancel(true)
+                .setContentIntent(contentIntent)
+                .addAction(0, "Run anyway", runIntent)
+                .build()
+
+        notificationManager.notify(runNotificationId(automation.id), notification)
+    }
+
+    /**
+     * Ongoing quick-controls surface for an active mode (or a fire-and-forget
+     * controls card for a routine): END NOW tears the mode down, PAUSE TODAY
+     * suppresses automatic fires until midnight, STOP disables the automation.
+     * Bypasses the silent-channel check only in spirit — it IS a NotifyRule,
+     * so the user asked for it explicitly.
+     */
+    fun postControls(
+        automation: Automation,
+        ongoing: Boolean,
+    ) {
+        if (!canPost(CONTROLS_CHANNEL_ID)) return
+
+        val launch =
+            context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
+                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                putExtra(EXTRA_AUTOMATION_ID, automation.id.value)
+            }
+        val contentIntent =
+            launch?.let {
+                PendingIntent.getActivity(
+                    context,
+                    automation.id.value.hashCode(),
+                    it,
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                )
+            }
+
+        fun actionIntent(
+            action: String,
+            offset: Int,
+            mutable: Boolean = false,
+        ): PendingIntent =
+            PendingIntent.getBroadcast(
+                context,
+                controlsRequestCode(automation.id) + offset,
+                Intent(context, com.tdvorak.nothingmodes.automation.lifecycle.ModeControlsReceiver::class.java).apply {
+                    this.action = action
+                    putExtra(
+                        com.tdvorak.nothingmodes.automation.lifecycle.AutomationService.EXTRA_MANUAL_ID,
+                        automation.id.value,
+                    )
+                },
+                (if (mutable) PendingIntent.FLAG_MUTABLE else PendingIntent.FLAG_IMMUTABLE) or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+
+        // Inline minutes input — blank means "rest of today", a number pauses
+        // for that many minutes. RemoteInput actions require a mutable PI.
+        val pauseInput =
+            RemoteInput
+                .Builder(com.tdvorak.nothingmodes.automation.lifecycle.ModeControlsReceiver.KEY_PAUSE_MINUTES)
+                .setLabel("minutes · blank = today")
+                .build()
+        val pauseAction =
+            NotificationCompat.Action
+                .Builder(
+                    0,
+                    "Pause",
+                    actionIntent(
+                        com.tdvorak.nothingmodes.automation.lifecycle.ModeControlsReceiver.ACTION_PAUSE,
+                        1,
+                        mutable = true,
+                    ),
+                ).addRemoteInput(pauseInput)
+                .build()
+
+        val builder =
+            NotificationCompat
+                .Builder(context, CONTROLS_CHANNEL_ID)
+                .setContentTitle(
+                    (if (ongoing) "Active · " else "Ran · ") + automation.name.ifBlank { "Untitled" },
+                )
+                .setSmallIcon(R.drawable.ic_notification)
+                .setLargeIcon(appIcon())
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setCategory(NotificationCompat.CATEGORY_STATUS)
+                .setContentIntent(contentIntent)
+                .addAction(pauseAction)
+                .addAction(
+                    0,
+                    "Stop",
+                    actionIntent(
+                        com.tdvorak.nothingmodes.automation.lifecycle.ModeControlsReceiver.ACTION_STOP,
+                        2,
+                    ),
+                )
+
+        if (ongoing) {
+            // Chronometer counts up from activation — "how long has this been on".
+            builder
+                .setContentText("Tap for details, or control it right here")
+                .setOngoing(true)
+                .setWhen(System.currentTimeMillis())
+                .setUsesChronometer(true)
+                .addAction(
+                    0,
+                    "End now",
+                    actionIntent(
+                        com.tdvorak.nothingmodes.automation.lifecycle.ModeControlsReceiver.ACTION_END_NOW,
+                        0,
+                    ),
+                )
+        } else {
+            builder
+                .setContentText("Pause or stop future runs from here")
+                .setAutoCancel(true)
+        }
+
+        notificationManager.notify(controlsNotificationId(automation.id), builder.build())
+    }
+
+    fun cancelControls(automationId: AutomationId) {
+        notificationManager.cancel(controlsNotificationId(automationId))
+    }
+
+    /**
+     * Confirmation card after a pause — silent proof the pause landed, with a
+     * Resume escape hatch. Auto-cancels; expires with the pause itself.
+     */
+    fun postPaused(
+        automation: Automation,
+        untilMillis: Long,
+    ) {
+        if (!canPost(CONTROLS_CHANNEL_ID)) return
+
+        val time =
+            java.time.ZonedDateTime
+                .ofInstant(java.time.Instant.ofEpochMilli(untilMillis), java.time.ZoneId.systemDefault())
+        val now = java.time.ZonedDateTime.now()
+        val timeText =
+            java.time.format.DateTimeFormatter.ofPattern("HH:mm").format(time) +
+                if (time.toLocalDate() != now.toLocalDate()) " tomorrow" else ""
+
+        val launch =
+            context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
+                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                putExtra(EXTRA_AUTOMATION_ID, automation.id.value)
+            }
+        val contentIntent =
+            launch?.let {
+                PendingIntent.getActivity(
+                    context,
+                    pausedRequestCode(automation.id),
+                    it,
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                )
+            }
+
+        val resumeIntent =
+            PendingIntent.getBroadcast(
+                context,
+                pausedRequestCode(automation.id) + 1,
+                Intent(context, com.tdvorak.nothingmodes.automation.lifecycle.ModeControlsReceiver::class.java).apply {
+                    action = com.tdvorak.nothingmodes.automation.lifecycle.ModeControlsReceiver.ACTION_RESUME
+                    putExtra(
+                        com.tdvorak.nothingmodes.automation.lifecycle.AutomationService.EXTRA_MANUAL_ID,
+                        automation.id.value,
+                    )
+                },
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+
+        val notification =
+            NotificationCompat
+                .Builder(context, CONTROLS_CHANNEL_ID)
+                .setContentTitle("Paused · ${automation.name.ifBlank { "Untitled" }}")
+                .setContentText("Automatic runs resume at $timeText")
+                .setSmallIcon(R.drawable.ic_notification)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setCategory(NotificationCompat.CATEGORY_STATUS)
+                .setAutoCancel(true)
+                .setTimeoutAfter(untilMillis - System.currentTimeMillis())
+                .setContentIntent(contentIntent)
+                .addAction(0, "Resume now", resumeIntent)
+                .build()
+
+        notificationManager.notify(pausedNotificationId(automation.id), notification)
+    }
+
+    fun cancelPaused(automationId: AutomationId) {
+        notificationManager.cancel(pausedNotificationId(automationId))
     }
 
     /** Call for a BEFORE rule. */
@@ -307,6 +547,24 @@ class ModeNotificationHelper(
     private fun gateRequestCode(id: AutomationId): Int =
         (id.value.hashCode() and 0x7FFFFFFF) xor 0x6A7E
 
+    private fun runNotificationId(id: AutomationId): Int =
+        (id.value.hashCode() and 0x7FFFFFFF) + 4000
+
+    private fun runRequestCode(id: AutomationId): Int =
+        (id.value.hashCode() and 0x7FFFFFFF) xor 0x51DE
+
+    private fun controlsNotificationId(id: AutomationId): Int =
+        (id.value.hashCode() and 0x7FFFFFFF) + 5000
+
+    private fun controlsRequestCode(id: AutomationId): Int =
+        (id.value.hashCode() and 0x7FFFFFFF) xor 0x2C70
+
+    private fun pausedNotificationId(id: AutomationId): Int = controlsNotificationId(id) + 1
+
+    // Request-code offsets live apart from the controls actions (0/1/2):
+    // the paused card uses +16/+17.
+    private fun pausedRequestCode(id: AutomationId): Int = controlsRequestCode(id) + 16
+
     private fun createChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel =
@@ -321,14 +579,22 @@ class ModeNotificationHelper(
                     "Pending mode ends",
                     NotificationManager.IMPORTANCE_HIGH,
                 ).apply { description = "Location-gated ends waiting on your position" }
+            val controlsChannel =
+                NotificationChannel(
+                    CONTROLS_CHANNEL_ID,
+                    "Mode controls",
+                    NotificationManager.IMPORTANCE_LOW,
+                ).apply { description = "Pause, end or stop active modes from the shade" }
             notificationManager.createNotificationChannel(channel)
             notificationManager.createNotificationChannel(gateChannel)
+            notificationManager.createNotificationChannel(controlsChannel)
         }
     }
 
     companion object {
         const val CHANNEL_ID = "mode_notifications"
         const val GATE_CHANNEL_ID = "mode_end_gate"
+        const val CONTROLS_CHANNEL_ID = "mode_controls"
         const val EXTRA_AUTOMATION_ID = "com.tdvorak.nothingmodes.OPEN_AUTOMATION_ID"
     }
 }

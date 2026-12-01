@@ -54,24 +54,17 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
-import com.tdvorak.nothingmodes.automation.widget.WidgetRefreshHelper
 import com.tdvorak.nothingmodes.capabilities.CapabilitiesCache
 import com.tdvorak.nothingmodes.capabilities.CapabilityResolver
 import com.tdvorak.nothingmodes.capabilities.DeviceCapabilities
 import com.tdvorak.nothingmodes.engine.model.Action
-import com.tdvorak.nothingmodes.engine.model.Automation
-import com.tdvorak.nothingmodes.engine.model.AutomationId
-import com.tdvorak.nothingmodes.engine.model.AutomationStatus
 import com.tdvorak.nothingmodes.engine.model.AutomationType
 import com.tdvorak.nothingmodes.engine.model.CapabilityIds
 import com.tdvorak.nothingmodes.engine.model.CapabilityRequirements
 import com.tdvorak.nothingmodes.engine.model.Condition
-import com.tdvorak.nothingmodes.engine.model.CreatedBy
 import com.tdvorak.nothingmodes.engine.model.NotifyRule
 import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.model.actionDescription
@@ -81,7 +74,6 @@ import com.tdvorak.nothingmodes.engine.model.isGlyphAction
 import com.tdvorak.nothingmodes.engine.model.affectedSettings
 import com.tdvorak.nothingmodes.engine.model.supportsRestore
 import com.tdvorak.nothingmodes.engine.model.withRestore
-import com.tdvorak.nothingmodes.engine.runtime.AutomationStore
 import com.tdvorak.nothingmodes.ui.components.InfoFieldLabel
 import com.tdvorak.nothingmodes.ui.components.NotifyRulesEditor
 import com.tdvorak.nothingmodes.ui.theme.GeistSans
@@ -102,430 +94,23 @@ import com.tdvorak.nothingmodes.ui.theme.NothingShapes
 import com.tdvorak.nothingmodes.ui.theme.NothingSpacing
 import com.tdvorak.nothingmodes.ui.theme.NothingToggle
 import com.tdvorak.nothingmodes.ui.theme.NothingTopBar
+import com.tdvorak.nothingmodes.ui.util.BuilderResults
 import com.tdvorak.nothingmodes.ui.util.DisplayUnits
 import com.tdvorak.nothingmodes.ui.util.booleanStateLabel
+import com.tdvorak.nothingmodes.ui.util.collectBuilderResult
 import com.tdvorak.nothingmodes.ui.util.numericStateLabel
 import com.tdvorak.nothingmodes.ui.util.rememberUnits
 import com.tdvorak.nothingmodes.ui.util.requirementBadges
-import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.tdvorak.nothingmodes.ui.R
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import sh.calvin.reorderable.ReorderableColumn
 import sh.calvin.reorderable.ReorderableListItemScope
-import javax.inject.Inject
-
-// ─── Builder State ───────────────────────────────────────────────────────────
-
-data class BuilderState(
-    val name: String = "",
-    val type: AutomationType = AutomationType.ROUTINE,
-    val trigger: Trigger = Trigger.Manual,
-    val actions: List<Action> = emptyList(),
-    val endActions: List<Action> = emptyList(),
-    val conditions: List<Condition> = emptyList(),
-    val priority: Int = 5,
-    val icon: String = "",
-    val iconBackground: String = "",
-    val iconTint: String = "",
-    val enabled: Boolean = true,
-    val quickAction: Boolean = true,
-    val cooldownMs: Long = 0,
-    val notifyRules: List<NotifyRule> = emptyList(),
-    /** How multiple conditions combine — engine maps to Condition.And / Condition.Or. */
-    val conditionMode: ConditionMode = ConditionMode.ALL,
-)
-
-enum class ConditionMode { ALL, ANY }
 
 /** Per-action "when the mode ends" behavior shown in the AFTER IT ENDS card. */
 private enum class EndChoice { REVERT, KEEP, SET }
-
-@HiltViewModel
-class CustomBuilderViewModel
-    @Inject
-    constructor(
-        @ApplicationContext private val context: android.content.Context,
-        private val store: AutomationStore,
-    ) : ViewModel() {
-        private val _state = MutableStateFlow(BuilderState())
-        val state: StateFlow<BuilderState> = _state.asStateFlow()
-
-        private val _saved = MutableStateFlow(false)
-        val saved: StateFlow<Boolean> = _saved.asStateFlow()
-
-        private val _saveError = MutableStateFlow<String?>(null)
-        val saveError: StateFlow<String?> = _saveError.asStateFlow()
-
-        private val _editingId = MutableStateFlow<String?>(null)
-        val editingId: StateFlow<String?> = _editingId.asStateFlow()
-
-        /** Snapshot taken when an existing automation was loaded — dirty check. */
-        private val _originalState = MutableStateFlow<BuilderState?>(null)
-        val originalState: StateFlow<BuilderState?> = _originalState.asStateFlow()
-
-        fun clearSaveError() {
-            _saveError.value = null
-        }
-
-        fun clearSaved() {
-            _saved.value = false
-        }
-
-        fun loadForEdit(automationId: String) {
-            viewModelScope.launch {
-                val automation = store.get(AutomationId(automationId)) ?: return@launch
-                _editingId.value = automationId
-                _state.value =
-                    BuilderState(
-                        name = automation.name,
-                        type = automation.type,
-                        trigger = automation.trigger,
-                        actions = automation.actions,
-                        endActions = automation.endActions,
-                        conditions = flattenConditions(automation.conditions),
-                        conditionMode = if (automation.conditions is Condition.Or) ConditionMode.ANY else ConditionMode.ALL,
-                        priority = automation.priority,
-                        icon = automation.icon,
-                        iconBackground = automation.iconBackground,
-                        iconTint = automation.iconTint,
-                        enabled = automation.enabled,
-                        quickAction = automation.quickAction,
-                        cooldownMs = automation.cooldownMs,
-                        notifyRules = automation.notifyRules,
-                    )
-                _originalState.value = _state.value
-            }
-        }
-
-        fun updateName(name: String) {
-            _state.value = _state.value.copy(name = name)
-        }
-
-        fun updateType(type: AutomationType) {
-            _state.value = _state.value.copy(type = type)
-        }
-
-        fun updateTrigger(trigger: Trigger) {
-            _state.value = _state.value.copy(trigger = trigger)
-        }
-
-        fun updatePriority(priority: Int) {
-            _state.value = _state.value.copy(priority = priority)
-        }
-
-        fun updateConditionMode(mode: ConditionMode) {
-            _state.value = _state.value.copy(conditionMode = mode)
-        }
-
-        fun updateIcon(icon: String) {
-            _state.value = _state.value.copy(icon = icon)
-        }
-
-        fun updateEnabled(enabled: Boolean) {
-            _state.value = _state.value.copy(enabled = enabled)
-        }
-
-        fun updateQuickAction(quick: Boolean) {
-            _state.value = _state.value.copy(quickAction = quick)
-        }
-
-        fun updateCooldown(minutes: Long) {
-            _state.value = _state.value.copy(cooldownMs = minutes.coerceIn(0, 1440) * 60_000)
-        }
-
-        fun addNotifyRule(rule: NotifyRule) {
-            _state.value = _state.value.copy(notifyRules = _state.value.notifyRules + rule)
-        }
-
-        fun removeNotifyRule(rule: NotifyRule) {
-            _state.value = _state.value.copy(notifyRules = _state.value.notifyRules - rule)
-        }
-
-        fun updateNotifyRules(rules: List<NotifyRule>) {
-            _state.value = _state.value.copy(notifyRules = rules)
-        }
-
-        fun updateIconBackground(color: String) {
-            _state.value = _state.value.copy(iconBackground = color)
-        }
-
-        fun updateIconTint(color: String) {
-            _state.value = _state.value.copy(iconTint = color)
-        }
-
-        fun addAction(action: Action) {
-            // Identical duplicates are usually noise — except the Glyph light
-            // on/off, which users deliberately stack to blink or sequence.
-            val repeatable = action is Action.SetGlyph || action is Action.SetGlyphMatrix
-            if (!repeatable && action in _state.value.actions) return
-            _state.value = _state.value.copy(actions = _state.value.actions + action)
-        }
-
-        fun updateAction(
-            index: Int,
-            action: Action,
-        ) {
-            _state.value =
-                _state.value.copy(
-                    actions =
-                        _state.value.actions
-                            .toMutableList()
-                            .also { it[index] = action },
-                )
-        }
-
-        fun removeAction(index: Int) {
-            _state.value =
-                _state.value.copy(
-                    actions =
-                        _state.value.actions
-                            .toMutableList()
-                            .also { it.removeAt(index) },
-                )
-        }
-
-        fun moveAction(
-            fromIndex: Int,
-            toIndex: Int,
-        ) {
-            val actions = _state.value.actions.toMutableList()
-            if (fromIndex < 0 || fromIndex >= actions.size || toIndex < 0 || toIndex >= actions.size) return
-            val moved = actions.removeAt(fromIndex)
-            actions.add(toIndex, moved)
-            _state.value = _state.value.copy(actions = actions)
-        }
-
-        /** Group actions [startIndex, endIndex] inclusive into a new Action.Group. */
-        fun groupActions(
-            startIndex: Int,
-            endIndex: Int,
-        ) {
-            val actions = _state.value.actions.toMutableList()
-            if (startIndex < 0 || endIndex >= actions.size || startIndex > endIndex) return
-            val grouped = actions.slice(startIndex..endIndex)
-            repeat(endIndex - startIndex + 1) { actions.removeAt(startIndex) }
-            val name =
-                if (grouped.size == 2 && grouped[0] is Action.Group) {
-                    (grouped[0] as Action.Group).name
-                } else {
-                    "Group"
-                }
-            val children =
-                grouped.flatMap {
-                    when (it) {
-                        is Action.Group -> it.actions
-                        else -> listOf(it)
-                    }
-                }
-            actions.add(startIndex, Action.Group(name = name, actions = children))
-            _state.value = _state.value.copy(actions = actions)
-        }
-
-        fun ungroup(index: Int) {
-            val actions = _state.value.actions.toMutableList()
-            if (index < 0 || index >= actions.size) return
-            val group = actions[index] as? Action.Group ?: return
-            actions.removeAt(index)
-            actions.addAll(index, group.actions)
-            _state.value = _state.value.copy(actions = actions)
-        }
-
-        fun toggleGroupCollapsed(index: Int) {
-            val actions = _state.value.actions.toMutableList()
-            if (index < 0 || index >= actions.size) return
-            val group = actions[index] as? Action.Group ?: return
-            actions[index] = group.copy(collapsed = !group.collapsed)
-            _state.value = _state.value.copy(actions = actions)
-        }
-
-        fun addEndAction(action: Action) {
-            _state.value = _state.value.copy(endActions = _state.value.endActions + action)
-        }
-
-        fun updateEndAction(
-            index: Int,
-            action: Action,
-        ) {
-            _state.value =
-                _state.value.copy(
-                    endActions =
-                        _state.value.endActions
-                            .toMutableList()
-                            .also { it[index] = action },
-                )
-        }
-
-        fun removeEndAction(index: Int) {
-            _state.value =
-                _state.value.copy(
-                    endActions =
-                        _state.value.endActions
-                            .toMutableList()
-                            .also { it.removeAt(index) },
-                )
-        }
-
-        fun addCondition(condition: Condition) {
-            _state.value = _state.value.copy(conditions = _state.value.conditions + condition)
-        }
-
-        fun removeCondition(index: Int) {
-            _state.value =
-                _state.value.copy(
-                    conditions =
-                        _state.value.conditions
-                            .toMutableList()
-                            .also { it.removeAt(index) },
-                )
-        }
-
-        fun updateCondition(
-            index: Int,
-            condition: Condition,
-        ) {
-            _state.value =
-                _state.value.copy(
-                    conditions =
-                        _state.value.conditions
-                            .toMutableList()
-                            .also { it[index] = condition },
-                )
-        }
-
-        fun moveCondition(
-            fromIndex: Int,
-            toIndex: Int,
-        ) {
-            val conditions = _state.value.conditions.toMutableList()
-            if (fromIndex < 0 || fromIndex >= conditions.size || toIndex < 0 || toIndex >= conditions.size) return
-            val moved = conditions.removeAt(fromIndex)
-            conditions.add(toIndex, moved)
-            _state.value = _state.value.copy(conditions = conditions)
-        }
-
-        // ponytail: save() accepts icon/color directly to eliminate any state-propagation race
-        //          between the picker sheet and the async store write.
-        fun save(
-            icon: String? = null,
-            color: String? = null,
-        ) {
-            viewModelScope.launch {
-                val current = _state.value
-                val s =
-                    if (icon != null || color != null) {
-                        current.copy(
-                            icon = icon ?: current.icon,
-                            iconBackground = color ?: current.iconBackground,
-                        )
-                    } else {
-                        current
-                    }
-                _state.value = s
-                val existingId = _editingId.value
-                val id = existingId?.let { AutomationId(it) } ?: AutomationId("auto-${System.currentTimeMillis()}")
-                val conditions =
-                    when {
-                        s.conditions.isEmpty() -> null
-                        s.conditions.size == 1 -> s.conditions[0]
-                        else -> Condition.And(s.conditions)
-                    }
-                val existing = if (existingId != null) store.get(id) else null
-                val automation =
-                    Automation(
-                        id = id,
-                        name = s.name.ifBlank { "Untitled" },
-                        // jarvis: modes and routines merged — any state-lifecycle
-                        // trigger (window, charger on, torch on, ...) is a mode.
-                        // So is anything with end actions: they only run on the
-                        // mode-end path, which requires mode semantics.
-                        type = if (s.trigger.hasStateLifecycle || s.endActions.isNotEmpty()) AutomationType.MODE else AutomationType.ROUTINE,
-                        createdBy = existing?.createdBy ?: CreatedBy.USER,
-                        status = existing?.status ?: AutomationStatus.ARMED,
-                        trigger = s.trigger,
-                        actions = s.actions,
-                        endActions = s.endActions,
-                        conditions = conditions,
-                        priority = s.priority,
-                        quickAction = s.quickAction,
-                        cooldownMs = s.cooldownMs,
-                        notifyRules = s.notifyRules,
-                        enabled = s.enabled,
-                        icon = s.icon,
-                        iconBackground = s.iconBackground,
-                        iconTint = s.iconTint,
-                    )
-                runCatching {
-                    store.save(automation)
-                    WidgetRefreshHelper.refresh(context)
-                    _originalState.value = s
-                    _saved.value = true
-                }.onFailure { _saveError.value = it.message ?: "Save failed" }
-            }
-        }
-
-        /** Save a copy as a new automation (Save as). Leaves the original untouched. */
-        fun saveAs(
-            icon: String? = null,
-            color: String? = null,
-        ) {
-            viewModelScope.launch {
-                val current = _state.value
-                val s =
-                    if (icon != null || color != null) {
-                        current.copy(
-                            icon = icon ?: current.icon,
-                            iconBackground = color ?: current.iconBackground,
-                        )
-                    } else {
-                        current
-                    }
-                _state.value = s
-                val id = AutomationId("auto-${System.currentTimeMillis()}")
-                val conditions =
-                    when {
-                        s.conditions.isEmpty() -> null
-                        s.conditions.size == 1 -> s.conditions[0]
-                        else -> Condition.And(s.conditions)
-                    }
-                val automation =
-                    Automation(
-                        id = id,
-                        name = "${s.name.ifBlank { "Untitled" }} (copy)",
-                        type = if (s.trigger.hasStateLifecycle || s.endActions.isNotEmpty()) AutomationType.MODE else AutomationType.ROUTINE,
-                        createdBy = CreatedBy.USER,
-                        status = AutomationStatus.ARMED,
-                        trigger = s.trigger,
-                        actions = s.actions,
-                        endActions = s.endActions,
-                        conditions = conditions,
-                        priority = s.priority,
-                        quickAction = s.quickAction,
-                        cooldownMs = s.cooldownMs,
-                        notifyRules = s.notifyRules,
-                        enabled = s.enabled,
-                        icon = s.icon,
-                        iconBackground = s.iconBackground,
-                        iconTint = s.iconTint,
-                    )
-                runCatching {
-                    store.save(automation)
-                    WidgetRefreshHelper.refresh(context)
-                    _saved.value = true
-                }.onFailure { _saveError.value = it.message ?: "Save failed" }
-            }
-        }
-    }
 
 // ─── Screen ──────────────────────────────────────────────────────────────────
 
@@ -546,6 +131,7 @@ fun CustomAutomationBuilderScreen(
     val state by viewModel.state.collectAsState()
     val saved by viewModel.saved.collectAsState()
     val originalState by viewModel.originalState.collectAsState()
+    val pendingDraft by viewModel.pendingDraft.collectAsState()
     val context = LocalContext.current
 
     // Dirty tracking — editing an untouched mode shows no save/cancel UI.
@@ -570,48 +156,24 @@ fun CustomAutomationBuilderScreen(
 
     androidx.compose.runtime.LaunchedEffect(automationId) {
         if (automationId != null) viewModel.loadForEdit(automationId)
+        viewModel.checkForDraft(automationId)
     }
 
-    // Handle trigger config result.
-    // ponytail: using savedStateHandle to pass the trigger JSON back avoids a shared ViewModel for now.
-    //          If more cross-screen state appears, introduce a builder-scoped ViewModel.
+    // Picker screens post typed results into our SavedStateHandle — see
+    // BuilderResults for the contract. No shared ViewModel needed.
     val backStackEntry by navController?.currentBackStackEntryAsState()
         ?: remember { mutableStateOf<androidx.navigation.NavBackStackEntry?>(null) }
-    val resultFlow =
-        remember(backStackEntry) {
-            backStackEntry?.savedStateHandle?.getStateFlow("trigger_result", "")
-                ?: MutableStateFlow("")
-        }
-    val result by resultFlow.collectAsStateWithLifecycle()
-    androidx.compose.runtime.LaunchedEffect(result, backStackEntry) {
-        if (result.isNotEmpty()) {
-            runCatching { Json.decodeFromString<Trigger>(result) }.getOrNull()?.let {
-                viewModel.updateTrigger(it)
-            }
-            backStackEntry?.savedStateHandle?.set("trigger_result", "")
-        }
+    backStackEntry.collectBuilderResult<Trigger>(BuilderResults.TRIGGER) {
+        viewModel.updateTrigger(it)
     }
 
     // Handle condition result from catalog (all conditions use the bottom sheet).
     var editingConditionIndex by rememberSaveable { mutableStateOf(-1) }
     var conditionSheetCondition by remember { mutableStateOf<Condition?>(null) }
 
-    // Multi-select catalog result: a JSON array of already-configured conditions, added at once.
-    val conditionsResultFlow =
-        remember(backStackEntry) {
-            backStackEntry?.savedStateHandle?.getStateFlow("condition_results", "")
-                ?: MutableStateFlow("")
-        }
-    val conditionsResult by conditionsResultFlow.collectAsStateWithLifecycle()
-    androidx.compose.runtime.LaunchedEffect(conditionsResult, backStackEntry) {
-        if (conditionsResult.isNotEmpty()) {
-            runCatching { Json.decodeFromString<List<Condition>>(conditionsResult) }
-                .getOrNull()
-                ?.let { conditions ->
-                    conditions.forEach(viewModel::addCondition)
-                }
-            backStackEntry?.savedStateHandle?.set("condition_results", "")
-        }
+    // Multi-select catalog result: already-configured conditions, added at once.
+    backStackEntry.collectBuilderResult<List<Condition>>(BuilderResults.CONDITIONS) { list ->
+        list.forEach(viewModel::addCondition)
     }
 
     // Handle action result from catalog (already configured by the catalog sheets).
@@ -622,21 +184,8 @@ fun CustomAutomationBuilderScreen(
     var endActionSheetAction by remember { mutableStateOf<Action?>(null) }
     var showIconPicker by remember { mutableStateOf(false) }
     var showDiscardDialog by remember { mutableStateOf(false) }
-    val actionsResultFlow =
-        remember(backStackEntry) {
-            backStackEntry?.savedStateHandle?.getStateFlow("action_results", "")
-                ?: MutableStateFlow("")
-        }
-    val actionsResult by actionsResultFlow.collectAsStateWithLifecycle()
-    androidx.compose.runtime.LaunchedEffect(actionsResult, backStackEntry) {
-        if (actionsResult.isNotEmpty()) {
-            runCatching { Json.decodeFromString<List<Action>>(actionsResult) }
-                .getOrNull()
-                ?.let { actions ->
-                    actions.forEach(viewModel::addAction)
-                }
-            backStackEntry?.savedStateHandle?.set("action_results", "")
-        }
+    backStackEntry.collectBuilderResult<List<Action>>(BuilderResults.ACTIONS) { list ->
+        list.forEach(viewModel::addAction)
     }
 
     // Intercept system back and the back-swipe gesture — prompt only when dirty.
@@ -1392,6 +941,14 @@ fun CustomAutomationBuilderScreen(
                                 enabled = state.actions.isNotEmpty(),
                                 modifier = Modifier.fillMaxWidth(),
                             )
+                            NothingSecondaryButton(
+                                text = "Save as draft",
+                                onClick = {
+                                    showDiscardDialog = false
+                                    viewModel.saveDraft(automationId) { onBack() }
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
@@ -1405,11 +962,60 @@ fun CustomAutomationBuilderScreen(
                                     text = "Discard",
                                     onClick = {
                                         showDiscardDialog = false
+                                        viewModel.discardDraft()
                                         onBack()
                                     },
                                     modifier = Modifier.weight(1f),
                                 )
                             }
+                        }
+                    }
+                }
+            }
+        }
+
+        pendingDraft?.let { draft ->
+            BasicAlertDialog(
+                onDismissRequest = { viewModel.discardDraft() },
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = NothingSpacing.md),
+            ) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
+                    shape = NothingShapes.dialog,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(modifier = Modifier.padding(NothingSpacing.lg)) {
+                        Text(
+                            text = "Resume unsaved draft?",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontFamily = NothingFonts.mono(),
+                        )
+                        Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                        Text(
+                            text = "\"${draft.name}\" was saved as a draft. Continue editing it?",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(modifier = Modifier.height(NothingSpacing.lg))
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
+                        ) {
+                            NothingPillButton(
+                                text = "Resume draft",
+                                onClick = { viewModel.resumeDraft() },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            NothingDestructiveButton(
+                                text = "Delete draft",
+                                onClick = { viewModel.discardDraft() },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                         }
                     }
                 }

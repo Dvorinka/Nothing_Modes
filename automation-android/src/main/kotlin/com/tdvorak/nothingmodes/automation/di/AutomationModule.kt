@@ -56,6 +56,10 @@ object AutomationModule {
 
     @Provides
     @Singleton
+    fun provideDraftDao(db: NothingModesDatabase): com.tdvorak.nothingmodes.data.dao.DraftDao = db.draftDao()
+
+    @Provides
+    @Singleton
     fun provideAuditSink(db: NothingModesDatabase): AuditSink = RoomAuditSink(db.auditDao())
 
     @Provides

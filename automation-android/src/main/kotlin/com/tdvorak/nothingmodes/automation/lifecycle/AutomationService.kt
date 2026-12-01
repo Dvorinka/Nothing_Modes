@@ -68,6 +68,10 @@ class AutomationService : Service() {
 
     @Inject lateinit var auditSink: com.tdvorak.nothingmodes.engine.runtime.AuditSink
 
+    @Inject lateinit var stateProvider: com.tdvorak.nothingmodes.engine.runtime.StateProvider
+
+    @Inject lateinit var modeActivationProvider: com.tdvorak.nothingmodes.engine.runtime.ModeActivationProvider
+
     // Every trigger flows through coroutines on this scope — without a
     // handler, one controller throw reaches the default handler and kills
     // the process mid-automation.
@@ -169,6 +173,10 @@ class AutomationService : Service() {
                 ACTION_LOGIN_FAILED -> handleLoginFailed()
                 ACTION_SHAKE -> handleShake()
                 ACTION_MANUAL -> handleManual(intent)
+                ACTION_MODE_END_NOW -> handleModeEndNow(intent)
+                ACTION_MODE_PAUSE -> handleModePause(intent)
+                ACTION_MODE_STOP -> handleModeStop(intent)
+                ACTION_MODE_RESUME -> handleModeResume(intent)
                 ACTION_CALENDAR_EVENT -> handleCalendarEvent(intent)
                 ACTION_DEVICE_STATE -> handleDeviceState(intent)
                 ACTION_AUTOMATION_REMOVED -> handleAutomationRemoved(intent)
@@ -214,6 +222,7 @@ class AutomationService : Service() {
                 store.armed().forEach { automation ->
                     rescheduleOne(automation)
                 }
+                repostActiveControls()
             },
         )
     }
@@ -224,6 +233,7 @@ class AutomationService : Service() {
                 store.armed().forEach { automation ->
                     rescheduleOne(automation)
                 }
+                repostActiveControls()
                 dispatchEvent(
                     TriggerEvent.BootCompleted(
                         eventId = "boot:${System.currentTimeMillis()}",
@@ -231,6 +241,25 @@ class AutomationService : Service() {
                 )
             },
         )
+    }
+
+    /** Rebuilds the ongoing controls notifications after process death —
+     *  the modes outlive their notifications. */
+    private suspend fun repostActiveControls() {
+        runCatching {
+            val helper = ModeNotificationHelper(this@AutomationService)
+            val armed = store.armed()
+            val now = System.currentTimeMillis()
+            val activeIds = modeActivationProvider.activeModeIds().toSet()
+            armed
+                .filter { ModeControlMath.shouldRepostControls(it, activeIds, helper.effectiveRules(it)) }
+                .forEach { helper.postControls(it, ongoing = true) }
+            // Paused cards are visual state too — rebuild them while the
+            // pause is still in the future.
+            armed
+                .filter { ModeControlMath.shouldRepostPaused(it, now) }
+                .forEach { helper.postPaused(it, it.pausedUntilMillis!!) }
+        }.onFailure { android.util.Log.w("AutomationService", "repostActiveControls failed", it) }
     }
 
     // One broken automation (e.g. an invalid geofence) must not abort the
@@ -595,12 +624,86 @@ class AutomationService : Service() {
             intent.getStringExtra(AutomationAlarmReceiver.EXTRA_AUTOMATION_ID)?.let(::AutomationId)
                 ?: return
         val minutes =
-            intent.getStringExtra(EXTRA_SNOOZE_MINUTES)
-                ?.toIntOrNull()
-                ?.coerceIn(1, 24 * 60)
-                ?: DEFAULT_GATE_SNOOZE_MINUTES
+            ModeControlMath.parseSnoozeMinutes(intent.getStringExtra(EXTRA_SNOOZE_MINUTES))
         ModeNotificationHelper(this).cancelGate(automationId)
         scheduler.scheduleGeofenceRecheck(automationId, minutes * 60_000L)
+    }
+
+    /** "End now" on the controls notification — tear down, stay armed. */
+    private fun handleModeEndNow(intent: Intent) {
+        val automationId =
+            intent.getStringExtra(EXTRA_MANUAL_ID)?.let(::AutomationId) ?: return
+        trackJob(
+            scope.launch {
+                store.get(automationId)?.let { automation ->
+                    engineMutex.withLock { engine.endAutomation(automation) }
+                }
+                ModeNotificationHelper(this@AutomationService).apply {
+                    cancelControls(automationId)
+                    cancelPaused(automationId)
+                }
+            },
+        )
+    }
+
+    /** "Pause" — tear down and suppress automatic fires. A positive minutes
+     *  extra pauses for that long; anything else means the rest of today. */
+    private fun handleModePause(intent: Intent) {
+        val automationId =
+            intent.getStringExtra(EXTRA_MANUAL_ID)?.let(::AutomationId) ?: return
+        val minutes = intent.getIntExtra(EXTRA_PAUSE_MINUTES, -1)
+        trackJob(
+            scope.launch {
+                val until =
+                    ModeControlMath.pauseUntilMillis(
+                        minutes,
+                        System.currentTimeMillis(),
+                        java.time.ZoneId.systemDefault(),
+                    )
+                store.get(automationId)?.let { automation ->
+                    engineMutex.withLock { engine.endAutomation(automation) }
+                    val paused = automation.copy(pausedUntilMillis = until)
+                    store.save(paused)
+                    val helper = ModeNotificationHelper(this@AutomationService)
+                    helper.cancelControls(automationId)
+                    helper.postPaused(paused, until)
+                } ?: ModeNotificationHelper(this@AutomationService).cancelControls(automationId)
+            },
+        )
+    }
+
+    /** "Resume" on the paused confirmation card — clear the pause early. */
+    private fun handleModeResume(intent: Intent) {
+        val automationId =
+            intent.getStringExtra(EXTRA_MANUAL_ID)?.let(::AutomationId) ?: return
+        trackJob(
+            scope.launch {
+                store.get(automationId)?.let { automation ->
+                    if (automation.pausedUntilMillis != null) {
+                        store.save(automation.copy(pausedUntilMillis = null))
+                    }
+                }
+                ModeNotificationHelper(this@AutomationService).cancelPaused(automationId)
+            },
+        )
+    }
+
+    /** "Stop" — tear down and disable; the user re-enables it manually. */
+    private fun handleModeStop(intent: Intent) {
+        val automationId =
+            intent.getStringExtra(EXTRA_MANUAL_ID)?.let(::AutomationId) ?: return
+        trackJob(
+            scope.launch {
+                store.get(automationId)?.let { automation ->
+                    engineMutex.withLock { engine.endAutomation(automation) }
+                    store.save(automation.copy(enabled = false))
+                }
+                ModeNotificationHelper(this@AutomationService).apply {
+                    cancelControls(automationId)
+                    cancelPaused(automationId)
+                }
+            },
+        )
     }
 
     /** Defers a gated geofence end: snooze alarm + override notification. */
@@ -676,6 +779,10 @@ class AutomationService : Service() {
                 EngineJson.json.decodeFromString(Automation.serializer(), json)
             }.getOrNull() ?: return
         clearGateState(automation.id)
+        ModeNotificationHelper(this).apply {
+            cancelControls(automation.id)
+            cancelPaused(automation.id)
+        }
         trackJob(scope.launch { engineMutex.withLock { engine.endAutomation(automation) } })
     }
 
@@ -744,12 +851,47 @@ class AutomationService : Service() {
     private fun handleManual(intent: Intent) {
         val idStr = intent.getStringExtra(EXTRA_MANUAL_ID) ?: return
         val automationId = AutomationId(idStr)
-        dispatchEvent(
-            TriggerEvent.ManualFired(
-                eventId = "manual:${System.currentTimeMillis()}",
-                automationId = automationId,
-            ),
-        )
+        val bypass = intent.getBooleanExtra(EXTRA_MANUAL_BYPASS, false)
+        if (bypass) {
+            // Confirmed "run anyway" — skip the pre-check and the engine's
+            // ONLY-IF gate entirely.
+            dispatchEvent(
+                TriggerEvent.ManualFired(
+                    eventId = "manual:${System.currentTimeMillis()}",
+                    automationId = automationId,
+                    bypassConditions = true,
+                ),
+            )
+            return
+        }
+        // Pre-check the ONLY-IF conditions so a blocked manual run asks the
+        // user to confirm instead of silently skipping.
+        val job =
+            scope.launch {
+                val automation = store.get(automationId) ?: return@launch
+                val conditions = automation.conditions
+                val met =
+                    if (conditions == null) {
+                        true
+                    } else {
+                        val state = runCatching { stateProvider.read() }.getOrNull()
+                        state != null &&
+                            com.tdvorak.nothingmodes.engine.runtime.ConditionEvaluator()
+                                .result(conditions, state) ==
+                            com.tdvorak.nothingmodes.engine.runtime.ConditionEvaluator.Result.MET
+                    }
+                if (met) {
+                    dispatchEvent(
+                        TriggerEvent.ManualFired(
+                            eventId = "manual:${System.currentTimeMillis()}",
+                            automationId = automationId,
+                        ),
+                    )
+                } else {
+                    ModeNotificationHelper(this@AutomationService).postRunBlocked(automation)
+                }
+            }
+        trackJob(job)
     }
 
     private fun handleDeviceState(intent: Intent) {
@@ -807,9 +949,35 @@ class AutomationService : Service() {
                             outcome.endDeferred -> deferGateEnd(outcome.automation)
                             isEnd || outcome.isDeactivation -> {
                                 clearGateState(outcome.automation.id)
+                                helper.cancelControls(outcome.automation.id)
                                 helper.postOnEnd(outcome.automation)
                             }
-                            else -> helper.postOnTrigger(outcome.automation, outcome.results)
+                            // Manual runs always confirm — the user tapped
+                            // Run and expects to see what happened.
+                            else -> {
+                                helper.postOnTrigger(
+                                    outcome.automation,
+                                    outcome.results,
+                                    force = event is TriggerEvent.ManualFired,
+                                )
+                                // Quick-controls surface for automations that
+                                // opted in — ongoing while a mode is active,
+                                // a dismissible card after a routine fire.
+                                if (helper.effectiveRules(outcome.automation).contains(com.tdvorak.nothingmodes.engine.model.NotifyRule.Controls)) {
+                                    val ran =
+                                        outcome.results.any {
+                                            it is ActionResult.Success ||
+                                                it is ActionResult.NeedsUserAction ||
+                                                it is ActionResult.DeferredUntilUnlock
+                                        }
+                                    if (ran) {
+                                        val modeLike =
+                                            outcome.automation.type == com.tdvorak.nothingmodes.engine.model.AutomationType.MODE ||
+                                                outcome.automation.trigger is com.tdvorak.nothingmodes.engine.model.Trigger.TimeWindow
+                                        helper.postControls(outcome.automation, ongoing = modeLike)
+                                    }
+                                }
+                            }
                         }
                     }
                     val deferred =
@@ -942,6 +1110,12 @@ class AutomationService : Service() {
         const val EXTRA_MEDIA_ARTIST = "media_artist"
         const val EXTRA_MEDIA_TITLE = "media_title"
         const val EXTRA_MANUAL_ID = "manual_automation_id"
+        const val EXTRA_MANUAL_BYPASS = "manual_bypass_conditions"
+        const val ACTION_MODE_END_NOW = "com.tdvorak.nothingmodes.MODE_END_NOW"
+        const val ACTION_MODE_PAUSE = "com.tdvorak.nothingmodes.MODE_PAUSE"
+        const val ACTION_MODE_STOP = "com.tdvorak.nothingmodes.MODE_STOP"
+        const val ACTION_MODE_RESUME = "com.tdvorak.nothingmodes.MODE_RESUME"
+        const val EXTRA_PAUSE_MINUTES = "pause_minutes"
         const val EXTRA_PACKAGE_INSTALLED = "package_installed"
         const val EXTRA_PACKAGE_NAME = "package_name"
         const val EXTRA_INTENT_ACTION = "intent_action"
@@ -950,7 +1124,6 @@ class AutomationService : Service() {
         const val EXTRA_SCREEN_STATE = "screen_state"
         private const val CHANNEL_ID = "automation_engine"
         private const val NOTIFICATION_ID = 1001
-        private const val DEFAULT_GATE_SNOOZE_MINUTES = 15
         private const val MAX_GATE_RETRIES = 48
     }
 }

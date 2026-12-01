@@ -217,6 +217,7 @@ fun SettingsScreen(
     onGlyphPreview: () -> Unit = {},
     onNotificationLog: () -> Unit = {},
     onQuickSettings: () -> Unit = {},
+    onPermissionHealth: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
     updateViewModel: UpdateViewModel =
         hiltViewModel(
@@ -386,6 +387,12 @@ fun SettingsScreen(
 
                     NothingSectionHeader(text = "Permissions")
                     NothingCard {
+                        NothingListRow(
+                            title = "Health check",
+                            subtitle = "Which modes break per missing grant",
+                            onClick = onPermissionHealth,
+                        )
+                        NothingDivider()
                         PermissionRow(
                             label = "Write Settings",
                             infoText = "Lets modes change system settings like brightness, dark mode, screen timeout, and other Write-Settings-gated actions.",

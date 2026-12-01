@@ -60,6 +60,7 @@ import com.tdvorak.nothingmodes.engine.runtime.FeatureFlags
 import com.tdvorak.nothingmodes.ui.components.CatalogEntry
 import com.tdvorak.nothingmodes.ui.components.CatalogFilter
 import com.tdvorak.nothingmodes.ui.components.CatalogPickerContent
+import com.tdvorak.nothingmodes.ui.components.UnsavedChangesDialog
 import com.tdvorak.nothingmodes.ui.theme.NothingBottomActionBar
 import com.tdvorak.nothingmodes.ui.theme.NothingCard
 import com.tdvorak.nothingmodes.ui.theme.NothingColors
@@ -70,6 +71,7 @@ import com.tdvorak.nothingmodes.ui.theme.NothingListRow
 import com.tdvorak.nothingmodes.ui.theme.NothingSectionHeader
 import com.tdvorak.nothingmodes.ui.theme.NothingSpacing
 import com.tdvorak.nothingmodes.ui.theme.NothingTopBar
+import com.tdvorak.nothingmodes.ui.util.postActionResults
 import com.tdvorak.nothingmodes.ui.util.capabilityGaps
 import com.tdvorak.nothingmodes.ui.util.isHardwareBlocked
 import com.tdvorak.nothingmodes.ui.util.missingCapabilityHint
@@ -80,8 +82,6 @@ import androidx.compose.ui.res.stringResource
 import com.tdvorak.nothingmodes.ui.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
 
 private data class ActionItem(
     val label: String,
@@ -108,6 +108,23 @@ fun ActionCatalogScreen(navController: NavController) {
     var configAction by remember { mutableStateOf<Action?>(null) }
     // Action waiting for a capability-warning confirmation.
     var pendingAction by remember { mutableStateOf<Action?>(null) }
+    // Back with a pending selection asks to commit instead of silently dropping it.
+    var showLeavePrompt by remember { mutableStateOf(false) }
+
+    fun commitSelection() {
+        if (selected.isNotEmpty()) {
+            navController.previousBackStackEntry
+                ?.savedStateHandle
+                ?.postActionResults(selected)
+        }
+        navController.popBackStack()
+    }
+
+    fun tryLeave() {
+        if (selected.isNotEmpty()) showLeavePrompt = true else navController.popBackStackOr("automations")
+    }
+
+    androidx.activity.compose.BackHandler { tryLeave() }
 
     val items =
         remember {
@@ -307,7 +324,7 @@ fun ActionCatalogScreen(navController: NavController) {
         topBar = {
             NothingTopBar(
                 title = stringResource(R.string.picker_add_action),
-                onBack = { navController.popBackStackOr("automations") },
+                onBack = { tryLeave() },
             )
         },
     ) { padding ->
@@ -394,15 +411,7 @@ fun ActionCatalogScreen(navController: NavController) {
                     } else {
                         pluralStringResource(R.plurals.picker_add_n_actions, selected.size, selected.size)
                     },
-                onClick = {
-                    if (selected.isNotEmpty()) {
-                        val json = Json.encodeToString(selected)
-                        navController.previousBackStackEntry
-                            ?.savedStateHandle
-                            ?.set("action_results", json)
-                    }
-                    navController.popBackStack()
-                },
+                onClick = { commitSelection() },
                 enabled = selected.isNotEmpty(),
                 modifier =
                     Modifier
@@ -444,6 +453,23 @@ fun ActionCatalogScreen(navController: NavController) {
                 configAction = null
                 editingIndex = null
             },
+        )
+    }
+
+    if (showLeavePrompt) {
+        UnsavedChangesDialog(
+            title = "Add selected actions?",
+            body = "You picked ${selected.size} action${if (selected.size > 1) "s" else ""} that haven't been added yet.",
+            confirmText = "Add ${selected.size}",
+            onConfirm = {
+                showLeavePrompt = false
+                commitSelection()
+            },
+            onDiscard = {
+                showLeavePrompt = false
+                navController.popBackStack()
+            },
+            onCancel = { showLeavePrompt = false },
         )
     }
 }

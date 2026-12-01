@@ -1,0 +1,209 @@
+package com.tdvorak.nothingmodes.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.viewModelScope
+import com.tdvorak.nothingmodes.capabilities.CapabilitiesCache
+import com.tdvorak.nothingmodes.engine.runtime.AutomationStore
+import com.tdvorak.nothingmodes.ui.theme.NothingCard
+import com.tdvorak.nothingmodes.ui.theme.NothingColors
+import com.tdvorak.nothingmodes.ui.theme.NothingCompactPillButton
+import com.tdvorak.nothingmodes.ui.theme.NothingDivider
+import com.tdvorak.nothingmodes.ui.theme.NothingFonts
+import com.tdvorak.nothingmodes.ui.theme.NothingLabel
+import com.tdvorak.nothingmodes.ui.theme.NothingSpacing
+import com.tdvorak.nothingmodes.ui.theme.NothingStatusDot
+import com.tdvorak.nothingmodes.ui.theme.NothingTopBar
+import com.tdvorak.nothingmodes.ui.util.PermissionHealth
+import com.tdvorak.nothingmodes.ui.util.permissionHealth
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+@HiltViewModel
+class PermissionHealthViewModel
+    @Inject
+    constructor(
+        @ApplicationContext private val context: android.content.Context,
+        private val store: AutomationStore,
+    ) : ViewModel() {
+        private val _rows = MutableStateFlow<List<PermissionHealth>>(emptyList())
+        val rows: StateFlow<List<PermissionHealth>> = _rows.asStateFlow()
+
+        private val _loading = MutableStateFlow(true)
+        val loading: StateFlow<Boolean> = _loading.asStateFlow()
+
+        init {
+            load()
+        }
+
+        fun load() {
+            viewModelScope.launch {
+                val caps = CapabilitiesCache.refresh(context)
+                _rows.value = permissionHealth(context, caps, store.all())
+                _loading.value = false
+            }
+        }
+    }
+
+@Composable
+fun PermissionHealthScreen(
+    onBack: () -> Unit,
+    viewModel: PermissionHealthViewModel = hiltViewModel(),
+) {
+    val context = LocalContext.current
+    val rows by viewModel.rows.collectAsState()
+    val loading by viewModel.loading.collectAsState()
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    // Grants are toggled in system settings — re-check on resume.
+    DisposableEffect(lifecycleOwner) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    viewModel.load()
+                }
+            }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            NothingTopBar(
+                title = "Permission health",
+                onBack = onBack,
+            )
+        },
+    ) { padding ->
+        if (loading) {
+            Box(modifier = Modifier.fillMaxSize().padding(padding))
+        } else {
+            LazyColumn(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(padding),
+                contentPadding =
+                    PaddingValues(
+                        horizontal = NothingSpacing.md,
+                        vertical = NothingSpacing.lg,
+                    ),
+                verticalArrangement = Arrangement.spacedBy(NothingSpacing.md),
+            ) {
+                items(rows, key = { it.label }) { row ->
+                    HealthRow(row = row, onFix = { row.fix(context) })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HealthRow(
+    row: PermissionHealth,
+    onFix: () -> Unit,
+) {
+    NothingCard {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = row.label,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Spacer(modifier = Modifier.height(NothingSpacing.xs))
+                Text(
+                    text = row.detail,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(modifier = Modifier.width(NothingSpacing.md))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                NothingStatusDot(
+                    color =
+                        if (row.granted) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            NothingColors.accent
+                        },
+                    size = 6f,
+                )
+                Spacer(modifier = Modifier.width(NothingSpacing.xs))
+                Text(
+                    text =
+                        when {
+                            row.granted -> "GRANTED"
+                            row.degradedOnly -> "OPTIONAL"
+                            else -> "MISSING"
+                        },
+                    style = MaterialTheme.typography.labelSmall,
+                    color =
+                        if (row.granted) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                    fontFamily = NothingFonts.mono(),
+                )
+            }
+        }
+
+        if (!row.granted && row.affectedModes.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(NothingSpacing.sm))
+            NothingDivider()
+            Spacer(modifier = Modifier.height(NothingSpacing.sm))
+            val shown = row.affectedModes.take(3)
+            val extra = row.affectedModes.size - shown.size
+            NothingLabel(
+                text =
+                    "Affects: " + shown.joinToString(", ") +
+                        if (extra > 0) " +$extra more" else "",
+                color = NothingColors.accent,
+            )
+        }
+
+        if (!row.granted) {
+            Spacer(modifier = Modifier.height(NothingSpacing.md))
+            NothingCompactPillButton(
+                text = row.fixLabel,
+                onClick = onFix,
+            )
+        }
+    }
+}

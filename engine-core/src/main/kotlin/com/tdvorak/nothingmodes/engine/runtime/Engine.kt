@@ -136,6 +136,14 @@ class Engine(
                 // An already-active lifecycle mode ignores a repeated edge.
                 if (modeLike && event !is TriggerEvent.ModeWindowEnd && isLifecycleActive(automation)) continue
 
+                // A user-paused automation stays dark until the pause expires.
+                // Manual runs are explicit intent and window ends must never
+                // be blocked — a swallowed end strands the mode active.
+                if (!forcedRun && event !is TriggerEvent.ModeWindowEnd) {
+                    val pausedUntil = automation.pausedUntilMillis ?: 0L
+                    if (pausedUntil > batchNow) continue
+                }
+
                 // Check day-of-week filter for time-based triggers
                 if (!forcedRun && !shouldFireOnDay(automation.trigger, event, batchNow)) continue
 
@@ -161,8 +169,10 @@ class Engine(
 
                 // Window ends bypass the condition gate too — an unmet ONLY IF
                 // at end-time would otherwise strand the mode ACTIVE with its
-                // settings still applied.
-                if (automation.conditions != null && event !is TriggerEvent.ModeWindowEnd) {
+                // settings still applied. A user-confirmed "run anyway" manual
+                // fire bypasses it as well.
+                val bypassed = event is TriggerEvent.ManualFired && event.bypassConditions
+                if (automation.conditions != null && event !is TriggerEvent.ModeWindowEnd && !bypassed) {
                     val state = runCatching { stateProvider.read() }.getOrDefault(DeviceState(now = batchNow))
                     when (evaluator.result(automation.conditions, state)) {
                         ConditionEvaluator.Result.MET -> Unit

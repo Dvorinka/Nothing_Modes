@@ -52,7 +52,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
@@ -71,16 +70,16 @@ import com.tdvorak.nothingmodes.engine.runtime.PrivacyScrubber
 import com.tdvorak.nothingmodes.ui.theme.NothingColors
 import com.tdvorak.nothingmodes.ui.theme.NothingFonts
 import com.tdvorak.nothingmodes.ui.theme.NothingTopBar
+import com.tdvorak.nothingmodes.ui.util.BuilderResults
 import com.tdvorak.nothingmodes.ui.util.DisplayUnits
+import com.tdvorak.nothingmodes.ui.util.collectBuilderResult
 import com.tdvorak.nothingmodes.ui.util.rememberUnits
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
 import javax.inject.Inject
 import kotlin.math.roundToInt
 
@@ -372,62 +371,30 @@ fun AutomationGraphScreen(
     var pendingDelete by remember { mutableStateOf<GNode?>(null) }
     var pendingEndActions by remember { mutableStateOf(false) }
 
-    // Results arriving back from config/catalog screens — same savedStateHandle
-    // keys the simple builder uses.
+    // Results arriving back from config/catalog screens — same typed
+    // contract the simple builder uses (see BuilderResults).
     val backStackEntry by navController?.currentBackStackEntryAsState()
         ?: remember { mutableStateOf<NavBackStackEntry?>(null) }
 
-    val triggerResultFlow =
-        remember(backStackEntry) {
-            backStackEntry?.savedStateHandle?.getStateFlow("trigger_result", "") ?: MutableStateFlow("")
-        }
-    val triggerResult by triggerResultFlow.collectAsStateWithLifecycle()
-    LaunchedEffect(triggerResult, backStackEntry) {
-        if (triggerResult.isNotEmpty()) {
-            runCatching { Json.decodeFromString<Trigger>(triggerResult) }.getOrNull()?.let {
-                viewModel.update { a -> a.copy(trigger = it) }
-            }
-            backStackEntry?.savedStateHandle?.set("trigger_result", "")
+    backStackEntry.collectBuilderResult<Trigger>(BuilderResults.TRIGGER) { trigger ->
+        viewModel.update { a -> a.copy(trigger = trigger) }
+    }
+
+    backStackEntry.collectBuilderResult<List<Condition>>(BuilderResults.CONDITIONS) { list ->
+        viewModel.update { a ->
+            val merged =
+                list.fold(a.conditions) { acc, c ->
+                    if (acc == null) c else Condition.And(listOf(acc, c))
+                }
+            a.copy(conditions = merged)
         }
     }
 
-    val conditionsResultFlow =
-        remember(backStackEntry) {
-            backStackEntry?.savedStateHandle?.getStateFlow("condition_results", "") ?: MutableStateFlow("")
-        }
-    val conditionsResult by conditionsResultFlow.collectAsStateWithLifecycle()
-    LaunchedEffect(conditionsResult, backStackEntry) {
-        if (conditionsResult.isNotEmpty()) {
-            runCatching { Json.decodeFromString<List<Condition>>(conditionsResult) }.getOrNull()
-                ?.let { list ->
-                    viewModel.update { a ->
-                        val merged =
-                            list.fold(a.conditions) { acc, c ->
-                                if (acc == null) c else Condition.And(listOf(acc, c))
-                            }
-                        a.copy(conditions = merged)
-                    }
-                }
-            backStackEntry?.savedStateHandle?.set("condition_results", "")
-        }
-    }
-
-    val actionsResultFlow =
-        remember(backStackEntry) {
-            backStackEntry?.savedStateHandle?.getStateFlow("action_results", "") ?: MutableStateFlow("")
-        }
-    val actionsResult by actionsResultFlow.collectAsStateWithLifecycle()
-    LaunchedEffect(actionsResult, backStackEntry) {
-        if (actionsResult.isNotEmpty()) {
-            runCatching { Json.decodeFromString<List<Action>>(actionsResult) }.getOrNull()
-                ?.let { list ->
-                    val toEnd = pendingEndActions
-                    pendingEndActions = false
-                    viewModel.update { a ->
-                        if (toEnd) a.copy(endActions = a.endActions + list) else a.copy(actions = a.actions + list)
-                    }
-                }
-            backStackEntry?.savedStateHandle?.set("action_results", "")
+    backStackEntry.collectBuilderResult<List<Action>>(BuilderResults.ACTIONS) { list ->
+        val toEnd = pendingEndActions
+        pendingEndActions = false
+        viewModel.update { a ->
+            if (toEnd) a.copy(endActions = a.endActions + list) else a.copy(actions = a.actions + list)
         }
     }
 

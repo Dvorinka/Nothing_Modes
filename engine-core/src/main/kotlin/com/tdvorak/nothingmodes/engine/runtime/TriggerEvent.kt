@@ -105,6 +105,9 @@ sealed interface TriggerEvent {
     data class ManualFired(
         override val eventId: String,
         val automationId: com.tdvorak.nothingmodes.engine.model.AutomationId,
+        /** Set after the user confirmed "run anyway" on a blocked manual run —
+         *  skips the ONLY-IF condition gate for this fire. */
+        val bypassConditions: Boolean = false,
     ) : TriggerEvent
 
     data class BluetoothDeviceChanged(

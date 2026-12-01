@@ -121,6 +121,7 @@ fun NotifyRulesEditor(
             val hasBefore = rules.any { it is NotifyRule.Before }
             val hasOnTrigger = rules.contains(NotifyRule.OnTrigger)
             val hasOnEnd = rules.contains(NotifyRule.OnEnd)
+            val hasControls = rules.contains(NotifyRule.Controls)
 
             AddRuleChip(
                 text = "+ Early",
@@ -142,6 +143,12 @@ fun NotifyRulesEditor(
                 onClick = { onChange(rules + NotifyRule.OnEnd) },
                 modifier = Modifier.weight(1f),
                 enabled = !hasOnEnd,
+            )
+            AddRuleChip(
+                text = "+ Controls",
+                onClick = { onChange(rules + NotifyRule.Controls) },
+                modifier = Modifier.weight(1f),
+                enabled = !hasControls,
             )
         }
     }
@@ -194,10 +201,12 @@ private fun NotifyRuleRow(
                 is NotifyRule.Before -> "Before it fires"
                 is NotifyRule.OnTrigger -> "When it triggers"
                 is NotifyRule.OnEnd -> "When it ends"
+                is NotifyRule.Controls -> "Quick controls"
             },
         subtitle =
             when (rule) {
                 is NotifyRule.Before -> "${rule.minutes} minutes before"
+                is NotifyRule.Controls -> "End, pause or stop from the shade"
                 else -> "One heads-up"
             },
         onClick = {},

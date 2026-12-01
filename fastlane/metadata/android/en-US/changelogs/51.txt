@@ -1,0 +1,1 @@
+Permission health check in Settings shows which grants each mode needs and links straight to the fix. Automation details gain a "why it may not fire" diagnosis and a one-tap skip for the next run. Reliability and test coverage improvements throughout.
