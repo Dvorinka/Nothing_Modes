@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.19.27]
+
 ### Added
 - Sunrise/sunset automation trigger with optional minute offsets. It calculates events on-device, repeats daily, uses a fixed location when one is configured, and otherwise uses the newest cached device location without continuous tracking.
 - HTTP request actions can now send custom headers (one `Name: value` pair per line), covering authenticated webhooks and Home Assistant tokens. Headers are stripped from shared exports.

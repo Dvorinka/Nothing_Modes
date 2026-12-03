@@ -1,0 +1,1 @@
+Sunrise/sunset triggers, sensor-state triggers, clearer diagnostics with developer reporting, reliable recurring modes, corrected location-permission guidance, and a safer touch-passable Ultra Dim fallback.
