@@ -7,6 +7,7 @@
 - HTTP request actions can now send custom headers (one `Name: value` pair per line), covering authenticated webhooks and Home Assistant tokens. Headers are stripped from shared exports.
 - Doze idle device-state trigger, so modes can react when Android enters or leaves deep idle background restriction.
 - Ambient-light device-state trigger with dark/dim/bright buckets, plus barometric pressure and relative-humidity change triggers on devices that have those sensors.
+- Execution-log entries and mode activity rows now carry plain-language explanations of what happened and why. Errors, blocked diagnoses, and missing permissions can be reported to the developer directly from the row; the feedback form shows the exact diagnostic context before sending it.
 
 ### Fixed
 - Proximity near/far detection now follows Android's sensor contract: low values mean near, maximum range means far.

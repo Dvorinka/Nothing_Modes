@@ -20,6 +20,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -85,6 +88,7 @@ fun PermissionHealthScreen(
     val rows by viewModel.rows.collectAsState()
     val loading by viewModel.loading.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
+    var reportRow by remember { mutableStateOf<PermissionHealth?>(null) }
 
     // Grants are toggled in system settings — re-check on resume.
     DisposableEffect(lifecycleOwner) {
@@ -96,6 +100,13 @@ fun PermissionHealthScreen(
             }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    reportRow?.let { row ->
+        FeedbackDialog(
+            onDismiss = { reportRow = null },
+            diagnosticContext = permissionReportContext(row),
+        )
     }
 
     Scaffold(
@@ -123,7 +134,11 @@ fun PermissionHealthScreen(
                 verticalArrangement = Arrangement.spacedBy(NothingSpacing.md),
             ) {
                 items(rows, key = { it.label }) { row ->
-                    HealthRow(row = row, onFix = { row.fix(context) })
+                    HealthRow(
+                        row = row,
+                        onFix = { row.fix(context) },
+                        onReport = { reportRow = row },
+                    )
                 }
             }
         }
@@ -134,6 +149,7 @@ fun PermissionHealthScreen(
 private fun HealthRow(
     row: PermissionHealth,
     onFix: () -> Unit,
+    onReport: () -> Unit,
 ) {
     NothingCard {
         Row(
@@ -200,10 +216,26 @@ private fun HealthRow(
 
         if (!row.granted) {
             Spacer(modifier = Modifier.height(NothingSpacing.md))
-            NothingCompactPillButton(
-                text = row.fixLabel,
-                onClick = onFix,
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm)) {
+                NothingCompactPillButton(
+                    text = row.fixLabel,
+                    onClick = onFix,
+                )
+                NothingCompactPillButton(
+                    text = "Report",
+                    onClick = onReport,
+                )
+            }
         }
     }
 }
+
+internal fun permissionReportContext(row: PermissionHealth): String =
+    listOf(
+        "Permission health report",
+        "Permission: ${row.label}",
+        "State: " + if (row.degradedOnly) "optional, not enabled" else "missing",
+        "What it affects: ${row.detail}",
+        "Affected modes: " + (row.affectedModes.takeIf { it.isNotEmpty() }?.joinToString(", ") ?: "-"),
+        "Suggested fix: ${row.fixLabel}",
+    ).joinToString("\n")

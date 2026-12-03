@@ -3,6 +3,7 @@ package com.tdvorak.nothingmodes.ui.screens
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,8 +19,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -65,6 +68,57 @@ internal fun auditKindLabel(kind: String): String =
         "ERROR" -> "Error"
         else -> kind.replace("_", " ").lowercase().replaceFirstChar { it.uppercase() }
     }
+
+
+/** Plain-language meaning behind a timeline row. Shown behind the row's info
+ *  icon so the log stays compact but explains both what happened and why. */
+internal fun auditKindExplanation(kind: String): String =
+    when (kind) {
+        "FIRED" -> "The trigger was seen and the automation started running its actions."
+        "ACTION_FAILED" -> "The automation started, but this action did not complete. The detail is the controller's error; permissions, Shizuku, or a missing device capability are the usual causes."
+        "ACTION_REPLAYED" -> "This action could not run while the phone was locked, so Nothing Modes completed it after unlock."
+        "MODE_ACTIVATED" -> "The mode became active and its start actions were applied."
+        "MODE_DEACTIVATED" -> "The mode ended. Restore and end actions were applied where configured."
+        "SUPPRESSED_COOLDOWN" -> "The trigger was seen again too soon. Cooldown prevents rapid repeated runs."
+        "SUPPRESSED_CONFLICT" -> "Another active mode already controls one of the same settings, so this run was skipped rather than fighting over it."
+        "SUPPRESSED_DUPLICATE" -> "This exact lifecycle edge was already handled. It is recorded here so the skip is visible instead of silent."
+        "END_DEFERRED" -> "The mode reached its end, but its location gate was not satisfied. Nothing Modes postponed the end and will re-check position instead of ending blindly."
+        "CONDITIONS_NOT_MET" -> "The trigger fired, but at least one only-if condition was false, so no actions ran."
+        "BLOCKED_POLICY" -> "Android or Nothing Modes policy blocked the run. Check the detail and permission health."
+        "RULE_NEEDS_REVIEW" -> "This automation needs review before it can run, usually because its capabilities or rules changed."
+        "ERROR" -> "Something unexpected failed inside the automation engine. The detail is the technical error."
+        else -> "Engine event recorded by Nothing Modes."
+    }
+
+/** Events a user may reasonably need to question or report. Successful lifecycle
+ *  rows stay quiet; blocked, skipped, deferred, and failed rows get the action. */
+internal val REPORTABLE_AUDIT_KINDS =
+    setOf(
+        "SUPPRESSED_COOLDOWN",
+        "SUPPRESSED_CONFLICT",
+        "SUPPRESSED_DUPLICATE",
+        "CONDITIONS_NOT_MET",
+        "BLOCKED_POLICY",
+        "END_DEFERRED",
+        "RULE_NEEDS_REVIEW",
+        "ERROR",
+        "ACTION_FAILED",
+    )
+
+internal fun auditReportContext(
+    entry: AuditEntry,
+    automationName: String,
+    formattedTime: String,
+): String =
+    listOf(
+        "Execution log report",
+        "Event: ${auditKindLabel(entry.kind)}",
+        "Mode: $automationName",
+        "Automation id: ${entry.automationId}",
+        "Time: $formattedTime",
+        "Detail: ${entry.detail.ifBlank { "-" }}",
+        "Meaning: ${auditKindExplanation(entry.kind)}",
+    ).joinToString("\n")
 
 private fun formatLatency(ms: Long): String =
     if (ms >= 1000) "%.1f s".format(ms / 1000f) else "$ms ms"
@@ -152,9 +206,17 @@ fun ExecutionLogScreen(
     val names by viewModel.names.collectAsState()
     val units = rememberUnits()
     var page by remember { mutableIntStateOf(0) }
+    var reportContext by remember { mutableStateOf<String?>(null) }
     val pageCount = maxOf(1, (entries.size + LOG_PAGE_SIZE - 1) / LOG_PAGE_SIZE)
     val safePage = page.coerceIn(0, pageCount - 1)
     val pageEntries = entries.drop(safePage * LOG_PAGE_SIZE).take(LOG_PAGE_SIZE)
+
+    reportContext?.let { contextText ->
+        FeedbackDialog(
+            onDismiss = { reportContext = null },
+            diagnosticContext = contextText,
+        )
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -263,6 +325,7 @@ fun ExecutionLogScreen(
                         NothingCard {
                             pageEntries.forEachIndexed { index, entry ->
                                 val isError = entry.kind == "ERROR" || entry.kind == "ACTION_FAILED"
+                                val canReport = entry.kind in REPORTABLE_AUDIT_KINDS
                                 val kindColor =
                                     when (entry.kind) {
                                         "FIRED" -> MaterialTheme.colorScheme.primary
@@ -283,6 +346,7 @@ fun ExecutionLogScreen(
                                 NothingListRow(
                                     title = auditKindLabel(entry.kind),
                                     titleColor = if (isError) NothingColors.accent else null,
+                                    infoText = auditKindExplanation(entry.kind),
                                     subtitle =
                                         (names[entry.automationId] ?: entry.automationId) +
                                             (if (entry.detail.isNotEmpty()) " · ${entry.detail}" else "") +
@@ -298,12 +362,33 @@ fun ExecutionLogScreen(
                                         }
                                     },
                                     trailing = {
-                                        Text(
-                                            text = units.formatTimestamp(entry.timestamp),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = if (isError) NothingColors.accent else MaterialTheme.colorScheme.onSurfaceVariant,
-                                            fontFamily = NothingFonts.mono(),
-                                        )
+                                        Column(horizontalAlignment = Alignment.End) {
+                                            Text(
+                                                text = units.formatTimestamp(entry.timestamp),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = if (isError) NothingColors.accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                fontFamily = NothingFonts.mono(),
+                                            )
+                                            if (canReport) {
+                                                Text(
+                                                    text = "[ REPORT ]",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                    fontFamily = NothingFonts.mono(),
+                                                    modifier =
+                                                        Modifier
+                                                            .clickable {
+                                                                reportContext =
+                                                                    auditReportContext(
+                                                                        entry,
+                                                                        names[entry.automationId] ?: entry.automationId,
+                                                                        units.formatTimestamp(entry.timestamp),
+                                                                    )
+                                                            }
+                                                            .padding(top = NothingSpacing.xs),
+                                                )
+                                            }
+                                        }
                                     },
                                 )
                             }
