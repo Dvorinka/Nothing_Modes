@@ -13,6 +13,7 @@
 - Sensor listeners now run only while an armed mode actually uses them, instead of keeping every motion/environment sensor awake whenever the monitor service is running.
 - Actions deferred behind the lock screen now leave an execution-log entry when replayed after unlock, instead of disappearing silently.
 - Ultra dim no longer makes protected apps reject taps on the overlay-permission path. That path now uses Android's compositor dim layer with a fully transparent, non-touchable overlay window, so secure screens such as Google Play settings do not treat taps as obscured. The dim percentage is also applied once instead of being compounded by the window and view alpha.
+- Recurring clock and sunrise/sunset modes now re-apply on every scheduled occurrence even when an earlier activation never ended. Duplicate state edges still do not re-run, but they now appear in the execution log as skipped duplicates instead of disappearing silently.
 
 ## [0.19.25]
 

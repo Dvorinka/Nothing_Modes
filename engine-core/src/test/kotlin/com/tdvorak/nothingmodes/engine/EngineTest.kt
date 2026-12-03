@@ -12,6 +12,9 @@ import com.tdvorak.nothingmodes.engine.model.EngineJson
 import com.tdvorak.nothingmodes.engine.model.NightMode
 import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.runtime.ActionResult
+import com.tdvorak.nothingmodes.engine.runtime.AuditEvent
+import com.tdvorak.nothingmodes.engine.runtime.AuditKind
+import com.tdvorak.nothingmodes.engine.runtime.AuditSink
 import com.tdvorak.nothingmodes.engine.runtime.ConditionEvaluator
 import com.tdvorak.nothingmodes.engine.runtime.CronSchedule
 import com.tdvorak.nothingmodes.engine.runtime.DeviceState
@@ -260,6 +263,72 @@ class EngineTest {
     }
 
     @Test
+    fun `recurring time mode re-applies on each scheduled occurrence while active`() =
+        runTest {
+            val store = InMemoryAutomationStore()
+            val automation =
+                Automation(
+                    id = AutomationId("school-mode"),
+                    name = "School",
+                    type = AutomationType.MODE,
+                    createdBy = CreatedBy.USER,
+                    status = AutomationStatus.ARMED,
+                    trigger = Trigger.Time(cron = "30 7 * * *", tz = "Europe/Prague"),
+                    actions = listOf(Action.SetDnd(DndMode.PRIORITY)),
+                )
+            store.save(automation)
+
+            val executed = mutableListOf<Action>()
+            val active = mutableSetOf<String>()
+            val engine =
+                Engine(
+                    store = store,
+                    executor =
+                        com.tdvorak.nothingmodes.engine.runtime.ActionExecutor { action, _ ->
+                            executed += action
+                            ActionResult.Success
+                        },
+                    modeActivationSink =
+                        object : com.tdvorak.nothingmodes.engine.runtime.ModeActivationSink {
+                            override suspend fun activate(
+                                automationId: AutomationId,
+                                atMillis: Long,
+                            ) {
+                                active += automationId.value
+                            }
+
+                            override suspend fun deactivate(
+                                automationId: AutomationId,
+                                atMillis: Long,
+                            ) {
+                                active -= automationId.value
+                            }
+                        },
+                    modeActivationProvider =
+                        com.tdvorak.nothingmodes.engine.runtime.ModeActivationProvider {
+                            active.toList()
+                        },
+                )
+
+            fun fire(id: String) =
+                TriggerEnvelope(
+                    id = id,
+                    event =
+                        TriggerEvent.TimeFired(
+                            eventId = id,
+                            automationId = automation.id,
+                            atMillis = System.currentTimeMillis(),
+                        ),
+                    receivedAtMillis = System.currentTimeMillis(),
+                )
+
+            assertEquals(1, engine.onTrigger(fire("day-1")).size)
+            assertEquals(1, engine.onTrigger(fire("day-2")).size)
+            assertEquals(2, executed.size, "A recurring clock mode must re-apply even when the prior activation never ended")
+            assertTrue("school-mode" in active)
+        }
+
+    @Test
     fun `cron schedule parses and matches`() {
         val cron = CronSchedule("0 8 * * *", java.time.ZoneId.of("Europe/Prague"))
         val morning = java.time.ZonedDateTime.of(2026, 1, 15, 8, 0, 0, 0, java.time.ZoneId.of("Europe/Prague"))
@@ -296,9 +365,14 @@ class EngineTest {
 
             val executed = mutableListOf<Action>()
             val active = mutableSetOf<String>()
+            val auditEvents = mutableListOf<AuditEvent>()
             val engine =
                 Engine(
                     store = store,
+                    audit =
+                        AuditSink { event ->
+                            auditEvents += event
+                        },
                     executor =
                         com.tdvorak.nothingmodes.engine.runtime.ActionExecutor { action, _ ->
                             executed += action
@@ -347,6 +421,7 @@ class EngineTest {
                 )
             assertEquals(0, repeat.size)
             assertEquals(2, executed.size)
+            assertEquals(1, auditEvents.count { it.kind == AuditKind.SUPPRESSED_DUPLICATE && it.detail == "already_active" })
 
             // Inverse edge: deactivation — no action re-run, glyph cleared,
             // mode removed from the active set.
