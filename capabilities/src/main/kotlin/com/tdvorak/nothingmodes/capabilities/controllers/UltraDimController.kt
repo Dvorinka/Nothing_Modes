@@ -10,6 +10,7 @@ import android.graphics.PixelFormat
 import android.graphics.Point
 import android.graphics.Rect
 import android.hardware.display.DisplayManager
+import android.hardware.input.InputManager
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
@@ -30,11 +31,15 @@ import android.view.accessibility.AccessibilityManager
  *  - [DimOverlayAccessibilityService] (preferred): TYPE_ACCESSIBILITY_OVERLAY
  *    is a trusted overlay — touches pass through unflagged, so secure UIs
  *    (sign-in sheets, permission dialogs, account pickers) keep working at any
- *    intensity. Also immune to the API-31 cutoff that drops ALL touches once
- *    an untrusted overlay exceeds ~80% opacity.
+ *    intensity.
  *  - Fallback: TYPE_APPLICATION_OVERLAY — needs "display over other apps".
- *    Touches pass through but stay flagged partially-obscured (some secure UIs
- *    ignore them) and above ~80% opacity Android swallows every touch.
+ *    This host is untrusted by Android's input protections. Android's
+ *    compositor dim layer cannot be used here: it is a separate system-owned
+ *    occluding window and blocks input outright, so the fallback dims the
+ *    overlay window directly. Since Android 12, untrusted pass-through
+ *    overlays are capped at the maximum obscuring opacity (normally 80%);
+ *    touches then pass, but secure UIs may still treat them as obscured. The
+ *    accessibility host is the only tap-safe full-intensity path.
  *
  * The window is sized to the real display bounds (not MATCH_PARENT, which can
  * stop short of nav-bar/cutout regions) and re-sized on display rotation.
@@ -65,14 +70,6 @@ object UltraDimController {
     val isActive: Boolean
         get() = percent > 0
 
-    /**
-     * True while the overlay rides the accessibility host — touches pass
-     * through completely unaffected. False on the SAW fallback, where secure
-     * UIs may ignore flagged touches.
-     */
-    val isTouchSafe: Boolean
-        get() = trustedHost != null
-
     /** Fired on the main thread after every effective intensity change (0 = off). */
     @Volatile
     var onChanged: ((Int) -> Unit)? = null
@@ -95,14 +92,6 @@ object UltraDimController {
             )
             true
         }.getOrDefault(false)
-
-    /**
-     * True while the overlay can only ride the untrusted SAW path even though
-     * a trusted host exists in this build — secure UIs may eat touches until
-     * the user enables the accessibility service.
-     */
-    fun needsTrustedHostFix(context: Context): Boolean =
-        !isTouchSafe && serviceDeclared(context)
 
     /** True when the user enabled the dim accessibility service in system settings. */
     fun accessibilityServiceEnabled(context: Context): Boolean {
@@ -222,6 +211,7 @@ object UltraDimController {
     @Volatile
     private var overlayView: View? = null
 
+    @Volatile
     private var attachedHost: Host? = null
     private var displayListener: DisplayManager.DisplayListener? = null
     private var displayManager: DisplayManager? = null
@@ -248,7 +238,6 @@ object UltraDimController {
                 }
         val view = overlayView
         if (view != null && attachedHost?.windowType == host.windowType) {
-            view.alpha = percent / 100f
             val lp = layoutParams(host)
             view.layoutParams = lp
             runCatching { host.windowManager.updateViewLayout(view, lp) }
@@ -271,7 +260,6 @@ object UltraDimController {
         val newView =
             View(host.context).apply {
                 setBackgroundColor(Color.BLACK)
-                alpha = percent / 100f
             }
         return runCatching {
             host.windowManager.addView(newView, layoutParams(host))
@@ -355,7 +343,8 @@ object UltraDimController {
             gravity = Gravity.TOP or Gravity.START
             x = 0
             y = 0
-            alpha = percent / 100f
+            alpha = opacity(host)
+            dimAmount = 0f
             // jarvis: SHORT_EDGES is the best available below API 30 — a
             // landscape (long-edge) cutout can stay undimmed there; upgrade if
             // minSdk rises to 30.
@@ -366,6 +355,21 @@ object UltraDimController {
                     WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
                 }
         }
+    }
+
+    private fun opacity(host: Host): Float {
+        val requested = percent / 100f
+        if (host.windowType != WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY ||
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.S
+        ) {
+            return requested
+        }
+        val maximum =
+            runCatching {
+                host.context.getSystemService(InputManager::class.java)
+                    ?.maximumObscuringOpacityForTouch
+            }.getOrNull() ?: 0.8f
+        return requested.coerceAtMost(maximum)
     }
 
     private fun notifyChanged() {

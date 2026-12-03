@@ -1,9 +1,12 @@
 package com.tdvorak.nothingmodes.automation.scheduler
 
+import android.Manifest
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.location.LocationManager
 import android.net.Uri
 import android.os.Build
 import android.util.Log
@@ -17,6 +20,7 @@ import com.tdvorak.nothingmodes.engine.model.GeofenceEndMode
 import com.tdvorak.nothingmodes.engine.model.NotifyRule
 import com.tdvorak.nothingmodes.engine.model.Transition
 import com.tdvorak.nothingmodes.engine.model.Trigger
+import com.tdvorak.nothingmodes.engine.runtime.SolarCalculator
 import com.tdvorak.nothingmodes.engine.model.inverse
 import com.tdvorak.nothingmodes.engine.runtime.CronSchedule
 import java.time.ZoneId
@@ -45,6 +49,7 @@ class AutomationScheduler(
     fun schedule(automation: Automation) {
         when (val trigger = automation.trigger) {
             is Trigger.Time -> scheduleTime(automation, trigger)
+            is Trigger.Solar -> scheduleSolar(automation, trigger)
             is Trigger.TimeWindow -> scheduleWindow(automation, trigger)
             is Trigger.Geofence -> scheduleGeofence(automation, trigger)
             else -> Unit
@@ -62,6 +67,7 @@ class AutomationScheduler(
         }
         scheduledBefore.remove(automationId.value)
         cancelGeofenceRecheck(automationId)
+        alarmManager.cancel(solarRetryPendingIntent(automationId))
         for (index in 0 until MAX_GEOFENCE_CHECKS) {
             alarmManager.cancel(windowCheckPendingIntent(automationId, index))
         }
@@ -284,6 +290,98 @@ class AutomationScheduler(
         val triggerAtMillis = next.toInstant().toEpochMilli()
         setAlarm(id, triggerAtMillis, isTime = true)
         scheduleBefore(automation, triggerAtMillis)
+    }
+
+    /** Schedule the next daily sunrise/sunset occurrence. Coordinates explicit
+     *  in the trigger win; otherwise the newest cached platform fix is enough —
+     *  kilometre-scale error moves the solar edge by only a few minutes. */
+    private fun scheduleSolar(
+        automation: Automation,
+        trigger: Trigger.Solar,
+    ) {
+        val id = automation.id
+        val location = resolveSolarLocation(trigger)
+        if (location == null) {
+            Log.w(TAG, "Solar trigger for ${id.value} has no usable location yet; retrying later")
+            scheduleSolarRetry(id)
+            return
+        }
+        val zone = ZoneId.systemDefault()
+        val now = ZonedDateTime.now(zone)
+        val next =
+            (0..SOLAR_SEARCH_DAYS)
+                .asSequence()
+                .map { now.toLocalDate().plusDays(it.toLong()) }
+                .mapNotNull { date ->
+                    SolarCalculator
+                        .eventTime(trigger.event, date, location.first, location.second, zone)
+                        ?.plusMinutes(trigger.offsetMinutes.toLong())
+                }.firstOrNull { it.isAfter(now) }
+        if (next == null) {
+            Log.w(TAG, "Skipping solar trigger for ${id.value}: no event within $SOLAR_SEARCH_DAYS days")
+            return
+        }
+        val triggerAtMillis = next.toInstant().toEpochMilli()
+        setAlarm(id, triggerAtMillis, isTime = true)
+        alarmManager.cancel(solarRetryPendingIntent(id))
+        scheduleBefore(automation, triggerAtMillis)
+    }
+
+    private fun resolveSolarLocation(trigger: Trigger.Solar): Pair<Double, Double>? {
+        val explicitLat = trigger.lat
+        val explicitLng = trigger.lng
+        if (explicitLat != null && explicitLng != null) {
+            return if (explicitLat in -90.0..90.0 && explicitLng in -180.0..180.0) {
+                explicitLat to explicitLng
+            } else {
+                null
+            }
+        }
+        val granted =
+            context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+                context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (!granted) return null
+        val manager = context.getSystemService(LocationManager::class.java) ?: return null
+        val location =
+            runCatching {
+                manager
+                    .getProviders(true)
+                    .mapNotNull { provider ->
+                        runCatching { manager.getLastKnownLocation(provider) }.getOrNull()
+                    }.maxWithOrNull(
+                        compareBy<android.location.Location> { it.elapsedRealtimeNanos }
+                            .thenBy { it.time },
+                    )
+            }.getOrNull() ?: return null
+        return location.latitude to location.longitude
+    }
+
+    /** Location can be granted but still have no cached fix on a fresh or
+     *  freshly-reset device. Retry inexactly; granting permission or any later
+     *  platform fix lets the next attempt arm the real solar alarm. */
+    private fun scheduleSolarRetry(id: AutomationId) {
+        runCatching {
+            alarmManager.setAndAllowWhileIdle(
+                AlarmManager.RTC_WAKEUP,
+                System.currentTimeMillis() + SOLAR_RETRY_DELAY_MS,
+                solarRetryPendingIntent(id),
+            )
+        }.onFailure { Log.w(TAG, "Cannot schedule solar retry for ${id.value}", it) }
+    }
+
+    private fun solarRetryPendingIntent(id: AutomationId): PendingIntent {
+        val intent =
+            Intent(context, AutomationAlarmReceiver::class.java).apply {
+                action = AutomationAlarmReceiver.ACTION_SOLAR_RETRY
+                data = Uri.parse("nothingmodes://alarm/${id.value}/solar_retry")
+                putExtra(AutomationAlarmReceiver.EXTRA_AUTOMATION_ID, id.value)
+            }
+        return PendingIntent.getBroadcast(
+            context,
+            requestCode(id.value, isStart = true) xor 0x501A,
+            intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
     }
 
     private fun canScheduleExactAlarms(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
@@ -530,6 +628,8 @@ class AutomationScheduler(
         /** Window-check alarms per geofence automation — also bounds the
          *  cancel() sweep. Time-window conditions beyond this are ignored. */
         private const val MAX_GEOFENCE_CHECKS = 4
+        private const val SOLAR_SEARCH_DAYS = 370
+        private const val SOLAR_RETRY_DELAY_MS = 6 * 60 * 60 * 1000L
     }
 }
 

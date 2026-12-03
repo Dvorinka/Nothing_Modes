@@ -129,6 +129,10 @@ fun deviceStateLabel(key: String): String =
         DeviceStateKeys.THERMAL -> "Thermal status"
         DeviceStateKeys.ORIENTATION -> "Orientation"
         DeviceStateKeys.PROXIMITY -> "Proximity"
+        DeviceStateKeys.AMBIENT_LIGHT -> "Ambient light"
+        DeviceStateKeys.PRESSURE_HPA -> "Pressure"
+        DeviceStateKeys.RELATIVE_HUMIDITY -> "Humidity"
+        DeviceStateKeys.DOZE_IDLE -> "Doze idle"
         else -> key.replace('_', ' ').replaceFirstChar { it.uppercase() }
     }
 
@@ -166,6 +170,7 @@ fun triggerTypeDescription(trigger: Trigger): String =
     when (trigger) {
         is Trigger.Time -> "Runs at a set time or interval"
         is Trigger.TimeWindow -> "Active between two times of day"
+        is Trigger.Solar -> "Runs around sunrise or sunset"
         is Trigger.Immediate -> "Runs when you tap Run"
         is Trigger.Notification -> "When a matching notification arrives"
         is Trigger.PhoneState -> "On call, SMS, and dialer events"
@@ -208,6 +213,16 @@ fun triggerDescription(
             }
             is Trigger.TimeWindow ->
                 "${units.formatLocalTime(trigger.startLocal)}–${units.formatLocalTime(trigger.endLocal)}"
+            is Trigger.Solar -> {
+                val base = if (trigger.event == com.tdvorak.nothingmodes.engine.model.SolarEvent.SUNRISE) "Sunrise" else "Sunset"
+                val offset =
+                    when {
+                        trigger.offsetMinutes > 0 -> " +${trigger.offsetMinutes}m"
+                        trigger.offsetMinutes < 0 -> " ${trigger.offsetMinutes}m"
+                        else -> ""
+                    }
+                base + offset
+            }
             is Trigger.Immediate -> "Immediate"
             is Trigger.Notification -> "Notification from ${appLabel(trigger.pkg)}"
             is Trigger.PhoneState -> "Phone: ${trigger.event.name.enumLabel()}"

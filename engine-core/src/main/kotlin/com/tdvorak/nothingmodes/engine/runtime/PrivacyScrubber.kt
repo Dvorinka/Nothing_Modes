@@ -85,6 +85,10 @@ object PrivacyScrubber {
                 if (trigger.textMatch != null) missing += "message text"
                 trigger.copy(number = null, textMatch = null)
             }
+            is Trigger.Solar -> {
+                if (trigger.lat != null || trigger.lng != null) missing += "solar trigger location"
+                trigger.copy(lat = null, lng = null)
+            }
             is Trigger.CalendarEvent -> {
                 if (trigger.calendarId != null || trigger.titleMatch != null || trigger.events.isNotEmpty()) {
                     missing += "calendar event"
@@ -157,8 +161,10 @@ object PrivacyScrubber {
             }
             is Action.HttpRequest -> {
                 // Webhook URLs routinely carry secret tokens in the path.
-                if (action.url.isNotBlank() || action.body.isNotBlank()) missing += "request URL and body"
-                action.copy(url = "", body = "")
+                if (action.url.isNotBlank() || action.body.isNotBlank() || action.headers.isNotBlank()) {
+                    missing += "request URL, headers, and body"
+                }
+                action.copy(url = "", body = "", headers = "")
             }
             is Action.ShellCommand -> {
                 if (action.command.isNotBlank()) missing += "shell command"

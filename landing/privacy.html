@@ -43,7 +43,8 @@
     <li>Crash and error reporting is <strong>optional and off by default</strong>. If you enable it in Settings &rarr; Privacy, the app sends anonymous reports (device model, Android version, app version, exception details and stack trace) to the developer's own server — not to Google or any third party. No account, advertising ID, or device identifier is included.</li>
     <li>If reporting is off and the app crashes, the next launch shows what happened and offers a one-time <strong>Send report</strong> / <strong>Don't send</strong> choice. Nothing is uploaded without that explicit tap — "Don't send" deletes the report.</li>
     <li>No account or sign-in is required.</li>
-    <li>No user data is sent to our servers, except the opt-in or explicitly confirmed crash reports described above.</li>
+    <li>Feedback is sent only when you type or confirm a report and tap Send. It includes your message, optional reply email, app/device version metadata, and any diagnostic context shown in the feedback dialog before sending.</li>
+    <li>No user data is sent to our servers, except the opt-in or explicitly confirmed crash reports and user-initiated feedback described above.</li>
   </ul>
   <p>The app does make a small number of network requests, all initiated by the user or for user-facing features:</p>
   <table>
@@ -53,6 +54,7 @@
     <tr><td>GitHub Releases APK download</td><td>Download an update APK when the user approves an update</td><td>None (anonymous, via device DownloadManager)</td></tr>
     <tr><td><code>rybbit.tdvorak.dev/api/script.js</code></td><td>Anonymous page-view analytics on the website only</td><td>None (anonymous)</td></tr>
     <tr><td><code>POST nothing-modes-infos-team.tdvorak.dev/api/crash</code></td><td>Optional crash/error reporting — only when enabled in Settings &rarr; Privacy or confirmed via "Send report" on the post-crash prompt</td><td>Anonymous crash report (see above)</td></tr>
+    <tr><td><code>POST nothing-modes-infos-team.tdvorak.dev/api/feedback</code></td><td>User-initiated feedback or problem report, sent only after tapping Send in the feedback dialog</td><td>Message, optional contact email, app/device metadata, and the diagnostic context displayed before sending</td></tr>
   </table>
 
   <h2>Data Storage</h2>

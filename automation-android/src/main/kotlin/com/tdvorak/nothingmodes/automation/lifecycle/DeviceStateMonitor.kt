@@ -102,6 +102,10 @@ class DeviceStateMonitor(
                 val prev = last[key]
                 if (prev == value) return
                 last[key] = value
+                // Sensor-produced keys have no readable current value at
+                // monitor start. Their first sample establishes the baseline;
+                // it is not a transition and must not fire automations.
+                if (prev == null) return
                 prev
             }
         val intent =
@@ -249,6 +253,11 @@ class DeviceStateMonitor(
         return bool(pm.isPowerSaveMode)
     }
 
+    private fun readDozeIdle(): String {
+        val pm = context.getSystemService(PowerManager::class.java) ?: return "false"
+        return bool(pm.isDeviceIdleMode)
+    }
+
     @SuppressLint("MissingPermission")
     private fun readWifiRadio(): String {
         val wm = context.applicationContext.getSystemService(WifiManager::class.java) ?: return "false"
@@ -354,6 +363,8 @@ class DeviceStateMonitor(
                         -> update(DeviceStateKeys.HEADPHONES) { readHeadphones() }
                         PowerManager.ACTION_POWER_SAVE_MODE_CHANGED ->
                             update(DeviceStateKeys.POWER_SAVING) { readPowerSaver() }
+                        PowerManager.ACTION_DEVICE_IDLE_MODE_CHANGED ->
+                            update(DeviceStateKeys.DOZE_IDLE) { readDozeIdle() }
                         LocationManager.MODE_CHANGED_ACTION,
                         LocationManager.PROVIDERS_CHANGED_ACTION,
                         -> update(DeviceStateKeys.LOCATION) { readLocation() }
@@ -385,6 +396,7 @@ class DeviceStateMonitor(
                 addAction(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
                 addAction(BluetoothAdapter.ACTION_CONNECTION_STATE_CHANGED)
                 addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
+                addAction(PowerManager.ACTION_DEVICE_IDLE_MODE_CHANGED)
                 addAction(LocationManager.MODE_CHANGED_ACTION)
                 addAction(LocationManager.PROVIDERS_CHANGED_ACTION)
                 addAction(Intent.ACTION_AIRPLANE_MODE_CHANGED)
@@ -522,6 +534,7 @@ class DeviceStateMonitor(
                 DeviceStateKeys.THERMAL to { readThermal() },
                 DeviceStateKeys.CHARGING_STATUS to { readChargingStatus() },
                 DeviceStateKeys.ORIENTATION to { readOrientation() },
+                DeviceStateKeys.DOZE_IDLE to { readDozeIdle() },
             )
 
         /**

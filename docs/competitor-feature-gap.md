@@ -17,18 +17,20 @@ Source: extracted on-device (Nothing Phone 3, A024) on 2026-11-01.
 
 ## Tier 1 — cheap, high value
 
-- **HTTP request action** (method/url/headers/body). Biggest single gap; enables Home Assistant, IFTTT, webhooks. Both competitors ship it.
-- **Run shell command (Shizuku)** action. `PrivilegedShell` already exists — one catalog entry unlocks everything else for power users. Automate ships three variants (shell/privileged/root).
-- **Run / enable / disable mode** action — modes calling modes (their subroutine + macro-enable).
-- **Toast** and **Speak text (TTS)** actions — trivial feedback actions.
-- **Headphones connected trigger** — already a condition; trivial to expose as trigger.
-- **Shake / orientation / proximity triggers** — plain `SensorManager`.
-- **App installed / removed trigger** — `PACKAGE_ADDED` broadcast.
-- **Reject / end call** action — `TelecomManager.endCall()`/permission-gated.
-- **Media track changed** trigger — extends the existing media-session listener.
-- **Send broadcast / intent action** + **intent-received trigger** — interop primitives.
-- **Sunrise/sunset** option on the time trigger.
-- **Failed-login trigger** (photo/DND on wrong PIN) — `DeviceAdminReceiver`.
+> Tier 1 is now complete. Entries below are kept as historical comparison and marked where shipped.
+
+- ~~**HTTP request action** (method/url/headers/body)~~ — implemented, including custom headers.
+- ~~**Run shell command (Shizuku)** action~~ — implemented through `PrivilegedShell`.
+- ~~**Run / enable / disable mode** action~~ — implemented.
+- ~~**Toast** and **Speak text (TTS)** actions~~ — implemented.
+- ~~**Headphones connected trigger**~~ — implemented.
+- ~~**Shake / orientation / proximity triggers**~~ — implemented through `SensorStateMonitor` and device-state edges.
+- ~~**App installed / removed trigger**~~ — implemented.
+- ~~**Reject / end call** action~~ — implemented through the Shizuku input-keyevent path.
+- ~~**Media track changed** trigger~~ — implemented.
+- ~~**Send broadcast / intent action** + **intent-received trigger**~~ — implemented.
+- ~~**Sunrise/sunset** option on the time trigger~~ — implemented as a repeating Solar trigger with offsets and optional fixed coordinates.
+- ~~**Failed-login trigger**~~ — implemented on GitHub/F-Droid builds with device admin.
 
 ## Tier 2 — moderate
 
@@ -37,14 +39,14 @@ Source: extracted on-device (Nothing Phone 3, A024) on 2026-11-01.
 - **NFC tag scanned trigger** — Nothing phones have NFC; foreground dispatch or reader-mode.
 - **Take photo / record audio** — camera + `MediaRecorder`.
 - **Continue-on-error** flag per action (their failure-catch).
-- **Ambient light / pressure / humidity / pedometer / significant-motion** sensors — conditions + triggers.
+- ~~**Ambient light**~~ — implemented as coarse dark/dim/bright device-state edges. Pressure and humidity are implemented as integer device-state edges where hardware exists; pedometer and significant-motion sensors remain open.
 - **Activity recognition** (still/walk/run/drive) — needs Play-services permission, popular MacroDroid trigger.
 - **Wi-Fi connect-to-SSID**, USB/BT tether toggles, preferred network type (5G/LTE) — all via Shizuku shell.
 - **Locale/Tasker plugin host** — run Tasker plugins inside our modes.
 - **Ask-before-run dialogs** (confirm/choice dialogs as actions).
 - **QR generate / scan**, OCR (ML Kit), read/write file, screenshot-content checks.
 - **Signal-strength / cell-tower** triggers and conditions (weak Wi-Fi → mobile data).
-- **Doze/idle**, **work-profile quiet mode**, **AppOps set** — Shizuku one-liners.
+- ~~**Doze/idle**~~ — implemented as a device-state trigger. **Work-profile quiet mode** and **AppOps set** remain Shizuku one-liners.
 
 ## Tier 3 — defer or skip
 

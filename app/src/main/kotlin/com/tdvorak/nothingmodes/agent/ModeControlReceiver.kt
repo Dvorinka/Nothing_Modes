@@ -227,9 +227,11 @@ class ModeControlReceiver : BroadcastReceiver() {
                   "enabled": true
                 }
 
-                Trigger type values: manual, time, time_window, notification, phone_state, connectivity,
-                boot, battery_level, screen_state, app_opened, geofence, bt_device, wifi_connected,
-                calendar_event, charger_connected, device_unlocked, device_locked, torch_state, media_playback.
+                Trigger type values: manual, immediate, time, time_window, solar, notification, phone_state,
+                connectivity, boot, battery_level, screen_state, app_opened, geofence, bt_device,
+                wifi_connected, calendar_event, charger_connected, device_unlocked, device_locked,
+                torch_state, media_playback, media_track_changed, headphones_connected,
+                app_installed_removed, intent_received, failed_login, shake, device_state.
 
                 Action type values: set_wifi, set_bluetooth, set_dnd, set_volume, set_brightness,
                 set_wallpaper, set_glyph, glyph_preset, glyph_turnoff, wait, vibrate, media_control, ...

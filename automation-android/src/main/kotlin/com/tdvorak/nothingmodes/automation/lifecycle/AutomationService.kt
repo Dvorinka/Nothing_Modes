@@ -22,6 +22,7 @@ import com.tdvorak.nothingmodes.automation.scheduler.AutomationScheduler
 import com.tdvorak.nothingmodes.capabilities.PendingUnlockStore
 import com.tdvorak.nothingmodes.engine.model.Automation
 import com.tdvorak.nothingmodes.engine.model.AutomationId
+import com.tdvorak.nothingmodes.engine.model.AutomationStatus
 import com.tdvorak.nothingmodes.engine.model.ChargerSource
 import com.tdvorak.nothingmodes.engine.model.ConnMedium
 import com.tdvorak.nothingmodes.engine.model.ConnState
@@ -151,6 +152,7 @@ class AutomationService : Service() {
                 AutomationAlarmReceiver.ACTION_NOTIFY_BEFORE -> handleNotifyBefore(intent)
                 AutomationAlarmReceiver.ACTION_GEOFENCE_RECHECK -> handleGeofenceRecheck(intent)
                 AutomationAlarmReceiver.ACTION_GEOFENCE_CHECK -> handleGeofenceCheck(intent)
+                AutomationAlarmReceiver.ACTION_SOLAR_RETRY -> handleSolarRetry(intent)
                 ACTION_GATE_FORCE_END -> handleGateForceEnd(intent)
                 ACTION_GATE_SNOOZE -> handleGateSnooze(intent)
                 ACTION_BATTERY_CHANGED -> handleBatteryChanged(intent)
@@ -284,7 +286,7 @@ class AutomationService : Service() {
             scope.launch {
                 store.get(id)?.let { automation ->
                     val trigger = automation.trigger
-                    if (trigger is Trigger.Time && !trigger.isOneShot()) {
+                    if ((trigger is Trigger.Time && !trigger.isOneShot()) || trigger is Trigger.Solar) {
                         scheduler.schedule(automation)
                     }
                 }
@@ -323,6 +325,21 @@ class AutomationService : Service() {
         trackJob(
             scope.launch {
                 store.get(id)?.let { scheduler.rearmGeofenceChecks(it) }
+            },
+        )
+    }
+
+    /** Retries a solar schedule after permission or a cached location fix
+     *  becomes available. This alarm is internal and must never fire the mode. */
+    private fun handleSolarRetry(intent: Intent) {
+        val automationId = intent.getStringExtra(AutomationAlarmReceiver.EXTRA_AUTOMATION_ID) ?: return
+        trackJob(
+            scope.launch {
+                store.get(AutomationId(automationId))?.let { automation ->
+                    if (automation.enabled && automation.status == AutomationStatus.ARMED && automation.trigger is Trigger.Solar) {
+                        rescheduleOne(automation)
+                    }
+                }
             },
         )
     }

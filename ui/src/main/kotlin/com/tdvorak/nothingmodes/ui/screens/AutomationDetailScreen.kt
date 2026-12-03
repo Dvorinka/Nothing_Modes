@@ -52,6 +52,7 @@ import com.tdvorak.nothingmodes.automation.lifecycle.startForegroundServiceSafel
 import com.tdvorak.nothingmodes.capabilities.CapabilitiesCache
 import com.tdvorak.nothingmodes.engine.model.Automation
 import com.tdvorak.nothingmodes.engine.model.AutomationStatus
+import com.tdvorak.nothingmodes.engine.model.CapabilityRequirements
 import com.tdvorak.nothingmodes.data.community.CommunityApi
 import com.tdvorak.nothingmodes.engine.model.EngineJson
 import com.tdvorak.nothingmodes.engine.model.actionDescription
@@ -64,6 +65,7 @@ import com.tdvorak.nothingmodes.engine.runtime.ImportExportService
 import com.tdvorak.nothingmodes.ui.prefs.CreatorPreferences
 import com.tdvorak.nothingmodes.ui.theme.NothingCardLarge
 import com.tdvorak.nothingmodes.ui.theme.NothingColors
+import com.tdvorak.nothingmodes.ui.theme.NothingCompactPillButton
 import com.tdvorak.nothingmodes.ui.theme.NothingDivider
 import com.tdvorak.nothingmodes.ui.theme.NothingFonts
 import com.tdvorak.nothingmodes.ui.theme.NothingIconCircle
@@ -364,6 +366,7 @@ fun AutomationDetailScreen(
     val context = androidx.compose.ui.platform.LocalContext.current
     var detailAction by remember { mutableStateOf<com.tdvorak.nothingmodes.engine.model.Action?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var reportContext by remember { mutableStateOf<String?>(null) }
     val appLabel = rememberAppLabelResolver()
     val appIconResolver = rememberAppIconResolver()
     val units = rememberUnits()
@@ -834,6 +837,21 @@ fun AutomationDetailScreen(
                                 },
                             )
                         }
+                        if (problem) {
+                            Spacer(modifier = Modifier.height(NothingSpacing.md))
+                            NothingCompactPillButton(
+                                text = "Report this diagnosis",
+                                onClick = {
+                                    reportContext =
+                                        modeDiagnosticContext(
+                                            data,
+                                            verdict,
+                                            verdictDetail,
+                                            missingGrants,
+                                        )
+                                },
+                            )
+                        }
                     }
                 }
 
@@ -845,24 +863,32 @@ fun AutomationDetailScreen(
                         recentEvents.forEachIndexed { index, entry ->
                             if (index > 0) NothingDivider()
                             val isFailure = entry.kind == "ACTION_FAILED" || entry.kind == "ERROR"
+                            val canReport = entry.kind in REPORTABLE_AUDIT_KINDS
                             NothingListRow(
                                 title = auditKindLabel(entry.kind),
                                 titleColor = if (isFailure) NothingColors.accent else null,
+                                infoText = auditKindExplanation(entry.kind),
                                 subtitle =
                                     (if (entry.detail.isNotEmpty()) "${entry.detail} · " else "") +
                                         units.formatTimestamp(entry.timestamp),
                                 trailing = {
-                                    Text(
-                                        text = units.formatTimestamp(entry.timestamp),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color =
-                                            if (isFailure) {
-                                                NothingColors.accent
-                                            } else {
-                                                MaterialTheme.colorScheme.onSurfaceVariant
-                                            },
-                                        fontFamily = NothingFonts.mono(),
-                                    )
+                                    if (canReport) {
+                                        Text(
+                                            text = "[ REPORT ]",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            fontFamily = NothingFonts.mono(),
+                                            modifier =
+                                                Modifier.clickable {
+                                                    reportContext =
+                                                        auditReportContext(
+                                                            entry,
+                                                            data.name,
+                                                            units.formatTimestamp(entry.timestamp),
+                                                        )
+                                                },
+                                        )
+                                    }
                                 },
                             )
                         }
@@ -911,6 +937,13 @@ fun AutomationDetailScreen(
         }
     }
 
+    reportContext?.let { contextText ->
+        FeedbackDialog(
+            onDismiss = { reportContext = null },
+            diagnosticContext = contextText,
+        )
+    }
+
     detailAction?.let { action ->
         com.tdvorak.nothingmodes.ui.components.InfoDialog(
             title = actionDescription(action),
@@ -955,20 +988,34 @@ fun AutomationDetailScreen(
     }
 }
 
+
+internal fun modeDiagnosticContext(
+    automation: Automation,
+    verdict: String,
+    verdictDetail: String?,
+    missingGrants: List<PermissionHealth>,
+): String =
+    listOf(
+        "Mode diagnostic report",
+        "Mode: ${automation.name}",
+        "Automation id: ${automation.id.value}",
+        "Enabled: ${automation.enabled}",
+        "Verdict: $verdict",
+        "Why: ${verdictDetail ?: "-"}",
+        "Capabilities: " +
+            CapabilityRequirements.derive(
+                automation.trigger,
+                automation.actions,
+                automation.conditions,
+                automation.endActions,
+            ).sorted().joinToString(", ").ifBlank { "-" },
+        "Missing grants: " + (missingGrants.takeIf { it.isNotEmpty() }?.joinToString(", ") { it.label } ?: "-"),
+    ).joinToString("\n")
+
 /** Audit kinds that blocked or degraded a run — the raw material for the
  *  "why it may not fire" verdict. Pause and disabled never reach the audit
  *  log (the engine skips them silently), so they aren't listed here. */
-private val BLOCKING_AUDIT_KINDS =
-    setOf(
-        "SUPPRESSED_COOLDOWN",
-        "SUPPRESSED_CONFLICT",
-        "SUPPRESSED_DUPLICATE",
-        "CONDITIONS_NOT_MET",
-        "BLOCKED_POLICY",
-        "END_DEFERRED",
-        "ERROR",
-        "ACTION_FAILED",
-    )
+private val BLOCKING_AUDIT_KINDS = REPORTABLE_AUDIT_KINDS
 
 /** Detail text for the action overview dialog — description plus requirement. */
 private fun actionDetailText(action: com.tdvorak.nothingmodes.engine.model.Action): String {

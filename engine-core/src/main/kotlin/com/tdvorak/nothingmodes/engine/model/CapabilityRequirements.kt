@@ -5,6 +5,9 @@ object CapabilityIds {
     // Triggers
     const val TRIGGER_TIME = "trigger_time"
     const val TRIGGER_TIME_WINDOW = "trigger_time_window"
+    const val TRIGGER_SOLAR = "trigger_solar"
+    /** Approximate device location used only when a solar trigger has no fixed coordinates. */
+    const val TRIGGER_SOLAR_LOCATION = "trigger_solar_location"
     const val TRIGGER_IMMEDIATE = "trigger_immediate"
     const val TRIGGER_NOTIFICATION = "trigger_notification"
     const val TRIGGER_PHONE_SMS = "trigger_phone_sms"
@@ -21,6 +24,8 @@ object CapabilityIds {
     const val TRIGGER_SCREEN_STATE = "trigger_screen_state"
     const val TRIGGER_APP_OPENED = "trigger_app_opened"
     const val TRIGGER_GEOFENCE = "trigger_geofence"
+    /** Android 10+ requires background location before geofences can fire while the app is closed. */
+    const val TRIGGER_GEOFENCE_BACKGROUND = "trigger_geofence_background"
     const val TRIGGER_MANUAL = "trigger_manual"
     const val TRIGGER_BT_DEVICE = "trigger_bt_device"
     const val TRIGGER_WIFI_CONNECTED = "trigger_wifi_connected"
@@ -182,6 +187,8 @@ object CapabilityLabels {
             CapabilityIds.TRIGGER_FAILED_LOGIN -> "Device admin access"
             CapabilityIds.TRIGGER_SHAKE -> "Motion sensor"
             CapabilityIds.TRIGGER_GEOFENCE, CapabilityIds.STATE_LOCATION -> "Location permission"
+            CapabilityIds.TRIGGER_GEOFENCE_BACKGROUND -> "Background location permission"
+            CapabilityIds.TRIGGER_SOLAR_LOCATION -> "Approximate location permission"
             CapabilityIds.STATE_READER_SETTING,
             CapabilityIds.STATE_READER_SYSTEM_PROPERTY,
             CapabilityIds.STATE_READER_SYSFS,
@@ -215,6 +222,11 @@ object CapabilityRequirements {
         when (trigger) {
             is Trigger.Time -> setOf(CapabilityIds.TRIGGER_TIME)
             is Trigger.TimeWindow -> setOf(CapabilityIds.TRIGGER_TIME_WINDOW)
+            is Trigger.Solar ->
+                buildSet {
+                    add(CapabilityIds.TRIGGER_SOLAR)
+                    if (trigger.lat == null || trigger.lng == null) add(CapabilityIds.TRIGGER_SOLAR_LOCATION)
+                }
             is Trigger.Immediate -> setOf(CapabilityIds.TRIGGER_IMMEDIATE)
             is Trigger.Notification -> setOf(CapabilityIds.TRIGGER_NOTIFICATION)
             is Trigger.PhoneState ->
@@ -237,7 +249,7 @@ object CapabilityRequirements {
             is Trigger.BatteryLevel -> setOf(CapabilityIds.TRIGGER_BATTERY_LEVEL)
             is Trigger.ScreenStateTrigger -> setOf(CapabilityIds.TRIGGER_SCREEN_STATE)
             is Trigger.AppOpened -> setOf(CapabilityIds.TRIGGER_APP_OPENED)
-            is Trigger.Geofence -> setOf(CapabilityIds.TRIGGER_GEOFENCE)
+            is Trigger.Geofence -> setOf(CapabilityIds.TRIGGER_GEOFENCE, CapabilityIds.TRIGGER_GEOFENCE_BACKGROUND)
             is Trigger.Manual -> setOf(CapabilityIds.TRIGGER_MANUAL)
             is Trigger.BluetoothDevice -> setOf(CapabilityIds.TRIGGER_BT_DEVICE)
             is Trigger.WifiConnected -> setOf(CapabilityIds.TRIGGER_WIFI_CONNECTED)

@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+### Added
+- Sunrise/sunset automation trigger with optional minute offsets. It calculates events on-device, repeats daily, uses a fixed location when one is configured, and otherwise uses the newest cached device location without continuous tracking.
+- HTTP request actions can now send custom headers (one `Name: value` pair per line), covering authenticated webhooks and Home Assistant tokens. Headers are stripped from shared exports.
+- Doze idle device-state trigger, so modes can react when Android enters or leaves deep idle background restriction.
+- Ambient-light device-state trigger with dark/dim/bright buckets, plus barometric pressure and relative-humidity change triggers on devices that have those sensors.
+- Execution-log entries and mode activity rows now carry plain-language explanations of what happened and why. Errors, blocked diagnoses, and missing permissions can be reported to the developer directly from the row; the feedback form shows the exact diagnostic context before sending it.
+- Permission setup now distinguishes precise, approximate, and background location. Sunrise/sunset can use approximate access, while geofences correctly report Android 10+'s background-location requirement.
+
+### Fixed
+- Proximity near/far detection now follows Android's sensor contract: low values mean near, maximum range means far.
+- Sensor listeners now run only while an armed mode actually uses them, instead of keeping every motion/environment sensor awake whenever the monitor service is running.
+- Actions deferred behind the lock screen now leave an execution-log entry when replayed after unlock, instead of disappearing silently.
+- Ultra dim uses the dim accessibility service whenever available so protected apps continue to accept taps at full intensity. The overlay-permission fallback no longer uses Android's compositor dim layer, which the input system treats as a separate occluding window and blocks outright; on Android 12+ it is capped at the platform touch-transparency limit (normally 80%) so ordinary touches keep passing.
+- Recurring clock and sunrise/sunset modes now re-apply on every scheduled occurrence even when an earlier activation never ended. Duplicate state edges still do not re-run, but they now appear in the execution log as skipped duplicates instead of disappearing silently.
+- Solar offsets can now be negative in the editor. Automatic solar scheduling retries after permission or a cached location fix appears instead of waiting forever, and polar-region searches look ahead a full year. New pressure, humidity, and volume device-state triggers no longer default to matching the boolean value `true`.
+
 ## [0.19.25]
 
 ### Fixed

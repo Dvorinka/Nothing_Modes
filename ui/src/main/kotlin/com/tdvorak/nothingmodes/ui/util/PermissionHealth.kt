@@ -54,10 +54,20 @@ private val NOTIFICATION_LISTENER_IDS =
         CapabilityIds.ACTION_CLEAR_NOTIFICATIONS,
     )
 
-private val LOCATION_IDS =
+private val PRECISE_LOCATION_IDS =
     setOf(
         CapabilityIds.TRIGGER_GEOFENCE,
         CapabilityIds.STATE_LOCATION,
+    )
+
+private val BACKGROUND_LOCATION_IDS =
+    setOf(
+        CapabilityIds.TRIGGER_GEOFENCE_BACKGROUND,
+    )
+
+private val APPROXIMATE_LOCATION_IDS =
+    setOf(
+        CapabilityIds.TRIGGER_SOLAR_LOCATION,
     )
 
 /** Builds the full health list. [automations] may include disabled modes —
@@ -82,6 +92,18 @@ fun permissionHealth(
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
 
+    val preciseLocationModes = affectedBy(PRECISE_LOCATION_IDS)
+    val backgroundLocationModes = affectedBy(BACKGROUND_LOCATION_IDS)
+    val approximateLocationModes = affectedBy(APPROXIMATE_LOCATION_IDS)
+    val locationAffectedModes = (preciseLocationModes + approximateLocationModes).distinct()
+    val locationGranted =
+        if (preciseLocationModes.isNotEmpty()) {
+            caps.hasLocationPermission &&
+                (backgroundLocationModes.isEmpty() || caps.hasBackgroundLocationPermission)
+        } else {
+            caps.hasLocationPermission || caps.hasCoarseLocationPermission
+        }
+
     val rows =
         mutableListOf(
             PermissionHealth(
@@ -90,7 +112,7 @@ fun permissionHealth(
                 granted = caps.hasExactAlarm,
                 affectedModes =
                     enabled
-                        .filter { it.trigger is Trigger.Time || it.trigger is Trigger.TimeWindow }
+                        .filter { it.trigger is Trigger.Time || it.trigger is Trigger.TimeWindow || it.trigger is Trigger.Solar }
                         .map { it.name },
                 fixLabel = "Allow exact alarms",
                 fix = { ctx ->
@@ -141,11 +163,22 @@ fun permissionHealth(
             ),
             PermissionHealth(
                 label = "Location",
-                detail = "Geofence triggers and at-location conditions.",
-                granted = caps.hasLocationPermission,
-                affectedModes = affectedBy(LOCATION_IDS),
+                detail = "Geofences need precise + background access while closed; sunrise/sunset triggers need only approximate access.",
+                granted = locationGranted,
+                affectedModes = locationAffectedModes,
                 fixLabel = "Allow location",
-                fix = { ctx -> openAppPermissionPage(ctx, Manifest.permission.ACCESS_FINE_LOCATION) },
+                fix = { ctx ->
+                    openAppPermissionPage(
+                        ctx,
+                        when {
+                            preciseLocationModes.isNotEmpty() && !caps.hasLocationPermission ->
+                                Manifest.permission.ACCESS_FINE_LOCATION
+                            backgroundLocationModes.isNotEmpty() -> Manifest.permission.ACCESS_BACKGROUND_LOCATION
+                            preciseLocationModes.isNotEmpty() -> Manifest.permission.ACCESS_FINE_LOCATION
+                            else -> Manifest.permission.ACCESS_COARSE_LOCATION
+                        },
+                    )
+                },
             ),
             PermissionHealth(
                 label = "Notification listener",
@@ -167,7 +200,7 @@ fun permissionHealth(
         rows +=
             PermissionHealth(
                 label = "Accessibility service",
-                detail = "Ultra dim taps keep working in secure UIs when the trusted host is enabled.",
+                detail = "Optional trusted host for ultra dim. Without it, Android caps the fallback near 80% and secure apps may still reject taps.",
                 granted = UltraDimController.accessibilityServiceEnabled(context),
                 affectedModes = affectedBy(setOf(CapabilityIds.ACTION_SET_ULTRA_DIM)),
                 fixLabel = "Enable service",

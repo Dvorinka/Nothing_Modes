@@ -12,6 +12,7 @@ import com.tdvorak.nothingmodes.engine.model.Transition
 import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.model.affectedSettings
 import com.tdvorak.nothingmodes.engine.model.isGlyphAction
+import com.tdvorak.nothingmodes.engine.model.isOneShot
 import com.tdvorak.nothingmodes.engine.model.supportsRestore
 import kotlinx.coroutines.CancellationException
 import java.time.Instant
@@ -133,8 +134,27 @@ class Engine(
                     continue
                 }
 
-                // An already-active lifecycle mode ignores a repeated edge.
-                if (modeLike && event !is TriggerEvent.ModeWindowEnd && isLifecycleActive(automation)) continue
+                // An already-active lifecycle mode ignores duplicate state edges.
+                // Recurring clock/solar alarms are different: each occurrence is
+                // a deliberate re-application of the mode, not a duplicate edge.
+                val recurringScheduledFire =
+                    event is TriggerEvent.TimeFired &&
+                        (
+                            (automation.trigger as? Trigger.Time)?.let { !it.isOneShot() } == true ||
+                                automation.trigger is Trigger.Solar
+                        )
+                if (modeLike && event !is TriggerEvent.ModeWindowEnd && isLifecycleActive(automation) && !recurringScheduledFire) {
+                    audit.record(
+                        AuditEvent(
+                            automationId = automation.id,
+                            kind = AuditKind.SUPPRESSED_DUPLICATE,
+                            atMillis = batchNow,
+                            detail = "already_active",
+                            eventId = envelope.id,
+                        ),
+                    )
+                    continue
+                }
 
                 // A user-paused automation stays dark until the pause expires.
                 // Manual runs are explicit intent and window ends must never

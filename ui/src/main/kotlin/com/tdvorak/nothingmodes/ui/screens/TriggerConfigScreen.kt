@@ -80,6 +80,7 @@ import com.tdvorak.nothingmodes.engine.model.GeofenceEndMode
 import com.tdvorak.nothingmodes.engine.model.PhoneEvent
 import com.tdvorak.nothingmodes.engine.model.PickedCalendarEvent
 import com.tdvorak.nothingmodes.engine.model.ScreenState
+import com.tdvorak.nothingmodes.engine.model.SolarEvent
 import com.tdvorak.nothingmodes.engine.model.Transition
 import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.phone.PhoneNumberFormatter
@@ -205,10 +206,18 @@ private fun deviceStateSpecs(): List<DeviceStateSpec> =
             info = "Fires when the phone rotates between portrait and landscape. Auto-rotate must be on for the sensor to drive this."),
         DeviceStateSpec(DeviceStateKeys.PROXIMITY, "Device", Icons.Outlined.NearMe, listOf("near" to "Near (covered)", "far" to "Far (uncovered)"),
             info = "Fires when the phone is covered (pocket, face-down, a hand over it) or uncovered. Great for pocket-on/off automations."),
+        DeviceStateSpec(DeviceStateKeys.AMBIENT_LIGHT, "Device", Icons.Outlined.WbSunny, listOf("dark" to "Dark", "dim" to "Dim", "bright" to "Bright"),
+            info = "Fires when ambient light crosses coarse buckets: under 1 lux is dark, 1–39 lux dim, 40+ lux bright."),
+        DeviceStateSpec(DeviceStateKeys.PRESSURE_HPA, "Device", Icons.Outlined.Speed, null,
+            info = "Fires when barometric pressure changes by at least 1 hPa. No events are produced on devices without a pressure sensor."),
+        DeviceStateSpec(DeviceStateKeys.RELATIVE_HUMIDITY, "Device", Icons.Outlined.WaterDrop, null,
+            info = "Fires when relative humidity changes by at least 1 percent. No events are produced on devices without a humidity sensor."),
         DeviceStateSpec(DeviceStateKeys.AUTO_ROTATE, "Device", Icons.Outlined.ScreenRotation, BOOL_VALUES,
             info = "Fires when auto-rotate turns on or off."),
         DeviceStateSpec(DeviceStateKeys.AOD, "Device", Icons.Outlined.WatchLater, BOOL_VALUES,
             info = "Fires when Always-on Display turns on or off."),
+        DeviceStateSpec(DeviceStateKeys.DOZE_IDLE, "Device", Icons.Outlined.Bedtime, BOOL_VALUES,
+            info = "Fires when Android enters or leaves deep Doze idle mode. Use it to react when background work is being deferred."),
         DeviceStateSpec(DeviceStateKeys.THERMAL, "Device", Icons.Outlined.Thermostat, THERMAL_VALUES,
             info = "Android thermal severity level (0–6), reported by the system — not a temperature. " +
                 "0 none, 1 light, 2 moderate, 3 severe, 4 critical, 5 emergency, 6 shutdown."),
@@ -242,6 +251,10 @@ private fun defaultDeviceStateValue(spec: DeviceStateSpec): String =
         ?: when (spec.key) {
             DeviceStateKeys.RINGER_MODE -> "silent"
             DeviceStateKeys.CHARGING_LIMIT -> "50"
+            DeviceStateKeys.VOLUME_MEDIA,
+            DeviceStateKeys.PRESSURE_HPA,
+            DeviceStateKeys.RELATIVE_HUMIDITY,
+            -> DeviceStateKeys.ANY_VALUE
             else -> "true"
         }
 
@@ -249,6 +262,7 @@ private fun triggerTypes(): List<TriggerType> =
     listOf(
         // Time / Day covers one-shot times AND windowed modes — toggle inside.
         TriggerType("Time / Day", "Schedule", Icons.Outlined.Schedule, Trigger.Time(cron = "0 12 * * *", tz = defaultTimeZone())),
+        TriggerType("Sunrise / sunset", "Schedule", Icons.Outlined.WbTwilight, Trigger.Solar(SolarEvent.SUNRISE)),
         TriggerType("Calendar", "Schedule", Icons.Outlined.CalendarMonth, Trigger.CalendarEvent()),
         TriggerType("Manual", "Manual", Icons.Outlined.TouchApp, Trigger.Manual),
         TriggerType("Boot", "Device", Icons.Outlined.PowerSettingsNew, Trigger.Boot),
@@ -567,6 +581,13 @@ private fun TriggerConfigContent(
                     onUpdate = onUpdate,
                 )
             }
+
+        is Trigger.Solar ->
+            SolarContent(
+                trigger = t,
+                caps = caps,
+                onUpdate = onUpdate,
+            )
 
         is Trigger.TimeWindow ->
             Column {
@@ -1421,6 +1442,84 @@ private fun ssidFromWifiManager(context: android.content.Context): String? {
         ?.ssid
         ?.takeUnless { it == android.net.wifi.WifiManager.UNKNOWN_SSID }
         ?.removeSurrounding("\"")
+}
+
+@Composable
+private fun SolarContent(
+    trigger: Trigger.Solar,
+    caps: DeviceCapabilities,
+    onUpdate: (Trigger.Solar) -> Unit,
+) {
+    Column {
+        ExactAlarmWarning(caps)
+        NothingEnumSelector(
+            label = "Solar event",
+            value = if (trigger.event == SolarEvent.SUNRISE) "Sunrise" else "Sunset",
+            options = listOf("Sunrise", "Sunset"),
+            onSelect = { onUpdate(trigger.copy(event = if (it == "Sunrise") SolarEvent.SUNRISE else SolarEvent.SUNSET)) },
+            infoText = "Calculated on-device for the trigger location. It repeats every day and reschedules itself after each fire.",
+        )
+        Spacer(modifier = Modifier.height(NothingSpacing.sm))
+        // Keep the raw text locally: "-" is a necessary intermediate while
+        // typing a negative offset, but it is not a valid integer to save yet.
+        var offsetText by remember {
+            mutableStateOf(trigger.offsetMinutes.takeIf { it != 0 }?.toString() ?: "")
+        }
+        NothingInput(
+            value = offsetText,
+            onValueChange = { raw ->
+                var value = raw.filterIndexed { index, c -> c.isDigit() || (c == '-' && index == 0) }.take(4)
+                val parsed = value.toIntOrNull()
+                if (parsed != null && parsed !in -720..720) {
+                    value = parsed.coerceIn(-720, 720).toString()
+                }
+                offsetText = value
+                when {
+                    value.toIntOrNull() != null -> onUpdate(trigger.copy(offsetMinutes = value.toInt()))
+                    value.isBlank() || value == "-" -> onUpdate(trigger.copy(offsetMinutes = 0))
+                }
+            },
+            label = "Offset minutes (optional)",
+            infoText = "Negative fires before the event. Example: -30 fires half an hour before sunset. Limited to ±12 hours.",
+        )
+        Spacer(modifier = Modifier.height(NothingSpacing.sm))
+        val fixed = trigger.lat != null && trigger.lng != null
+        BooleanRow(
+            label = "Fixed location",
+            checked = fixed,
+            onChange = { enabled ->
+                if (enabled) {
+                    onUpdate(trigger.copy(lat = trigger.lat ?: 0.0, lng = trigger.lng ?: 0.0))
+                } else {
+                    onUpdate(trigger.copy(lat = null, lng = null))
+                }
+            },
+        )
+        Spacer(modifier = Modifier.height(NothingSpacing.sm))
+        if (fixed) {
+            com.tdvorak.nothingmodes.ui.components.LocationMapPicker(
+                lat = trigger.lat ?: 0.0,
+                lng = trigger.lng ?: 0.0,
+                radiusM = 1000.0,
+                onPick = { lat, lng -> onUpdate(trigger.copy(lat = lat, lng = lng)) },
+            )
+            Spacer(modifier = Modifier.height(NothingSpacing.sm))
+            HelpText(
+                text = "Fixed coordinates are approximate enough for sunrise and sunset. They stay inside this mode and remove the location-permission requirement.",
+            )
+        } else {
+            PermissionGate(
+                permissions = listOf(android.Manifest.permission.ACCESS_COARSE_LOCATION),
+                rationale = "Sunrise and sunset are calculated from the device's newest cached location. Nothing Modes does not need continuous tracking for this trigger.",
+                disclosure = permissionDisclosure(android.Manifest.permission.ACCESS_COARSE_LOCATION).body,
+                disclosureTitle = permissionDisclosure(android.Manifest.permission.ACCESS_COARSE_LOCATION).title,
+            ) {
+                HelpText(
+                    text = "Uses the newest cached device location each day. No continuous tracking is started; if no cached fix exists, the trigger waits rather than guessing.",
+                )
+            }
+        }
+    }
 }
 
 @Composable

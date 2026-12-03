@@ -476,6 +476,14 @@ fun ActionConfigScreen(
                         )
                         Spacer(modifier = Modifier.height(NothingSpacing.sm))
                         NothingInput(
+                            value = a.headers,
+                            onValueChange = { action = a.copy(headers = it) },
+                            label = "Headers (optional)",
+                            placeholder = "Authorization: Bearer ...",
+                            singleLine = false,
+                        )
+                        Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                        NothingInput(
                             value = a.body,
                             onValueChange = { action = a.copy(body = it) },
                             label = "Body (optional)",

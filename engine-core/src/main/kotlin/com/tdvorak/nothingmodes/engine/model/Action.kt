@@ -696,6 +696,9 @@ sealed interface Action {
         val url: String = "",
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         val body: String = "",
+        /** Optional headers, one `Name: value` pair per line. */
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val headers: String = "",
     ) : Action
 
     /**

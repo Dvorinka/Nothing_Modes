@@ -19,7 +19,7 @@ class TriggerMatcher {
         event: TriggerEvent,
     ): Boolean =
         when (trigger) {
-            is Trigger.Time -> event is TriggerEvent.TimeFired
+            is Trigger.Time, is Trigger.Solar -> event is TriggerEvent.TimeFired
 
             is Trigger.TimeWindow ->
                 event is TriggerEvent.ModeWindowStart ||

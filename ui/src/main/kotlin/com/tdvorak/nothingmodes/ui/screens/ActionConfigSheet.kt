@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -40,7 +39,6 @@ import com.tdvorak.nothingmodes.capabilities.CapabilityResolver
 import com.tdvorak.nothingmodes.capabilities.DeviceCapabilities
 import com.tdvorak.nothingmodes.capabilities.controllers.UltraDimController
 import com.tdvorak.nothingmodes.engine.model.Action
-import com.tdvorak.nothingmodes.engine.runtime.FeatureFlags
 import com.tdvorak.nothingmodes.engine.model.AodMode
 import com.tdvorak.nothingmodes.engine.model.AodSchedule
 import com.tdvorak.nothingmodes.engine.model.DndMode
@@ -308,7 +306,6 @@ fun ActionConfigContent(
             val context = LocalContext.current
             val scope = rememberCoroutineScope()
             var previewing by remember { mutableStateOf(false) }
-            var showDimDisclosure by remember { mutableStateOf(false) }
             val enabled = a.percent > 0
             val level = if (enabled) a.percent else 50
             BooleanRow(
@@ -343,6 +340,11 @@ fun ActionConfigContent(
                         modifier = Modifier.weight(1f),
                     )
                 }
+                Text(
+                    text = "Without the optional accessibility dim service, Android 12+ may cap the overlay near 80% so touches keep passing.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             BooleanRow(
                 label = "Revert when mode ends",
@@ -385,7 +387,6 @@ fun ActionConfigContent(
                     onDismiss = { showOverlayDisclosure = false },
                 )
             }
-            // jarvis: Play manifest removes the dim accessibility service. Do not send that build to accessibility settings.
             if (!canOverlay) {
                 Spacer(modifier = Modifier.height(NothingSpacing.xs))
                 Text(
@@ -394,67 +395,6 @@ fun ActionConfigContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = NothingFonts.mono(),
                 )
-            } else if (
-                FeatureFlags.distribution != "play" &&
-                !UltraDimController.accessibilityServiceEnabled(context)
-            ) {
-                Spacer(modifier = Modifier.height(NothingSpacing.xs))
-                Text(
-                    text = "Secure screens like sign-in sheets can ignore taps through the overlay. Enable the dim accessibility service to fix that.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontFamily = NothingFonts.mono(),
-                )
-                Spacer(modifier = Modifier.height(NothingSpacing.xs))
-                NothingPillButton(
-                    text = "Enable tap-friendly dimming",
-                    onClick = { showDimDisclosure = true },
-                )
-                if (showDimDisclosure) {
-                    AlertDialog(
-                        onDismissRequest = { showDimDisclosure = false },
-                        title = {
-                            Text(
-                                text = "Accessibility service",
-                                fontFamily = NothingFonts.mono(),
-                            )
-                        },
-                        text = {
-                            Text(
-                                text =
-                                    "Nothing Modes uses the AccessibilityServices API to show the dim " +
-                                        "overlay as a trusted system overlay. Without it, Android marks " +
-                                        "touches that pass through the overlay as obscured, and secure " +
-                                        "screens — sign-in sheets, permission dialogs, account pickers — " +
-                                        "can ignore your taps.\n\n" +
-                                        "The service is used only to host the dim overlay window. It does " +
-                                        "not read screen content, does not collect or share personal data, " +
-                                        "and performs no actions on your behalf.\n\n" +
-                                        "Continue to system settings and enable " +
-                                        "\"Nothing Modes — dim overlay\".",
-                                style = MaterialTheme.typography.bodySmall,
-                                fontFamily = NothingFonts.mono(),
-                            )
-                        },
-                        confirmButton = {
-                            NothingPillButton(
-                                text = "Continue",
-                                onClick = {
-                                    showDimDisclosure = false
-                                    runCatching {
-                                        context.startActivity(UltraDimController.accessibilitySettingsIntent())
-                                    }
-                                },
-                            )
-                        },
-                        dismissButton = {
-                            NothingPillButton(
-                                text = "Not now",
-                                onClick = { showDimDisclosure = false },
-                            )
-                        },
-                    )
-                }
             }
             if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
                 Spacer(modifier = Modifier.height(NothingSpacing.xs))
@@ -876,6 +816,16 @@ fun ActionConfigContent(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = NothingFonts.mono(),
+            )
+            Spacer(modifier = Modifier.height(NothingSpacing.sm))
+            NothingInput(
+                value = a.headers,
+                onValueChange = { onActionChange(a.copy(headers = it)) },
+                label = "Headers (optional)",
+                placeholder = "Authorization: Bearer ...",
+                singleLine = false,
+                modifier = Modifier.fillMaxWidth(),
+                infoText = "One Name: value pair per line. Header values can carry tokens — they are stripped from shared exports.",
             )
             Spacer(modifier = Modifier.height(NothingSpacing.sm))
             NothingInput(

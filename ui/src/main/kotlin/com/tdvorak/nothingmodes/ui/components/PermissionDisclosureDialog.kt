@@ -118,9 +118,9 @@ fun permissionDisclosure(permission: String): PermissionDisclosure =
             PermissionDisclosure(
                 title = "Location",
                 body =
-                    "Nothing Modes uses your location to run geofence automations and " +
-                        "at-location conditions you create. Location is processed on your " +
-                        "device and is never sold, shared, or transmitted.",
+                    "Nothing Modes uses your location to run geofence automations, " +
+                        "at-location conditions, and sunrise/sunset triggers you create. " +
+                        "Location is processed on your device and is never sold, shared, or transmitted.",
             )
         Manifest.permission.ACCESS_BACKGROUND_LOCATION ->
             PermissionDisclosure(

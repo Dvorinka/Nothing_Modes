@@ -121,7 +121,7 @@ class PersistentMonitorService : Service() {
         startCalendarObserver()
         deviceStateMonitor = DeviceStateMonitor(this).also { it.start() }
         deviceStateMonitor?.let { monitor ->
-            sensorStateMonitor = SensorStateMonitor(this, monitor).also { it.start() }
+            sensorStateMonitor = SensorStateMonitor(this, monitor)
         }
         watchShizukuStatus()
         refreshIntentTriggers()
@@ -388,14 +388,25 @@ class PersistentMonitorService : Service() {
      */
     private fun refreshIntentTriggers() {
         shizukuWatchScope.launch {
+            val armed = runCatching { store.armed() }.getOrDefault(emptyList())
+            val sensorKeys =
+                armed
+                    .mapNotNull { (it.trigger as? com.tdvorak.nothingmodes.engine.model.Trigger.DeviceState)?.key }
+                    .filter {
+                        it == com.tdvorak.nothingmodes.engine.model.DeviceStateKeys.PROXIMITY ||
+                            it == com.tdvorak.nothingmodes.engine.model.DeviceStateKeys.AMBIENT_LIGHT ||
+                            it == com.tdvorak.nothingmodes.engine.model.DeviceStateKeys.PRESSURE_HPA ||
+                            it == com.tdvorak.nothingmodes.engine.model.DeviceStateKeys.RELATIVE_HUMIDITY
+                    }.toSet()
+            sensorStateMonitor?.configure(
+                sensorKeys,
+                armed.any { it.trigger is com.tdvorak.nothingmodes.engine.model.Trigger.Shake },
+            )
             val actions =
-                runCatching {
-                    store
-                        .armed()
-                        .mapNotNull { (it.trigger as? com.tdvorak.nothingmodes.engine.model.Trigger.IntentReceived)?.action?.trim() }
-                        .filter { it.isNotEmpty() }
-                        .toSet()
-                }.getOrDefault(emptySet())
+                armed
+                    .mapNotNull { (it.trigger as? com.tdvorak.nothingmodes.engine.model.Trigger.IntentReceived)?.action?.trim() }
+                    .filter { it.isNotEmpty() }
+                    .toSet()
             if (actions == watchedIntentActions) return@launch
             watchedIntentActions = actions
             intentReceiver?.let { runCatching { unregisterReceiver(it) } }

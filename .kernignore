@@ -1,0 +1,26 @@
+# KERN remote-execution source bundle filtering.
+# F-Droid serving artifacts are tracked for publication but are not source inputs.
+landing/fdroid/repo/*.apk
+landing/fdroid/repo/diff/
+landing/fdroid/repo/status/
+
+# Local build and tooling output.
+.gradle/
+.kotlin/
+build/
+**/build/
+brag-output/
+.playwright-mcp/
+.desloppify/
+landing/node_modules/
+landing/.vercel/
+landing/seed.json
+
+# Local secrets and signing material (also covered by .gitignore).
+.kern-secrets.env
+.env
+secrets/
+keystore/
+*.keystore
+*.jks
+*.pem
