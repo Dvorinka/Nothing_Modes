@@ -30,6 +30,17 @@ object ModeExplainer {
                 }
             }
             Trigger.Immediate -> "the mode is armed"
+            is Trigger.Solar -> {
+                buildString {
+                    append(trigger.event.name.lowercase())
+                    if (trigger.offsetMinutes != 0) append(" with offset ${trigger.offsetMinutes} minutes")
+                    if (trigger.lat != null && trigger.lng != null) {
+                        append(" at fixed location ${trigger.lat},${trigger.lng}")
+                    } else {
+                        append(" at the device location")
+                    }
+                }
+            }
             is Trigger.TimeWindow -> {
                 val days = trigger.days?.joinToString { it.name.lowercase() }
                 buildString {

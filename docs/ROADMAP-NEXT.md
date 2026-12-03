@@ -119,9 +119,8 @@ windowed-mode restore via `affectedSettings` snapshots):
   the handler, note the package) could warn in the config sheet when the
   default clock is known-bad for timers, or offer "install/open a compatible
   clock" guidance.
-- [ ] **Pending-unlock history + retry diagnostics** — the queue works, but a
-  drained entry leaves no trace. Persisting "what replayed after unlock" into
-  the audit log would help diagnose deferred actions the user never saw.
+- [x] **Pending-unlock history + retry diagnostics** — replayed actions now
+  leave `ACTION_REPLAYED` audit entries; failures keep concrete failure labels.
 - [ ] **Restore coverage for privileged settings** — windowed modes snapshot
   `affectedSettings` keys, but secure keys written via Shizuku may be
   reconciled by the OS between snapshot and restore (observed: Nothing OS

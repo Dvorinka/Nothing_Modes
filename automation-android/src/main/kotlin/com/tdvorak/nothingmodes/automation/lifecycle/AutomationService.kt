@@ -284,7 +284,7 @@ class AutomationService : Service() {
             scope.launch {
                 store.get(id)?.let { automation ->
                     val trigger = automation.trigger
-                    if (trigger is Trigger.Time && !trigger.isOneShot()) {
+                    if ((trigger is Trigger.Time && !trigger.isOneShot()) || trigger is Trigger.Solar) {
                         scheduler.schedule(automation)
                     }
                 }

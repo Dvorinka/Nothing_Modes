@@ -1,9 +1,12 @@
 package com.tdvorak.nothingmodes.automation.scheduler
 
+import android.Manifest
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.location.LocationManager
 import android.net.Uri
 import android.os.Build
 import android.util.Log
@@ -17,6 +20,7 @@ import com.tdvorak.nothingmodes.engine.model.GeofenceEndMode
 import com.tdvorak.nothingmodes.engine.model.NotifyRule
 import com.tdvorak.nothingmodes.engine.model.Transition
 import com.tdvorak.nothingmodes.engine.model.Trigger
+import com.tdvorak.nothingmodes.engine.runtime.SolarCalculator
 import com.tdvorak.nothingmodes.engine.model.inverse
 import com.tdvorak.nothingmodes.engine.runtime.CronSchedule
 import java.time.ZoneId
@@ -45,6 +49,7 @@ class AutomationScheduler(
     fun schedule(automation: Automation) {
         when (val trigger = automation.trigger) {
             is Trigger.Time -> scheduleTime(automation, trigger)
+            is Trigger.Solar -> scheduleSolar(automation, trigger)
             is Trigger.TimeWindow -> scheduleWindow(automation, trigger)
             is Trigger.Geofence -> scheduleGeofence(automation, trigger)
             else -> Unit
@@ -284,6 +289,64 @@ class AutomationScheduler(
         val triggerAtMillis = next.toInstant().toEpochMilli()
         setAlarm(id, triggerAtMillis, isTime = true)
         scheduleBefore(automation, triggerAtMillis)
+    }
+
+    /** Schedule the next daily sunrise/sunset occurrence. Coordinates explicit
+     *  in the trigger win; otherwise the newest cached platform fix is enough —
+     *  kilometre-scale error moves the solar edge by only a few minutes. */
+    private fun scheduleSolar(
+        automation: Automation,
+        trigger: Trigger.Solar,
+    ) {
+        val id = automation.id
+        val location = resolveSolarLocation(trigger)
+        if (location == null) {
+            Log.w(TAG, "Skipping solar trigger for ${id.value}: no usable location")
+            return
+        }
+        val zone = ZoneId.systemDefault()
+        val now = ZonedDateTime.now(zone)
+        val next =
+            listOf(now.toLocalDate(), now.plusDays(1).toLocalDate())
+                .asSequence()
+                .mapNotNull { date ->
+                    SolarCalculator
+                        .eventTime(trigger.event, date, location.first, location.second, zone)
+                        ?.plusMinutes(trigger.offsetMinutes.toLong())
+                }.firstOrNull { it.isAfter(now) }
+        if (next == null) {
+            Log.w(TAG, "Skipping solar trigger for ${id.value}: polar day/night or invalid coordinates")
+            return
+        }
+        val triggerAtMillis = next.toInstant().toEpochMilli()
+        setAlarm(id, triggerAtMillis, isTime = true)
+        scheduleBefore(automation, triggerAtMillis)
+    }
+
+    private fun resolveSolarLocation(trigger: Trigger.Solar): Pair<Double, Double>? {
+        val explicitLat = trigger.lat
+        val explicitLng = trigger.lng
+        if (explicitLat != null && explicitLng != null) {
+            return if (explicitLat in -90.0..90.0 && explicitLng in -180.0..180.0) {
+                explicitLat to explicitLng
+            } else {
+                null
+            }
+        }
+        val granted =
+            context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+                context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (!granted) return null
+        val manager = context.getSystemService(LocationManager::class.java) ?: return null
+        val location =
+            runCatching {
+                manager
+                    .getProviders(true)
+                    .mapNotNull { provider ->
+                        runCatching { manager.getLastKnownLocation(provider) }.getOrNull()
+                    }.maxByOrNull { it.elapsedRealtimeNanos }
+            }.getOrNull() ?: return null
+        return location.latitude to location.longitude
     }
 
     private fun canScheduleExactAlarms(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()

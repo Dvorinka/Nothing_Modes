@@ -53,6 +53,7 @@ internal fun auditKindLabel(kind: String): String =
     when (kind) {
         "FIRED" -> "Fired"
         "ACTION_FAILED" -> "Action failed"
+        "ACTION_REPLAYED" -> "Replayed after unlock"
         "MODE_ACTIVATED" -> "Mode started"
         "MODE_DEACTIVATED" -> "Mode ended"
         "SUPPRESSED_COOLDOWN" -> "Skipped — cooldown"

@@ -1292,6 +1292,8 @@ class RealActionExecutor(
                     conn.requestMethod = action.method.name
                     conn.connectTimeout = 10_000
                     conn.readTimeout = 10_000
+                    val headerError = applyHttpHeaders(conn, action.headers)
+                    if (headerError != null) return@withContext ActionResult.Failure(headerError)
                     if (action.body.isNotEmpty() && action.method != HttpMethod.GET) {
                         conn.doOutput = true
                         conn.outputStream.use { it.write(action.body.toByteArray()) }
@@ -1321,6 +1323,25 @@ class RealActionExecutor(
                 ActionResult.Failure(e.message ?: "request failed")
             }
         }
+    }
+
+    /** Applies newline-separated `Name: value` headers. Returns a readable
+     *  error instead of letting a malformed line become a platform exception. */
+    private fun applyHttpHeaders(
+        conn: HttpURLConnection,
+        rawHeaders: String,
+    ): String? {
+        rawHeaders.lines().forEachIndexed { index, line ->
+            if (line.isBlank()) return@forEachIndexed
+            val separator = line.indexOf(':')
+            val name = if (separator > 0) line.substring(0, separator).trim() else ""
+            val value = if (separator > 0) line.substring(separator + 1).trim() else ""
+            if (!HTTP_HEADER_NAME.matches(name) || value.any { it == '\r' || it == '\n' || it == '\u0000' }) {
+                return "invalid header on line ${index + 1}"
+            }
+            conn.setRequestProperty(name, value)
+        }
+        return null
     }
 
     private fun speakerPhone(on: Boolean): ActionResult =
@@ -2222,6 +2243,7 @@ class RealActionExecutor(
         private val WIFI_STATUS_RE =
             Regex("^Wi-?Fi is (enabled|disabled)", setOf(RegexOption.IGNORE_CASE, RegexOption.MULTILINE))
         private const val MAX_DRAIN_BYTES = 256 * 1024
+        private val HTTP_HEADER_NAME = Regex("""[!#$%&'*+.^_`|~A-Za-z0-9-]+""")
 
         /** Factory: creates a RealActionExecutor with all Android controllers. */
         fun create(

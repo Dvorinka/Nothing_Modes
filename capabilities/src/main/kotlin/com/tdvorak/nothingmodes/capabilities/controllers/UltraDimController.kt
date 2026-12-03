@@ -33,8 +33,9 @@ import android.view.accessibility.AccessibilityManager
  *    intensity. Also immune to the API-31 cutoff that drops ALL touches once
  *    an untrusted overlay exceeds ~80% opacity.
  *  - Fallback: TYPE_APPLICATION_OVERLAY — needs "display over other apps".
- *    Touches pass through but stay flagged partially-obscured (some secure UIs
- *    ignore them) and above ~80% opacity Android swallows every touch.
+ *    The overlay window itself stays fully transparent and Android's
+ *    compositor-owned dim layer supplies the darkness, so secure UIs do not
+ *    treat taps passing through it as obscured.
  *
  * The window is sized to the real display bounds (not MATCH_PARENT, which can
  * stop short of nav-bar/cutout regions) and re-sized on display rotation.
@@ -65,14 +66,6 @@ object UltraDimController {
     val isActive: Boolean
         get() = percent > 0
 
-    /**
-     * True while the overlay rides the accessibility host — touches pass
-     * through completely unaffected. False on the SAW fallback, where secure
-     * UIs may ignore flagged touches.
-     */
-    val isTouchSafe: Boolean
-        get() = trustedHost != null
-
     /** Fired on the main thread after every effective intensity change (0 = off). */
     @Volatile
     var onChanged: ((Int) -> Unit)? = null
@@ -95,14 +88,6 @@ object UltraDimController {
             )
             true
         }.getOrDefault(false)
-
-    /**
-     * True while the overlay can only ride the untrusted SAW path even though
-     * a trusted host exists in this build — secure UIs may eat touches until
-     * the user enables the accessibility service.
-     */
-    fun needsTrustedHostFix(context: Context): Boolean =
-        !isTouchSafe && serviceDeclared(context)
 
     /** True when the user enabled the dim accessibility service in system settings. */
     fun accessibilityServiceEnabled(context: Context): Boolean {
@@ -222,6 +207,7 @@ object UltraDimController {
     @Volatile
     private var overlayView: View? = null
 
+    @Volatile
     private var attachedHost: Host? = null
     private var displayListener: DisplayManager.DisplayListener? = null
     private var displayManager: DisplayManager? = null
@@ -248,7 +234,6 @@ object UltraDimController {
                 }
         val view = overlayView
         if (view != null && attachedHost?.windowType == host.windowType) {
-            view.alpha = percent / 100f
             val lp = layoutParams(host)
             view.layoutParams = lp
             runCatching { host.windowManager.updateViewLayout(view, lp) }
@@ -271,7 +256,6 @@ object UltraDimController {
         val newView =
             View(host.context).apply {
                 setBackgroundColor(Color.BLACK)
-                alpha = percent / 100f
             }
         return runCatching {
             host.windowManager.addView(newView, layoutParams(host))
@@ -340,6 +324,7 @@ object UltraDimController {
 
     private fun layoutParams(host: Host): WindowManager.LayoutParams {
         val bounds = displayBounds(host)
+        val systemCompositorDim = host.windowType == WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
         return WindowManager.LayoutParams(
             bounds.width(),
             bounds.height(),
@@ -349,13 +334,22 @@ object UltraDimController {
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+                if (systemCompositorDim) WindowManager.LayoutParams.FLAG_DIM_BEHIND else 0,
             PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = Gravity.TOP or Gravity.START
             x = 0
             y = 0
-            alpha = percent / 100f
+            if (systemCompositorDim) {
+                // A zero-alpha, non-touchable overlay is invisible to Android's
+                // touch-occlusion checks; the compositor-owned dim layer below
+                // it darkens the screen without marking secure-app taps obscured.
+                alpha = 0f
+                dimAmount = percent / 100f
+            } else {
+                alpha = percent / 100f
+            }
             // jarvis: SHORT_EDGES is the best available below API 30 — a
             // landscape (long-edge) cutout can stay undimmed there; upgrade if
             // minSdk rises to 30.

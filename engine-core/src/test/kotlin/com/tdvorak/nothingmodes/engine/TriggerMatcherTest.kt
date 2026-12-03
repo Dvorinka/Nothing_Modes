@@ -8,6 +8,7 @@ import com.tdvorak.nothingmodes.engine.model.DayOfWeek
 import com.tdvorak.nothingmodes.engine.model.DeviceStateKeys
 import com.tdvorak.nothingmodes.engine.model.PhoneEvent
 import com.tdvorak.nothingmodes.engine.model.ScreenState
+import com.tdvorak.nothingmodes.engine.model.SolarEvent
 import com.tdvorak.nothingmodes.engine.model.Transition
 import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.runtime.TriggerEvent
@@ -751,4 +752,16 @@ class TriggerMatcherTest {
         val event = TriggerEvent.ConnectivityChanged("e1", ConnMedium.WIFI, ConnState.CONNECTED, "Office")
         assertTrue(matcher.isInverseEdge(trigger, event))
     }
+    @Test
+    fun `solar trigger matches time fired`() {
+        val trigger = Trigger.Solar(SolarEvent.SUNSET)
+        val event =
+            TriggerEvent.TimeFired(
+                eventId = "test",
+                automationId = com.tdvorak.nothingmodes.engine.model.AutomationId("a"),
+                atMillis = 1L,
+            )
+        assertTrue(matcher.matches(trigger, event))
+    }
+
 }

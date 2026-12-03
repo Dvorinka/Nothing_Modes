@@ -27,7 +27,7 @@ class UtilityActionsTest {
     fun `all four survive serialization round-trip`() {
         val actions =
             listOf(
-                Action.HttpRequest(HttpMethod.POST, "https://hook.example.com/x", "{\"k\":1}"),
+                Action.HttpRequest(HttpMethod.POST, "https://hook.example.com/x", "{\"k\":1}", "Authorization: Bearer token"),
                 Action.ShellCommand("pm list packages"),
                 Action.ShowToast("hello"),
                 Action.SpeakText("good morning"),
@@ -136,7 +136,7 @@ class UtilityActionsTest {
                 trigger = Trigger.Immediate,
                 actions =
                     listOf(
-                        Action.HttpRequest(HttpMethod.POST, "https://hook/secret-token", "payload"),
+                        Action.HttpRequest(HttpMethod.POST, "https://hook/secret-token", "payload", "Authorization: Bearer secret"),
                         Action.ShellCommand("rm -rf /s"),
                         Action.ShowToast("private note"),
                         Action.SpeakText("private"),
@@ -147,6 +147,7 @@ class UtilityActionsTest {
         val http = scrubbed.actions.filterIsInstance<Action.HttpRequest>().single()
         assertEquals("", http.url)
         assertEquals("", http.body)
+        assertEquals("", http.headers)
         assertEquals("", scrubbed.actions.filterIsInstance<Action.ShellCommand>().single().command)
         assertEquals("", scrubbed.actions.filterIsInstance<Action.ShowToast>().single().message)
         assertEquals("", scrubbed.actions.filterIsInstance<Action.SpeakText>().single().text)

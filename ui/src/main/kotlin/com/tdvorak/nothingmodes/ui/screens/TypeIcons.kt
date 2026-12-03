@@ -80,6 +80,9 @@ import androidx.compose.material.icons.outlined.UnfoldMore
 import androidx.compose.material.icons.outlined.Vibration
 import androidx.compose.material.icons.outlined.Wallpaper
 import androidx.compose.material.icons.outlined.WatchLater
+import androidx.compose.material.icons.outlined.Speed
+import androidx.compose.material.icons.outlined.WaterDrop
+import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material.icons.outlined.WbTwilight
 import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material.icons.outlined.WifiTethering
@@ -100,6 +103,7 @@ import com.tdvorak.nothingmodes.ui.util.NUMERIC_STATE_ITEMS
 fun iconForTrigger(trigger: Trigger): ImageVector =
     when (trigger) {
         is Trigger.Time, is Trigger.TimeWindow -> Icons.Outlined.Schedule
+        is Trigger.Solar -> Icons.Outlined.WbTwilight
         is Trigger.Immediate -> Icons.Outlined.Bolt
         is Trigger.Manual -> Icons.Outlined.TouchApp
         is Trigger.Notification -> Icons.Outlined.Notifications
@@ -269,6 +273,10 @@ private fun iconForDeviceStateKey(key: String): ImageVector =
         DeviceStateKeys.THERMAL -> Icons.Outlined.Thermostat
         DeviceStateKeys.ORIENTATION -> Icons.Outlined.Rotate90DegreesCcw
         DeviceStateKeys.PROXIMITY -> Icons.Outlined.NearMe
+        DeviceStateKeys.AMBIENT_LIGHT -> Icons.Outlined.WbSunny
+        DeviceStateKeys.PRESSURE_HPA -> Icons.Outlined.Speed
+        DeviceStateKeys.RELATIVE_HUMIDITY -> Icons.Outlined.WaterDrop
+        DeviceStateKeys.DOZE_IDLE -> Icons.Outlined.Bedtime
         DeviceStateKeys.WIFI_RADIO -> Icons.Outlined.Wifi
         DeviceStateKeys.BLUETOOTH_RADIO -> Icons.Outlined.Bluetooth
         DeviceStateKeys.NFC -> Icons.Outlined.Nfc

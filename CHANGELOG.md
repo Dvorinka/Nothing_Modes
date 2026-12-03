@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Added
+- Sunrise/sunset automation trigger with optional minute offsets. It calculates events on-device, repeats daily, uses a fixed location when one is configured, and otherwise uses the newest cached device location without continuous tracking.
+- HTTP request actions can now send custom headers (one `Name: value` pair per line), covering authenticated webhooks and Home Assistant tokens. Headers are stripped from shared exports.
+- Doze idle device-state trigger, so modes can react when Android enters or leaves deep idle background restriction.
+- Ambient-light device-state trigger with dark/dim/bright buckets, plus barometric pressure and relative-humidity change triggers on devices that have those sensors.
+
+### Fixed
+- Proximity near/far detection now follows Android's sensor contract: low values mean near, maximum range means far.
+- Sensor listeners now run only while an armed mode actually uses them, instead of keeping every motion/environment sensor awake whenever the monitor service is running.
+- Actions deferred behind the lock screen now leave an execution-log entry when replayed after unlock, instead of disappearing silently.
+- Ultra dim no longer makes protected apps reject taps on the overlay-permission path. That path now uses Android's compositor dim layer with a fully transparent, non-touchable overlay window, so secure screens such as Google Play settings do not treat taps as obscured. The dim percentage is also applied once instead of being compounded by the window and view alpha.
+
 ## [0.19.25]
 
 ### Fixed

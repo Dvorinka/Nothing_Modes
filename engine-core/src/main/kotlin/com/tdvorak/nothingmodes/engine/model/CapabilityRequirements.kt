@@ -5,6 +5,7 @@ object CapabilityIds {
     // Triggers
     const val TRIGGER_TIME = "trigger_time"
     const val TRIGGER_TIME_WINDOW = "trigger_time_window"
+    const val TRIGGER_SOLAR = "trigger_solar"
     const val TRIGGER_IMMEDIATE = "trigger_immediate"
     const val TRIGGER_NOTIFICATION = "trigger_notification"
     const val TRIGGER_PHONE_SMS = "trigger_phone_sms"
@@ -215,6 +216,11 @@ object CapabilityRequirements {
         when (trigger) {
             is Trigger.Time -> setOf(CapabilityIds.TRIGGER_TIME)
             is Trigger.TimeWindow -> setOf(CapabilityIds.TRIGGER_TIME_WINDOW)
+            is Trigger.Solar ->
+                buildSet {
+                    add(CapabilityIds.TRIGGER_SOLAR)
+                    if (trigger.lat == null || trigger.lng == null) add(CapabilityIds.STATE_LOCATION)
+                }
             is Trigger.Immediate -> setOf(CapabilityIds.TRIGGER_IMMEDIATE)
             is Trigger.Notification -> setOf(CapabilityIds.TRIGGER_NOTIFICATION)
             is Trigger.PhoneState ->

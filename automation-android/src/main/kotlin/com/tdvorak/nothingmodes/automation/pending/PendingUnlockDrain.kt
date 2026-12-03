@@ -1,6 +1,7 @@
 package com.tdvorak.nothingmodes.automation.pending
 
 import com.tdvorak.nothingmodes.capabilities.PendingUnlockStore
+import com.tdvorak.nothingmodes.engine.model.actionDescription
 import com.tdvorak.nothingmodes.engine.runtime.ActionExecutor
 import com.tdvorak.nothingmodes.engine.runtime.ActionResult
 import com.tdvorak.nothingmodes.engine.runtime.AuditEvent
@@ -38,19 +39,26 @@ object PendingUnlockDrain {
                 } catch (e: Exception) {
                     ActionResult.Failure(e::class.simpleName ?: "drain_exception")
                 }
-            result.failureLabel(entry.action)?.let { label ->
-                runCatching {
-                    audit.record(
-                        AuditEvent(
-                            automationId = entry.automationId,
-                            kind = AuditKind.ACTION_FAILED,
-                            atMillis = System.currentTimeMillis(),
-                            detail = "unlock replay: $label",
-                            eventId = ctx.eventId,
-                            executionId = ctx.executionId,
-                        ),
-                    )
-                }
+            // If the keyguard is still up the executor re-queues the action;
+            // that is still pending work, not a completed replay.
+            if (result == ActionResult.DeferredUntilUnlock) return@forEach
+            val failure = result.failureLabel(entry.action)
+            runCatching {
+                audit.record(
+                    AuditEvent(
+                        automationId = entry.automationId,
+                        kind = if (failure != null) AuditKind.ACTION_FAILED else AuditKind.ACTION_REPLAYED,
+                        atMillis = System.currentTimeMillis(),
+                        detail =
+                            if (failure != null) {
+                                "unlock replay: $failure"
+                            } else {
+                                "unlock replay: ${actionDescription(entry.action)}"
+                            },
+                        eventId = ctx.eventId,
+                        executionId = ctx.executionId,
+                    ),
+                )
             }
         }
     }

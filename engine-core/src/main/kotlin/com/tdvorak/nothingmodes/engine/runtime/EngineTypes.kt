@@ -72,6 +72,8 @@ enum class AuditKind {
     RULE_NEEDS_REVIEW,
     /** One or more actions failed — `detail` carries the readable reasons. */
     ACTION_FAILED,
+    /** An action queued behind the keyguard was replayed after unlock. */
+    ACTION_REPLAYED,
     /** A gated geofence end was postponed — position gate not satisfied. */
     END_DEFERRED,
 }

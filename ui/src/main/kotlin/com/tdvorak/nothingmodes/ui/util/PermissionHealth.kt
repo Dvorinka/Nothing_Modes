@@ -167,7 +167,7 @@ fun permissionHealth(
         rows +=
             PermissionHealth(
                 label = "Accessibility service",
-                detail = "Ultra dim taps keep working in secure UIs when the trusted host is enabled.",
+                detail = "Optional trusted host for ultra dim. The overlay permission alone gives tap-safe dimming.",
                 granted = UltraDimController.accessibilityServiceEnabled(context),
                 affectedModes = affectedBy(setOf(CapabilityIds.ACTION_SET_ULTRA_DIM)),
                 fixLabel = "Enable service",

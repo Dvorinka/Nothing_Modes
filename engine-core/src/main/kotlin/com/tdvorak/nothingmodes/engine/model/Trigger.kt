@@ -42,6 +42,10 @@ enum class ConnState { CONNECTED, DISCONNECTED }
 
 enum class TimePrecision { FLEXIBLE, EXACT }
 
+/** Solar edge used by [Trigger.Solar]. */
+@Serializable
+enum class SolarEvent { SUNRISE, SUNSET }
+
 enum class ScreenState { ON, OFF }
 
 enum class BatteryDirection { CHARGING_STARTED, CHARGING_STOPPED }
@@ -96,6 +100,21 @@ sealed interface Trigger {
     @Serializable
     @SerialName("immediate")
     data object Immediate : Trigger
+
+    /**
+     * Sunrise or sunset at the device's current location, repeating daily.
+     * [offsetMinutes] shifts the fire time; negative values fire before the
+     * solar edge. Explicit coordinates override the device location and make
+     * the trigger work without location permission.
+     */
+    @Serializable
+    @SerialName("solar")
+    data class Solar(
+        val event: SolarEvent,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val offsetMinutes: Int = 0,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val lat: Double? = null,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val lng: Double? = null,
+    ) : Trigger
 
     /** Mode schedule: active during a time window, deactivates at end. */
     @Serializable
@@ -330,6 +349,10 @@ object DeviceStateKeys {
     const val THERMAL = "thermal_status"
     const val ORIENTATION = "orientation"
     const val PROXIMITY = "proximity"
+    const val DOZE_IDLE = "doze_idle"
+    const val AMBIENT_LIGHT = "ambient_light"
+    const val PRESSURE_HPA = "pressure_hpa"
+    const val RELATIVE_HUMIDITY = "relative_humidity"
 
     /** Wildcard: fires on any change of the key. */
     const val ANY_VALUE = "*"

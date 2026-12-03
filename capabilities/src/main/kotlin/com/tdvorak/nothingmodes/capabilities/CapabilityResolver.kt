@@ -27,6 +27,7 @@ class CapabilityResolver(
             // Triggers — always satisfied if the hardware exists
             CapabilityIds.TRIGGER_TIME,
             CapabilityIds.TRIGGER_TIME_WINDOW,
+            CapabilityIds.TRIGGER_SOLAR,
             CapabilityIds.TRIGGER_IMMEDIATE,
             CapabilityIds.TRIGGER_BOOT,
             -> true
