@@ -12,7 +12,7 @@
 - Proximity near/far detection now follows Android's sensor contract: low values mean near, maximum range means far.
 - Sensor listeners now run only while an armed mode actually uses them, instead of keeping every motion/environment sensor awake whenever the monitor service is running.
 - Actions deferred behind the lock screen now leave an execution-log entry when replayed after unlock, instead of disappearing silently.
-- Ultra dim no longer makes protected apps reject taps on the overlay-permission path. That path now uses Android's compositor dim layer with a fully transparent, non-touchable overlay window, so secure screens such as Google Play settings do not treat taps as obscured. The dim percentage is also applied once instead of being compounded by the window and view alpha.
+- Ultra dim uses the dim accessibility service whenever available so protected apps continue to accept taps at full intensity. The overlay-permission fallback no longer uses Android's compositor dim layer, which the input system treats as a separate occluding window and blocks outright; on Android 12+ it is capped at the platform touch-transparency limit (normally 80%) so ordinary touches keep passing.
 - Recurring clock and sunrise/sunset modes now re-apply on every scheduled occurrence even when an earlier activation never ended. Duplicate state edges still do not re-run, but they now appear in the execution log as skipped duplicates instead of disappearing silently.
 
 ## [0.19.25]

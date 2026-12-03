@@ -5,7 +5,6 @@ import android.view.WindowManager
 import androidx.test.core.app.ApplicationProvider
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -20,13 +19,20 @@ class UltraDimControllerTest {
     fun resetPercent() = setPercent(0)
 
     @Test
-    fun `application overlay uses compositor dim and stays invisible to touch occlusion`() {
+    fun `application overlay uses direct alpha without a system dim layer`() {
         val params = layoutParams(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
 
-        assertEquals(0f, params.alpha, 0.0001f)
-        assertEquals(0.5f, params.dimAmount, 0.0001f)
-        assertNotEquals(0, params.flags and WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-        assertNotEquals(0, params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)
+        assertEquals(0.5f, params.alpha, 0.0001f)
+        assertEquals(0f, params.dimAmount, 0.0001f)
+        assertEquals(0, params.flags and WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        assertEquals(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE, params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)
+    }
+
+    @Test
+    fun `application overlay caps alpha at the maximum obscuring opacity`() {
+        val params = layoutParams(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, percent = 90)
+
+        assertEquals(0.8f, params.alpha, 0.0001f)
     }
 
     @Test
@@ -37,8 +43,11 @@ class UltraDimControllerTest {
         assertEquals(0, params.flags and WindowManager.LayoutParams.FLAG_DIM_BEHIND)
     }
 
-    private fun layoutParams(windowType: Int): WindowManager.LayoutParams {
-        setPercent(50)
+    private fun layoutParams(
+        windowType: Int,
+        percent: Int = 50,
+    ): WindowManager.LayoutParams {
+        setPercent(percent)
         val hostClass = Class.forName("com.tdvorak.nothingmodes.capabilities.controllers.UltraDimController\$Host")
         val constructor =
             hostClass.getDeclaredConstructor(

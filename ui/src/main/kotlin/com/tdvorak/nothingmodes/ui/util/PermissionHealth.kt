@@ -167,7 +167,7 @@ fun permissionHealth(
         rows +=
             PermissionHealth(
                 label = "Accessibility service",
-                detail = "Optional trusted host for ultra dim. The overlay permission alone gives tap-safe dimming.",
+                detail = "Optional trusted host for ultra dim. Without it, Android may restrict taps through the overlay-permission path.",
                 granted = UltraDimController.accessibilityServiceEnabled(context),
                 affectedModes = affectedBy(setOf(CapabilityIds.ACTION_SET_ULTRA_DIM)),
                 fixLabel = "Enable service",

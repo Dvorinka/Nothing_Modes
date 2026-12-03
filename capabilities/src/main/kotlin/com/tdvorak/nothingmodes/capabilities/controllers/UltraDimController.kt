@@ -10,6 +10,7 @@ import android.graphics.PixelFormat
 import android.graphics.Point
 import android.graphics.Rect
 import android.hardware.display.DisplayManager
+import android.hardware.input.InputManager
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
@@ -30,12 +31,15 @@ import android.view.accessibility.AccessibilityManager
  *  - [DimOverlayAccessibilityService] (preferred): TYPE_ACCESSIBILITY_OVERLAY
  *    is a trusted overlay — touches pass through unflagged, so secure UIs
  *    (sign-in sheets, permission dialogs, account pickers) keep working at any
- *    intensity. Also immune to the API-31 cutoff that drops ALL touches once
- *    an untrusted overlay exceeds ~80% opacity.
+ *    intensity.
  *  - Fallback: TYPE_APPLICATION_OVERLAY — needs "display over other apps".
- *    The overlay window itself stays fully transparent and Android's
- *    compositor-owned dim layer supplies the darkness, so secure UIs do not
- *    treat taps passing through it as obscured.
+ *    This host is untrusted by Android's input protections. Android's
+ *    compositor dim layer cannot be used here: it is a separate system-owned
+ *    occluding window and blocks input outright, so the fallback dims the
+ *    overlay window directly. Since Android 12, untrusted pass-through
+ *    overlays are capped at the maximum obscuring opacity (normally 80%);
+ *    touches then pass, but secure UIs may still treat them as obscured. The
+ *    accessibility host is the only tap-safe full-intensity path.
  *
  * The window is sized to the real display bounds (not MATCH_PARENT, which can
  * stop short of nav-bar/cutout regions) and re-sized on display rotation.
@@ -324,7 +328,6 @@ object UltraDimController {
 
     private fun layoutParams(host: Host): WindowManager.LayoutParams {
         val bounds = displayBounds(host)
-        val systemCompositorDim = host.windowType == WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
         return WindowManager.LayoutParams(
             bounds.width(),
             bounds.height(),
@@ -334,22 +337,14 @@ object UltraDimController {
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
-                if (systemCompositorDim) WindowManager.LayoutParams.FLAG_DIM_BEHIND else 0,
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = Gravity.TOP or Gravity.START
             x = 0
             y = 0
-            if (systemCompositorDim) {
-                // A zero-alpha, non-touchable overlay is invisible to Android's
-                // touch-occlusion checks; the compositor-owned dim layer below
-                // it darkens the screen without marking secure-app taps obscured.
-                alpha = 0f
-                dimAmount = percent / 100f
-            } else {
-                alpha = percent / 100f
-            }
+            alpha = opacity(host)
+            dimAmount = 0f
             // jarvis: SHORT_EDGES is the best available below API 30 — a
             // landscape (long-edge) cutout can stay undimmed there; upgrade if
             // minSdk rises to 30.
@@ -360,6 +355,21 @@ object UltraDimController {
                     WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
                 }
         }
+    }
+
+    private fun opacity(host: Host): Float {
+        val requested = percent / 100f
+        if (host.windowType != WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY ||
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.S
+        ) {
+            return requested
+        }
+        val maximum =
+            runCatching {
+                host.context.getSystemService(InputManager::class.java)
+                    ?.maximumObscuringOpacityForTouch
+            }.getOrNull() ?: 0.8f
+        return requested.coerceAtMost(maximum)
     }
 
     private fun notifyChanged() {
