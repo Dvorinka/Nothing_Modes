@@ -251,6 +251,10 @@ private fun defaultDeviceStateValue(spec: DeviceStateSpec): String =
         ?: when (spec.key) {
             DeviceStateKeys.RINGER_MODE -> "silent"
             DeviceStateKeys.CHARGING_LIMIT -> "50"
+            DeviceStateKeys.VOLUME_MEDIA,
+            DeviceStateKeys.PRESSURE_HPA,
+            DeviceStateKeys.RELATIVE_HUMIDITY,
+            -> DeviceStateKeys.ANY_VALUE
             else -> "true"
         }
 
@@ -1456,11 +1460,24 @@ private fun SolarContent(
             infoText = "Calculated on-device for the trigger location. It repeats every day and reschedules itself after each fire.",
         )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
+        // Keep the raw text locally: "-" is a necessary intermediate while
+        // typing a negative offset, but it is not a valid integer to save yet.
+        var offsetText by remember {
+            mutableStateOf(trigger.offsetMinutes.takeIf { it != 0 }?.toString() ?: "")
+        }
         NothingInput(
-            value = trigger.offsetMinutes.takeIf { it != 0 }?.toString() ?: "",
+            value = offsetText,
             onValueChange = { raw ->
-                val value = raw.filterIndexed { index, c -> c.isDigit() || (c == '-' && index == 0) }.take(5)
-                onUpdate(trigger.copy(offsetMinutes = value.toIntOrNull()?.coerceIn(-720, 720) ?: 0))
+                var value = raw.filterIndexed { index, c -> c.isDigit() || (c == '-' && index == 0) }.take(4)
+                val parsed = value.toIntOrNull()
+                if (parsed != null && parsed !in -720..720) {
+                    value = parsed.coerceIn(-720, 720).toString()
+                }
+                offsetText = value
+                when {
+                    value.toIntOrNull() != null -> onUpdate(trigger.copy(offsetMinutes = value.toInt()))
+                    value.isBlank() || value == "-" -> onUpdate(trigger.copy(offsetMinutes = 0))
+                }
             },
             label = "Offset minutes (optional)",
             infoText = "Negative fires before the event. Example: -30 fires half an hour before sunset. Limited to ±12 hours.",

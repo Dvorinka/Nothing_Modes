@@ -25,6 +25,31 @@ class CapabilityRequirementsTest {
     }
 
     @Test
+    fun `automatic solar location requires only approximate location capability`() {
+        val automatic = CapabilityRequirements.derive(Trigger.Solar(event = com.tdvorak.nothingmodes.engine.model.SolarEvent.SUNSET), emptyList())
+        assertTrue(CapabilityIds.TRIGGER_SOLAR_LOCATION in automatic)
+        assertFalse(CapabilityIds.STATE_LOCATION in automatic)
+
+        val fixed =
+            CapabilityRequirements.derive(
+                Trigger.Solar(event = com.tdvorak.nothingmodes.engine.model.SolarEvent.SUNSET, lat = 50.0, lng = 14.0),
+                emptyList(),
+            )
+        assertFalse(CapabilityIds.TRIGGER_SOLAR_LOCATION in fixed)
+    }
+
+    @Test
+    fun `geofence requires foreground and background location capabilities`() {
+        val caps =
+            CapabilityRequirements.derive(
+                Trigger.Geofence(lat = 50.0, lng = 14.0, radiusM = 100.0, transition = Transition.ENTER),
+                emptyList(),
+            )
+        assertTrue(CapabilityIds.TRIGGER_GEOFENCE in caps)
+        assertTrue(CapabilityIds.TRIGGER_GEOFENCE_BACKGROUND in caps)
+    }
+
+    @Test
     fun `setDnd action requires dnd access`() {
         val caps = CapabilityRequirements.derive(Trigger.Immediate, listOf(Action.SetDnd(DndMode.TOTAL)))
         assertTrue(CapabilityIds.ACTION_SET_DND in caps)

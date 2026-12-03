@@ -340,6 +340,11 @@ fun ActionConfigContent(
                         modifier = Modifier.weight(1f),
                     )
                 }
+                Text(
+                    text = "Without the optional accessibility dim service, Android 12+ may cap the overlay near 80% so touches keep passing.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             BooleanRow(
                 label = "Revert when mode ends",

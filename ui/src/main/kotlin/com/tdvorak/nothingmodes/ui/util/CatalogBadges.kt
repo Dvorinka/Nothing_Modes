@@ -63,7 +63,11 @@ fun requirementBadges(required: Set<String>): List<String> {
     ) {
         badges += "PHONE"
     }
-    if (CapabilityIds.TRIGGER_GEOFENCE in required || CapabilityIds.STATE_LOCATION in required) {
+    if (CapabilityIds.TRIGGER_GEOFENCE in required ||
+        CapabilityIds.TRIGGER_GEOFENCE_BACKGROUND in required ||
+        CapabilityIds.STATE_LOCATION in required ||
+        CapabilityIds.TRIGGER_SOLAR_LOCATION in required
+    ) {
         badges += "LOCATION"
     }
     if (CapabilityIds.TRIGGER_CALENDAR_EVENT in required) badges += "CALENDAR"
@@ -82,7 +86,9 @@ fun requirementBadges(required: Set<String>): List<String> {
             CapabilityIds.TRIGGER_PHONE_CALLER,
             CapabilityIds.ACTION_SEND_SMS,
             CapabilityIds.TRIGGER_GEOFENCE,
+            CapabilityIds.TRIGGER_GEOFENCE_BACKGROUND,
             CapabilityIds.STATE_LOCATION,
+            CapabilityIds.TRIGGER_SOLAR_LOCATION,
             CapabilityIds.TRIGGER_CALENDAR_EVENT,
             // Always-satisfied monitor/broadcast-backed triggers — never a
             // setup step, so no badge.

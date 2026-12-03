@@ -102,6 +102,8 @@ class CapabilityResolverTest {
             hasBluetooth = true,
             hasLocation = true,
             hasLocationPermission = true,
+            hasCoarseLocationPermission = true,
+            hasBackgroundLocationPermission = true,
             hasNotificationPolicyAccess = true,
             hasWriteSettings = true,
             hasNotificationListenerAccess = true,
@@ -190,6 +192,35 @@ class CapabilityResolverTest {
 
         assertFalse(resolution.canRun)
         assertTrue(resolution.missing.contains(CapabilityIds.TRIGGER_GEOFENCE))
+    }
+
+    @Test
+    fun geofenceRequiresBackgroundLocationOnAndroid10Plus() {
+        val resolver =
+            CapabilityResolver(
+                everything().copy(
+                    androidVersion = 35,
+                    hasBackgroundLocationPermission = false,
+                ),
+            )
+        val resolution = resolver.resolve("test", setOf(CapabilityIds.TRIGGER_GEOFENCE_BACKGROUND))
+
+        assertFalse(resolution.canRun)
+        assertTrue(resolution.missing.contains(CapabilityIds.TRIGGER_GEOFENCE_BACKGROUND))
+    }
+
+    @Test
+    fun solarAutomaticLocationAcceptsCoarsePermission() {
+        val resolver =
+            CapabilityResolver(
+                everything().copy(
+                    hasLocationPermission = false,
+                    hasCoarseLocationPermission = true,
+                ),
+            )
+        val resolution = resolver.resolve("test", setOf(CapabilityIds.TRIGGER_SOLAR_LOCATION))
+
+        assertTrue(resolution.canRun)
     }
 
     @Test

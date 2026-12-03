@@ -55,6 +55,8 @@ class CapabilityResolver(
             CapabilityIds.TRIGGER_TORCH_STATE -> capabilities.hasFlashlight
             CapabilityIds.TRIGGER_APP_OPENED -> capabilities.hasUsageAccess
             CapabilityIds.TRIGGER_GEOFENCE -> capabilities.hasLocation && capabilities.hasLocationPermission
+            CapabilityIds.TRIGGER_GEOFENCE_BACKGROUND ->
+                capabilities.androidVersion < 29 || capabilities.hasBackgroundLocationPermission
             CapabilityIds.TRIGGER_MANUAL -> true
             CapabilityIds.TRIGGER_CALENDAR_EVENT -> capabilities.hasReadCalendar
             CapabilityIds.TRIGGER_MEDIA_PLAYBACK,
@@ -77,6 +79,9 @@ class CapabilityResolver(
 
             CapabilityIds.STATE_FOREGROUND_APP -> capabilities.hasUsageAccess
             CapabilityIds.STATE_LOCATION -> capabilities.hasLocation && capabilities.hasLocationPermission
+            CapabilityIds.TRIGGER_SOLAR_LOCATION ->
+                capabilities.hasLocation &&
+                    (capabilities.hasLocationPermission || capabilities.hasCoarseLocationPermission)
 
             // Actions
             CapabilityIds.ACTION_SET_WIFI -> capabilities.hasWifi
@@ -227,8 +232,10 @@ class CapabilityResolver(
             CapabilityIds.TRIGGER_NOTIFICATION -> "Notification access required — the app can't see incoming notifications"
             CapabilityIds.TRIGGER_APP_OPENED -> "Usage access required — the app can't see which app is open"
             CapabilityIds.TRIGGER_GEOFENCE -> "Location permission required"
+            CapabilityIds.TRIGGER_GEOFENCE_BACKGROUND -> "Background location required so geofences work while the app is closed"
             CapabilityIds.STATE_FOREGROUND_APP -> "Usage access required — the app can't see which app is open"
             CapabilityIds.STATE_LOCATION -> "Location permission required"
+            CapabilityIds.TRIGGER_SOLAR_LOCATION -> "Approximate location permission required"
             CapabilityIds.TRIGGER_PHONE_SMS -> "Receive SMS permission required"
             CapabilityIds.TRIGGER_PHONE_CALL -> "Phone state permission required"
             CapabilityIds.TRIGGER_PHONE_CALLER -> "Call log permission required to match a caller number"

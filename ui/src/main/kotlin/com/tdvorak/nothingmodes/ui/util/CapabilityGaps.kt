@@ -110,7 +110,9 @@ private fun iconFor(id: String): ImageVector =
         CapabilityIds.TRIGGER_PHONE_CALLER,
         -> Icons.Outlined.Call
         CapabilityIds.TRIGGER_GEOFENCE,
+        CapabilityIds.TRIGGER_GEOFENCE_BACKGROUND,
         CapabilityIds.STATE_LOCATION,
+        CapabilityIds.TRIGGER_SOLAR_LOCATION,
         -> Icons.Outlined.Place
 
         CapabilityIds.TRIGGER_CALENDAR_EVENT -> Icons.Outlined.CalendarMonth
@@ -193,7 +195,9 @@ private fun fixLabelFor(
         CapabilityIds.TRIGGER_PHONE_CALLER -> "Allow call log"
         CapabilityIds.TRIGGER_GEOFENCE,
         CapabilityIds.STATE_LOCATION,
-        -> "Allow location"
+        -> "Allow precise location"
+        CapabilityIds.TRIGGER_GEOFENCE_BACKGROUND -> "Allow all the time"
+        CapabilityIds.TRIGGER_SOLAR_LOCATION -> "Allow approximate location"
 
         CapabilityIds.TRIGGER_CALENDAR_EVENT -> "Allow calendar"
         CapabilityIds.ACTION_LOCK_SCREEN -> "Enable device admin"
@@ -262,6 +266,8 @@ private fun disclosureFor(id: String): PermissionDisclosure? =
         CapabilityIds.TRIGGER_GEOFENCE,
         CapabilityIds.STATE_LOCATION,
         -> permissionDisclosure(Manifest.permission.ACCESS_FINE_LOCATION)
+        CapabilityIds.TRIGGER_GEOFENCE_BACKGROUND -> permissionDisclosure(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+        CapabilityIds.TRIGGER_SOLAR_LOCATION -> permissionDisclosure(Manifest.permission.ACCESS_COARSE_LOCATION)
         CapabilityIds.TRIGGER_CALENDAR_EVENT -> permissionDisclosure(Manifest.permission.READ_CALENDAR)
         else -> null
     }
@@ -334,6 +340,20 @@ private fun openFixFor(
         ->
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 openAppPermissionPage(context, android.Manifest.permission.ACCESS_FINE_LOCATION)
+            } else {
+                runCatching { context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }
+            }
+
+        CapabilityIds.TRIGGER_GEOFENCE_BACKGROUND ->
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                openAppPermissionPage(context, android.Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+            } else {
+                openAppPermissionPage(context, android.Manifest.permission.ACCESS_FINE_LOCATION)
+            }
+
+        CapabilityIds.TRIGGER_SOLAR_LOCATION ->
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                openAppPermissionPage(context, android.Manifest.permission.ACCESS_COARSE_LOCATION)
             } else {
                 runCatching { context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }
             }

@@ -88,6 +88,8 @@ class CapabilityDetector(
                 hasNotificationListenerAccess = checkNotificationListenerAccess(),
                 hasUsageAccess = checkUsageAccess(),
                 hasLocationPermission = checkLocationPermission(),
+                hasCoarseLocationPermission = checkCoarseLocationPermission(),
+                hasBackgroundLocationPermission = checkBackgroundLocationPermission(),
                 hasActiveDeviceAdmin = checkActiveDeviceAdmin(),
                 hasReadCalendar = checkPermission(android.Manifest.permission.READ_CALENDAR),
                 hasReceiveSms = checkPermission(android.Manifest.permission.RECEIVE_SMS),
@@ -146,6 +148,15 @@ class CapabilityDetector(
 
     private fun checkLocationPermission(): Boolean =
         ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_FINE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+
+    private fun checkCoarseLocationPermission(): Boolean =
+        ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_COARSE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+
+    private fun checkBackgroundLocationPermission(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
+            ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_BACKGROUND_LOCATION) ==
             PackageManager.PERMISSION_GRANTED
 
     private fun checkActiveDeviceAdmin(): Boolean {
