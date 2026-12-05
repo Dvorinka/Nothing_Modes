@@ -4,6 +4,8 @@ import android.content.Context
 import android.os.Build
 import android.util.Log
 import com.tdvorak.nothingmodes.engine.runtime.FeatureFlags
+import io.sentry.Sentry
+import io.sentry.android.core.SentryAndroid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -42,6 +44,14 @@ object CrashReporting {
     /** Ingest endpoint. Same for all builds; override only for tests. */
     var endpoint: String = "https://nothing-modes-infos-team.tdvorak.dev/api/crash"
 
+    /**
+     * Self-hosted Rustrak project DSN. A DSN is a public ingest address, not a
+     * secret — it ships in the APK by design. Reporting is still gated by the
+     * same opt-in flag as [endpoint].
+     */
+    private const val SENTRY_DSN =
+        "https://d5bd67a36a4944e39a58199b6c7046de@rustrak.tdvorak.dev/5"
+
     private val _enabled = MutableStateFlow(false)
     val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
 
@@ -56,6 +66,7 @@ object CrashReporting {
                 .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 .getBoolean(KEY_ENABLED, false)
         installHandler()
+        if (_enabled.value) startSentry()
         // Reports queued by the crashing process only reach the server if we
         // flush here — without this they wait on disk until the user toggles
         // the setting or a non-fatal error is logged.
@@ -70,7 +81,12 @@ object CrashReporting {
             .putBoolean(KEY_ENABLED, enabled)
             .apply()
         _enabled.value = enabled
-        if (enabled) flushQueue()
+        if (enabled) {
+            startSentry()
+            flushQueue()
+        } else {
+            Sentry.close()
+        }
     }
 
     /** Record a non-fatal error. No-op unless the user opted in. */
@@ -80,6 +96,7 @@ object CrashReporting {
     ) {
         if (!_enabled.value) return
         runCatching {
+            Sentry.captureException(error)
             saveReport(buildReport(Thread.currentThread(), error, kind = "error", context = context))
             flushQueue()
         }
@@ -115,10 +132,33 @@ object CrashReporting {
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             runCatching {
                 if (!isDeadSystemError(error)) {
+                    if (_enabled.value) Sentry.captureException(error)
                     saveReport(buildReport(thread, error, kind = "crash"))
                 }
             }
             previousHandler?.uncaughtException(thread, error)
+        }
+    }
+
+    /**
+     * Start the Sentry SDK against Rustrak. Our own handler stays the single
+     * source of truth for consent, so Sentry's is disabled — capture is called
+     * explicitly from [logError] and the crash handler above.
+     */
+    private fun startSentry() {
+        val ctx = appContext ?: return
+        val versionName =
+            runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }
+                .getOrNull()
+                .orEmpty()
+        SentryAndroid.init(ctx) { options ->
+            options.dsn = SENTRY_DSN
+            options.release = "nothing-modes@$versionName"
+            options.environment = if (FeatureFlags.distribution == "play") "production" else FeatureFlags.distribution
+            options.isEnableUncaughtExceptionHandler = false
+            options.isEnableAutoSessionTracking = false
+            options.isEnableNdk = false
+            options.tracesSampleRate = 0.0
         }
     }
 
