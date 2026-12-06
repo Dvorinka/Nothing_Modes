@@ -29,7 +29,7 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.kotlinx.coroutines.core)
 
-    testImplementation(kotlin("test"))
+    testImplementation(libs.kotlin.test.junit5)
     testImplementation(libs.junit5.jupiter)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
