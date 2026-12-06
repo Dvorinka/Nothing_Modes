@@ -186,6 +186,243 @@
       "file": "commute-tunes.json"
     },
     {
+      "type": "template",
+      "title": "Locate my phone",
+      "description": "When an SMS with the text LOCATE arrives, turn on the flashlight, enable mobile data, switch to high-accuracy location, and reply with a preset message. Edit the SMS number before enabling.",
+      "payload": {
+        "schemaVersion": 1,
+        "exportedAt": 0,
+        "appVersion": "templates",
+        "requiredCapabilities": [
+          "trigger_phone_sms",
+          "action_set_flashlight",
+          "action_set_mobile_data",
+          "action_set_location_mode",
+          "action_send_sms",
+          "shizuku_required"
+        ],
+        "automations": [
+          {
+            "id": "tmpl-locate-my-phone",
+            "name": "Locate my phone",
+            "type": "ROUTINE",
+            "createdBy": "IMPORT",
+            "status": "ARMED",
+            "trigger": {
+              "type": "phone_state",
+              "event": "SMS_RECEIVED",
+              "textMatch": "LOCATE"
+            },
+            "actions": [
+              {
+                "type": "set_flashlight",
+                "on": true,
+                "restore": false
+              },
+              {
+                "type": "set_mobile_data",
+                "on": true,
+                "restore": false
+              },
+              {
+                "type": "set_location_mode",
+                "mode": "HIGH_ACCURACY",
+                "restore": false
+              },
+              {
+                "type": "send_sms",
+                "number": "",
+                "text": "This phone is lost. Please call the owner."
+              }
+            ],
+            "enabled": false,
+            "quickAction": true,
+            "priority": 0,
+            "cooldownMs": 300000,
+            "schemaVersion": 1,
+            "icon": "location",
+            "iconBackground": "#0F4C5C"
+          }
+        ]
+      },
+      "file": "locate-my-phone.json"
+    },
+    {
+      "type": "template",
+      "title": "Reconnect watch",
+      "description": "When a paired Bluetooth device drops, turn Bluetooth back on and keep paging it until it reconnects. Pick the device in the action before enabling.",
+      "payload": {
+        "schemaVersion": 1,
+        "exportedAt": 0,
+        "appVersion": "templates",
+        "requiredCapabilities": [
+          "trigger_bt_device",
+          "action_connect_bluetooth_device"
+        ],
+        "automations": [
+          {
+            "id": "tmpl-reconnect-watch",
+            "name": "Reconnect watch",
+            "type": "ROUTINE",
+            "createdBy": "IMPORT",
+            "status": "ARMED",
+            "trigger": {
+              "type": "bt_device",
+              "state": "DISCONNECTED"
+            },
+            "actions": [
+              {
+                "type": "connect_bluetooth_device",
+                "address": ""
+              }
+            ],
+            "enabled": false,
+            "quickAction": false,
+            "priority": 0,
+            "cooldownMs": 60000,
+            "schemaVersion": 1,
+            "icon": "watch",
+            "iconBackground": "#141414"
+          }
+        ]
+      },
+      "file": "reconnect-watch.json"
+    },
+    {
+      "type": "template",
+      "title": "Battery Calm",
+      "description": "At 20% battery, lowers screen brightness and explains what changed.",
+      "payload": {
+        "schemaVersion": 1,
+        "exportedAt": 0,
+        "appVersion": "templates",
+        "requiredCapabilities": [
+          "trigger_battery_level",
+          "action_set_brightness",
+          "action_show_notification"
+        ],
+        "automations": [
+          {
+            "id": "tmpl-battery-calm",
+            "name": "Battery Calm",
+            "type": "ROUTINE",
+            "createdBy": "IMPORT",
+            "status": "ARMED",
+            "trigger": {
+              "type": "battery_level",
+              "level": 20
+            },
+            "actions": [
+              {
+                "type": "set_brightness",
+                "level": 20
+              },
+              {
+                "type": "show_notification",
+                "title": "Battery low",
+                "text": "Screen brightness was lowered to stretch the remaining charge."
+              }
+            ],
+            "enabled": false,
+            "quickAction": true,
+            "priority": 0,
+            "cooldownMs": 0,
+            "schemaVersion": 1,
+            "icon": "battery",
+            "iconBackground": "#1F2A14"
+          }
+        ]
+      },
+      "file": "battery-calm.json"
+    },
+    {
+      "type": "template",
+      "title": "Meeting Quiet",
+      "description": "Silences the phone when a calendar event starts and restores sound when it ends.",
+      "payload": {
+        "schemaVersion": 1,
+        "exportedAt": 0,
+        "appVersion": "templates",
+        "requiredCapabilities": [
+          "trigger_calendar_event",
+          "action_set_dnd"
+        ],
+        "automations": [
+          {
+            "id": "tmpl-meeting-quiet",
+            "name": "Meeting Quiet",
+            "type": "MODE",
+            "createdBy": "IMPORT",
+            "status": "ARMED",
+            "trigger": {
+              "type": "calendar_event",
+              "direction": "START"
+            },
+            "actions": [
+              {
+                "type": "set_dnd",
+                "mode": "PRIORITY",
+                "restore": true
+              }
+            ],
+            "enabled": false,
+            "quickAction": true,
+            "priority": 0,
+            "cooldownMs": 0,
+            "schemaVersion": 1,
+            "icon": "event",
+            "iconBackground": "#182338"
+          }
+        ]
+      },
+      "file": "meeting-quiet.json"
+    },
+    {
+      "type": "template",
+      "title": "Night Data Saver",
+      "description": "Turns Data Saver on overnight and restores it in the morning. Useful on capped mobile data plans; needs optional Shizuku setup.",
+      "payload": {
+        "schemaVersion": 1,
+        "exportedAt": 0,
+        "appVersion": "templates",
+        "requiredCapabilities": [
+          "trigger_time_window",
+          "action_set_data_saver",
+          "shizuku_required"
+        ],
+        "automations": [
+          {
+            "id": "tmpl-night-data-saver",
+            "name": "Night Data Saver",
+            "type": "MODE",
+            "createdBy": "IMPORT",
+            "status": "ARMED",
+            "trigger": {
+              "type": "time_window",
+              "startLocal": "00:30",
+              "endLocal": "05:30",
+              "tz": "UTC"
+            },
+            "actions": [
+              {
+                "type": "set_data_saver",
+                "on": true,
+                "restore": true
+              }
+            ],
+            "enabled": false,
+            "quickAction": true,
+            "priority": 0,
+            "cooldownMs": 0,
+            "schemaVersion": 1,
+            "icon": "wifi",
+            "iconBackground": "#101F2E"
+          }
+        ]
+      },
+      "file": "night-data-saver.json"
+    },
+    {
       "type": "glyph",
       "title": "Alarm 4a",
       "description": "",

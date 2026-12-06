@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "exportedAt": 0,
+  "appVersion": "templates",
+  "requiredCapabilities": ["trigger_battery_level", "action_set_brightness", "action_show_notification"],
+  "automations": [
+    {
+      "id": "tmpl-battery-calm",
+      "name": "Battery Calm",
+      "type": "ROUTINE",
+      "createdBy": "IMPORT",
+      "status": "ARMED",
+      "trigger": { "type": "battery_level", "level": 20 },
+      "actions": [
+        { "type": "set_brightness", "level": 20 },
+        { "type": "show_notification", "title": "Battery low", "text": "Screen brightness was lowered to stretch the remaining charge." }
+      ],
+      "enabled": false,
+      "quickAction": true,
+      "priority": 0,
+      "cooldownMs": 0,
+      "schemaVersion": 1,
+      "icon": "battery",
+      "iconBackground": "#1F2A14"
+    }
+  ]
+}

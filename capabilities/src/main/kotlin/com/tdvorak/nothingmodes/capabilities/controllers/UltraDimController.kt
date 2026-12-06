@@ -70,6 +70,14 @@ object UltraDimController {
     val isActive: Boolean
         get() = percent > 0
 
+    /** True while the configured dim level is intentionally hidden for interaction. */
+    val isInteractionPaused: Boolean
+        get() = secureSurfaceHidden || timedPauseHidden
+
+    /** Trusted accessibility windows do not need secure-surface pausing. */
+    val hasTrustedHost: Boolean
+        get() = trustedHost != null
+
     /** Fired on the main thread after every effective intensity change (0 = off). */
     @Volatile
     var onChanged: ((Int) -> Unit)? = null
@@ -112,6 +120,7 @@ object UltraDimController {
     ): Boolean {
         val clamped = percent.coerceIn(1, 100)
         baselinePercent = clamped
+        clearTimedPause()
         return apply(context, clamped)
     }
 
@@ -134,7 +143,59 @@ object UltraDimController {
     /** Snap back to the last deliberate level after a temporary [adjustTo]. */
     fun resetToBaseline(context: Context) {
         val baseline = baselinePercent
+        clearTimedPause()
         if (baseline > 0) apply(context, baseline) else hide(context)
+    }
+
+    /**
+     * Temporarily remove the window without forgetting the active level.
+     * Used when Android's secure surfaces reject touches underneath an
+     * untrusted overlay, and exposed as a manual escape hatch.
+     */
+    fun pauseFor(
+        context: Context,
+        durationMs: Long,
+    ): Boolean {
+        if (!isActive) return false
+        val appContext = context.applicationContext
+        timedPauseHidden = true
+        val generation = ++timedPauseGeneration
+        mainHandler.post {
+            removeView(appContext)
+            notifyChanged()
+        }
+        mainHandler.postDelayed({
+            if (timedPauseGeneration == generation) {
+                timedPauseHidden = false
+                if (percent > 0 && !secureSurfaceHidden) applyShow(appContext) else notifyChanged()
+            }
+        }, durationMs)
+        return true
+    }
+
+    /** Hide or restore the live window while a secure package is foregrounded. */
+    fun setSecureSurfaceHidden(
+        context: Context,
+        hidden: Boolean,
+    ) {
+        if (secureSurfaceHidden == hidden) return
+        secureSurfaceHidden = hidden
+        val appContext = context.applicationContext
+        mainHandler.post {
+            if (hidden) {
+                removeView(appContext)
+                notifyChanged()
+            } else if (percent > 0 && !timedPauseHidden) {
+                applyShow(appContext)
+            } else {
+                notifyChanged()
+            }
+        }
+    }
+
+    private fun clearTimedPause() {
+        timedPauseGeneration++
+        timedPauseHidden = false
     }
 
     private fun apply(
@@ -150,6 +211,8 @@ object UltraDimController {
     fun hide(context: Context) {
         percent = 0
         baselinePercent = 0
+        clearTimedPause()
+        secureSurfaceHidden = false
         val appContext = context.applicationContext
         mainHandler.post {
             removeView(appContext)
@@ -212,6 +275,15 @@ object UltraDimController {
     private var overlayView: View? = null
 
     @Volatile
+    private var secureSurfaceHidden = false
+
+    @Volatile
+    private var timedPauseHidden = false
+
+    @Volatile
+    private var timedPauseGeneration = 0
+
+    @Volatile
     private var attachedHost: Host? = null
     private var displayListener: DisplayManager.DisplayListener? = null
     private var displayManager: DisplayManager? = null
@@ -228,7 +300,7 @@ object UltraDimController {
 
     private fun applyShow(context: Context) {
         // A newer hide() may have raced ahead — only draw when still wanted.
-        if (percent <= 0) return
+        if (percent <= 0 || isInteractionPaused) return
         val host =
             trustedHost
                 ?: fallbackHost(context)

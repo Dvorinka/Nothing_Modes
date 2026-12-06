@@ -3,6 +3,7 @@ package com.tdvorak.nothingmodes.ui.screens
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
+import android.os.PowerManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -138,7 +139,7 @@ fun OnboardingScreen(
                 modifier = Modifier.padding(top = NothingSpacing.xxxl),
             )
             Text(
-                text = "Automate your Nothing phone with modes and Glyph integration.",
+                text = "Set up once. Your phone can dim, silence, charge, or change settings automatically.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = NothingSpacing.sm),
@@ -150,7 +151,7 @@ fun OnboardingScreen(
             NothingCard {
                 NothingListRow(
                     title = "How modes work",
-                    subtitle = "Short tour: triggers, conditions, actions, and what runs without setup.",
+                    subtitle = "Plain-language tour: when something happens, what your phone does, and what needs permission.",
                     onClick = onGuide,
                     trailing = {
                         Text(
@@ -167,41 +168,61 @@ fun OnboardingScreen(
             Spacer(modifier = Modifier.height(NothingSpacing.xxl))
 
             NothingSectionHeader(text = "Setup")
+            Text(
+                text = "The first two keep modes reliable. The rest unlock optional features; you can skip them and fix them later in Settings → Health check.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = NothingSpacing.sm),
+            )
 
             caps?.let { capabilities ->
                 NothingCardLarge {
                     OnboardingStep(
                         step = 1,
+                        title = "Exact alarms",
+                        description = "Time modes start on the minute instead of several minutes late.",
+                        done = capabilities.hasExactAlarm,
+                        onAction = { setupPrompt = SpecialAccess.EXACT_ALARM },
+                    )
+                    OnboardingStep(
+                        step = 2,
+                        title = "Uninterrupted running",
+                        description = "Stops Android from delaying or killing modes while the app is closed.",
+                        done = isIgnoringBatteryOptimizations(context),
+                        onAction = { setupPrompt = SpecialAccess.BATTERY_OPTIMIZATION },
+                    )
+                    OnboardingStep(
+                        step = 3,
                         title = "Write Settings",
-                        description = "Brightness, screen timeout, system settings.",
+                        description = "Needed for brightness, screen timeout, and display controls.",
                         done = capabilities.hasWriteSettings,
                         onAction = { setupPrompt = SpecialAccess.WRITE_SETTINGS },
                     )
                     OnboardingStep(
-                        step = 2,
+                        step = 4,
                         title = "Notification Policy",
-                        description = "Control Do Not Disturb mode.",
+                        description = "Needed to silence the phone or restore sound automatically.",
                         done = capabilities.hasNotificationPolicyAccess,
                         onAction = { setupPrompt = SpecialAccess.NOTIFICATION_POLICY },
                     )
                     OnboardingStep(
-                        step = 3,
+                        step = 5,
                         title = "Notification Access",
-                        description = "Notification-based triggers.",
+                        description = "Only needed when a mode should react to a notification.",
                         done = capabilities.hasNotificationListenerAccess,
                         onAction = { setupPrompt = SpecialAccess.NOTIFICATION_LISTENER },
                     )
                     OnboardingStep(
-                        step = 4,
+                        step = 6,
                         title = "Usage Access",
-                        description = "App-opened triggers.",
+                        description = "App-opened triggers, plus Ultra Dim auto-pause in secure apps.",
                         done = capabilities.hasUsageAccess,
                         onAction = { setupPrompt = SpecialAccess.USAGE_ACCESS },
                     )
                     OnboardingStep(
-                        step = 5,
+                        step = 7,
                         title = "Location",
-                        description = "Geofence triggers, Wi-Fi network detection.",
+                        description = "Needed for places, sunrise/sunset, and Wi-Fi network names. Stays on this phone.",
                         done = capabilities.hasLocationPermission,
                         onAction = {
                             showLocationDisclosure = true
@@ -210,7 +231,7 @@ fun OnboardingScreen(
 
                     if (capabilities.isNothingDevice) {
                         OnboardingStep(
-                            step = 6,
+                            step = 8,
                             title = "Glyph",
                             description = "Stripe: ${if (capabilities.hasGlyphLightStripe) "Available" else "Unavailable"}. Matrix: ${if (capabilities.hasGlyphMatrix) "Available" else "Unavailable"}.",
                             done = capabilities.hasGlyphLightStripe || capabilities.hasGlyphMatrix,
@@ -219,7 +240,7 @@ fun OnboardingScreen(
                     }
 
                     OnboardingStep(
-                        step = if (capabilities.isNothingDevice) 7 else 6,
+                        step = if (capabilities.isNothingDevice) 9 else 8,
                         title = "Shizuku (Optional)",
                         description =
                             when (shizukuStatus) {
@@ -309,9 +330,18 @@ fun OnboardingScreen(
                                 Intent(AndroidSettings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
                             SpecialAccess.USAGE_ACCESS ->
                                 Intent(AndroidSettings.ACTION_USAGE_ACCESS_SETTINGS)
-                            SpecialAccess.EXACT_ALARM,
-                            SpecialAccess.OVERLAY,
-                            -> return@PermissionDisclosureDialog
+                            SpecialAccess.EXACT_ALARM ->
+                                Intent(AndroidSettings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                                    data = Uri.parse("package:${context.packageName}")
+                                }
+                            SpecialAccess.BATTERY_OPTIMIZATION ->
+                                Intent(AndroidSettings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                                    data = Uri.parse("package:${context.packageName}")
+                                }
+                            SpecialAccess.OVERLAY ->
+                                Intent(AndroidSettings.ACTION_MANAGE_OVERLAY_PERMISSION).apply {
+                                    data = Uri.parse("package:${context.packageName}")
+                                }
                         }
                     context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 },
@@ -334,6 +364,11 @@ fun OnboardingScreen(
             )
         }
     }
+}
+
+private fun isIgnoringBatteryOptimizations(context: android.content.Context): Boolean {
+    val powerManager = context.getSystemService(PowerManager::class.java) ?: return true
+    return runCatching { powerManager.isIgnoringBatteryOptimizations(context.packageName) }.getOrDefault(true)
 }
 
 @Composable

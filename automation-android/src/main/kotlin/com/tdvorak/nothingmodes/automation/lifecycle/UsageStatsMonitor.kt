@@ -1,12 +1,15 @@
 package com.tdvorak.nothingmodes.automation.lifecycle
 
+import android.app.AppOpsManager
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import com.tdvorak.nothingmodes.capabilities.controllers.UltraDimController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -22,12 +25,18 @@ import java.util.concurrent.TimeUnit
  */
 class UsageStatsMonitor(
     private val context: Context,
+    private val onForegroundPackage: (String) -> Unit = {},
+    private val onUsageAccessLost: () -> Unit = {},
 ) {
     private val handler = Handler(Looper.getMainLooper())
     private val bgScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val usageStatsManager = context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager
     private var lastForegroundPackage: String? = null
+    private var usageAccessWasAvailable = false
     private var polling = false
+
+    @Volatile
+    private var automationDispatchEnabled = true
 
     private val pollRunnable =
         object : Runnable {
@@ -56,7 +65,22 @@ class UsageStatsMonitor(
         Log.i(TAG, "Usage stats monitoring stopped")
     }
 
+    /** App switches are irrelevant unless a trigger consumes them or Ultra Dim is active. */
+    fun setAutomationDispatchEnabled(enabled: Boolean) {
+        automationDispatchEnabled = enabled
+    }
+
     private fun checkForegroundApp() {
+        if (!hasUsageAccess()) {
+            if (usageAccessWasAvailable) {
+                usageAccessWasAvailable = false
+                lastForegroundPackage = null
+                onUsageAccessLost()
+            }
+            return
+        }
+        usageAccessWasAvailable = true
+        if (!automationDispatchEnabled && !UltraDimController.isActive) return
         val now = System.currentTimeMillis()
         // queryEvents emits MOVE_TO_FOREGROUND as it happens; queryUsageStats
         // aggregates can lag minutes behind, which would fire the trigger late.
@@ -79,6 +103,8 @@ class UsageStatsMonitor(
         if (pkg != lastForegroundPackage) {
             Log.d(TAG, "Foreground app changed: $lastForegroundPackage -> $pkg")
             lastForegroundPackage = pkg
+            onForegroundPackage(pkg)
+            if (!automationDispatchEnabled) return
 
             val intent =
                 Intent(context, AutomationService::class.java).apply {
@@ -87,6 +113,26 @@ class UsageStatsMonitor(
                 }
             context.startForegroundServiceSafely(intent)
         }
+    }
+
+    private fun hasUsageAccess(): Boolean {
+        val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as? AppOpsManager ?: return false
+        val mode =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                appOps.unsafeCheckOpNoThrow(
+                    AppOpsManager.OPSTR_GET_USAGE_STATS,
+                    android.os.Process.myUid(),
+                    context.packageName,
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                appOps.checkOpNoThrow(
+                    AppOpsManager.OPSTR_GET_USAGE_STATS,
+                    android.os.Process.myUid(),
+                    context.packageName,
+                )
+            }
+        return mode == AppOpsManager.MODE_ALLOWED
     }
 
     companion object {

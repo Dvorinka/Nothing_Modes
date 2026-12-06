@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "exportedAt": 0,
+  "appVersion": "templates",
+  "requiredCapabilities": [
+    "trigger_calendar_event",
+    "action_set_dnd"
+  ],
+  "automations": [
+    {
+      "id": "tmpl-meeting-quiet",
+      "name": "Meeting Quiet",
+      "type": "MODE",
+      "createdBy": "IMPORT",
+      "status": "ARMED",
+      "trigger": {
+        "type": "calendar_event",
+        "direction": "START"
+      },
+      "actions": [
+        {
+          "type": "set_dnd",
+          "mode": "PRIORITY",
+          "restore": true
+        }
+      ],
+      "enabled": false,
+      "quickAction": true,
+      "priority": 0,
+      "cooldownMs": 0,
+      "schemaVersion": 1,
+      "icon": "event",
+      "iconBackground": "#182338"
+    }
+  ]
+}

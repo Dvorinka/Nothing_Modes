@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Added
+- Ultra Dim can now be paused for five minutes from its notification or adjustment panel without losing the mode-configured level.
+- Three starter templates: Battery Calm, Meeting Quiet, and Night Data Saver for capped mobile-data plans.
+- Permission health now covers Usage Access and Display over other apps, including the modes affected by each missing grant.
+- Opt-in crash reports can also mirror to the developer's self-hosted Rustrak instance; reporting remains off unless the user enables it.
+
+### Fixed
+- Ultra Dim now hides itself while Google Play, package installers, permission dialogs, system settings, and other secure system surfaces are foregrounded, then restores the same level afterward. This avoids Android's anti-tapjacking touch rejection in Play builds.
+- The foreground-app monitor no longer queries foreground events or starts the automation service when no armed app-opened trigger exists and Ultra Dim is off.
+- Battery-optimization exemption now declares the required platform permission, so the direct system prompt can actually open.
+- First-run setup now leads with exact alarms and uninterrupted background running, explains what each optional permission unlocks in plain language, and tells users skipped items can be repaired later.
+
 ## [0.19.27]
 
 ### Added

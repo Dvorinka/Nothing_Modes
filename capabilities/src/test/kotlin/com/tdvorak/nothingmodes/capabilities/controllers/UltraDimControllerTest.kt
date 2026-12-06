@@ -5,6 +5,8 @@ import android.view.WindowManager
 import androidx.test.core.app.ApplicationProvider
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -16,7 +18,10 @@ class UltraDimControllerTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
     @After
-    fun resetPercent() = setPercent(0)
+    fun resetPercent() {
+        UltraDimController.hide(context)
+        setPercent(0)
+    }
 
     @Test
     fun `application overlay uses direct alpha without a system dim layer`() {
@@ -41,6 +46,32 @@ class UltraDimControllerTest {
 
         assertEquals(0.5f, params.alpha, 0.0001f)
         assertEquals(0, params.flags and WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+    }
+
+    @Test
+    fun `secure surface pause preserves active percent and hide clears it`() {
+        setPercent(70)
+
+        UltraDimController.setSecureSurfaceHidden(context, true)
+
+        assertTrue(UltraDimController.isInteractionPaused)
+        assertEquals(70, UltraDimController.percent)
+
+        UltraDimController.hide(context)
+
+        assertFalse(UltraDimController.isInteractionPaused)
+        assertEquals(0, UltraDimController.percent)
+    }
+
+    @Test
+    fun `timed pause preserves the active level`() {
+        setPercent(60)
+
+        val paused = UltraDimController.pauseFor(context, 60_000)
+
+        assertTrue(paused)
+        assertTrue(UltraDimController.isInteractionPaused)
+        assertEquals(60, UltraDimController.percent)
     }
 
     private fun layoutParams(

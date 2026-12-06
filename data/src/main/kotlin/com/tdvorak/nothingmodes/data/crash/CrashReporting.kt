@@ -31,7 +31,8 @@ import java.net.URL
  * user enabled reporting in Settings or taps "Send report" on the post-crash
  * prompt. Non-fatal errors via [logError] stay strictly opt-in.
  *
- * No third-party SDK — plain HttpURLConnection + kotlinx.serialization.
+ * The primary queue uses plain HttpURLConnection + kotlinx.serialization; opted-in
+ * reports are also mirrored through the Sentry SDK to the self-hosted Rustrak DSN.
  */
 object CrashReporting {
     private const val TAG = "CrashReporting"

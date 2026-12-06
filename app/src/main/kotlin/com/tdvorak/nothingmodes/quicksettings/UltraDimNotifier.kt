@@ -137,10 +137,10 @@ object UltraDimNotifier {
         val percent = UltraDimController.percent
         return baseBuilder(context)
             .setContentTitle("Ultra dim · $percent%")
-            .setContentText("Tap to adjust")
+            .setContentText("Tap to adjust. Hidden automatically in secure apps.")
             .setContentIntent(adjustIntent(context, percent))
+            .addAction(0, "Pause 5 min", pendingAction(context, UltraDimControlReceiver.ACTION_DIM_PAUSE))
             .addAction(0, "-10%", pendingAction(context, UltraDimControlReceiver.ACTION_DIM_LESS))
-            .addAction(0, "+10%", pendingAction(context, UltraDimControlReceiver.ACTION_DIM_MORE))
             .addAction(0, "Turn off", pendingAction(context, UltraDimControlReceiver.ACTION_DIM_OFF))
             .setOngoing(true)
             .build()
