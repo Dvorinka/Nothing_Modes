@@ -341,7 +341,7 @@ fun ActionConfigContent(
                     )
                 }
                 Text(
-                    text = "Without the optional accessibility dim service, Android 12+ may cap the overlay near 80% so touches keep passing.",
+                    text = "Without the optional accessibility dim service, Android 12+ may cap the overlay near 80%. With usage access, Ultra Dim pauses itself in secure apps such as Google Play so taps keep working.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

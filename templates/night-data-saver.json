@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "exportedAt": 0,
+  "appVersion": "templates",
+  "requiredCapabilities": ["trigger_time_window", "action_set_data_saver", "shizuku_required"],
+  "automations": [
+    {
+      "id": "tmpl-night-data-saver",
+      "name": "Night Data Saver",
+      "type": "MODE",
+      "createdBy": "IMPORT",
+      "status": "ARMED",
+      "trigger": { "type": "time_window", "startLocal": "00:30", "endLocal": "05:30", "tz": "UTC" },
+      "actions": [
+        { "type": "set_data_saver", "on": true, "restore": true }
+      ],
+      "enabled": false,
+      "quickAction": true,
+      "priority": 0,
+      "cooldownMs": 0,
+      "schemaVersion": 1,
+      "icon": "wifi",
+      "iconBackground": "#101F2E"
+    }
+  ]
+}

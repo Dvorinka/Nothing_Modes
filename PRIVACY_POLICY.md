@@ -21,6 +21,7 @@ The app does make a small number of network requests, all initiated by the user 
 | `raw.githubusercontent.com/.../templates/` | Load the community template index and template bundles | None (anonymous) |
 | GitHub Releases APK download | Download an update APK when the user approves an update | None (anonymous, via device DownloadManager) |
 | `POST nothing-modes-infos-team.tdvorak.dev/api/crash` | Optional crash/error reporting — only when enabled in Settings → Privacy or confirmed via "Send report" on the post-crash prompt | Anonymous crash report (see above) |
+| Sentry-compatible ingest at `rustrak.tdvorak.dev` | Optional crash/error mirroring to the self-hosted Rustrak server — only under the same crash-reporting consent | Crash exception, app/device version metadata, and runtime diagnostics |
 | `POST nothing-modes-infos-team.tdvorak.dev/api/feedback` | Send feedback — only when the user fills the form in Settings → Feedback and taps Send | Typed message, app version, device model, Android version, optional contact email |
 
 ## Data Storage
@@ -44,6 +45,7 @@ The app uses the following permissions to function. Some are required at all tim
 | `INTERNET` | Check for updates and load community templates | Yes |
 | `RECEIVE_BOOT_COMPLETED` | Reschedule automations after reboot | Yes |
 | `SCHEDULE_EXACT_ALARM` | Fire time-based triggers precisely | Yes |
+| `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Keep automation monitoring reliable when the app is closed | Yes |
 | `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_SPECIAL_USE` | Process triggers in background | Yes |
 | `POST_NOTIFICATIONS` | Show automation notifications | Yes |
 | `WRITE_SETTINGS` | Change brightness, screen timeout, auto-rotate | Yes |

@@ -16,7 +16,10 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.tdvorak.nothingmodes.automation.R
+import com.tdvorak.nothingmodes.capabilities.controllers.SecureSurfacePolicy
+import com.tdvorak.nothingmodes.capabilities.controllers.UltraDimController
 import com.tdvorak.nothingmodes.engine.model.ScreenState
+import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.phone.PhoneNumberFormatter
 import com.tdvorak.nothingmodes.shizuku.ShizukuGateway
 import com.tdvorak.nothingmodes.shizuku.ShizukuGatewayStatus
@@ -331,7 +334,21 @@ class PersistentMonitorService : Service() {
         registerCallStateListener()
 
         // App-foreground polling via UsageStats (no-ops without Usage Access).
-        usageStatsMonitor = UsageStatsMonitor(this).also { it.start() }
+        // Besides app-opened triggers, this lets Ultra Dim get out of the way
+        // of Play/permission/installer surfaces that reject obscured touches.
+        usageStatsMonitor =
+            UsageStatsMonitor(
+                this,
+                onForegroundPackage = { packageName ->
+                    UltraDimController.setSecureSurfaceHidden(
+                        this,
+                        SecureSurfacePolicy.isSecureSurface(packageName) && !UltraDimController.hasTrustedHost,
+                    )
+                },
+                onUsageAccessLost = {
+                    UltraDimController.setSecureSurfaceHidden(this, false)
+                },
+            ).also { it.start() }
 
         // Media session (playback / now-playing) monitoring.
         mediaSessionMonitor = MediaSessionMonitor(this).also { it.start() }
@@ -389,9 +406,12 @@ class PersistentMonitorService : Service() {
     private fun refreshIntentTriggers() {
         shizukuWatchScope.launch {
             val armed = runCatching { store.armed() }.getOrDefault(emptyList())
+            usageStatsMonitor?.setAutomationDispatchEnabled(
+                armed.any { it.trigger is Trigger.AppOpened },
+            )
             val sensorKeys =
                 armed
-                    .mapNotNull { (it.trigger as? com.tdvorak.nothingmodes.engine.model.Trigger.DeviceState)?.key }
+                    .mapNotNull { (it.trigger as? Trigger.DeviceState)?.key }
                     .filter {
                         it == com.tdvorak.nothingmodes.engine.model.DeviceStateKeys.PROXIMITY ||
                             it == com.tdvorak.nothingmodes.engine.model.DeviceStateKeys.AMBIENT_LIGHT ||
@@ -400,11 +420,11 @@ class PersistentMonitorService : Service() {
                     }.toSet()
             sensorStateMonitor?.configure(
                 sensorKeys,
-                armed.any { it.trigger is com.tdvorak.nothingmodes.engine.model.Trigger.Shake },
+                armed.any { it.trigger is Trigger.Shake },
             )
             val actions =
                 armed
-                    .mapNotNull { (it.trigger as? com.tdvorak.nothingmodes.engine.model.Trigger.IntentReceived)?.action?.trim() }
+                    .mapNotNull { (it.trigger as? Trigger.IntentReceived)?.action?.trim() }
                     .filter { it.isNotEmpty() }
                     .toSet()
             if (actions == watchedIntentActions) return@launch

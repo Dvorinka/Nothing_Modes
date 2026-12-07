@@ -151,6 +151,14 @@ class DimAdjustActivity : ComponentActivity() {
                             }
                             TextButton(
                                 onClick = {
+                                    UltraDimController.pauseFor(this@DimAdjustActivity, 5 * 60 * 1000L)
+                                    finish()
+                                },
+                            ) {
+                                Text("Pause 5 min")
+                            }
+                            TextButton(
+                                onClick = {
                                     UltraDimController.hide(this@DimAdjustActivity)
                                     finish()
                                 },

@@ -233,6 +233,7 @@ enum class SpecialAccess {
     NOTIFICATION_LISTENER,
     USAGE_ACCESS,
     EXACT_ALARM,
+    BATTERY_OPTIMIZATION,
     OVERLAY,
 }
 
@@ -268,9 +269,9 @@ fun specialAccessDisclosure(access: SpecialAccess): PermissionDisclosure =
                 title = "Usage access",
                 body =
                     "Nothing Modes checks which app is in the foreground only for an " +
-                        "app-opened trigger or an app-in-foreground condition you create. " +
-                        "The check stays on this phone and is not uploaded. Android opens " +
-                        "Usage access next. You can skip this.",
+                        "app-opened trigger or condition you create, and to pause Ultra Dim " +
+                        "in secure apps such as Google Play. The check stays on this phone " +
+                        "and is not uploaded. Android opens Usage access next. You can skip this.",
             )
         SpecialAccess.EXACT_ALARM ->
             PermissionDisclosure(
@@ -279,6 +280,14 @@ fun specialAccessDisclosure(access: SpecialAccess): PermissionDisclosure =
                     "Nothing Modes uses exact alarms so a time trigger you create can run " +
                         "at the minute you set. Android opens Alarms & reminders next. " +
                         "You can skip this. Time triggers may then run a few minutes late.",
+            )
+        SpecialAccess.BATTERY_OPTIMIZATION ->
+            PermissionDisclosure(
+                title = "Uninterrupted running",
+                body =
+                    "Nothing Modes needs exemption from battery optimisation so modes " +
+                        "can run when the app is closed. Android may otherwise delay or " +
+                        "stop them to save power. Android opens a system confirmation next.",
             )
         SpecialAccess.OVERLAY ->
             PermissionDisclosure(

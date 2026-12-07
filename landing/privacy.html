@@ -54,6 +54,7 @@
     <tr><td>GitHub Releases APK download</td><td>Download an update APK when the user approves an update</td><td>None (anonymous, via device DownloadManager)</td></tr>
     <tr><td><code>rybbit.tdvorak.dev/api/script.js</code></td><td>Anonymous page-view analytics on the website only</td><td>None (anonymous)</td></tr>
     <tr><td><code>POST nothing-modes-infos-team.tdvorak.dev/api/crash</code></td><td>Optional crash/error reporting — only when enabled in Settings &rarr; Privacy or confirmed via "Send report" on the post-crash prompt</td><td>Anonymous crash report (see above)</td></tr>
+    <tr><td>Sentry-compatible ingest at <code>rustrak.tdvorak.dev</code></td><td>Optional crash/error mirroring to the self-hosted Rustrak server — only under the same crash-reporting consent</td><td>Crash exception, app/device version metadata, and runtime diagnostics</td></tr>
     <tr><td><code>POST nothing-modes-infos-team.tdvorak.dev/api/feedback</code></td><td>User-initiated feedback or problem report, sent only after tapping Send in the feedback dialog</td><td>Message, optional contact email, app/device metadata, and the diagnostic context displayed before sending</td></tr>
   </table>
 
@@ -75,6 +76,7 @@
     <tr><td><code>INTERNET</code></td><td>Check for updates and load community templates</td><td>Yes</td></tr>
     <tr><td><code>RECEIVE_BOOT_COMPLETED</code></td><td>Reschedule automations after reboot</td><td>Yes</td></tr>
     <tr><td><code>SCHEDULE_EXACT_ALARM</code></td><td>Fire time-based triggers precisely</td><td>Yes</td></tr>
+    <tr><td><code>REQUEST_IGNORE_BATTERY_OPTIMIZATIONS</code></td><td>Keep automation monitoring reliable when the app is closed</td><td>Yes</td></tr>
     <tr><td><code>FOREGROUND_SERVICE</code> / <code>FOREGROUND_SERVICE_SPECIAL_USE</code></td><td>Process triggers in background</td><td>Yes</td></tr>
     <tr><td><code>POST_NOTIFICATIONS</code></td><td>Show automation notifications</td><td>Yes</td></tr>
     <tr><td><code>WRITE_SETTINGS</code></td><td>Change brightness, screen timeout, auto-rotate</td><td>Yes</td></tr>

@@ -70,6 +70,12 @@ private val APPROXIMATE_LOCATION_IDS =
         CapabilityIds.TRIGGER_SOLAR_LOCATION,
     )
 
+private val USAGE_ACCESS_IDS =
+    setOf(
+        CapabilityIds.TRIGGER_APP_OPENED,
+        CapabilityIds.STATE_FOREGROUND_APP,
+    )
+
 /** Builds the full health list. [automations] may include disabled modes —
  *  only enabled ones count as affected. */
 fun permissionHealth(
@@ -181,6 +187,26 @@ fun permissionHealth(
                 },
             ),
             PermissionHealth(
+                label = "Usage access",
+                detail = "App-opened triggers and app-state conditions. Also lets Ultra Dim pause itself in secure apps such as Google Play.",
+                granted = caps.hasUsageAccess,
+                affectedModes = affectedBy(USAGE_ACCESS_IDS),
+                fixLabel = "Grant usage access",
+                fix = { ctx ->
+                    runCatching { ctx.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
+                },
+            ),
+            PermissionHealth(
+                label = "Display over other apps",
+                detail = "Required for Ultra Dim when the trusted accessibility host is unavailable. Ultra Dim now hides itself in secure apps when usage access is granted.",
+                granted = caps.hasOverlayPermission || UltraDimController.accessibilityServiceEnabled(context),
+                affectedModes = affectedBy(setOf(CapabilityIds.ACTION_SET_ULTRA_DIM)),
+                fixLabel = "Allow display over apps",
+                fix = { ctx ->
+                    runCatching { ctx.startActivity(appIntent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)) }
+                },
+            ),
+            PermissionHealth(
                 label = "Notification listener",
                 detail = "Notification triggers, media-session triggers and Clear notifications.",
                 granted = caps.hasNotificationListenerAccess,
@@ -200,7 +226,7 @@ fun permissionHealth(
         rows +=
             PermissionHealth(
                 label = "Accessibility service",
-                detail = "Optional trusted host for ultra dim. Without it, Android caps the fallback near 80% and secure apps may still reject taps.",
+                detail = "Optional trusted host for ultra dim. It keeps full intensity available in secure apps; the fallback is capped near 80% and uses secure-app auto-pause instead.",
                 granted = UltraDimController.accessibilityServiceEnabled(context),
                 affectedModes = affectedBy(setOf(CapabilityIds.ACTION_SET_ULTRA_DIM)),
                 fixLabel = "Enable service",

@@ -89,6 +89,7 @@ import com.tdvorak.nothingmodes.ui.theme.NothingFonts
 import com.tdvorak.nothingmodes.ui.theme.NothingGhostButton
 import com.tdvorak.nothingmodes.ui.theme.NothingIconCircle
 import com.tdvorak.nothingmodes.ui.theme.NothingLabel
+import com.tdvorak.nothingmodes.ui.theme.NothingPrimaryButton
 import com.tdvorak.nothingmodes.ui.theme.NothingScreenHero
 import com.tdvorak.nothingmodes.ui.theme.NothingShapes
 import com.tdvorak.nothingmodes.ui.theme.NothingSpacing
@@ -507,6 +508,10 @@ fun AutomationListScreen(
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
+                                NothingPrimaryButton(
+                                    text = "Create your first mode",
+                                    onClick = onCreateClick,
+                                )
                                 NothingGhostButton(
                                     text = "Import from backup",
                                     onClick = { importLauncher.launch(arrayOf("application/json")) },
@@ -570,7 +575,7 @@ fun AutomationListScreen(
                         Column(modifier = Modifier.padding(bottom = NothingSpacing.sm)) {
                             NothingScreenHero(
                                 title = "MODES",
-                                caption = "${visibleItems.size} items",
+                                caption = "${visibleItems.size} ${if (visibleItems.size == 1) "mode" else "modes"}",
                             )
                             Spacer(modifier = Modifier.height(NothingSpacing.lg))
                             val dotStates =
@@ -588,7 +593,7 @@ fun AutomationListScreen(
                                 }
                             ModeHeroCard(
                                 totalModes = visibleItems.size,
-                                totalActions = visibleItems.sumOf { it.actions.size },
+                                activeModes = visibleItems.count { activeIds.contains(it.id.value) },
                                 dotStates = dotStates,
                             )
                         }
@@ -693,6 +698,8 @@ fun AutomationListScreen(
 
             if (inSelection) {
                 MultiSelectBottomBar(
+                    onEnable = { viewModel.enableSelected(true) },
+                    onDisable = { viewModel.enableSelected(false) },
                     onShare = viewModel::shareSelected,
                     onExport = {
                         viewModel.exportSelected()
@@ -730,7 +737,7 @@ fun AutomationListScreen(
 @Composable
 private fun ModeHeroCard(
     totalModes: Int,
-    totalActions: Int,
+    activeModes: Int,
     dotStates: List<ModeDotState>,
     modifier: Modifier = Modifier,
 ) {
@@ -758,13 +765,13 @@ private fun ModeHeroCard(
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    text = "$totalActions",
+                    text = "$activeModes",
                     style = MaterialTheme.typography.displayMedium,
                     color = MaterialTheme.colorScheme.primary,
                     fontFamily = NothingFonts.doto(),
                 )
                 Text(
-                    text = "ACTIONS",
+                    text = "ACTIVE",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = NothingFonts.mono(),
@@ -993,6 +1000,8 @@ private fun SelectionIndicator(isSelected: Boolean) {
 
 @Composable
 private fun MultiSelectBottomBar(
+    onEnable: () -> Unit,
+    onDisable: () -> Unit,
     onShare: () -> Unit,
     onExport: () -> Unit,
     onDelete: () -> Unit,
@@ -1016,6 +1025,8 @@ private fun MultiSelectBottomBar(
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            BarIconAction(Icons.Outlined.PowerSettingsNew, "Enable", MaterialTheme.colorScheme.primary, onEnable)
+            BarIconAction(Icons.Outlined.PowerOff, "Disable", MaterialTheme.colorScheme.onSurfaceVariant, onDisable)
             BarIconAction(Icons.Outlined.Delete, "Delete", NothingColors.accent, onDelete)
             BarIconAction(Icons.Outlined.Share, "Share", MaterialTheme.colorScheme.onSurface, onShare)
             BarIconAction(Icons.Outlined.FileUpload, "Export", MaterialTheme.colorScheme.onSurface, onExport)

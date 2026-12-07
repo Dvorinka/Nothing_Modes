@@ -46,7 +46,9 @@ import com.tdvorak.nothingmodes.data.community.CommunityApi
 import com.tdvorak.nothingmodes.engine.canonicalJson
 import com.tdvorak.nothingmodes.engine.model.Automation
 import com.tdvorak.nothingmodes.engine.model.AutomationId
+import com.tdvorak.nothingmodes.engine.model.AutomationStatus
 import com.tdvorak.nothingmodes.engine.model.CapabilityLabels
+import com.tdvorak.nothingmodes.engine.model.CapabilityRequirements
 import com.tdvorak.nothingmodes.engine.model.EngineJson
 import com.tdvorak.nothingmodes.engine.model.TemplateSummary
 import com.tdvorak.nothingmodes.engine.model.Trigger
@@ -64,6 +66,7 @@ import com.tdvorak.nothingmodes.ui.theme.NothingIconCircle
 import com.tdvorak.nothingmodes.ui.theme.NothingLabel
 import com.tdvorak.nothingmodes.ui.theme.NothingListRow
 import com.tdvorak.nothingmodes.ui.theme.NothingPrimaryButton
+import com.tdvorak.nothingmodes.ui.theme.NothingSecondaryButton
 import com.tdvorak.nothingmodes.ui.theme.NothingShapes
 import com.tdvorak.nothingmodes.ui.theme.NothingSpacing
 import com.tdvorak.nothingmodes.ui.theme.NothingTag
@@ -94,6 +97,15 @@ data class PendingTemplateInstall(
     /** Automation id → private fields scrubbed from the shared template that
      *  must be configured before the automation works. */
     val setupRequirements: Map<String, List<String>> = emptyMap(),
+    /** Built-in starters keep deterministic ids so reinstalling skips rather than duplicates. */
+    val preserveIds: Boolean = false,
+)
+
+data class InstalledTemplateResult(
+    val result: ImportResult,
+    val automations: List<Automation>,
+    val requiresSetup: Boolean,
+    val enabled: Boolean = false,
 )
 
 @HiltViewModel
@@ -120,8 +132,8 @@ class TemplateCatalogViewModel
         private val _installing = MutableStateFlow(false)
         val installing: StateFlow<Boolean> = _installing.asStateFlow()
 
-        private val _installed = MutableStateFlow<ImportResult?>(null)
-        val installed: StateFlow<ImportResult?> = _installed.asStateFlow()
+        private val _installed = MutableStateFlow<InstalledTemplateResult?>(null)
+        val installed: StateFlow<InstalledTemplateResult?> = _installed.asStateFlow()
 
         /** Approved community items from the website library (type=template). */
         private val _library = MutableStateFlow<List<CommunityApi.LibraryItem>>(emptyList())
@@ -141,6 +153,8 @@ class TemplateCatalogViewModel
 
         val creatorProfile = CreatorPreferences(context)
 
+        val starters: List<StarterMode> = starterModes(defaultTimeZone())
+
         private val importExportService =
             ImportExportService(
                 store,
@@ -159,13 +173,15 @@ class TemplateCatalogViewModel
                 _loading.value = true
                 _error.value = null
                 _userTemplates.value = loadUserTemplates()
+                // Local and built-in templates render immediately; the network
+                // library must not block them on slow or offline connections.
+                _loading.value = false
                 _library.value =
                     runCatching { CommunityApi.list(type = "template") }
                         .getOrElse {
                             _error.value = "Could not load the community library: ${it.message}"
                             emptyList()
                         }
-                _loading.value = false
             }
         }
 
@@ -301,6 +317,44 @@ class TemplateCatalogViewModel
             _userTemplates.value = _userTemplates.value.filterNot { it.id == id }
         }
 
+        /** Stage a built-in starter through the same review sheet as shared templates. */
+        fun selectStarter(starter: StarterMode) {
+            viewModelScope.launch {
+                val automation = starter.automation
+                val required =
+                    CapabilityRequirements.derive(
+                        automation.trigger,
+                        automation.actions,
+                        automation.conditions,
+                        automation.endActions,
+                    )
+                val caps = CapabilitiesCache.peek() ?: CapabilitiesCache.refresh(context)
+                val resolution = CapabilityResolver(caps).resolve(automation.id.value, required)
+                _pending.value =
+                    PendingTemplateInstall(
+                        summary =
+                            TemplateSummary(
+                                id = "starter:${automation.id.value}",
+                                name = automation.name,
+                                description = starter.subtitle,
+                                file = "",
+                                icon = automation.icon,
+                            ),
+                        automations = listOf(automation),
+                        warnings =
+                            resolution.missing
+                                .mapNotNull { CapabilityLabels.describe(it).ifBlank { null } }
+                                .distinct(),
+                        satisfied =
+                            (required - resolution.missing)
+                                .mapNotNull { CapabilityLabels.describe(it).ifBlank { null } }
+                                .distinct(),
+                        errors = emptyList(),
+                        preserveIds = true,
+                    )
+            }
+        }
+
         /** Stage a locally saved template — same review sheet as remote ones. */
         fun selectUserTemplate(template: com.tdvorak.nothingmodes.engine.model.UserTemplate) {
             _pending.value =
@@ -319,7 +373,7 @@ class TemplateCatalogViewModel
                 )
         }
 
-        /** Install with fresh IDs and local timezone so templates never collide and fire correctly. */
+        /** Install with local timezone; shared templates get fresh IDs while built-ins keep deterministic ids. */
         fun confirmInstall() {
             val pending = _pending.value ?: return
             viewModelScope.launch {
@@ -329,10 +383,14 @@ class TemplateCatalogViewModel
                     val tz = defaultTimeZone()
                     val localized =
                         pending.automations.mapIndexed { index, automation ->
-                            automation.copy(
-                                id = AutomationId("${automation.id.value}-$now-$index"),
-                                trigger = localizeTz(automation.trigger, tz),
-                            )
+                            if (pending.preserveIds) {
+                                automation.copy(trigger = localizeTz(automation.trigger, tz))
+                            } else {
+                                automation.copy(
+                                    id = AutomationId("${automation.id.value}-$now-$index"),
+                                    trigger = localizeTz(automation.trigger, tz),
+                                )
+                            }
                         }
                     // Setup requirements were keyed by the original ids —
                     // remap onto the fresh localized ids.
@@ -350,15 +408,33 @@ class TemplateCatalogViewModel
                             appVersion = "template:${pending.summary.id}",
                             setupRequirements = setupRequirements,
                         )
-                    _installed.value =
+                    val result =
                         importExportService.import(
                             EngineJson.json.encodeToString(bundle),
+                        )
+                    _installed.value =
+                        InstalledTemplateResult(
+                            result = result,
+                            automations = localized,
+                            requiresSetup = setupRequirements.values.any { it.isNotEmpty() },
                         )
                     _pending.value = null
                 } catch (e: Exception) {
                     _error.value = "Install failed: ${e.message}"
                 }
                 _installing.value = false
+            }
+        }
+
+        /** Enable a freshly installed no-setup template on explicit user confirmation. */
+        fun enableInstalled() {
+            val installed = _installed.value ?: return
+            if (installed.enabled || installed.requiresSetup) return
+            viewModelScope.launch {
+                installed.automations.forEach { automation ->
+                    store.save(automation.copy(enabled = true, status = AutomationStatus.ARMED))
+                }
+                _installed.value = installed.copy(enabled = true)
             }
         }
 
@@ -415,6 +491,12 @@ fun TemplateCatalogScreen(
                 it.name.contains(search, true) ||
                 it.description.contains(search, true)
         }
+    val visibleStarters =
+        viewModel.starters.filter {
+            search.isBlank() ||
+                it.automation.name.contains(search, true) ||
+                it.subtitle.contains(search, true)
+        }
     val visibleLibrary =
         library
             .filter {
@@ -465,7 +547,7 @@ fun TemplateCatalogScreen(
                             fontFamily = NothingFonts.mono(),
                         )
                     }
-                error != null && library.isEmpty() && userTemplates.isEmpty() ->
+                error != null && library.isEmpty() && userTemplates.isEmpty() && visibleStarters.isEmpty() ->
                     NothingEmptyState(
                         title = "Templates unavailable",
                         description = error.orEmpty(),
@@ -476,10 +558,10 @@ fun TemplateCatalogScreen(
                             )
                         },
                     )
-                userTemplates.isEmpty() && library.isEmpty() ->
+                visibleUser.isEmpty() && visibleLibrary.isEmpty() && visibleStarters.isEmpty() ->
                     NothingEmptyState(
-                        title = "No templates yet",
-                        description = "Save a mode as a template from its detail page, or check back for community templates",
+                        title = "No templates found",
+                        description = "Try a different search, or save a mode as a template from its detail page",
                     )
                 else ->
                     LazyColumn(
@@ -498,6 +580,37 @@ fun TemplateCatalogScreen(
                                 label = "Search",
                                 placeholder = "Find a template",
                             )
+                        }
+
+                        if (error != null && library.isEmpty()) {
+                            item {
+                                NothingCard(modifier = Modifier.fillMaxWidth()) {
+                                    NothingListRow(
+                                        title = "Community templates unavailable",
+                                        subtitle = error.orEmpty(),
+                                    )
+                                    Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                                    NothingSecondaryButton(
+                                        text = "Retry",
+                                        onClick = { viewModel.refresh() },
+                                    )
+                                }
+                            }
+                        }
+
+                        if (visibleStarters.isNotEmpty()) {
+                            item {
+                                NothingLabel(text = "Start here — built in")
+                            }
+                            items(visibleStarters, key = { "starter:${it.automation.id.value}" }) { starter ->
+                                NothingCard(modifier = Modifier.fillMaxWidth()) {
+                                    NothingListRow(
+                                        title = starter.automation.name,
+                                        subtitle = starter.subtitle,
+                                        onClick = { viewModel.selectStarter(starter) },
+                                    )
+                                }
+                            }
                         }
 
                         if (visibleUser.isNotEmpty()) {
@@ -640,7 +753,8 @@ fun TemplateCatalogScreen(
         }
     }
 
-    installed?.let { result ->
+    installed?.let { installedResult ->
+        val result = installedResult.result
         ModalBottomSheet(
             onDismissRequest = { viewModel.clearInstalled() },
         ) {
@@ -654,7 +768,15 @@ fun TemplateCatalogScreen(
                 NothingLabel(text = "Install complete")
                 Spacer(modifier = Modifier.height(NothingSpacing.sm))
                 Text(
-                    text = "Imported ${result.imported} ${if (result.imported == 1) "mode" else "modes"}. They start disabled — enable them when ready.",
+                    text =
+                        when {
+                            installedResult.enabled ->
+                                "Imported ${result.imported} ${if (result.imported == 1) "mode" else "modes"}. Enabled and ready."
+                            installedResult.requiresSetup ->
+                                "Imported ${result.imported} ${if (result.imported == 1) "mode" else "modes"}. They stay disabled until the required private values are filled in."
+                            else ->
+                                "Imported ${result.imported} ${if (result.imported == 1) "mode" else "modes"}. They start disabled for safety."
+                        },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -670,6 +792,15 @@ fun TemplateCatalogScreen(
                     }
                 }
                 Spacer(modifier = Modifier.height(NothingSpacing.lg))
+                if (!installedResult.requiresSetup && result.errors.isEmpty()) {
+                    NothingSecondaryButton(
+                        text = if (installedResult.enabled) "Enabled" else "Enable now",
+                        onClick = { viewModel.enableInstalled() },
+                        enabled = !installedResult.enabled,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                }
                 NothingPrimaryButton(
                     text = "Done",
                     onClick = { viewModel.clearInstalled() },

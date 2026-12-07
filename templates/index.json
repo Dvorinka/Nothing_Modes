@@ -66,6 +66,39 @@
       "tags": ["bluetooth", "watch", "reconnect"],
       "minSchemaVersion": 1,
       "file": "reconnect-watch.json"
+    },
+    {
+      "id": "battery-calm",
+      "name": "Battery Calm",
+      "description": "At 20% battery, lowers screen brightness and explains what changed.",
+      "creator": "TDvorak",
+      "emoji": "",
+      "icon": "battery",
+      "tags": ["battery", "power", "beginner"],
+      "minSchemaVersion": 1,
+      "file": "battery-calm.json"
+    },
+    {
+      "id": "meeting-quiet",
+      "name": "Meeting Quiet",
+      "description": "Silences the phone when a calendar event starts and restores sound when it ends.",
+      "creator": "TDvorak",
+      "emoji": "",
+      "icon": "event",
+      "tags": ["calendar", "meetings", "dnd", "work"],
+      "minSchemaVersion": 1,
+      "file": "meeting-quiet.json"
+    },
+    {
+      "id": "night-data-saver",
+      "name": "Night Data Saver",
+      "description": "Turns Data Saver on overnight and restores it in the morning. Useful on capped mobile data plans; needs optional Shizuku setup.",
+      "creator": "TDvorak",
+      "emoji": "",
+      "icon": "wifi",
+      "tags": ["data", "india", "night", "battery"],
+      "minSchemaVersion": 1,
+      "file": "night-data-saver.json"
     }
   ]
 }
