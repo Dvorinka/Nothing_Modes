@@ -50,7 +50,6 @@ import com.tdvorak.nothingmodes.ui.theme.NothingListRow
 import com.tdvorak.nothingmodes.ui.theme.NothingPillButton
 import com.tdvorak.nothingmodes.ui.theme.NothingSectionHeader
 import com.tdvorak.nothingmodes.ui.theme.NothingSpacing
-import com.tdvorak.nothingmodes.ui.theme.NothingStatusDot
 import com.tdvorak.nothingmodes.ui.theme.NothingToggle
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -118,6 +117,7 @@ fun OnboardingScreen(
         ) { _ -> viewModel.detect(context) }
     var showLocationDisclosure by remember { mutableStateOf(false) }
     var setupPrompt by remember { mutableStateOf<SpecialAccess?>(null) }
+    var optionalSetupOpen by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -167,9 +167,9 @@ fun OnboardingScreen(
             // Vast gap — new context
             Spacer(modifier = Modifier.height(NothingSpacing.xxl))
 
-            NothingSectionHeader(text = "Setup")
+            NothingSectionHeader(text = "Reliable modes")
             Text(
-                text = "The first two keep modes reliable. The rest unlock optional features; you can skip them and fix them later in Settings → Health check.",
+                text = "Only the first two are needed for basic time modes. Optional features stay hidden until you want them.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = NothingSpacing.sm),
@@ -191,92 +191,113 @@ fun OnboardingScreen(
                         done = isIgnoringBatteryOptimizations(context),
                         onAction = { setupPrompt = SpecialAccess.BATTERY_OPTIMIZATION },
                     )
-                    OnboardingStep(
-                        step = 3,
-                        title = "Write Settings",
-                        description = "Needed for brightness, screen timeout, and display controls.",
-                        done = capabilities.hasWriteSettings,
-                        onAction = { setupPrompt = SpecialAccess.WRITE_SETTINGS },
-                    )
-                    OnboardingStep(
-                        step = 4,
-                        title = "Notification Policy",
-                        description = "Needed to silence the phone or restore sound automatically.",
-                        done = capabilities.hasNotificationPolicyAccess,
-                        onAction = { setupPrompt = SpecialAccess.NOTIFICATION_POLICY },
-                    )
-                    OnboardingStep(
-                        step = 5,
-                        title = "Notification Access",
-                        description = "Only needed when a mode should react to a notification.",
-                        done = capabilities.hasNotificationListenerAccess,
-                        onAction = { setupPrompt = SpecialAccess.NOTIFICATION_LISTENER },
-                    )
-                    OnboardingStep(
-                        step = 6,
-                        title = "Usage Access",
-                        description = "App-opened triggers, plus Ultra Dim auto-pause in secure apps.",
-                        done = capabilities.hasUsageAccess,
-                        onAction = { setupPrompt = SpecialAccess.USAGE_ACCESS },
-                    )
-                    OnboardingStep(
-                        step = 7,
-                        title = "Location",
-                        description = "Needed for places, sunrise/sunset, and Wi-Fi network names. Stays on this phone.",
-                        done = capabilities.hasLocationPermission,
-                        onAction = {
-                            showLocationDisclosure = true
+                }
+
+                Spacer(modifier = Modifier.height(NothingSpacing.md))
+
+                NothingCard {
+                    NothingListRow(
+                        title = "Optional feature permissions",
+                        subtitle = "Brightness, Do Not Disturb, notifications, places, app triggers, Glyph, and Shizuku.",
+                        onClick = { optionalSetupOpen = !optionalSetupOpen },
+                        trailing = {
+                            Text(
+                                text = if (optionalSetupOpen) "HIDE" else "SHOW",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = NothingColors.accent,
+                                fontFamily = NothingFonts.mono(),
+                            )
                         },
                     )
 
-                    if (capabilities.isNothingDevice) {
+                    if (optionalSetupOpen) {
                         OnboardingStep(
-                            step = 8,
-                            title = "Glyph",
-                            description = "Stripe: ${if (capabilities.hasGlyphLightStripe) "Available" else "Unavailable"}. Matrix: ${if (capabilities.hasGlyphMatrix) "Available" else "Unavailable"}.",
-                            done = capabilities.hasGlyphLightStripe || capabilities.hasGlyphMatrix,
-                            onAction = {},
+                            step = 3,
+                            title = "Write Settings",
+                            description = "Needed for brightness, screen timeout, and display controls.",
+                            done = capabilities.hasWriteSettings,
+                            onAction = { setupPrompt = SpecialAccess.WRITE_SETTINGS },
+                        )
+                        OnboardingStep(
+                            step = 4,
+                            title = "Notification Policy",
+                            description = "Needed to silence the phone or restore sound automatically.",
+                            done = capabilities.hasNotificationPolicyAccess,
+                            onAction = { setupPrompt = SpecialAccess.NOTIFICATION_POLICY },
+                        )
+                        OnboardingStep(
+                            step = 5,
+                            title = "Notification Access",
+                            description = "Only needed when a mode should react to a notification.",
+                            done = capabilities.hasNotificationListenerAccess,
+                            onAction = { setupPrompt = SpecialAccess.NOTIFICATION_LISTENER },
+                        )
+                        OnboardingStep(
+                            step = 6,
+                            title = "Usage Access",
+                            description = "App-opened triggers, plus Ultra Dim auto-pause in secure apps.",
+                            done = capabilities.hasUsageAccess,
+                            onAction = { setupPrompt = SpecialAccess.USAGE_ACCESS },
+                        )
+                        OnboardingStep(
+                            step = 7,
+                            title = "Location",
+                            description = "Needed for places, sunrise/sunset, and Wi-Fi network names. Stays on this phone.",
+                            done = capabilities.hasLocationPermission,
+                            onAction = {
+                                showLocationDisclosure = true
+                            },
+                        )
+
+                        if (capabilities.isNothingDevice) {
+                            OnboardingStep(
+                                step = 8,
+                                title = "Glyph",
+                                description = "Stripe: ${if (capabilities.hasGlyphLightStripe) "Available" else "Unavailable"}. Matrix: ${if (capabilities.hasGlyphMatrix) "Available" else "Unavailable"}.",
+                                done = capabilities.hasGlyphLightStripe || capabilities.hasGlyphMatrix,
+                                onAction = {},
+                            )
+                        }
+
+                        OnboardingStep(
+                            step = if (capabilities.isNothingDevice) 9 else 8,
+                            title = "Shizuku (Optional)",
+                            description =
+                                when (shizukuStatus) {
+                                    ShizukuGatewayStatus.NOT_INSTALLED ->
+                                        "Shizuku is a free companion app that lets Nothing Modes change settings Android normally blocks — dark mode, mobile data, and more. Optional; skip if you don't need those."
+                                    ShizukuGatewayStatus.INSTALLED_NOT_RUNNING -> "Installed — open Shizuku and tap Start in it first."
+                                    ShizukuGatewayStatus.RUNNING_NOT_AUTHORIZED -> "Running — tap to allow Nothing Modes to use it."
+                                    ShizukuGatewayStatus.AUTHORIZED -> "Connected — system-level actions are available."
+                                    ShizukuGatewayStatus.UNSUPPORTED -> "Shizuku is installed but too old — update it first."
+                                },
+                            done = shizukuStatus == ShizukuGatewayStatus.AUTHORIZED,
+                            onAction = {
+                                when (shizukuStatus) {
+                                    ShizukuGatewayStatus.NOT_INSTALLED,
+                                    ShizukuGatewayStatus.UNSUPPORTED,
+                                    -> {
+                                        val market =
+                                            Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=moe.shizuku.privileged.api"))
+                                        runCatching { context.startActivity(market) }.onFailure {
+                                            context.startActivity(
+                                                Intent(
+                                                    Intent.ACTION_VIEW,
+                                                    Uri.parse("https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api"),
+                                                ),
+                                            )
+                                        }
+                                    }
+                                    ShizukuGatewayStatus.INSTALLED_NOT_RUNNING ->
+                                        context.packageManager
+                                            .getLaunchIntentForPackage("moe.shizuku.privileged.api")
+                                            ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                            ?.let(context::startActivity)
+                                    else -> viewModel.requestShizukuPermission()
+                                }
+                            },
                         )
                     }
-
-                    OnboardingStep(
-                        step = if (capabilities.isNothingDevice) 9 else 8,
-                        title = "Shizuku (Optional)",
-                        description =
-                            when (shizukuStatus) {
-                                ShizukuGatewayStatus.NOT_INSTALLED ->
-                                    "Shizuku is a free companion app that lets Nothing Modes change settings Android normally blocks — dark mode, mobile data, and more. Optional; skip if you don't need those."
-                                ShizukuGatewayStatus.INSTALLED_NOT_RUNNING -> "Installed — open Shizuku and tap Start in it first."
-                                ShizukuGatewayStatus.RUNNING_NOT_AUTHORIZED -> "Running — tap to allow Nothing Modes to use it."
-                                ShizukuGatewayStatus.AUTHORIZED -> "Connected — system-level actions are available."
-                                ShizukuGatewayStatus.UNSUPPORTED -> "Shizuku is installed but too old — update it first."
-                            },
-                        done = shizukuStatus == ShizukuGatewayStatus.AUTHORIZED,
-                        onAction = {
-                            when (shizukuStatus) {
-                                ShizukuGatewayStatus.NOT_INSTALLED,
-                                ShizukuGatewayStatus.UNSUPPORTED,
-                                -> {
-                                    val market =
-                                        Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=moe.shizuku.privileged.api"))
-                                    runCatching { context.startActivity(market) }.onFailure {
-                                        context.startActivity(
-                                            Intent(
-                                                Intent.ACTION_VIEW,
-                                                Uri.parse("https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api"),
-                                            ),
-                                        )
-                                    }
-                                }
-                                ShizukuGatewayStatus.INSTALLED_NOT_RUNNING ->
-                                    context.packageManager
-                                        .getLaunchIntentForPackage("moe.shizuku.privileged.api")
-                                        ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                        ?.let(context::startActivity)
-                                else -> viewModel.requestShizukuPermission()
-                            }
-                        },
-                    )
                 }
             }
 
@@ -395,9 +416,11 @@ private fun OnboardingStep(
         },
         trailing = {
             if (done) {
-                NothingStatusDot(
+                Text(
+                    text = "DONE",
+                    style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
-                    size = 6f,
+                    fontFamily = NothingFonts.mono(),
                 )
             } else {
                 Text(
