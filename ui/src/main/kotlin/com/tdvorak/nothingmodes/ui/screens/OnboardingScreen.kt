@@ -388,8 +388,8 @@ fun OnboardingScreen(
 }
 
 private fun isIgnoringBatteryOptimizations(context: android.content.Context): Boolean {
-    val powerManager = context.getSystemService(PowerManager::class.java) ?: return true
-    return runCatching { powerManager.isIgnoringBatteryOptimizations(context.packageName) }.getOrDefault(true)
+    val powerManager = context.getSystemService(PowerManager::class.java) ?: return false
+    return runCatching { powerManager.isIgnoringBatteryOptimizations(context.packageName) }.getOrDefault(false)
 }
 
 @Composable
