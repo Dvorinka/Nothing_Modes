@@ -1,0 +1,1 @@
+Safer Ultra Dim recovery, simpler first-run setup, offline starter templates, clearer permission health, bulk mode controls, and lower background battery use.

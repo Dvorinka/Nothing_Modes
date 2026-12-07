@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.19.29]
 
 ### Added
 - Ultra Dim can now be paused for five minutes from its notification or adjustment panel without losing the mode-configured level.
