@@ -643,7 +643,7 @@ class PersistentMonitorService : Service() {
     companion object {
         private const val TAG = "PersistentMonitor"
         const val ACTION_REFRESH_INTENT_TRIGGERS = "com.tdvorak.nothingmodes.REFRESH_INTENT_TRIGGERS"
-        private const val CHANNEL_ID = "persistent_monitor"
+        const val CHANNEL_ID = "persistent_monitor"
         private const val NOTIFICATION_ID = 1002
         const val EXTRA_BATTERY_SOURCE = "battery_source"
         const val EXTRA_BATTERY_TEMP = "battery_temp"

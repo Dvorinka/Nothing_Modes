@@ -44,6 +44,12 @@
         <meta-data
             android:name="com.tdvorak.nothingmodes.distribution"
             android:value="${distribution}" />
+        <!-- CrashReporting owns consent: Sentry must only init via its explicit
+             opt-in path, never through the SDK's auto-init ContentProvider
+             (which runs before Application.onCreate and crashes with no DSN). -->
+        <meta-data
+            android:name="io.sentry.auto-init"
+            android:value="false" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
