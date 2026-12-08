@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.19.30]
+
+### Added
+- Settings now has a "Silence monitoring alert" row that opens the notification channel settings for the always-on monitor alert, so users can hide it without losing trigger monitoring.
+
+### Fixed
+- Fixed an instant crash on launch affecting all v0.19.29 installs: the opt-in crash-reporting SDK tried to initialize itself before the app started and aborted when no reporting key was configured. Reporting still only activates after opt-in.
+
 ## [0.19.29]
 
 ### Added

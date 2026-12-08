@@ -1,0 +1,1 @@
+Fixes a crash on launch affecting the previous version, and adds a Settings shortcut to silence the background monitoring notification.
