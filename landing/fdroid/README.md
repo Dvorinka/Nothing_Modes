@@ -23,6 +23,8 @@ A self-hosted repo keeps every feature while still offering F-Droid client updat
 
 APK signatures must stay identical across updates. If you installed a debug build first, uninstall it before installing the release build from this repo. Debug and release use different signatures and F-Droid updates will fail.
 
+This repo serves the same signed APK as GitHub Releases, so GitHub ↔ F-Droid cross-updates work. Play Store installs are the exception: Google re-signs them with its own Play App Signing key, and they can never be updated in place from this repo — those users must update through Play or uninstall first.
+
 ## Publishing a release
 
 Run the release script after a GitHub release is published:

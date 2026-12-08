@@ -21,6 +21,18 @@ Built like a premium system app: OLED-black surfaces, monoline iconography, dot-
   <img src="art/screenshots/catalog.png" width="24%" alt="Action catalog" />
 </p>
 
+## Install
+
+Pick one channel and stay on it:
+
+| Channel | How to install | Updates |
+|---|---|---|
+| **Google Play** | closed testing — see below | automatic, via Play |
+| **GitHub APK** | [Releases](https://github.com/Dvorinka/Nothing_Modes/releases), or track the repo in [Obtainium](https://github.com/ImranR98/Obtainium) | manual / Obtainium |
+| **F-Droid** | add repo `https://nothing-modes-infos-team.tdvorak.dev/fdroid/` in the F-Droid client | automatic, via F-Droid |
+
+The GitHub APK and the F-Droid repo share one release signature, so those two channels can update each other freely. **The Play Store build cannot**: Google re-signs Play installs with its own Play App Signing key, and Android blocks in-place updates across signatures. Switching to or from the Play build means uninstalling first — export your modes as JSON beforehand, because uninstalling wipes local data. (An Obtainium "signing certificate mismatch" warning means the installed copy came from the Play Store.)
+
 ## Beta testing (Google Play)
 
 The Play Store build is in **closed testing** — new testers are welcome.

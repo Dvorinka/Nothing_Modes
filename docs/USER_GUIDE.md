@@ -2,6 +2,8 @@
 
 ## Installation
 
+> **One signature rule:** the GitHub APK and the F-Droid repo share one release signature and can update each other, but the Play Store build is re-signed by Google (Play App Signing). Android refuses in-place updates across signatures, so pick one channel — switching to or from the Play build requires uninstalling first, which wipes local data. An [Obtainium](https://github.com/ImranR98/Obtainium) "signing certificate mismatch" warning means the installed copy came from the Play Store.
+
 ### From APK
 
 1. Download the APK from GitHub Releases
@@ -11,7 +13,7 @@
 
 ### From F-Droid
 
-Search for "Nothing Modes" in F-Droid and install.
+The app is not on the official F-Droid repo (the Glyph SDK and Play Services location are non-free). Add the self-hosted repo instead: in the F-Droid client go to **Settings → Repositories → +** and enter `https://nothing-modes-infos-team.tdvorak.dev/fdroid/`, then search for "Nothing Modes" and install.
 
 ## First Run
 
