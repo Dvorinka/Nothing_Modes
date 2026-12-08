@@ -52,6 +52,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewModelScope
+import com.tdvorak.nothingmodes.automation.lifecycle.PersistentMonitorService
 import com.tdvorak.nothingmodes.capabilities.CapabilitiesCache
 import com.tdvorak.nothingmodes.capabilities.DeviceCapabilities
 import com.tdvorak.nothingmodes.data.crash.CrashReporting
@@ -861,6 +862,15 @@ fun SettingsScreen(
                             },
                         )
                     }
+                    NothingCard {
+                        NothingListRow(
+                            title = "Silence monitoring alert",
+                            subtitle =
+                                "\"Watching your saved triggers\" is required while triggers run. " +
+                                    "Open channel settings to hide it — modes keep firing.",
+                            onClick = { openMonitorChannelSettings(context) },
+                        )
+                    }
 
                     // ── Quick settings tiles & widgets ────────────────────────
                     NothingSectionHeader(text = "Quick settings")
@@ -1442,6 +1452,28 @@ private fun openAppInfo(context: android.content.Context) {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         },
     )
+}
+
+/** The monitor alert can't be removed while the service runs — the channel page is where it can be silenced. */
+private fun openMonitorChannelSettings(context: android.content.Context) {
+    runCatching {
+        context.startActivity(
+            Intent(AndroidSettings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).apply {
+                putExtra(AndroidSettings.EXTRA_APP_PACKAGE, context.packageName)
+                putExtra(AndroidSettings.EXTRA_CHANNEL_ID, PersistentMonitorService.CHANNEL_ID)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            },
+        )
+    }.onFailure {
+        runCatching {
+            context.startActivity(
+                Intent(AndroidSettings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                    putExtra(AndroidSettings.EXTRA_APP_PACKAGE, context.packageName)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                },
+            )
+        }
+    }
 }
 
 /** Launch the Shizuku manager app so the user can start or manage it. */
