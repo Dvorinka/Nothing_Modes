@@ -92,13 +92,69 @@ class ModeControlMathTest {
     fun `pause minutes parsing`() {
         assertEquals(30, ModeControlMath.parsePauseMinutes("30"))
         assertEquals(15, ModeControlMath.parsePauseMinutes("  15  "))
-        assertEquals(-1, ModeControlMath.parsePauseMinutes(null))
-        assertEquals(-1, ModeControlMath.parsePauseMinutes(""))
-        assertEquals(-1, ModeControlMath.parsePauseMinutes("   "))
-        assertEquals(-1, ModeControlMath.parsePauseMinutes("abc"))
-        assertEquals(-1, ModeControlMath.parsePauseMinutes("1.5"))
+        assertEquals(null, ModeControlMath.parsePauseMinutes(null))
+        assertEquals(null, ModeControlMath.parsePauseMinutes(""))
+        assertEquals(null, ModeControlMath.parsePauseMinutes("   "))
+        assertEquals(null, ModeControlMath.parsePauseMinutes("abc"))
+        assertEquals(null, ModeControlMath.parsePauseMinutes("1.5"))
         assertEquals(-5, ModeControlMath.parsePauseMinutes("-5"))
         assertEquals(0, ModeControlMath.parsePauseMinutes("0"))
+    }
+
+    @Test
+    fun `positive input stacks onto the remaining pause`() {
+        val current = now + 4 * 60_000L
+        assertEquals(
+            current + 5 * 60_000L,
+            ModeControlMath.pauseInputUntilMillis(5, current, now, utc),
+        )
+    }
+
+    @Test
+    fun `positive input starts from now when unpaused`() {
+        assertEquals(
+            now + 5 * 60_000L,
+            ModeControlMath.pauseInputUntilMillis(5, null, now, utc),
+        )
+    }
+
+    @Test
+    fun `negative input shortens an existing pause`() {
+        val current = now + 9 * 60_000L
+        assertEquals(
+            now + 4 * 60_000L,
+            ModeControlMath.pauseInputUntilMillis(-5, current, now, utc),
+        )
+    }
+
+    @Test
+    fun `negative input crossing the present clears the pause`() {
+        val current = now + 4 * 60_000L
+        assertEquals(null, ModeControlMath.pauseInputUntilMillis(-5, current, now, utc))
+        assertEquals(null, ModeControlMath.adjustPauseUntilMillis(current, -5, now))
+    }
+
+    @Test
+    fun `negative input without an active pause is ignored`() {
+        assertEquals(null, ModeControlMath.pauseInputUntilMillis(-5, null, now, utc))
+    }
+
+    @Test
+    fun `quick adjustment stacks positive time onto the remaining pause`() {
+        val current = now + 2 * 60_000L
+        assertEquals(
+            current + 5 * 60_000L,
+            ModeControlMath.adjustPauseUntilMillis(current, 5, now),
+        )
+    }
+
+    @Test
+    fun `blank input still means rest of today even while paused`() {
+        val current = now + 2 * 60_000L
+        assertEquals(
+            LocalDate.of(2026, 12, 2).atStartOfDay(utc).toInstant().toEpochMilli(),
+            ModeControlMath.pauseInputUntilMillis(null, current, now, utc),
+        )
     }
 
     @Test

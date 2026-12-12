@@ -295,6 +295,11 @@
             android:name=".quicksettings.UltraDimControlReceiver"
             android:exported="false" />
 
+        <!-- Alarm that restores ultra dim when a timed pause expires. -->
+        <receiver
+            android:name=".quicksettings.UltraDimPauseReceiver"
+            android:exported="false" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

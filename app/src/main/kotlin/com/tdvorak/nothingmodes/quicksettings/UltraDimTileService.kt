@@ -47,15 +47,24 @@ class UltraDimTileService : TileService() {
             return
         }
 
-        val current = UltraDimController.percent
-        val next = steps.firstOrNull { it > current } ?: 0
-        if (next == 0) {
-            UltraDimController.hide(this)
+        if (UltraDimController.isTimedPauseActive) {
+            // A paused dimmer is already at the level the user chose; tapping
+            // the tile is the escape hatch back to exactly that level.
+            UltraDimController.resumePause(this)
         } else {
-            UltraDimController.show(this, next)
+            val current = UltraDimController.percent
+            val next = steps.firstOrNull { it > current } ?: 0
+            if (next == 0) {
+                UltraDimController.hide(this)
+            } else {
+                UltraDimController.show(this, next)
+            }
         }
         updateTile()
     }
+
+    private fun formatPauseMinutes(remainingMillis: Long): String =
+        ((remainingMillis + 59_999L) / 60_000L).coerceAtLeast(1L).toString()
 
     private fun updateTile() {
         qsTile?.let { tile ->
@@ -65,6 +74,8 @@ class UltraDimTileService : TileService() {
                 tile.subtitle =
                     when {
                         !UltraDimController.canDim(this) -> "Needs overlay permission"
+                        UltraDimController.isTimedPauseActive ->
+                            "Paused · ${formatPauseMinutes(UltraDimController.pauseRemainingMillis())} left"
                         UltraDimController.isActive -> "${UltraDimController.percent}%"
                         else -> "Off"
                     }

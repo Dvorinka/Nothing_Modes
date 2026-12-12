@@ -29,6 +29,7 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
+import com.tdvorak.nothingmodes.capabilities.controllers.UltraDimController
 import com.tdvorak.nothingmodes.quicksettings.cycle.CycleActions
 import com.tdvorak.nothingmodes.quicksettings.cycle.CycleEngine
 import com.tdvorak.nothingmodes.quicksettings.cycle.CycleTilePrefs
@@ -72,7 +73,13 @@ class CycleWidget : GlanceAppWidget() {
                         hint = if (next != null) "tap to run" else null
                     } else {
                         main = current?.let { action.describe(context, it) }
-                        hint = next?.let { "next: ${action.describe(context, it)}" }
+                        hint =
+                            if (action == CycleActions.ultraDim && UltraDimController.isTimedPauseActive) {
+                                val minutes = ((UltraDimController.pauseRemainingMillis() + 59_999L) / 60_000L).coerceAtLeast(1L)
+                                "paused · ${minutes}m left"
+                            } else {
+                                next?.let { "next: ${action.describe(context, it)}" }
+                            }
                     }
                 }
             }
@@ -178,7 +185,13 @@ class CycleWidgetAction : ActionCallback {
         val key = CycleTilePrefs.widgetKey(appWidgetId)
         val spec = CycleTilePrefs.load(context, key) ?: return
         withContext(Dispatchers.IO) {
-            runCatching { CycleEngine.advance(context, spec, key).result }
+            runCatching {
+                if (spec.actionId == CycleActions.ultraDim.id && UltraDimController.isTimedPauseActive) {
+                    UltraDimController.resumePause(context)
+                } else {
+                    CycleEngine.advance(context, spec, key).result
+                }
+            }
         }
         CycleWidget().update(context, glanceId)
     }

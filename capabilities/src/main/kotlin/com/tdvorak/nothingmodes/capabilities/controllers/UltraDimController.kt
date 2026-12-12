@@ -51,7 +51,15 @@ import android.view.accessibility.AccessibilityManager
 @SuppressLint("StaticFieldLeak")
 object UltraDimController {
     private const val TAG = "UltraDim"
+    private const val PREFS = "ultra_dim_controller"
+    private const val KEY_PERCENT = "percent"
+    private const val KEY_BASELINE_PERCENT = "baseline_percent"
+    private const val KEY_PAUSE_ENDS_AT = "pause_ends_at"
+    private const val KEY_SECURE_SURFACE_HIDDEN = "secure_surface_hidden"
     private val mainHandler = Handler(Looper.getMainLooper())
+
+    /** Test clock — production always uses the wall clock. */
+    internal var nowMillis: () -> Long = { System.currentTimeMillis() }
 
     /** Percent 0 = off, 1-100 = overlay opacity. */
     @Volatile
@@ -73,6 +81,22 @@ object UltraDimController {
     /** True while the configured dim level is intentionally hidden for interaction. */
     val isInteractionPaused: Boolean
         get() = secureSurfaceHidden || timedPauseHidden
+
+    /** True while a user-requested timed pause is active. */
+    val isTimedPauseActive: Boolean
+        get() = timedPauseHidden && (timedPauseEndsAt ?: 0L) > nowMillis()
+
+    /** Wall-clock end of the active timed pause, or null when unpaused. */
+    val timedPauseEndsAtMillis: Long?
+        get() = timedPauseEndsAt?.takeIf { timedPauseHidden }
+
+    /** Remaining pause time in milliseconds, clamped at zero. */
+    fun pauseRemainingMillis(now: Long = nowMillis()): Long =
+        ((timedPauseEndsAt ?: 0L) - now).coerceAtLeast(0L)
+
+    /** Fired when the pause deadline changes; null means the pause ended/cleared. */
+    @Volatile
+    var onPauseDeadlineChanged: ((Long?) -> Unit)? = null
 
     /** Trusted accessibility windows do not need secure-surface pausing. */
     val hasTrustedHost: Boolean
@@ -120,7 +144,7 @@ object UltraDimController {
     ): Boolean {
         val clamped = percent.coerceIn(1, 100)
         baselinePercent = clamped
-        clearTimedPause()
+        clearTimedPause(context)
         return apply(context, clamped)
     }
 
@@ -143,7 +167,7 @@ object UltraDimController {
     /** Snap back to the last deliberate level after a temporary [adjustTo]. */
     fun resetToBaseline(context: Context) {
         val baseline = baselinePercent
-        clearTimedPause()
+        clearTimedPause(context)
         if (baseline > 0) apply(context, baseline) else hide(context)
     }
 
@@ -156,20 +180,81 @@ object UltraDimController {
         context: Context,
         durationMs: Long,
     ): Boolean {
-        if (!isActive) return false
+        if (!isActive || durationMs <= 0) return false
         val appContext = context.applicationContext
-        timedPauseHidden = true
-        val generation = ++timedPauseGeneration
+        val now = nowMillis()
+        // Repeated presses stack: extend the existing deadline instead of
+        // silently replacing whatever pause time was still left.
+        val base = timedPauseEndsAt?.takeIf { it > now } ?: now
+        armTimedPause(appContext, base + durationMs)
         mainHandler.post {
             removeView(appContext)
             notifyChanged()
         }
-        mainHandler.postDelayed({
-            if (timedPauseGeneration == generation) {
-                timedPauseHidden = false
-                if (percent > 0 && !secureSurfaceHidden) applyShow(appContext) else notifyChanged()
+        return true
+    }
+
+    /**
+     * Move the active pause deadline. Negative deltas shorten it; crossing
+     * the present resumes immediately. Positive deltas work from an unpaused
+     * state too, so one code path backs every "+N minutes" control.
+     */
+    fun adjustPauseBy(
+        context: Context,
+        deltaMs: Long,
+    ): Boolean {
+        if (!isActive || deltaMs == 0L) return false
+        if (!timedPauseHidden) return deltaMs > 0 && pauseFor(context, deltaMs)
+        val current = timedPauseEndsAt ?: return false
+        val updated = current + deltaMs
+        if (updated <= nowMillis()) return resumePause(context)
+        val appContext = context.applicationContext
+        armTimedPause(appContext, updated)
+        mainHandler.post {
+            removeView(appContext)
+            notifyChanged()
+        }
+        return true
+    }
+
+    /** End a timed pause now and restore the configured dim level. */
+    fun resumePause(context: Context): Boolean {
+        if (!timedPauseHidden) return false
+        val appContext = context.applicationContext
+        clearTimedPause(appContext)
+        mainHandler.post {
+            if (percent > 0 && !secureSurfaceHidden) applyShow(appContext) else notifyChanged()
+        }
+        return true
+    }
+
+    /**
+     * Rehydrate the desired dim/pause state after process death. The overlay
+     * window itself always dies with its process; this is what lets the pause
+     * expiry alarm or the next app start put it back honestly.
+     */
+    fun restorePersistedState(context: Context): Boolean {
+        val prefs = prefs(context)
+        val storedPercent = prefs.getInt(KEY_PERCENT, 0).coerceIn(0, 100)
+        if (storedPercent <= 0) return false
+        val appContext = context.applicationContext
+        percent = storedPercent
+        baselinePercent = prefs.getInt(KEY_BASELINE_PERCENT, storedPercent).coerceIn(0, 100)
+        secureSurfaceHidden = prefs.getBoolean(KEY_SECURE_SURFACE_HIDDEN, false)
+        val pauseEndsAt = prefs.getLong(KEY_PAUSE_ENDS_AT, 0L)
+        if (pauseEndsAt > nowMillis()) {
+            armTimedPause(appContext, pauseEndsAt)
+            mainHandler.post {
+                removeView(appContext)
+                notifyChanged()
             }
-        }, durationMs)
+        } else {
+            timedPauseGeneration++
+            timedPauseHidden = false
+            timedPauseEndsAt = null
+            notifyPauseDeadlineChanged(null)
+            apply(appContext, storedPercent)
+        }
         return true
     }
 
@@ -181,6 +266,7 @@ object UltraDimController {
         if (secureSurfaceHidden == hidden) return
         secureSurfaceHidden = hidden
         val appContext = context.applicationContext
+        persistState(appContext)
         mainHandler.post {
             if (hidden) {
                 removeView(appContext)
@@ -193,9 +279,61 @@ object UltraDimController {
         }
     }
 
-    private fun clearTimedPause() {
+    private fun clearTimedPause(context: Context? = null) {
         timedPauseGeneration++
         timedPauseHidden = false
+        timedPauseEndsAt = null
+        context?.let {
+            persistState(it)
+            notifyPauseDeadlineChanged(null)
+        }
+    }
+
+    private fun armTimedPause(
+        context: Context,
+        untilMillis: Long,
+    ) {
+        timedPauseHidden = true
+        timedPauseEndsAt = untilMillis
+        val generation = ++timedPauseGeneration
+        val delay = (untilMillis - nowMillis()).coerceAtLeast(0L)
+        mainHandler.postDelayed({ finishTimedPause(context, generation) }, delay)
+        persistState(context)
+        notifyPauseDeadlineChanged(untilMillis)
+    }
+
+    private fun finishTimedPause(
+        context: Context,
+        generation: Int,
+    ) {
+        if (generation != timedPauseGeneration) return
+        val until = timedPauseEndsAt ?: return
+        if (until > nowMillis()) return
+        timedPauseHidden = false
+        timedPauseEndsAt = null
+        persistState(context)
+        notifyPauseDeadlineChanged(null)
+        if (percent > 0 && !secureSurfaceHidden) applyShow(context) else notifyChanged()
+    }
+
+    private fun prefs(context: Context) =
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    private fun persistState(context: Context) {
+        prefs(context)
+            .edit()
+            .putInt(KEY_PERCENT, percent)
+            .putInt(KEY_BASELINE_PERCENT, baselinePercent)
+            .putLong(KEY_PAUSE_ENDS_AT, timedPauseEndsAt ?: 0L)
+            .putBoolean(KEY_SECURE_SURFACE_HIDDEN, secureSurfaceHidden)
+            // Durability beats async-write convenience here: Android often
+            // reclaims the process precisely while the dimmer is paused.
+            .commit()
+    }
+
+    private fun notifyPauseDeadlineChanged(untilMillis: Long?) {
+        runCatching { onPauseDeadlineChanged?.invoke(untilMillis) }
+            .onFailure { Log.w(TAG, "onPauseDeadlineChanged failed", it) }
     }
 
     private fun apply(
@@ -204,6 +342,7 @@ object UltraDimController {
     ): Boolean {
         this.percent = percent
         val appContext = context.applicationContext
+        persistState(appContext)
         mainHandler.post { applyShow(appContext) }
         return true
     }
@@ -211,9 +350,9 @@ object UltraDimController {
     fun hide(context: Context) {
         percent = 0
         baselinePercent = 0
-        clearTimedPause()
         secureSurfaceHidden = false
         val appContext = context.applicationContext
+        clearTimedPause(appContext)
         mainHandler.post {
             removeView(appContext)
             notifyChanged()
@@ -246,6 +385,7 @@ object UltraDimController {
                     baselinePercent = 0
                 }
             }
+            persistState(service.applicationContext)
             notifyChanged()
         }
     }
@@ -281,6 +421,9 @@ object UltraDimController {
     private var timedPauseHidden = false
 
     @Volatile
+    private var timedPauseEndsAt: Long? = null
+
+    @Volatile
     private var timedPauseGeneration = 0
 
     @Volatile
@@ -300,7 +443,10 @@ object UltraDimController {
 
     private fun applyShow(context: Context) {
         // A newer hide() may have raced ahead — only draw when still wanted.
-        if (percent <= 0 || isInteractionPaused) return
+        if (percent <= 0 || isInteractionPaused) {
+            notifyChanged()
+            return
+        }
         val host =
             trustedHost
                 ?: fallbackHost(context)
