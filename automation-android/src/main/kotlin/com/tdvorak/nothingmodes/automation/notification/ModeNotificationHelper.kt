@@ -234,8 +234,9 @@ class ModeNotificationHelper(
 
     /**
      * Ongoing quick-controls surface for an active mode (or a fire-and-forget
-     * controls card for a routine): END NOW tears the mode down, PAUSE TODAY
-     * suppresses automatic fires until midnight, STOP disables the automation.
+     * controls card for a routine): END NOW tears the mode down, PAUSE RUNS
+     * suppresses future automatic fires for the entered time (blank = today),
+     * STOP disables the automation.
      * Bypasses the silent-channel check only in spirit — it IS a NotifyRule,
      * so the user asked for it explicitly.
      */
@@ -265,17 +266,11 @@ class ModeNotificationHelper(
             offset: Int,
             mutable: Boolean = false,
         ): PendingIntent =
-            PendingIntent.getBroadcast(
-                context,
+            controlActionIntent(
+                automation,
+                action,
                 controlsRequestCode(automation.id) + offset,
-                Intent(context, com.tdvorak.nothingmodes.automation.lifecycle.ModeControlsReceiver::class.java).apply {
-                    this.action = action
-                    putExtra(
-                        com.tdvorak.nothingmodes.automation.lifecycle.AutomationService.EXTRA_MANUAL_ID,
-                        automation.id.value,
-                    )
-                },
-                (if (mutable) PendingIntent.FLAG_MUTABLE else PendingIntent.FLAG_IMMUTABLE) or PendingIntent.FLAG_UPDATE_CURRENT,
+                mutable,
             )
 
         // Inline minutes input — blank means "rest of today", a number pauses
@@ -289,7 +284,7 @@ class ModeNotificationHelper(
             NotificationCompat.Action
                 .Builder(
                     0,
-                    "Pause",
+                    "Pause runs",
                     actionIntent(
                         com.tdvorak.nothingmodes.automation.lifecycle.ModeControlsReceiver.ACTION_PAUSE,
                         1,
@@ -348,8 +343,8 @@ class ModeNotificationHelper(
     }
 
     /**
-     * Confirmation card after a pause — silent proof the pause landed, with a
-     * Resume escape hatch. Auto-cancels; expires with the pause itself.
+     * Ongoing control card after a pause — live countdown, add/remove time,
+     * and a Resume escape hatch. The system expires it with the pause itself.
      */
     fun postPaused(
         automation: Automation,
@@ -380,32 +375,44 @@ class ModeNotificationHelper(
                 )
             }
 
-        val resumeIntent =
-            PendingIntent.getBroadcast(
-                context,
+        val extendIntent =
+            controlActionIntent(
+                automation,
+                com.tdvorak.nothingmodes.automation.lifecycle.ModeControlsReceiver.ACTION_PAUSE_EXTEND,
                 pausedRequestCode(automation.id) + 1,
-                Intent(context, com.tdvorak.nothingmodes.automation.lifecycle.ModeControlsReceiver::class.java).apply {
-                    action = com.tdvorak.nothingmodes.automation.lifecycle.ModeControlsReceiver.ACTION_RESUME
-                    putExtra(
-                        com.tdvorak.nothingmodes.automation.lifecycle.AutomationService.EXTRA_MANUAL_ID,
-                        automation.id.value,
-                    )
-                },
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
+        val reduceIntent =
+            controlActionIntent(
+                automation,
+                com.tdvorak.nothingmodes.automation.lifecycle.ModeControlsReceiver.ACTION_PAUSE_REDUCE,
+                pausedRequestCode(automation.id) + 2,
+            )
+        val resumeIntent =
+            controlActionIntent(
+                automation,
+                com.tdvorak.nothingmodes.automation.lifecycle.ModeControlsReceiver.ACTION_RESUME,
+                pausedRequestCode(automation.id) + 3,
+            )
+        val remaining = (untilMillis - System.currentTimeMillis()).coerceAtLeast(0L)
 
         val notification =
             NotificationCompat
                 .Builder(context, CONTROLS_CHANNEL_ID)
                 .setContentTitle("Paused · ${automation.name.ifBlank { "Untitled" }}")
-                .setContentText("Automatic runs resume at $timeText")
+                .setContentText("${formatRemaining(remaining)} left · automatic runs resume at $timeText")
                 .setSmallIcon(R.drawable.ic_notification)
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .setCategory(NotificationCompat.CATEGORY_STATUS)
-                .setAutoCancel(true)
-                .setTimeoutAfter(untilMillis - System.currentTimeMillis())
+                .setOngoing(true)
+                .setWhen(untilMillis)
+                .setShowWhen(true)
+                .setUsesChronometer(true)
+                .setChronometerCountDown(true)
+                .setTimeoutAfter(remaining)
                 .setContentIntent(contentIntent)
-                .addAction(0, "Resume now", resumeIntent)
+                .addAction(0, "+5 min", extendIntent)
+                .addAction(0, "-5 min", reduceIntent)
+                .addAction(0, "Resume", resumeIntent)
                 .build()
 
         notificationManager.notify(pausedNotificationId(automation.id), notification)
@@ -527,6 +534,37 @@ class ModeNotificationHelper(
         return runCatching { BitmapFactory.decodeResource(context.resources, id) }.getOrNull()
     }
 
+    private fun controlActionIntent(
+        automation: Automation,
+        action: String,
+        requestCode: Int,
+        mutable: Boolean = false,
+    ): PendingIntent =
+        PendingIntent.getBroadcast(
+            context,
+            requestCode,
+            Intent(context, com.tdvorak.nothingmodes.automation.lifecycle.ModeControlsReceiver::class.java).apply {
+                this.action = action
+                putExtra(
+                    com.tdvorak.nothingmodes.automation.lifecycle.AutomationService.EXTRA_MANUAL_ID,
+                    automation.id.value,
+                )
+            },
+            (if (mutable) PendingIntent.FLAG_MUTABLE else PendingIntent.FLAG_IMMUTABLE) or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+
+    private fun formatRemaining(ms: Long): String {
+        val totalSeconds = ((ms + 999L) / 1000L).coerceAtLeast(0L)
+        val hours = totalSeconds / 3_600L
+        val minutes = (totalSeconds % 3_600L) / 60L
+        val seconds = totalSeconds % 60L
+        return when {
+            hours > 0 -> "${hours}h ${minutes}m"
+            minutes > 0 -> "${minutes}m ${seconds}s"
+            else -> "${seconds}s"
+        }
+    }
+
     private fun notificationId(automation: Automation): Int {
         // Keep different IDs for the same mode by hashing the name, stable enough.
         return (automation.id.value.hashCode() and 0x7FFFFFFF) + 2000
@@ -562,7 +600,7 @@ class ModeNotificationHelper(
     private fun pausedNotificationId(id: AutomationId): Int = controlsNotificationId(id) + 1
 
     // Request-code offsets live apart from the controls actions (0/1/2):
-    // the paused card uses +16/+17.
+    // the paused card uses +16 content, +17/+18/+19 actions.
     private fun pausedRequestCode(id: AutomationId): Int = controlsRequestCode(id) + 16
 
     private fun createChannel() {

@@ -8,14 +8,15 @@ import java.time.ZonedDateTime
 
 /** Pure decisions behind the controls-notification actions — kept
  *  Android-free so unit tests can pin the math. */
-internal object ModeControlMath {
+object ModeControlMath {
     const val DEFAULT_SNOOZE_MINUTES = 15
     private const val MAX_SNOOZE_MINUTES = 24 * 60
 
-    /** RemoteInput text → pause minutes; blank or unparsable = -1
-     *  (rest-of-today semantics in the service). */
-    fun parsePauseMinutes(raw: CharSequence?): Int =
-        raw?.toString()?.trim()?.toIntOrNull() ?: -1
+    /** RemoteInput text → pause minutes; blank or unparsable means the
+     *  legacy rest-of-today fallback. Negative values are meaningful input:
+     *  they shorten an existing pause. */
+    fun parsePauseMinutes(raw: CharSequence?): Int? =
+        raw?.toString()?.trim()?.toIntOrNull()
 
     /** Gate snooze minutes clamped to a sane range; unparseable input
      *  falls back to the default. */
@@ -39,6 +40,48 @@ internal object ModeControlMath {
                 .atStartOfDay(zone)
                 .toInstant()
                 .toEpochMilli()
+        }
+
+    /**
+     * Move a pause deadline by [deltaMinutes]. Positive additions stack on
+     * the remaining time; negative deltas shorten it and return null once the
+     * pause has been reduced back to the present.
+     */
+    fun adjustPauseUntilMillis(
+        currentUntilMillis: Long?,
+        deltaMinutes: Int,
+        nowMillis: Long,
+    ): Long? {
+        if (deltaMinutes == 0) return currentUntilMillis?.takeIf { it > nowMillis }
+        val base =
+            if (deltaMinutes > 0) {
+                maxOf(currentUntilMillis ?: 0L, nowMillis)
+            } else {
+                currentUntilMillis ?: return null
+            }
+        val updated = base + deltaMinutes * 60_000L
+        return updated.takeIf { it > nowMillis }
+    }
+
+    /**
+     * Resolve typed pause input. Positive values stack on any active pause,
+     * negative values subtract from it, and blank/invalid input preserves the
+     * established "rest of today" behavior.
+     */
+    fun pauseInputUntilMillis(
+        inputMinutes: Int?,
+        currentUntilMillis: Long?,
+        nowMillis: Long,
+        zone: ZoneId,
+    ): Long? =
+        when {
+            inputMinutes == null || inputMinutes == 0 ->
+                pauseUntilMillis(0, nowMillis, zone)
+            inputMinutes > 0 ->
+                adjustPauseUntilMillis(currentUntilMillis, inputMinutes, nowMillis)
+            currentUntilMillis == null -> null
+            else ->
+                adjustPauseUntilMillis(currentUntilMillis, inputMinutes, nowMillis)
         }
 
     /** Controls repost after process death: armed + engine-active +

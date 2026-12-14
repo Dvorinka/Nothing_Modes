@@ -52,7 +52,13 @@ object UltraDimNotifier {
         if (UltraDimController.isActive) {
             if (!NotificationManagerCompat.from(appContext).areNotificationsEnabled()) return
             ensureChannel(nm)
-            nm.notify(NOTIFICATION_ID, buildOn(appContext))
+            val notification =
+                if (UltraDimController.isTimedPauseActive) {
+                    buildPaused(appContext)
+                } else {
+                    buildOn(appContext)
+                }
+            nm.notify(NOTIFICATION_ID, notification)
             return
         }
         // Overlay off. A live mode may still own the dimmer — check before
@@ -137,13 +143,40 @@ object UltraDimNotifier {
         val percent = UltraDimController.percent
         return baseBuilder(context)
             .setContentTitle("Ultra dim · $percent%")
-            .setContentText("Tap to adjust. Hidden automatically in secure apps.")
+            .setContentText("Tap for pause, intensity and reset controls.")
             .setContentIntent(adjustIntent(context, percent))
             .addAction(0, "Pause 5 min", pendingAction(context, UltraDimControlReceiver.ACTION_DIM_PAUSE))
             .addAction(0, "-10%", pendingAction(context, UltraDimControlReceiver.ACTION_DIM_LESS))
             .addAction(0, "Turn off", pendingAction(context, UltraDimControlReceiver.ACTION_DIM_OFF))
             .setOngoing(true)
             .build()
+    }
+
+    /** Paused state: live countdown plus stackable duration controls. */
+    private fun buildPaused(context: Context): Notification {
+        val percent = UltraDimController.percent
+        val deadline = UltraDimController.timedPauseEndsAtMillis ?: System.currentTimeMillis()
+        return baseBuilder(context)
+            .setContentTitle("Ultra dim · Paused")
+            .setContentText("Back at ${formatPauseEnd(deadline)} · returns to $percent%. +5 min stacks.")
+            .setContentIntent(adjustIntent(context, percent))
+            .setWhen(deadline)
+            .setShowWhen(true)
+            .setUsesChronometer(true)
+            .setChronometerCountDown(true)
+            .addAction(0, "+5 min", pendingAction(context, UltraDimControlReceiver.ACTION_DIM_PAUSE))
+            .addAction(0, "-5 min", pendingAction(context, UltraDimControlReceiver.ACTION_DIM_PAUSE_REDUCE))
+            .addAction(0, "Resume", pendingAction(context, UltraDimControlReceiver.ACTION_DIM_RESUME))
+            .setOngoing(true)
+            .build()
+    }
+
+    private fun formatPauseEnd(untilMillis: Long): String {
+        val zone = java.time.ZoneId.systemDefault()
+        val time = java.time.ZonedDateTime.ofInstant(java.time.Instant.ofEpochMilli(untilMillis), zone)
+        val now = java.time.ZonedDateTime.now(zone)
+        val hm = java.time.format.DateTimeFormatter.ofPattern("HH:mm").format(time)
+        return hm + if (time.toLocalDate() != now.toLocalDate()) " tomorrow" else ""
     }
 
     /** Off-but-engaged entry: a quiet handle that re-arms the mode's dim level. */

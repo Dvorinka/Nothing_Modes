@@ -26,6 +26,8 @@ class UltraDimControlReceiver : BroadcastReceiver() {
             ACTION_DIM_MORE -> UltraDimController.adjustTo(context, UltraDimController.percent + STEP)
             ACTION_DIM_OFF -> UltraDimController.hide(context)
             ACTION_DIM_PAUSE -> UltraDimController.pauseFor(context, PAUSE_MS)
+            ACTION_DIM_PAUSE_REDUCE -> UltraDimController.adjustPauseBy(context, -PAUSE_MS)
+            ACTION_DIM_RESUME -> UltraDimController.resumePause(context)
             ACTION_DIM_ON -> {
                 // Re-arm at the level the still-active mode configured.
                 val pending = goAsync()
@@ -47,6 +49,8 @@ class UltraDimControlReceiver : BroadcastReceiver() {
         const val ACTION_DIM_OFF = "com.tdvorak.nothingmodes.ULTRA_DIM_OFF"
         const val ACTION_DIM_ON = "com.tdvorak.nothingmodes.ULTRA_DIM_ON"
         const val ACTION_DIM_PAUSE = "com.tdvorak.nothingmodes.ULTRA_DIM_PAUSE"
+        const val ACTION_DIM_PAUSE_REDUCE = "com.tdvorak.nothingmodes.ULTRA_DIM_PAUSE_REDUCE"
+        const val ACTION_DIM_RESUME = "com.tdvorak.nothingmodes.ULTRA_DIM_RESUME"
         private const val STEP = 10
         private const val PAUSE_MS = 5 * 60 * 1000L
         private const val DEFAULT_ON = 50

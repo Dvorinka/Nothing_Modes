@@ -37,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -48,6 +49,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tdvorak.nothingmodes.automation.lifecycle.AutomationService
+import com.tdvorak.nothingmodes.automation.lifecycle.ModeControlMath
 import com.tdvorak.nothingmodes.automation.lifecycle.startForegroundServiceSafely
 import com.tdvorak.nothingmodes.capabilities.CapabilitiesCache
 import com.tdvorak.nothingmodes.engine.model.Automation
@@ -82,6 +84,7 @@ import com.tdvorak.nothingmodes.ui.util.isFailing
 import com.tdvorak.nothingmodes.ui.util.permissionHealth
 import com.tdvorak.nothingmodes.ui.util.rememberUnits
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -130,21 +133,57 @@ class AutomationDetailViewModel
             viewModelScope.launch { store.save(updated) }
         }
 
-        /** Clears an active pause ("pause today") — automatic fires resume at once. */
+        /** Clears an active pause — automatic fires resume at once. The
+         *  service owns the notification state; the local copy is optimistic. */
         fun resume() {
             val current = _automation.value ?: return
             val updated = current.copy(pausedUntilMillis = null)
             _automation.value = updated
             viewModelScope.launch { store.save(updated) }
+            controlIntent(AutomationService.ACTION_MODE_RESUME, current)
+        }
+
+        /** Move the pause deadline. Positive values stack; negative values
+         *  shorten it and may resume immediately. */
+        fun adjustPause(deltaMinutes: Int) {
+            val current = _automation.value ?: return
+            val updatedUntil =
+                ModeControlMath.adjustPauseUntilMillis(
+                    current.pausedUntilMillis,
+                    deltaMinutes,
+                    System.currentTimeMillis(),
+                )
+            _automation.value = current.copy(pausedUntilMillis = updatedUntil)
+            controlIntent(AutomationService.ACTION_MODE_PAUSE_ADJUST, current) {
+                putExtra(AutomationService.EXTRA_PAUSE_DELTA_MINUTES, deltaMinutes)
+            }
+        }
+
+        private fun controlIntent(
+            action: String,
+            automation: Automation,
+            configure: Intent.() -> Unit = {},
+        ) {
+            val intent =
+                Intent(context, AutomationService::class.java).apply {
+                    this.action = action
+                    putExtra(AutomationService.EXTRA_MANUAL_ID, automation.id.value)
+                    configure()
+                }
+            context.startForegroundServiceSafely(intent)
         }
 
         /** Pauses until just past the next scheduled fire — skips exactly one run. */
         fun skipNext() {
             val current = _automation.value ?: return
             val next = _nextFireAt.value ?: return
-            val updated = current.copy(pausedUntilMillis = next + 60_000L)
+            val until = next + 60_000L
+            val updated = current.copy(pausedUntilMillis = until)
             _automation.value = updated
             viewModelScope.launch { store.save(updated) }
+            controlIntent(AutomationService.ACTION_MODE_PAUSE_SET, current) {
+                putExtra(AutomationService.EXTRA_PAUSE_UNTIL, until)
+            }
         }
 
         fun load(id: String) {
@@ -415,7 +454,16 @@ fun AutomationDetailScreen(
                         .padding(horizontal = NothingSpacing.md),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
-                val pausedUntil = data.pausedUntilMillis?.takeIf { it > System.currentTimeMillis() }
+                var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+                val pausedDeadline = data.pausedUntilMillis
+                LaunchedEffect(pausedDeadline) {
+                    while (pausedDeadline != null && pausedDeadline > System.currentTimeMillis()) {
+                        nowMillis = System.currentTimeMillis()
+                        delay(1_000)
+                    }
+                    nowMillis = System.currentTimeMillis()
+                }
+                val pausedUntil = data.pausedUntilMillis?.takeIf { it > nowMillis }
                 val statusText =
                     when {
                         !data.enabled -> "OFF"
@@ -510,7 +558,9 @@ fun AutomationDetailScreen(
                             NothingStatusDot(color = NothingColors.accent, size = 6f)
                             Spacer(modifier = Modifier.width(NothingSpacing.sm))
                             Text(
-                                text = "PAUSED — automatic runs resume ${formatPauseEnd(pausedUntil)}.",
+                                text =
+                                    "PAUSED — ${formatPauseRemaining(pausedUntil - nowMillis)} left · " +
+                                        "automatic runs resume ${formatPauseEnd(pausedUntil)}.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = NothingColors.accent,
                                 fontFamily = NothingFonts.mono(),
@@ -524,6 +574,32 @@ fun AutomationDetailScreen(
                                 fontFamily = NothingFonts.mono(),
                                 modifier =
                                     Modifier.clickable { viewModel.resume() },
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(NothingSpacing.xs),
+                        ) {
+                            NothingCompactPillButton(
+                                text = "-5m",
+                                onClick = { viewModel.adjustPause(-5) },
+                                modifier = Modifier.weight(1f),
+                            )
+                            NothingCompactPillButton(
+                                text = "-1m",
+                                onClick = { viewModel.adjustPause(-1) },
+                                modifier = Modifier.weight(1f),
+                            )
+                            NothingCompactPillButton(
+                                text = "+1m",
+                                onClick = { viewModel.adjustPause(1) },
+                                modifier = Modifier.weight(1f),
+                            )
+                            NothingCompactPillButton(
+                                text = "+5m",
+                                onClick = { viewModel.adjustPause(5) },
+                                modifier = Modifier.weight(1f),
                             )
                         }
                     }
@@ -1023,6 +1099,18 @@ private fun actionDetailText(action: com.tdvorak.nothingmodes.engine.model.Actio
     actionFeatureDescription(action)?.let { lines += it }
     actionRequirementHint(action)?.let { lines += "\nRequires: $it" }
     return lines.joinToString("\n").ifBlank { "No extra details." }
+}
+
+private fun formatPauseRemaining(remainingMillis: Long): String {
+    val totalSeconds = ((remainingMillis + 999L) / 1000L).coerceAtLeast(0L)
+    val hours = totalSeconds / 3_600L
+    val minutes = (totalSeconds % 3_600L) / 60L
+    val seconds = totalSeconds % 60L
+    return when {
+        hours > 0 -> "${hours}h ${minutes}m"
+        minutes > 0 -> "${minutes}m ${seconds}s"
+        else -> "${seconds}s"
+    }
 }
 
 /** "at 09:30" or "at 09:30 tomorrow" — matches the paused-card wording. */

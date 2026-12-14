@@ -21,8 +21,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -30,19 +32,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import com.tdvorak.nothingmodes.capabilities.controllers.UltraDimController
+import com.tdvorak.nothingmodes.ui.theme.NothingCompactPillButton
 import com.tdvorak.nothingmodes.ui.theme.NothingFonts
 import com.tdvorak.nothingmodes.ui.theme.NothingModesThemeDynamic
 import com.tdvorak.nothingmodes.ui.theme.NothingSpacing
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
  * Floating panel for live ultra-dim intensity — opened from the persistent
  * notification. Translucent so the user watches the screen dim as they drag.
  *
- * Two states: while the overlay is on, the slider adjusts it live and
- * "Reset" snaps back to the level the mode (or tile) set. While it is off
- * but a still-active mode owns the dimmer, the same panel offers "Turn on"
- * at the mode's configured level. Tap outside to dismiss.
+ * While paused, the same panel becomes the pause control surface: countdown,
+ * stackable add/remove time, resume, and off. Pause presets deliberately stay
+ * open so tapping 5 min twice really means 10 min.
  */
 class DimAdjustActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -80,8 +83,26 @@ class DimAdjustActivity : ComponentActivity() {
     @Composable
     private fun DimAdjustPanel(startPercent: Int) {
         var percent by remember { mutableIntStateOf(startPercent.coerceIn(5, 95)) }
+        var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
         val scrimInteraction = remember { MutableInteractionSource() }
         val cardInteraction = remember { MutableInteractionSource() }
+
+        LaunchedEffect(Unit) {
+            while (true) {
+                delay(1_000)
+                nowMillis = System.currentTimeMillis()
+            }
+        }
+
+        fun refresh() {
+            nowMillis = System.currentTimeMillis()
+        }
+
+        val paused = UltraDimController.isTimedPauseActive
+        val active = UltraDimController.isActive
+        val secureHidden = UltraDimController.isInteractionPaused && !paused
+        val pauseRemaining = UltraDimController.pauseRemainingMillis(nowMillis)
+        val pauseEndsAt = UltraDimController.timedPauseEndsAtMillis
 
         Box(
             modifier =
@@ -132,48 +153,124 @@ class DimAdjustActivity : ComponentActivity() {
                             modifier = Modifier.weight(1f),
                         )
                     }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        val baseline = UltraDimController.baselinePercent
-                        val active = UltraDimController.isActive
-                        if (active) {
-                            TextButton(
-                                onClick = {
-                                    UltraDimController.resetToBaseline(this@DimAdjustActivity)
-                                    percent = UltraDimController.baselinePercent.coerceIn(5, 95)
-                                },
-                                enabled = baseline > 0 && baseline != UltraDimController.percent,
-                            ) {
-                                Text("Reset to $baseline%")
+
+                    when {
+                        paused -> {
+                            Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                            Text(
+                                text = "PAUSED · ${formatRemaining(pauseRemaining)} left",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontFamily = NothingFonts.mono(),
+                            )
+                            pauseEndsAt?.let {
+                                Text(
+                                    text = "Back at ${formatClock(it)} · dim returns at $percent%",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
-                            TextButton(
-                                onClick = {
-                                    UltraDimController.pauseFor(this@DimAdjustActivity, 5 * 60 * 1000L)
-                                    finish()
-                                },
+                            Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(NothingSpacing.xs),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text("Pause 5 min")
+                                PauseAdjustButton("-5m", -5, ::refresh, Modifier.weight(1f))
+                                PauseAdjustButton("-1m", -1, ::refresh, Modifier.weight(1f))
+                                PauseAdjustButton("+1m", 1, ::refresh, Modifier.weight(1f))
+                                PauseAdjustButton("+5m", 5, ::refresh, Modifier.weight(1f))
                             }
-                            TextButton(
-                                onClick = {
-                                    UltraDimController.hide(this@DimAdjustActivity)
-                                    finish()
-                                },
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text("Turn off")
+                                TextButton(
+                                    onClick = {
+                                        UltraDimController.resumePause(this@DimAdjustActivity)
+                                        refresh()
+                                    },
+                                ) {
+                                    Text("Resume now")
+                                }
+                                TextButton(
+                                    onClick = {
+                                        UltraDimController.hide(this@DimAdjustActivity)
+                                        finish()
+                                    },
+                                ) {
+                                    Text("Turn off")
+                                }
                             }
-                        } else {
-                            Spacer(modifier = Modifier.weight(1f))
-                            TextButton(
-                                onClick = {
-                                    UltraDimController.show(this@DimAdjustActivity, percent)
-                                    finish()
-                                },
+                        }
+
+                        active -> {
+                            if (secureHidden) {
+                                Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                                Text(
+                                    text = "Hidden while a secure app is in front.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                            Text(
+                                text = "PAUSE — repeated taps stack",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontFamily = NothingFonts.mono(),
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceEvenly,
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text("Turn on · $percent%")
+                                PauseButton("1 min", 1, ::refresh)
+                                PauseButton("5 min", 5, ::refresh)
+                                PauseButton("15 min", 15, ::refresh)
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                val baseline = UltraDimController.baselinePercent
+                                TextButton(
+                                    onClick = {
+                                        UltraDimController.resetToBaseline(this@DimAdjustActivity)
+                                        percent = UltraDimController.baselinePercent.coerceIn(5, 95)
+                                        refresh()
+                                    },
+                                    enabled = baseline > 0 && baseline != UltraDimController.percent,
+                                ) {
+                                    Text("Reset to $baseline%")
+                                }
+                                TextButton(
+                                    onClick = {
+                                        UltraDimController.hide(this@DimAdjustActivity)
+                                        finish()
+                                    },
+                                ) {
+                                    Text("Turn off")
+                                }
+                            }
+                        }
+
+                        else -> {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                TextButton(
+                                    onClick = {
+                                        UltraDimController.show(this@DimAdjustActivity, percent)
+                                        finish()
+                                    },
+                                ) {
+                                    Text("Turn on · $percent%")
+                                }
                             }
                         }
                     }
@@ -182,8 +279,61 @@ class DimAdjustActivity : ComponentActivity() {
         }
     }
 
+    @Composable
+    private fun PauseButton(
+        label: String,
+        minutes: Int,
+        refresh: () -> Unit,
+    ) {
+        TextButton(
+            onClick = {
+                UltraDimController.pauseFor(this@DimAdjustActivity, minutes * 60_000L)
+                refresh()
+            },
+        ) {
+            Text(label)
+        }
+    }
+
+    @Composable
+    private fun PauseAdjustButton(
+        label: String,
+        minutes: Int,
+        refresh: () -> Unit,
+        modifier: Modifier = Modifier,
+    ) {
+        NothingCompactPillButton(
+            text = label,
+            onClick = {
+                UltraDimController.adjustPauseBy(this@DimAdjustActivity, minutes * 60_000L)
+                refresh()
+            },
+            modifier = modifier,
+        )
+    }
+
     companion object {
         /** Starting slider position when the overlay is currently off. */
         const val EXTRA_SUGGESTED_PERCENT = "suggested_percent"
     }
+}
+
+private fun formatRemaining(ms: Long): String {
+    val totalSeconds = ((ms + 999L) / 1000L).coerceAtLeast(0L)
+    val hours = totalSeconds / 3_600L
+    val minutes = (totalSeconds % 3_600L) / 60L
+    val seconds = totalSeconds % 60L
+    return when {
+        hours > 0 -> "${hours}h ${minutes}m"
+        minutes > 0 -> "${minutes}m ${seconds}s"
+        else -> "${seconds}s"
+    }
+}
+
+private fun formatClock(untilMillis: Long): String {
+    val zone = java.time.ZoneId.systemDefault()
+    val time = java.time.ZonedDateTime.ofInstant(java.time.Instant.ofEpochMilli(untilMillis), zone)
+    val now = java.time.ZonedDateTime.now(zone)
+    val hm = java.time.format.DateTimeFormatter.ofPattern("HH:mm").format(time)
+    return hm + if (time.toLocalDate() != now.toLocalDate()) " tomorrow" else ""
 }

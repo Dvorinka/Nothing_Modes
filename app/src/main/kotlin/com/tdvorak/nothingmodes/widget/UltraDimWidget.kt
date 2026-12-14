@@ -26,6 +26,7 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
+import com.tdvorak.nothingmodes.capabilities.controllers.UltraDimController
 import com.tdvorak.nothingmodes.quicksettings.cycle.CycleActions
 import com.tdvorak.nothingmodes.quicksettings.cycle.CycleEngine
 import com.tdvorak.nothingmodes.quicksettings.cycle.CycleSpec
@@ -54,7 +55,13 @@ class UltraDimWidget : GlanceAppWidget() {
                     val current = action.current(context)
                     val next = CycleEngine.nextValue(current, spec.steps)
                     main = current?.let { action.format(it) }
-                    hint = next?.let { "next: ${action.format(it)}" }
+                    hint =
+                        if (UltraDimController.isTimedPauseActive) {
+                            val minutes = ((UltraDimController.pauseRemainingMillis() + 59_999L) / 60_000L).coerceAtLeast(1L)
+                            "paused · ${minutes}m left"
+                        } else {
+                            next?.let { "next: ${action.format(it)}" }
+                        }
                 }
             }
         }
@@ -136,7 +143,11 @@ class UltraDimWidgetAction : ActionCallback {
         val action = CycleActions.ultraDim
         withContext(Dispatchers.IO) {
             runCatching {
-                CycleEngine.advance(context, CycleSpec(action.id, action.defaultSteps))
+                if (UltraDimController.isTimedPauseActive) {
+                    UltraDimController.resumePause(context)
+                } else {
+                    CycleEngine.advance(context, CycleSpec(action.id, action.defaultSteps))
+                }
             }
         }
         UltraDimWidget().update(context, glanceId)

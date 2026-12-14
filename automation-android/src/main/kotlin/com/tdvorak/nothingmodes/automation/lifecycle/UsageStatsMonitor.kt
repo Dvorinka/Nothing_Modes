@@ -32,6 +32,7 @@ class UsageStatsMonitor(
     private val bgScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val usageStatsManager = context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager
     private var lastForegroundPackage: String? = null
+    private var foregroundPrimed = false
     private var usageAccessWasAvailable = false
     private var polling = false
 
@@ -84,11 +85,23 @@ class UsageStatsMonitor(
         val now = System.currentTimeMillis()
         // queryEvents emits MOVE_TO_FOREGROUND as it happens; queryUsageStats
         // aggregates can lag minutes behind, which would fire the trigger late.
+        // After process death there is no previous package in memory. Look
+        // much further back for that first read so Ultra Dim does not stay
+        // hidden merely because the user had already been in the secure app
+        // when the process was reclaimed.
+        val priming = !foregroundPrimed
+        val lookback =
+            if (priming) {
+                TimeUnit.HOURS.toMillis(1)
+            } else {
+                TimeUnit.SECONDS.toMillis(10)
+            }
         val events =
             usageStatsManager?.queryEvents(
-                now - TimeUnit.SECONDS.toMillis(10),
+                now - lookback,
                 now,
             ) ?: return
+        foregroundPrimed = true
 
         val event = UsageEvents.Event()
         var pkg: String? = null
@@ -104,7 +117,10 @@ class UsageStatsMonitor(
             Log.d(TAG, "Foreground app changed: $lastForegroundPackage -> $pkg")
             lastForegroundPackage = pkg
             onForegroundPackage(pkg)
-            if (!automationDispatchEnabled) return
+            // The first read only establishes the baseline. Replaying an app
+            // switch from before process death would fire AppOpened triggers
+            // long after the user actually opened the app.
+            if (priming || !automationDispatchEnabled) return
 
             val intent =
                 Intent(context, AutomationService::class.java).apply {

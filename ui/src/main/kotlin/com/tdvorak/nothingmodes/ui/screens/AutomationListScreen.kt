@@ -885,10 +885,24 @@ private fun ModeTile(
                 overflow = TextOverflow.Ellipsis,
             )
 
+            val pausedUntil =
+                automation.pausedUntilMillis?.takeIf { it > System.currentTimeMillis() }
             NothingLabel(
                 text =
                     when {
+                        isActive && pausedUntil != null -> {
+                            val minutes =
+                                ((pausedUntil - System.currentTimeMillis() + 59_999L) / 60_000L)
+                                    .coerceAtLeast(1L)
+                            "Active · Paused ${minutes}m"
+                        }
                         isActive -> "Mode · Active"
+                        pausedUntil != null -> {
+                            val minutes =
+                                ((pausedUntil - System.currentTimeMillis() + 59_999L) / 60_000L)
+                                    .coerceAtLeast(1L)
+                            "Mode · Paused ${minutes}m"
+                        }
                         isFiringSoon && nextFireAt != null -> {
                             val minutes =
                                 ((nextFireAt - System.currentTimeMillis()) / 60_000)
@@ -901,6 +915,8 @@ private fun ModeTile(
                 color =
                     if (isActive || isFiringSoon) {
                         MaterialTheme.colorScheme.primary
+                    } else if (pausedUntil != null) {
+                        NothingColors.accent
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },

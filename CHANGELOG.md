@@ -1,5 +1,21 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- Mode pause cards now show a live countdown and provide +1/+5 minute extension, -1/-5 minute reduction, and resume controls in the shade and on the mode detail screen.
+- Ultra Dim pause controls now show remaining time in the adjustment panel, persistent notification, Quick Settings tile, and home-screen widgets. Repeated pause requests stack instead of replacing the active deadline.
+- Ultra Dim pause state now survives normal process death and uses an exact wake-up alarm to restore the dimmer when the pause expires.
+- Skipping a mode's next run now uses the same visible pause card, so the skipped occurrence can be extended, shortened, or resumed early.
+
+### Changed
+- Pausing a mode now consistently means suppressing future automatic runs. It no longer ends a mode that is already running; End now remains the explicit teardown control.
+
+### Fixed
+- Negative pause input now shortens an existing pause instead of replacing it, and reducing a pause past zero resumes cleanly.
+- Ultra Dim's five-minute pause is visible and reversible instead of only hiding the overlay in memory with no countdown or resume path.
+- Restarting the monitor no longer treats an old foreground-app event as a fresh app-opened trigger while still restoring Ultra Dim's secure-surface state.
+
 ## [0.19.30]
 
 ### Added

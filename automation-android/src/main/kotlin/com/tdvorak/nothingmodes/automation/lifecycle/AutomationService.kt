@@ -177,6 +177,8 @@ class AutomationService : Service() {
                 ACTION_MANUAL -> handleManual(intent)
                 ACTION_MODE_END_NOW -> handleModeEndNow(intent)
                 ACTION_MODE_PAUSE -> handleModePause(intent)
+                ACTION_MODE_PAUSE_ADJUST -> handleModePauseAdjust(intent)
+                ACTION_MODE_PAUSE_SET -> handleModePauseSet(intent)
                 ACTION_MODE_STOP -> handleModeStop(intent)
                 ACTION_MODE_RESUME -> handleModeResume(intent)
                 ACTION_CALENDAR_EVENT -> handleCalendarEvent(intent)
@@ -663,28 +665,110 @@ class AutomationService : Service() {
         )
     }
 
-    /** "Pause" — tear down and suppress automatic fires. A positive minutes
-     *  extra pauses for that long; anything else means the rest of today. */
+    /** "Pause" — suppress automatic fires without tearing down a live run.
+     *  Positive input stacks on the active pause, negative input shortens it,
+     *  and blank or invalid input preserves the legacy rest-of-today behavior. */
     private fun handleModePause(intent: Intent) {
         val automationId =
             intent.getStringExtra(EXTRA_MANUAL_ID)?.let(::AutomationId) ?: return
-        val minutes = intent.getIntExtra(EXTRA_PAUSE_MINUTES, -1)
+        val inputMinutes = ModeControlMath.parsePauseMinutes(intent.getStringExtra(EXTRA_PAUSE_INPUT))
         trackJob(
             scope.launch {
-                val until =
-                    ModeControlMath.pauseUntilMillis(
-                        minutes,
-                        System.currentTimeMillis(),
-                        java.time.ZoneId.systemDefault(),
-                    )
-                store.get(automationId)?.let { automation ->
-                    engineMutex.withLock { engine.endAutomation(automation) }
-                    val paused = automation.copy(pausedUntilMillis = until)
-                    store.save(paused)
-                    val helper = ModeNotificationHelper(this@AutomationService)
+                val now = System.currentTimeMillis()
+                val result =
+                    engineMutex.withLock {
+                        store.get(automationId)?.let { automation ->
+                            val until =
+                                ModeControlMath.pauseInputUntilMillis(
+                                    inputMinutes,
+                                    automation.pausedUntilMillis,
+                                    now,
+                                    java.time.ZoneId.systemDefault(),
+                                )
+                            // Keep the read-adjust-write serialized so fast
+                            // repeated +5/-5 taps stack from the newest deadline
+                            // instead of racing each other through the store.
+                            val wasActive =
+                                modeActivationProvider.activeModeIds().contains(automation.id.value)
+                            store.save(automation.copy(pausedUntilMillis = until))
+                            automation.copy(pausedUntilMillis = until) to wasActive
+                        }
+                    }
+                val helper = ModeNotificationHelper(this@AutomationService)
+                if (result == null) {
                     helper.cancelControls(automationId)
-                    helper.postPaused(paused, until)
-                } ?: ModeNotificationHelper(this@AutomationService).cancelControls(automationId)
+                    return@launch
+                }
+                if (!result.second) {
+                    helper.cancelControls(automationId)
+                }
+                val until = result.first.pausedUntilMillis
+                if (until == null) {
+                    helper.cancelPaused(automationId)
+                } else {
+                    helper.postPaused(result.first, until)
+                }
+            },
+        )
+    }
+
+    /** +/- quick actions on the paused card. Extending stacks onto the
+     *  remaining time; reducing past zero clears the pause. */
+    private fun handleModePauseAdjust(intent: Intent) {
+        val automationId =
+            intent.getStringExtra(EXTRA_MANUAL_ID)?.let(::AutomationId) ?: return
+        val deltaMinutes = intent.getIntExtra(EXTRA_PAUSE_DELTA_MINUTES, 0)
+        if (deltaMinutes == 0) return
+        trackJob(
+            scope.launch {
+                val helper = ModeNotificationHelper(this@AutomationService)
+                val result =
+                    engineMutex.withLock {
+                        store.get(automationId)?.let { automation ->
+                            val updated =
+                                ModeControlMath.adjustPauseUntilMillis(
+                                    automation.pausedUntilMillis,
+                                    deltaMinutes,
+                                    System.currentTimeMillis(),
+                                )
+                            store.save(automation.copy(pausedUntilMillis = updated))
+                            automation.copy(pausedUntilMillis = updated)
+                        }
+                    }
+                if (result == null) {
+                    helper.cancelPaused(automationId)
+                } else {
+                    val until = result.pausedUntilMillis
+                    if (until == null) {
+                        helper.cancelPaused(automationId)
+                    } else {
+                        helper.postPaused(result, until)
+                    }
+                }
+            },
+        )
+    }
+
+    /** Set an exact pause deadline without touching a currently active run.
+     *  Used by detail-screen "skip next". */
+    private fun handleModePauseSet(intent: Intent) {
+        val automationId =
+            intent.getStringExtra(EXTRA_MANUAL_ID)?.let(::AutomationId) ?: return
+        val until = intent.getLongExtra(EXTRA_PAUSE_UNTIL, 0L)
+        if (until <= System.currentTimeMillis()) return
+        trackJob(
+            scope.launch {
+                val result =
+                    engineMutex.withLock {
+                        store.get(automationId)?.let { automation ->
+                            val paused = automation.copy(pausedUntilMillis = until)
+                            store.save(paused)
+                            paused
+                        }
+                    }
+                if (result != null) {
+                    ModeNotificationHelper(this@AutomationService).postPaused(result, until)
+                }
             },
         )
     }
@@ -695,9 +779,11 @@ class AutomationService : Service() {
             intent.getStringExtra(EXTRA_MANUAL_ID)?.let(::AutomationId) ?: return
         trackJob(
             scope.launch {
-                store.get(automationId)?.let { automation ->
-                    if (automation.pausedUntilMillis != null) {
-                        store.save(automation.copy(pausedUntilMillis = null))
+                engineMutex.withLock {
+                    store.get(automationId)?.let { automation ->
+                        if (automation.pausedUntilMillis != null) {
+                            store.save(automation.copy(pausedUntilMillis = null))
+                        }
                     }
                 }
                 ModeNotificationHelper(this@AutomationService).cancelPaused(automationId)
@@ -1130,9 +1216,13 @@ class AutomationService : Service() {
         const val EXTRA_MANUAL_BYPASS = "manual_bypass_conditions"
         const val ACTION_MODE_END_NOW = "com.tdvorak.nothingmodes.MODE_END_NOW"
         const val ACTION_MODE_PAUSE = "com.tdvorak.nothingmodes.MODE_PAUSE"
+        const val ACTION_MODE_PAUSE_ADJUST = "com.tdvorak.nothingmodes.MODE_PAUSE_ADJUST"
+        const val ACTION_MODE_PAUSE_SET = "com.tdvorak.nothingmodes.MODE_PAUSE_SET"
         const val ACTION_MODE_STOP = "com.tdvorak.nothingmodes.MODE_STOP"
         const val ACTION_MODE_RESUME = "com.tdvorak.nothingmodes.MODE_RESUME"
-        const val EXTRA_PAUSE_MINUTES = "pause_minutes"
+        const val EXTRA_PAUSE_INPUT = "pause_input"
+        const val EXTRA_PAUSE_DELTA_MINUTES = "pause_delta_minutes"
+        const val EXTRA_PAUSE_UNTIL = "pause_until"
         const val EXTRA_PACKAGE_INSTALLED = "package_installed"
         const val EXTRA_PACKAGE_NAME = "package_name"
         const val EXTRA_INTENT_ACTION = "intent_action"

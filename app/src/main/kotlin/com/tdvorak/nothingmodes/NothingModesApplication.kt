@@ -10,6 +10,7 @@ import com.tdvorak.nothingmodes.data.crash.CrashReporting
 import com.tdvorak.nothingmodes.engine.runtime.AutomationStore
 import com.tdvorak.nothingmodes.engine.runtime.FeatureFlags
 import com.tdvorak.nothingmodes.quicksettings.UltraDimNotifier
+import com.tdvorak.nothingmodes.quicksettings.UltraDimPauseScheduler
 import com.tdvorak.nothingmodes.ui.theme.ThemeManager
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
@@ -33,7 +34,13 @@ class NothingModesApplication : Application() {
         // Live ultra-dim control: persistent notification tracks every
         // intensity change; also clears a stale notification left by a dead
         // process whose overlay died with it.
+        UltraDimController.onPauseDeadlineChanged = { deadline ->
+            UltraDimPauseScheduler.sync(this, deadline)
+        }
         UltraDimController.onChanged = { UltraDimNotifier.sync(this) }
+        // Restore a dimmer that outlived its process, including an active
+        // pause deadline. The window itself never survives process death.
+        UltraDimController.restorePersistedState(this)
         UltraDimNotifier.sync(this)
         // Seed automations removed — user starts with a clean slate.
         // Re-arm alarms as exact when the grant arrived after scheduling —
