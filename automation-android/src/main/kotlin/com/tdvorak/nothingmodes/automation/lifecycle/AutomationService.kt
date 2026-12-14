@@ -419,9 +419,18 @@ class AutomationService : Service() {
     }
 
     private fun handleUnlocked() {
-        drainLockedWrites()
         dispatchEvent(TriggerEvent.DeviceUnlockedEvent(eventId = "unlock:${System.currentTimeMillis()}"))
-        drainPendingAfterUnlock()
+        // Drains and the active-mode re-apply run sequentially in one job:
+        // queued locked-writes/restores can be stale by unlock time (their
+        // mode may have ended or been superseded while locked), so still-
+        // active modes re-apply their settings last and win.
+        trackJob(
+            scope.launch {
+                drainLockedWrites()
+                drainPendingAfterUnlock()
+                engineMutex.withLock { engine.reapplyActiveModes() }
+            },
+        )
     }
 
     /**
@@ -430,13 +439,9 @@ class AutomationService : Service() {
      * at keyguard dismissal). Replay the queued writes now — the drain lands
      * after the platform's reassert, so the mode's final state wins.
      */
-    private fun drainLockedWrites() {
+    private suspend fun drainLockedWrites() {
         if (!lockedWriteStore.hasPending()) return
-        trackJob(
-            scope.launch {
-                PendingUnlockDrain.run(lockedWriteStore, actionExecutor, auditSink)
-            },
-        )
+        PendingUnlockDrain.run(lockedWriteStore, actionExecutor, auditSink)
     }
 
     /**
@@ -445,15 +450,11 @@ class AutomationService : Service() {
      * runs right here. Without it, only a notification can surface the work —
      * post a heads-up the user can tap to run the queue.
      */
-    private fun drainPendingAfterUnlock() {
+    private suspend fun drainPendingAfterUnlock() {
         if (!pendingUnlockStore.hasPending()) return
         if (android.provider.Settings.canDrawOverlays(this)) {
             UnlockNotifier.cancel(this)
-            trackJob(
-                scope.launch {
-                    PendingUnlockDrain.run(pendingUnlockStore, actionExecutor, auditSink)
-                },
-            )
+            PendingUnlockDrain.run(pendingUnlockStore, actionExecutor, auditSink)
         } else {
             UnlockNotifier.notifyPending(this, null, pendingUnlockStore.pending().size)
         }

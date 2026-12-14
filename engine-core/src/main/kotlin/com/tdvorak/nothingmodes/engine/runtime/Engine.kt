@@ -454,7 +454,7 @@ class Engine(
         automation: Automation,
         batchNow: Long,
     ) {
-        restoreSnapshots(automation.id, batchNow)
+        val restoredKeys = restoreSnapshots(automation.id, batchNow)
         val failures = mutableListOf<String>()
         // Custom end values run AFTER snapshot restore so an explicit
         // "set volume to X" wins over "revert to previous" for that setting.
@@ -495,6 +495,71 @@ class Engine(
                     kind = AuditKind.ACTION_FAILED,
                     atMillis = batchNow,
                     detail = "end: " + failures.joinToString("; "),
+                ),
+            )
+        }
+        // Another still-active mode may own a setting this end just restored
+        // or overrode (e.g. Car ends while School is active) — re-apply its
+        // settings last so its activation isn't silently undone. Its own
+        // deactivation is recorded by the caller after this returns.
+        val touchedKeys = restoredKeys + automation.endActions.flatMap { it.affectedSettings }
+        reapplyActiveModes(touchedKeys, automation.id, batchNow)
+    }
+
+    /**
+     * Re-executes the settings actions of every still-active mode, highest
+     * priority first. Used after a mode ends (restricted to the keys the end
+     * touched) and after the unlock drain, whose queued locked-writes and
+     * restores may have overwritten an active mode's settings since they
+     * were queued. Non-settings actions (launch, toast, panels) are skipped
+     * via the empty affectedSettings of those actions.
+     */
+    suspend fun reapplyActiveModes(
+        onlyKeys: Set<String>? = null,
+        excludeId: AutomationId? = null,
+    ) {
+        reapplyActiveModes(onlyKeys, excludeId, now())
+    }
+
+    private suspend fun reapplyActiveModes(
+        onlyKeys: Set<String>?,
+        excludeId: AutomationId?,
+        batchNow: Long,
+    ) {
+        if (onlyKeys != null && onlyKeys.isEmpty()) return
+        val owners =
+            modeActivationProvider
+                .activeModeIds()
+                .filter { AutomationId(it) != excludeId }
+                .mapNotNull { store.get(AutomationId(it)) }
+                .filter { it.type == AutomationType.MODE || it.trigger is Trigger.TimeWindow }
+                .sortedWith(compareByDescending<Automation> { it.priority }.thenBy { it.id.value })
+        val failures = mutableListOf<String>()
+        for (owner in owners) {
+            owner.actions
+                .filter {
+                    it.affectedSettings.isNotEmpty() &&
+                        (onlyKeys == null || it.affectedSettings.any { key -> key in onlyKeys })
+                }
+                .forEachIndexed { index, action ->
+                    val context =
+                        FireContext(
+                            eventId = "reapply:${owner.id.value}",
+                            executionId = "reapply:${owner.id.value}:$batchNow",
+                            automationId = owner.id,
+                            actionIndex = index,
+                            priority = owner.priority,
+                        )
+                    runSideEffect(action, context).failureLabel(action)?.let(failures::add)
+                }
+        }
+        if (failures.isNotEmpty()) {
+            audit.record(
+                AuditEvent(
+                    automationId = owners.firstOrNull()?.id ?: excludeId ?: AutomationId(""),
+                    kind = AuditKind.ACTION_FAILED,
+                    atMillis = batchNow,
+                    detail = "reapply: " + failures.joinToString("; "),
                 ),
             )
         }
@@ -607,16 +672,19 @@ class Engine(
         )
     }
 
+    /** Restores snapshots; returns the setting keys actually written. */
     private suspend fun restoreSnapshots(
         id: AutomationId,
         batchNow: Long,
-    ) {
+    ): Set<String> {
         val snapshots = snapshotStore.forAutomation(id)
         // Deduplicate by setting key, keeping the newest snapshot per key
         val latestByKey = snapshots.associateBy { it.settingKey }
         val failures = mutableListOf<String>()
+        val restoredKeys = mutableSetOf<String>()
         for (snapshot in latestByKey.values) {
             val restoreAction = restoreActionFor(snapshot) ?: continue
+            restoredKeys += snapshot.settingKey
             val context =
                 FireContext(
                     eventId = "restore:${id.value}",
@@ -639,6 +707,7 @@ class Engine(
                 ),
             )
         }
+        return restoredKeys
     }
 
     /** Executes one end/restore action — converts executor exceptions into
