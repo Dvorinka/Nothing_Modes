@@ -17,6 +17,7 @@ import com.tdvorak.nothingmodes.engine.runtime.AuditSink
 import com.tdvorak.nothingmodes.engine.runtime.DeviceState
 import com.tdvorak.nothingmodes.engine.runtime.Engine
 import com.tdvorak.nothingmodes.engine.runtime.InMemoryAutomationStore
+import com.tdvorak.nothingmodes.engine.runtime.ModeActivationProvider
 import com.tdvorak.nothingmodes.engine.runtime.ModeActivationSink
 import com.tdvorak.nothingmodes.engine.runtime.SettingReader
 import com.tdvorak.nothingmodes.engine.runtime.StateSnapshot
@@ -670,6 +671,122 @@ class ConflictAndRestoreTest {
                 cancelled = true
             }
             assertTrue(cancelled, "CancellationException must propagate, not be swallowed by end-path error handling")
+        }
+
+    @Test
+    fun `ending mode restore does not overwrite still-active mode settings`() =
+        runTest {
+            // Regression (2026-12-14): Car activated first and snapshotted
+            // dnd=OFF; School activated under it at 07:30. When Car ended,
+            // its restore wrote dnd=OFF over School's still-active settings
+            // and nothing re-applied School — the phone rang in class while
+            // the app reported School ACTIVE.
+            val store = InMemoryAutomationStore()
+            val car =
+                Automation(
+                    id = AutomationId("mode-car"),
+                    name = "Car",
+                    type = AutomationType.MODE,
+                    createdBy = CreatedBy.USER,
+                    status = AutomationStatus.ARMED,
+                    trigger = Trigger.ChargerConnected(connected = true),
+                    actions = listOf(Action.SetDnd(DndMode.PRIORITY)),
+                )
+            val school =
+                Automation(
+                    id = AutomationId("mode-school"),
+                    name = "School",
+                    type = AutomationType.MODE,
+                    createdBy = CreatedBy.USER,
+                    status = AutomationStatus.ARMED,
+                    trigger = Trigger.Time(cron = "30 7 * * *", tz = "Europe/Prague"),
+                    actions = listOf(Action.SetDnd(DndMode.TOTAL)),
+                )
+            store.save(car)
+            store.save(school)
+
+            var currentDnd = "OFF"
+            val executed = mutableListOf<Action>()
+            val active = mutableListOf<String>()
+            val snapshots = mutableListOf<StateSnapshot>()
+            val snapshotStore =
+                object : StateSnapshotStore {
+                    override suspend fun save(snapshot: StateSnapshot) {
+                        snapshots.add(snapshot)
+                    }
+
+                    override suspend fun forAutomation(id: AutomationId): List<StateSnapshot> = snapshots.filter { it.automationId == id }
+
+                    override suspend fun deleteForAutomation(id: AutomationId) {
+                        snapshots.removeAll { it.automationId == id }
+                    }
+                }
+            val engine =
+                Engine(
+                    store = store,
+                    executor =
+                        ActionExecutor { action, _ ->
+                            executed.add(action)
+                            if (action is Action.SetDnd) currentDnd = action.mode.name
+                            ActionResult.Success
+                        },
+                    snapshotStore = snapshotStore,
+                    settingReader = SettingReader { key -> if (key == "dnd_mode") currentDnd else null },
+                    modeActivationSink =
+                        object : ModeActivationSink {
+                            override suspend fun activate(
+                                automationId: AutomationId,
+                                atMillis: Long,
+                            ) {
+                                active += automationId.value
+                            }
+
+                            override suspend fun deactivate(
+                                automationId: AutomationId,
+                                atMillis: Long,
+                            ) {
+                                active -= automationId.value
+                            }
+                        },
+                    modeActivationProvider = ModeActivationProvider { active.toList() },
+                )
+
+            fun env(
+                id: String,
+                event: TriggerEvent,
+            ) = TriggerEnvelope(id = id, event = event, receivedAtMillis = 1000L)
+
+            // Car connects: snapshots dnd=OFF, applies PRIORITY.
+            engine.onTrigger(env("car-on", TriggerEvent.ChargerConnectedChanged("car-on", connected = true, source = null)))
+            assertEquals("PRIORITY", currentDnd)
+            // School time fires: snapshots dnd=PRIORITY, applies TOTAL.
+            engine.onTrigger(env("school-on", TriggerEvent.TimeFired("school-on", AutomationId("mode-school"), 1000L)))
+            assertEquals("TOTAL", currentDnd)
+
+            // Car disconnects: restores its snapshot (OFF), then School's
+            // still-active settings must be re-applied last.
+            executed.clear()
+            engine.onTrigger(env("car-off", TriggerEvent.ChargerConnectedChanged("car-off", connected = false, source = null)))
+
+            assertEquals("TOTAL", currentDnd, "School settings must survive Car's end-restore")
+            assertEquals(Action.SetDnd(DndMode.OFF, restore = false), executed[0])
+            assertEquals(Action.SetDnd(DndMode.TOTAL), executed.last())
+            assertTrue("mode-school" in active)
+            assertTrue("mode-car" !in active)
+            assertTrue(
+                snapshots.none { it.automationId.value == "mode-car" },
+                "ended mode snapshots cleared",
+            )
+            assertTrue(
+                snapshots.any { it.automationId.value == "mode-school" },
+                "still-active mode snapshots retained for its own end",
+            )
+
+            // Unlock drain re-apply: a stale queued write (DND OFF) replayed
+            // after unlock must not stick while School is active.
+            currentDnd = "OFF"
+            engine.reapplyActiveModes()
+            assertEquals("TOTAL", currentDnd)
         }
 
     private class RecordingAuditSink : AuditSink {
