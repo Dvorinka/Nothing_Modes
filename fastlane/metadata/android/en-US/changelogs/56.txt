@@ -1,0 +1,1 @@
+Pause controls are now visible and reversible with live countdowns, and fixed overlapping modes undoing each other — for example, Car mode ending no longer cancels an active School mode's silent ringer and Do Not Disturb.

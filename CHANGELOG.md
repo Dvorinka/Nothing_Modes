@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.19.31]
 
 ### Added
 - Mode pause cards now show a live countdown and provide +1/+5 minute extension, -1/-5 minute reduction, and resume controls in the shade and on the mode detail screen.
@@ -15,6 +15,7 @@
 - Negative pause input now shortens an existing pause instead of replacing it, and reducing a pause past zero resumes cleanly.
 - Ultra Dim's five-minute pause is visible and reversible instead of only hiding the overlay in memory with no countdown or resume path.
 - Restarting the monitor no longer treats an old foreground-app event as a fresh app-opened trigger while still restoring Ultra Dim's secure-surface state.
+- Fixed overlapping modes undoing each other: when a mode ended, its restored settings no longer overwrite a different mode that is still active (for example, Car mode ending no longer turns off Do Not Disturb or the silent ringer owned by an active School mode). Settings are also re-applied after the unlock replay so stale queued writes cannot win over an active mode.
 
 ## [0.19.30]
 
