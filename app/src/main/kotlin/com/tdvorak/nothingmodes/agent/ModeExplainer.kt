@@ -75,6 +75,7 @@ object ModeExplainer {
                 }
             }
             Trigger.Boot -> "the device finishes booting"
+            Trigger.ScreenshotTaken -> "a new screenshot is saved"
             is Trigger.BatteryLevel -> {
                 val direction =
                     trigger.direction

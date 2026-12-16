@@ -266,6 +266,7 @@ private fun triggerTypes(): List<TriggerType> =
         TriggerType("Calendar", "Schedule", Icons.Outlined.CalendarMonth, Trigger.CalendarEvent()),
         TriggerType("Manual", "Manual", Icons.Outlined.TouchApp, Trigger.Manual),
         TriggerType("Boot", "Device", Icons.Outlined.PowerSettingsNew, Trigger.Boot),
+        TriggerType("Screenshot", "Device", Icons.Outlined.Devices, Trigger.ScreenshotTaken),
         TriggerType("Screen", "Device", Icons.Outlined.Devices, Trigger.ScreenStateTrigger(ScreenState.ON)),
         TriggerType("Battery", "Battery", Icons.Outlined.BatteryFull, Trigger.BatteryLevel(20)),
         TriggerType("Charger", "Battery", Icons.Outlined.BatteryChargingFull, Trigger.ChargerConnected()),
@@ -608,6 +609,7 @@ private fun TriggerConfigContent(
         is Trigger.Immediate,
         is Trigger.Manual,
         is Trigger.Boot,
+        is Trigger.ScreenshotTaken,
         is Trigger.DeviceUnlocked,
         is Trigger.DeviceLocked,
         is Trigger.FailedLogin,
@@ -634,6 +636,9 @@ private fun TriggerConfigContent(
                         is Trigger.Boot ->
                             "Fires after the phone finishes starting up. " +
                                 "The mode must be armed when the phone reboots."
+                        is Trigger.ScreenshotTaken ->
+                            "Fires whenever a new screenshot is saved to the media store. " +
+                                "Photos permission is required."
                         is Trigger.DeviceUnlocked ->
                             "Fires when you unlock the phone with your PIN, " +
                                 "fingerprint, or face."

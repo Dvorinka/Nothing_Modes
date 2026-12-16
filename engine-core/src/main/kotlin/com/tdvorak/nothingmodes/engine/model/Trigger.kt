@@ -225,6 +225,11 @@ sealed interface Trigger {
         val events: List<PickedCalendarEvent> = emptyList(),
     ) : Trigger
 
+    /** A screenshot was saved. Requires media-images read permission. */
+    @Serializable
+    @SerialName("screenshot_taken")
+    data object ScreenshotTaken : Trigger
+
     /** Charger plugged in or unplugged. source = optional filter (e.g. WIRELESS). */
     @Serializable
     @SerialName("charger_connected")

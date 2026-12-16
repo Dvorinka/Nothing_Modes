@@ -116,6 +116,7 @@ fun iconForTrigger(trigger: Trigger): ImageVector =
                 ConnMedium.AIRPLANE -> Icons.Outlined.AirplanemodeActive
             }
         is Trigger.Boot -> Icons.Outlined.PowerSettingsNew
+        is Trigger.ScreenshotTaken -> Icons.Outlined.Devices
         is Trigger.BatteryLevel -> Icons.Outlined.BatteryFull
         is Trigger.ScreenStateTrigger -> Icons.Outlined.Devices
         is Trigger.AppOpened -> Icons.Outlined.Apps

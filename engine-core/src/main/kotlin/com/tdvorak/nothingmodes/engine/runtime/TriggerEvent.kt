@@ -131,6 +131,10 @@ sealed interface TriggerEvent {
         val calendarEventId: Long? = null,
     ) : TriggerEvent
 
+    data class ScreenshotTaken(
+        override val eventId: String,
+    ) : TriggerEvent
+
     data class ChargerConnectedChanged(
         override val eventId: String,
         val connected: Boolean,
