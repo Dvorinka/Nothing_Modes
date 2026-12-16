@@ -220,6 +220,13 @@ fun ActionConfigContent(
                 checked = a.on,
                 onChange = { onActionChange(a.copy(on = it)) },
             )
+            // Explicit revert (#77): snapshot-restore is the default; turning
+            // this off leaves Bluetooth as-is when the mode/routine ends.
+            BooleanRow(
+                label = "Revert when mode ends",
+                checked = a.restore,
+                onChange = { onActionChange(a.copy(restore = it)) },
+            )
         }
 
         is Action.ConnectBluetoothDevice -> ConnectBluetoothDeviceConfig(a, onActionChange)
