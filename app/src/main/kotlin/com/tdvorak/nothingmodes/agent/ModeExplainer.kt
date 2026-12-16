@@ -246,6 +246,7 @@ object ModeExplainer {
             Action.GlyphTurnOff -> "turn off Glyph"
             is Action.SetGlyphInterface -> "turn the Glyph interface ${if (action.on) "on" else "off"}"
             is Action.CopyText -> "copy '${action.text}' to clipboard"
+            is Action.TextTransform -> "transform text '${action.input}' via ${action.transform.name.lowercase()}"
             is Action.Wait -> "wait ${action.durationMs}ms"
             is Action.WriteSetting -> "write ${action.namespace} setting ${action.key}=${action.value}"
             is Action.SetAutoRotate -> "set auto rotate ${if (action.on) "on" else "off"}"

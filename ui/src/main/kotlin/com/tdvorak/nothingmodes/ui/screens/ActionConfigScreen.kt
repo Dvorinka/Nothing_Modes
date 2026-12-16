@@ -443,6 +443,21 @@ fun ActionConfigScreen(
                         )
                     }
 
+                    is Action.TextTransform -> {
+                        NothingInput(
+                            value = a.input,
+                            onValueChange = { action = a.copy(input = it) },
+                            label = "Text to transform",
+                        )
+                        Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                        NothingEnumSelector(
+                            label = "Transform",
+                            value = a.transform.name.enumLabel(),
+                            options = enumLabelList<Action.TextTransformType>(),
+                            onSelect = { action = a.copy(transform = enumByLabel<Action.TextTransformType>(it)) },
+                        )
+                    }
+
                     is Action.OpenUrl -> {
                         NothingInput(
                             value = a.url,
