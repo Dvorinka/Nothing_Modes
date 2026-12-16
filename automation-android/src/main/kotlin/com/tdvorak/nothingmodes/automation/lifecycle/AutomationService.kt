@@ -32,6 +32,7 @@ import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.model.isOneShot
 import com.tdvorak.nothingmodes.engine.model.EngineJson
 import com.tdvorak.nothingmodes.engine.model.NotifyRule
+import com.tdvorak.nothingmodes.engine.model.isLifecycle
 import com.tdvorak.nothingmodes.engine.runtime.ActionResult
 import com.tdvorak.nothingmodes.engine.runtime.Engine
 import com.tdvorak.nothingmodes.engine.runtime.TriggerEnvelope
@@ -1088,10 +1089,10 @@ class AutomationService : Service() {
                                                 it is ActionResult.DeferredUntilUnlock
                                         }
                                     if (ran) {
-                                        val modeLike =
-                                            outcome.automation.type == com.tdvorak.nothingmodes.engine.model.AutomationType.MODE ||
-                                                outcome.automation.trigger is com.tdvorak.nothingmodes.engine.model.Trigger.TimeWindow
-                                        helper.postControls(outcome.automation, ongoing = modeLike)
+                                        helper.postControls(
+                                            outcome.automation,
+                                            ongoing = outcome.automation.isLifecycle,
+                                        )
                                     }
                                 }
                             }

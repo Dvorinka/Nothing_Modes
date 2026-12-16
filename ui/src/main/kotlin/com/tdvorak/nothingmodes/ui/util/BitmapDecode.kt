@@ -4,6 +4,8 @@ import android.content.ContentResolver
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.asImageBitmap
 
 /**
  * Decodes [uri] with `inSampleSize` so the result's long edge lands near
@@ -27,4 +29,30 @@ fun decodeSampledBitmap(
     return resolver.openInputStream(uri)?.use {
         BitmapFactory.decodeStream(it, null, options)
     }
+}
+
+/**
+ * A mode picture decoded off the main thread, sampled to about [maxDim].
+ * Null while loading, for a blank URI, or when the file is gone.
+ */
+@androidx.compose.runtime.Composable
+fun rememberModePicture(
+    uri: String,
+    maxDim: Int,
+): androidx.compose.ui.graphics.ImageBitmap? {
+    val resolver = androidx.compose.ui.platform.LocalContext.current.contentResolver
+    val picture by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, uri, maxDim) {
+        value =
+            if (uri.isBlank()) {
+                null
+            } else {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    runCatching {
+                        decodeSampledBitmap(resolver, Uri.parse(uri), maxDim)
+                            ?.let { it.asImageBitmap() }
+                    }.getOrNull()
+                }
+            }
+    }
+    return picture
 }

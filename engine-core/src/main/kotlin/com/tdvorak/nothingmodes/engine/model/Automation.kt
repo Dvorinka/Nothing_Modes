@@ -64,6 +64,15 @@ data class Automation(
     val pausedUntilMillis: Long? = null,
 )
 
+/**
+ * Whether this automation has a lifecycle (activate, stay active, end and
+ * revert). True for any trigger with a natural end, whichever tab the user
+ * put it in, and for a MODE with a one-shot trigger, which stays on until
+ * the user ends it (#77).
+ */
+val Automation.isLifecycle: Boolean
+    get() = type == AutomationType.MODE || trigger.hasStateLifecycle
+
 @Serializable
 data class AutomationDraft(
     val name: String,

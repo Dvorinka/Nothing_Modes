@@ -44,9 +44,18 @@ data class BuilderState(
     val notifyRules: List<NotifyRule> = emptyList(),
     /** How multiple conditions combine — engine maps to Condition.And / Condition.Or. */
     val conditionMode: ConditionMode = ConditionMode.ALL,
+    /** The user picked Mode or Routine; until then [type] follows the trigger. */
+    val typeChosen: Boolean = false,
 )
 
 enum class ConditionMode { ALL, ANY }
+
+/** Mode when the trigger has a natural end or end actions exist, else Routine. */
+fun BuilderState.derivedType(): AutomationType =
+    if (trigger.hasStateLifecycle || endActions.isNotEmpty()) AutomationType.MODE else AutomationType.ROUTINE
+
+/** The type that will be saved: the user's pick, or the derived default. */
+fun BuilderState.effectiveType(): AutomationType = if (typeChosen) type else derivedType()
 
 /** Serializable mirror of [BuilderState] persisted in pending_drafts.draftJson. */
 @Serializable
@@ -67,6 +76,7 @@ private data class BuilderDraft(
     val cooldownMs: Long = 0,
     val notifyRules: List<NotifyRule> = emptyList(),
     val conditionMode: ConditionMode = ConditionMode.ALL,
+    val typeChosen: Boolean = false,
 )
 
 private fun BuilderState.toDraft() =
@@ -87,6 +97,7 @@ private fun BuilderState.toDraft() =
         cooldownMs = cooldownMs,
         notifyRules = notifyRules,
         conditionMode = conditionMode,
+        typeChosen = typeChosen,
     )
 
 private fun BuilderDraft.toState() =
@@ -107,6 +118,7 @@ private fun BuilderDraft.toState() =
         cooldownMs = cooldownMs,
         notifyRules = notifyRules,
         conditionMode = conditionMode,
+        typeChosen = typeChosen,
     )
 
 @HiltViewModel
@@ -237,17 +249,16 @@ class CustomBuilderViewModel
                         quickAction = automation.quickAction,
                         cooldownMs = automation.cooldownMs,
                         notifyRules = automation.notifyRules,
-                    )
+                    ).let { loaded ->
+                        // A saved type that differs from the derived one was picked.
+                        loaded.copy(typeChosen = loaded.type != loaded.derivedType())
+                    }
                 _originalState.value = _state.value
             }
         }
 
         fun updateName(name: String) {
             _state.value = _state.value.copy(name = name)
-        }
-
-        fun updateType(type: AutomationType) {
-            _state.value = _state.value.copy(type = type)
         }
 
         fun updateTrigger(trigger: Trigger) {
@@ -298,8 +309,47 @@ class CustomBuilderViewModel
             _state.value = _state.value.copy(iconTint = color)
         }
 
+        fun updateType(type: AutomationType) {
+            _state.value = _state.value.copy(type = type, typeChosen = true)
+        }
+
         fun updatePictureUri(uri: String) {
             _state.value = _state.value.copy(pictureUri = uri)
+        }
+
+        /**
+         * Copies a picked picture into app storage (#77) so deleting it from
+         * the gallery never breaks the mode. ImageDecoder applies the photo's
+         * EXIF rotation and downsamples to [PICTURE_MAX_DIM]. Falls back to
+         * the picked URI if the copy fails.
+         */
+        fun importPicture(source: android.net.Uri) {
+            viewModelScope.launch {
+                val stored =
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        runCatching {
+                            val src = android.graphics.ImageDecoder.createSource(context.contentResolver, source)
+                            val bitmap =
+                                android.graphics.ImageDecoder.decodeBitmap(src) { decoder, info, _ ->
+                                    val longEdge = maxOf(info.size.width, info.size.height)
+                                    if (longEdge > PICTURE_MAX_DIM) {
+                                        val scale = PICTURE_MAX_DIM.toFloat() / longEdge
+                                        decoder.setTargetSize(
+                                            (info.size.width * scale).toInt().coerceAtLeast(1),
+                                            (info.size.height * scale).toInt().coerceAtLeast(1),
+                                        )
+                                    }
+                                }
+                            // shortcut: replaced or never-saved pictures stay in mode_pictures;
+                            // prune files no automation references if storage use ever matters.
+                            val dir = java.io.File(context.filesDir, "mode_pictures").apply { mkdirs() }
+                            val file = java.io.File(dir, "${java.util.UUID.randomUUID()}.jpg")
+                            file.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 88, it) }
+                            android.net.Uri.fromFile(file).toString()
+                        }.getOrNull()
+                    }
+                updatePictureUri(stored ?: source.toString())
+            }
         }
 
         fun addAction(action: Action) {
@@ -487,7 +537,7 @@ class CustomBuilderViewModel
                         // trigger (window, charger on, torch on, ...) is a mode.
                         // So is anything with end actions: they only run on the
                         // mode-end path, which requires mode semantics.
-                        type = if (s.trigger.hasStateLifecycle || s.endActions.isNotEmpty()) AutomationType.MODE else AutomationType.ROUTINE,
+                        type = s.effectiveType(),
                         createdBy = existing?.createdBy ?: CreatedBy.USER,
                         status = existing?.status ?: AutomationStatus.ARMED,
                         trigger = s.trigger,
@@ -545,7 +595,7 @@ class CustomBuilderViewModel
                     Automation(
                         id = id,
                         name = "${s.name.ifBlank { "Untitled" }} (copy)",
-                        type = if (s.trigger.hasStateLifecycle || s.endActions.isNotEmpty()) AutomationType.MODE else AutomationType.ROUTINE,
+                        type = s.effectiveType(),
                         createdBy = CreatedBy.USER,
                         status = AutomationStatus.ARMED,
                         trigger = s.trigger,
@@ -571,3 +621,5 @@ class CustomBuilderViewModel
             }
         }
     }
+
+private const val PICTURE_MAX_DIM = 1440

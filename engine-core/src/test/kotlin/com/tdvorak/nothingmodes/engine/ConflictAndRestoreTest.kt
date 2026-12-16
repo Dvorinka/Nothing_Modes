@@ -967,4 +967,35 @@ class ConflictAndRestoreTest {
             assertTrue(outcomes.single().isDeactivation)
             assertEquals("1", device["accelerometer_rotation"])
         }
+
+    @Test
+    fun `routine with a natural end reverts when it ends`() =
+        runTest {
+            val device = mutableMapOf("bluetooth_enabled" to "false")
+            val store = InMemoryAutomationStore()
+            store.save(
+                makeMode(
+                    "routine-car",
+                    "Car",
+                    priority = 1,
+                    actions = listOf(Action.SetBluetooth(on = true)),
+                    trigger = Trigger.ChargerConnected(connected = true),
+                ).copy(type = AutomationType.ROUTINE),
+            )
+            val engine =
+                Engine(
+                    store = store,
+                    executor =
+                        ActionExecutor { action, _ ->
+                            if (action is Action.SetBluetooth) device["bluetooth_enabled"] = action.on.toString()
+                            ActionResult.Success
+                        },
+                    snapshotStore = MapSnapshotStore(),
+                    settingReader = SettingReader { key -> device[key] },
+                )
+            engine.onTrigger(envelope("on", TriggerEvent.ChargerConnectedChanged("on", connected = true, source = null)))
+            assertEquals("true", device["bluetooth_enabled"])
+            engine.onTrigger(envelope("off", TriggerEvent.ChargerConnectedChanged("off", connected = false, source = null)))
+            assertEquals("false", device["bluetooth_enabled"])
+        }
 }

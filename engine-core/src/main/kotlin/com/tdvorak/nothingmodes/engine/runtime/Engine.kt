@@ -5,13 +5,13 @@ import com.tdvorak.nothingmodes.engine.model.AodMode
 import com.tdvorak.nothingmodes.engine.model.Automation
 import com.tdvorak.nothingmodes.engine.model.AutomationId
 import com.tdvorak.nothingmodes.engine.model.AutomationStatus
-import com.tdvorak.nothingmodes.engine.model.AutomationType
 import com.tdvorak.nothingmodes.engine.model.GateDirection
 import com.tdvorak.nothingmodes.engine.model.GeofenceEndMode
 import com.tdvorak.nothingmodes.engine.model.Transition
 import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.model.affectedSettings
 import com.tdvorak.nothingmodes.engine.model.isGlyphAction
+import com.tdvorak.nothingmodes.engine.model.isLifecycle
 import com.tdvorak.nothingmodes.engine.model.isOneShot
 import com.tdvorak.nothingmodes.engine.model.supportsRestore
 import kotlinx.coroutines.CancellationException
@@ -104,11 +104,13 @@ class Engine(
                 // ONLY IF conditions still gate it.
                 val forcedRun = event is TriggerEvent.ManualFired
 
-                // Window semantics come from the trigger, not the legacy type
-                // flag — but edge triggers (charger on, torch on, ...) become
-                // modes too via AutomationType.MODE.
+                // A trigger with a natural end (window, charger, app open, ...)
+                // always ends and reverts — a Samsung-style routine has a
+                // "when routine ends" too (#77). The MODE type adds the
+                // manual-profile case: a one-shot trigger that stays on until
+                // the user ends it. The type otherwise only picks the tab.
                 val isWindowed = automation.trigger is Trigger.TimeWindow
-                val modeLike = automation.type == AutomationType.MODE || isWindowed
+                val modeLike = automation.isLifecycle
 
                 // A snooze alarm re-evaluates a deferred gated geofence end.
                 // Only GATED triggers qualify — a mode re-armed as MANUAL must
@@ -555,7 +557,7 @@ class Engine(
                 .activeModeIds()
                 .filter { AutomationId(it) != excludeId }
                 .mapNotNull { store.get(AutomationId(it)) }
-                .filter { it.type == AutomationType.MODE || it.trigger is Trigger.TimeWindow }
+                .filter { it.isLifecycle }
                 .sortedWith(compareByDescending<Automation> { it.priority }.thenBy { it.id.value })
         val failures = mutableListOf<String>()
         for (owner in owners) {
