@@ -4,6 +4,7 @@ import com.tdvorak.nothingmodes.engine.model.CallState
 import com.tdvorak.nothingmodes.engine.model.CmpOp
 import com.tdvorak.nothingmodes.engine.model.Condition
 import com.tdvorak.nothingmodes.engine.model.DayOfWeek
+import com.tdvorak.nothingmodes.engine.model.DeviceOrientation
 import com.tdvorak.nothingmodes.engine.model.ScreenState
 import com.tdvorak.nothingmodes.engine.model.StateKeys
 import com.tdvorak.nothingmodes.engine.runtime.ConditionEvaluator
@@ -613,6 +614,35 @@ class ConditionEvaluatorTest {
             evaluator.result(
                 Condition.MediaPlaying(true),
                 DeviceState(values = mapOf("media_playing" to "on")),
+            ),
+        )
+    }
+
+    @Test
+    fun `OrientationIs - MET and NOT_MET`() {
+        assertEquals(
+            ConditionEvaluator.Result.MET,
+            evaluator.result(
+                Condition.OrientationIs(DeviceOrientation.LANDSCAPE),
+                DeviceState(values = mapOf("orientation" to "landscape")),
+            ),
+        )
+        assertEquals(
+            ConditionEvaluator.Result.NOT_MET,
+            evaluator.result(
+                Condition.OrientationIs(DeviceOrientation.LANDSCAPE),
+                DeviceState(values = mapOf("orientation" to "portrait")),
+            ),
+        )
+    }
+
+    @Test
+    fun `OrientationIs - STATE_UNAVAILABLE when key missing`() {
+        assertEquals(
+            ConditionEvaluator.Result.STATE_UNAVAILABLE,
+            evaluator.result(
+                Condition.OrientationIs(DeviceOrientation.PORTRAIT),
+                DeviceState(values = emptyMap()),
             ),
         )
     }

@@ -36,6 +36,7 @@ import com.tdvorak.nothingmodes.engine.model.ChargerSource
 import com.tdvorak.nothingmodes.engine.model.CmpOp
 import com.tdvorak.nothingmodes.engine.model.Condition
 import com.tdvorak.nothingmodes.engine.model.DayOfWeek
+import com.tdvorak.nothingmodes.engine.model.DeviceOrientation
 import com.tdvorak.nothingmodes.engine.model.ScreenState
 import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.model.VolumeStream
@@ -180,6 +181,12 @@ fun ConditionCatalogScreen(navController: NavController) {
                     category = "Device status",
                     icon = Icons.Outlined.GraphicEq,
                     condition = Condition.MediaPlaying(true),
+                ),
+                ConditionItem(
+                    label = "Orientation",
+                    category = "Device status",
+                    icon = Icons.Outlined.ScreenRotation,
+                    condition = Condition.OrientationIs(DeviceOrientation.PORTRAIT),
                 ),
                 ConditionItem(
                     label = "Ringer mode",

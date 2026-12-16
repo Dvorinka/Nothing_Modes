@@ -29,6 +29,7 @@ import com.tdvorak.nothingmodes.engine.model.ChargerSource
 import com.tdvorak.nothingmodes.engine.model.CmpOp
 import com.tdvorak.nothingmodes.engine.model.Condition
 import com.tdvorak.nothingmodes.engine.model.DayOfWeek
+import com.tdvorak.nothingmodes.engine.model.DeviceOrientation
 import com.tdvorak.nothingmodes.engine.model.ScreenState
 import com.tdvorak.nothingmodes.engine.model.VolumeStream
 import com.tdvorak.nothingmodes.ui.theme.GeistSans
@@ -164,6 +165,25 @@ fun ConditionConfigSheet(
                         label = "Media playing",
                         checked = c.playing,
                         onChange = { current = c.copy(playing = it) },
+                    )
+
+                is Condition.OrientationIs ->
+                    NothingEnumSelector(
+                        label = "Orientation",
+                        value = c.orientation.name.lowercase().replaceFirstChar { it.titlecase() },
+                        options = listOf("Portrait", "Landscape"),
+                        onSelect = {
+                            current =
+                                c.copy(
+                                    orientation =
+                                        if (it == "Landscape") {
+                                            DeviceOrientation.LANDSCAPE
+                                        } else {
+                                            DeviceOrientation.PORTRAIT
+                                        },
+                                )
+                        },
+                        modifier = Modifier.fillMaxWidth(),
                     )
 
                 is Condition.RingerMode ->
@@ -352,6 +372,7 @@ private fun conditionTitle(condition: Condition): String =
         is Condition.DarkModeActive -> "Dark mode"
         is Condition.PowerSaving -> "Power saving"
         is Condition.MediaPlaying -> "Media playing"
+        is Condition.OrientationIs -> "Orientation"
         is Condition.RingerMode -> "Ringer mode"
         is Condition.AirplaneModeOn -> "Airplane mode"
         is Condition.NfcEnabled -> "NFC"

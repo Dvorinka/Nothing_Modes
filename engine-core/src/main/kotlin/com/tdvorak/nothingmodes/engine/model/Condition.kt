@@ -5,6 +5,10 @@ import kotlinx.serialization.Serializable
 
 enum class CmpOp { EQ, NEQ, GT, LT, GTE, LTE, CONTAINS }
 
+/** Device orientation from Configuration (portrait/landscape). */
+@Serializable
+enum class DeviceOrientation { PORTRAIT, LANDSCAPE }
+
 @Serializable
 sealed interface Condition {
     @Serializable
@@ -83,6 +87,13 @@ sealed interface Condition {
     @SerialName("media_playing")
     data class MediaPlaying(
         val playing: Boolean,
+    ) : Condition
+
+    /** Device orientation is portrait or landscape. Reads values["orientation"]. */
+    @Serializable
+    @SerialName("orientation_is")
+    data class OrientationIs(
+        val orientation: DeviceOrientation,
     ) : Condition
 
     /** Ringer mode is one of: silent, vibrate, normal. Reads values["ringer_mode"]. */

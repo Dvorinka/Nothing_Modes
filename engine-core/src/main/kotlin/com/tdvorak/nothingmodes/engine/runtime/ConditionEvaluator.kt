@@ -51,6 +51,7 @@ class ConditionEvaluator {
             is Condition.DarkModeActive -> evaluateDarkMode(condition, state)
             is Condition.PowerSaving -> evaluatePowerSaving(condition, state)
             is Condition.MediaPlaying -> evaluateMediaPlaying(condition, state)
+            is Condition.OrientationIs -> evaluateOrientation(condition, state)
             is Condition.RingerMode -> evaluateRingerMode(condition, state)
             is Condition.AirplaneModeOn -> evaluateBooleanValue(condition.on, "airplane_mode", state)
             is Condition.NfcEnabled -> evaluateBooleanValue(condition.enabled, "nfc_enabled", state)
@@ -294,6 +295,18 @@ class ConditionEvaluator {
         condition: Condition.MediaPlaying,
         state: DeviceState,
     ): Result = evaluateBooleanValue(condition.playing, "media_playing", state)
+
+    private fun evaluateOrientation(
+        condition: Condition.OrientationIs,
+        state: DeviceState,
+    ): Result {
+        val raw = state.values["orientation"] ?: return Result.STATE_UNAVAILABLE
+        return if (raw.trim().lowercase() == condition.orientation.name.lowercase()) {
+            Result.MET
+        } else {
+            Result.NOT_MET
+        }
+    }
 
     private fun evaluateRingerMode(
         condition: Condition.RingerMode,

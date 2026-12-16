@@ -109,6 +109,14 @@ class AndroidStateProvider(
         val nightMode = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
         values["dark_mode"] = (nightMode == Configuration.UI_MODE_NIGHT_YES).toString()
 
+        // Orientation from Configuration — mirrors DeviceStateMonitor.readOrientation.
+        values["orientation"] =
+            if (context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+                "landscape"
+            } else {
+                "portrait"
+            }
+
         // Power save mode is exposed directly by PowerManager.
         values["power_saving"] = powerManager.isPowerSaveMode.toString()
 
