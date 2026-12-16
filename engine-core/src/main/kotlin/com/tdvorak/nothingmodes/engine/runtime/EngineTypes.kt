@@ -140,6 +140,25 @@ object NoopStateSnapshotStore : StateSnapshotStore {
     override suspend fun deleteForAutomation(id: AutomationId) = Unit
 }
 
+/**
+ * Told about settings a mode end could not put back. Android blocks silent
+ * Location and Bluetooth toggles for normal apps (no Shizuku), and a settings
+ * panel opened from the background is dropped — the user has to finish it.
+ */
+fun interface RestoreIssueSink {
+    suspend fun unrestored(
+        automation: com.tdvorak.nothingmodes.engine.model.Automation,
+        keys: Set<String>,
+    )
+}
+
+object NoopRestoreIssueSink : RestoreIssueSink {
+    override suspend fun unrestored(
+        automation: com.tdvorak.nothingmodes.engine.model.Automation,
+        keys: Set<String>,
+    ) = Unit
+}
+
 /** Reads a single setting value for snapshotting (before mode activation). */
 fun interface SettingReader {
     suspend fun read(key: String): String?

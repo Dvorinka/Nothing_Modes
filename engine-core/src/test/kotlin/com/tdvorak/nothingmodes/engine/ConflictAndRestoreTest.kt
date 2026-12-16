@@ -8,6 +8,8 @@ import com.tdvorak.nothingmodes.engine.model.AutomationType
 import com.tdvorak.nothingmodes.engine.model.Condition
 import com.tdvorak.nothingmodes.engine.model.CreatedBy
 import com.tdvorak.nothingmodes.engine.model.DndMode
+import com.tdvorak.nothingmodes.engine.model.LocationMode
+import com.tdvorak.nothingmodes.engine.model.ScreenOrientation
 import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.runtime.ActionExecutor
 import com.tdvorak.nothingmodes.engine.runtime.ActionResult
@@ -19,6 +21,7 @@ import com.tdvorak.nothingmodes.engine.runtime.Engine
 import com.tdvorak.nothingmodes.engine.runtime.InMemoryAutomationStore
 import com.tdvorak.nothingmodes.engine.runtime.ModeActivationProvider
 import com.tdvorak.nothingmodes.engine.runtime.ModeActivationSink
+import com.tdvorak.nothingmodes.engine.runtime.RestoreIssueSink
 import com.tdvorak.nothingmodes.engine.runtime.SettingReader
 import com.tdvorak.nothingmodes.engine.runtime.StateSnapshot
 import com.tdvorak.nothingmodes.engine.runtime.StateSnapshotStore
@@ -796,4 +799,160 @@ class ConflictAndRestoreTest {
             events += event
         }
     }
+
+    // ── Restore read-back (#77: Location/Bluetooth stuck on after a mode) ──
+
+    private class MapSnapshotStore : StateSnapshotStore {
+        val snapshots = mutableListOf<StateSnapshot>()
+
+        override suspend fun save(snapshot: StateSnapshot) {
+            snapshots.add(snapshot)
+        }
+
+        override suspend fun forAutomation(id: AutomationId): List<StateSnapshot> = snapshots.filter { it.automationId == id }
+
+        override suspend fun deleteForAutomation(id: AutomationId) {
+            snapshots.removeAll { it.automationId == id }
+        }
+    }
+
+    /** Runs one window start + end against a fake device whose state only the
+     *  executor can change, and returns what the issue sink was told. */
+    private suspend fun endWithDevice(
+        device: MutableMap<String, String>,
+        actions: List<Action>,
+        endActions: List<Action> = emptyList(),
+        apply: (Action) -> Unit,
+    ): List<Set<String>> {
+        val store = InMemoryAutomationStore()
+        store.save(makeMode("mode-car", "Car", priority = 1, actions = actions).copy(endActions = endActions))
+        val reported = mutableListOf<Set<String>>()
+        val engine =
+            Engine(
+                store = store,
+                executor =
+                    ActionExecutor { action, _ ->
+                        apply(action)
+                        ActionResult.Success
+                    },
+                snapshotStore = MapSnapshotStore(),
+                settingReader = SettingReader { key -> device[key] },
+                restoreIssues = RestoreIssueSink { _, keys -> reported += keys },
+            )
+        engine.onTrigger(envelope("s", TriggerEvent.ModeWindowStart("s", AutomationId("mode-car"), 1000L)))
+        engine.onTrigger(envelope("e", TriggerEvent.ModeWindowEnd("e", AutomationId("mode-car"), 2000L)))
+        return reported
+    }
+
+    @Test
+    fun `restore that does not take effect is reported`() =
+        runTest {
+            val device = mutableMapOf("location_mode" to "OFF")
+            // Without Shizuku the location write never lands — only the
+            // mode's own "turn on" was applied by the user earlier.
+            val reported =
+                endWithDevice(device, listOf(Action.SetLocationMode(LocationMode.HIGH_ACCURACY))) { action ->
+                    if (action is Action.SetLocationMode && action.mode != LocationMode.OFF) {
+                        device["location_mode"] = action.mode.name
+                    }
+                }
+            assertEquals(listOf(setOf("location_mode")), reported)
+        }
+
+    @Test
+    fun `restore that settles within the read-back window is not reported`() =
+        runTest {
+            val device = mutableMapOf("bluetooth_enabled" to "false")
+            var reads = 0
+            val store = InMemoryAutomationStore()
+            store.save(makeMode("mode-car", "Car", priority = 1, actions = listOf(Action.SetBluetooth(on = true))))
+            val reported = mutableListOf<Set<String>>()
+            val engine =
+                Engine(
+                    store = store,
+                    executor =
+                        ActionExecutor { action, _ ->
+                            // The radio turns on at once but turns off lazily.
+                            if (action is Action.SetBluetooth && action.on) device["bluetooth_enabled"] = "true"
+                            ActionResult.Success
+                        },
+                    snapshotStore = MapSnapshotStore(),
+                    settingReader =
+                        SettingReader { key ->
+                            if (key == "bluetooth_enabled" && device[key] == "true" && ++reads > 2) {
+                                device[key] = "false"
+                            }
+                            device[key]
+                        },
+                    restoreIssues = RestoreIssueSink { _, keys -> reported += keys },
+                )
+            engine.onTrigger(envelope("s", TriggerEvent.ModeWindowStart("s", AutomationId("mode-car"), 1000L)))
+            engine.onTrigger(envelope("e", TriggerEvent.ModeWindowEnd("e", AutomationId("mode-car"), 2000L)))
+            assertTrue(reported.isEmpty())
+        }
+
+    @Test
+    fun `restore that works is not reported`() =
+        runTest {
+            val device = mutableMapOf("bluetooth_enabled" to "false")
+            val reported =
+                endWithDevice(device, listOf(Action.SetBluetooth(on = true))) { action ->
+                    if (action is Action.SetBluetooth) device["bluetooth_enabled"] = action.on.toString()
+                }
+            assertTrue(reported.isEmpty())
+        }
+
+    @Test
+    fun `explicit end value for the same key is not a missed restore`() =
+        runTest {
+            val device = mutableMapOf("bluetooth_enabled" to "false")
+            val reported =
+                endWithDevice(
+                    device,
+                    actions = listOf(Action.SetBluetooth(on = true)),
+                    endActions = listOf(Action.SetBluetooth(on = true, restore = false)),
+                ) { action ->
+                    // Only "on" lands, so the snapshot restore (off) never does.
+                    if (action is Action.SetBluetooth && action.on) device["bluetooth_enabled"] = "true"
+                }
+            assertTrue(reported.isEmpty())
+        }
+
+    @Test
+    fun `app opened mode restores rotation when the app closes`() =
+        runTest {
+            val device = mutableMapOf("accelerometer_rotation" to "1", "user_rotation" to "0")
+            val store = InMemoryAutomationStore()
+            store.save(
+                makeMode(
+                    "mode-maps",
+                    "Maps portrait",
+                    priority = 1,
+                    actions = listOf(Action.SetScreenRotation(ScreenOrientation.PORTRAIT)),
+                    trigger = Trigger.AppOpened("com.google.android.apps.maps"),
+                ),
+            )
+            val engine =
+                Engine(
+                    store = store,
+                    executor =
+                        ActionExecutor { action, _ ->
+                            when (action) {
+                                is Action.SetScreenRotation -> device["accelerometer_rotation"] = "0"
+                                is Action.WriteSetting -> device[action.key] = action.value
+                                else -> Unit
+                            }
+                            ActionResult.Success
+                        },
+                    snapshotStore = MapSnapshotStore(),
+                    settingReader = SettingReader { key -> device[key] },
+                )
+            val pkg = "com.google.android.apps.maps"
+            engine.onTrigger(envelope("open", TriggerEvent.AppForegroundChanged("open", pkg, inForeground = true)))
+            assertEquals("0", device["accelerometer_rotation"])
+            val outcomes =
+                engine.onTrigger(envelope("close", TriggerEvent.AppForegroundChanged("close", pkg, inForeground = false)))
+            assertTrue(outcomes.single().isDeactivation)
+            assertEquals("1", device["accelerometer_rotation"])
+        }
 }

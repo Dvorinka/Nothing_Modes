@@ -208,6 +208,7 @@ object AutomationModule {
         modeActivationSink: com.tdvorak.nothingmodes.engine.runtime.ModeActivationSink,
         modeActivationProvider: com.tdvorak.nothingmodes.engine.runtime.ModeActivationProvider,
         geofenceGate: com.tdvorak.nothingmodes.engine.runtime.GeofenceGate,
+        @ApplicationContext context: Context,
     ): Engine =
         Engine(
             store = store,
@@ -221,6 +222,11 @@ object AutomationModule {
             modeActivationProvider = modeActivationProvider,
             executionIds = StableExecutionIdFactory,
             geofenceGate = geofenceGate,
+            restoreIssues = { automation, keys ->
+                com.tdvorak.nothingmodes.automation.notification
+                    .ModeNotificationHelper(context)
+                    .postRestoreNeeded(automation, keys)
+            },
         )
 
     @Provides

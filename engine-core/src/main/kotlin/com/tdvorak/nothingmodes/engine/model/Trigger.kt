@@ -390,6 +390,7 @@ val Trigger.hasStateLifecycle: Boolean
             is Trigger.Connectivity,
             is Trigger.DeviceUnlocked,
             is Trigger.DeviceLocked,
+            is Trigger.AppOpened,
             -> true
             // A geofence with a deactivation policy is a lifecycle mode;
             // MANUAL stays a plain edge trigger.

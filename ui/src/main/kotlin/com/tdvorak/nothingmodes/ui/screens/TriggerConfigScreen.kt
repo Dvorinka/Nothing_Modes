@@ -288,7 +288,14 @@ private fun triggerTypes(): List<TriggerType> =
         TriggerType("Connectivity", "Connections", Icons.Outlined.Wifi, Trigger.Connectivity(ConnMedium.WIFI, ConnState.CONNECTED)),
         TriggerType("Wi-Fi", "Connections", Icons.Outlined.Wifi, Trigger.WifiConnected()),
         TriggerType("Bluetooth", "Connections", Icons.Outlined.Bluetooth, Trigger.BluetoothDevice(ConnState.CONNECTED)),
-        TriggerType("Geofence", "Location", Icons.Outlined.LocationOn, Trigger.Geofence(0.0, 0.0, 100.0, Transition.ENTER)),
+        TriggerType(
+            "Geofence",
+            "Location",
+            Icons.Outlined.LocationOn,
+            // New geofences end on the opposite edge: a "while I'm here" mode
+            // that never ends left Location and other settings on (#77).
+            Trigger.Geofence(0.0, 0.0, 100.0, Transition.ENTER, endMode = GeofenceEndMode.ON_EXIT),
+        ),
     ) +
         deviceStateSpecs().map { spec ->
             TriggerType(

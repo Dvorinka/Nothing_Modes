@@ -10,6 +10,7 @@ import com.tdvorak.nothingmodes.engine.model.PhoneEvent
 import com.tdvorak.nothingmodes.engine.model.ScreenState
 import com.tdvorak.nothingmodes.engine.model.SolarEvent
 import com.tdvorak.nothingmodes.engine.model.Transition
+import com.tdvorak.nothingmodes.engine.model.hasStateLifecycle
 import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.runtime.TriggerEvent
 import com.tdvorak.nothingmodes.engine.runtime.TriggerMatcher
@@ -457,6 +458,23 @@ class TriggerMatcherTest {
         val trigger = Trigger.AppOpened(pkg = "com.android.chrome")
         val event = TriggerEvent.AppForegroundChanged("e1", "com.whatsapp", inForeground = true)
         assertFalse(matcher.matches(trigger, event))
+    }
+
+    @Test
+    fun `AppOpened mode ends when that app leaves the foreground`() {
+        val trigger = Trigger.AppOpened(pkg = "com.android.chrome")
+        assertTrue(trigger.hasStateLifecycle)
+        val exit = TriggerEvent.AppForegroundChanged("e1", "com.android.chrome", inForeground = false)
+        assertTrue(matcher.isInverseEdge(trigger, exit))
+    }
+
+    @Test
+    fun `AppOpened mode does not end when another app closes`() {
+        val trigger = Trigger.AppOpened(pkg = "com.android.chrome")
+        val otherExit = TriggerEvent.AppForegroundChanged("e1", "com.whatsapp", inForeground = false)
+        val reopen = TriggerEvent.AppForegroundChanged("e2", "com.android.chrome", inForeground = true)
+        assertFalse(matcher.isInverseEdge(trigger, otherExit))
+        assertFalse(matcher.isInverseEdge(trigger, reopen))
     }
 
     // --- AppClosed ---

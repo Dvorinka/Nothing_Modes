@@ -36,6 +36,7 @@ class Engine(
     private val modeActivationProvider: ModeActivationProvider = NoopModeActivationProvider,
     private val executionIds: ExecutionIdFactory = StableExecutionIdFactory,
     private val geofenceGate: GeofenceGate = NoopGeofenceGate,
+    private val restoreIssues: RestoreIssueSink = NoopRestoreIssueSink,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     suspend fun onTrigger(envelope: TriggerEnvelope): List<FireOutcome> {
@@ -476,7 +477,7 @@ class Engine(
         automation: Automation,
         batchNow: Long,
     ) {
-        val restoredKeys = restoreSnapshots(automation.id, batchNow)
+        val restoredKeys = restoreSnapshots(automation, batchNow)
         val failures = mutableListOf<String>()
         // Custom end values run AFTER snapshot restore so an explicit
         // "set volume to X" wins over "revert to previous" for that setting.
@@ -696,9 +697,10 @@ class Engine(
 
     /** Restores snapshots; returns the setting keys actually written. */
     private suspend fun restoreSnapshots(
-        id: AutomationId,
+        automation: Automation,
         batchNow: Long,
     ): Set<String> {
+        val id = automation.id
         val snapshots = snapshotStore.forAutomation(id)
         // Deduplicate by setting key, keeping the newest snapshot per key
         val latestByKey = snapshots.associateBy { it.settingKey }
@@ -729,7 +731,43 @@ class Engine(
                 ),
             )
         }
+        // Read back what the restore claimed to write. An explicit end value
+        // for the same key is intentional, so it is not a missed restore.
+        val endKeys = automation.endActions.flatMap { it.affectedSettings }.toSet()
+        val expected =
+            latestByKey.values
+                .filter { it.settingKey in restoredKeys && it.settingKey !in endKeys }
+                .associate { it.settingKey to it.previousValue }
+        val unrestored = unrestoredAfterReadBack(expected)
+        if (unrestored.isNotEmpty()) {
+            audit.record(
+                AuditEvent(
+                    automationId = id,
+                    kind = AuditKind.ACTION_FAILED,
+                    atMillis = batchNow,
+                    detail = "not restored: " + unrestored.sorted().joinToString(", "),
+                ),
+            )
+            restoreIssues.unrestored(automation, unrestored)
+        }
         return restoredKeys
+    }
+
+    /** Radios settle asynchronously (Bluetooth takes a second or two), so a
+     *  mismatch is re-read a few times before it counts. Unreadable keys
+     *  (null) are never reported — there is nothing to compare. */
+    private suspend fun unrestoredAfterReadBack(expected: Map<String, String>): Set<String> {
+        var pending = expected
+        repeat(READ_BACK_ATTEMPTS) { attempt ->
+            pending =
+                pending.filter { (key, want) ->
+                    val got = runCatching { settingReader.read(key) }.getOrNull()
+                    got != null && got != want
+                }
+            if (pending.isEmpty()) return emptySet()
+            if (attempt < READ_BACK_ATTEMPTS - 1) kotlinx.coroutines.delay(READ_BACK_INTERVAL_MS)
+        }
+        return pending.keys
     }
 
     /** Executes one end/restore action — converts executor exceptions into
@@ -899,3 +937,6 @@ class Engine(
             LocalTime.parse(trigger.startLocal, fmt) > LocalTime.parse(trigger.endLocal, fmt)
         }.getOrDefault(false)
 }
+
+private const val READ_BACK_ATTEMPTS = 5
+private const val READ_BACK_INTERVAL_MS = 600L

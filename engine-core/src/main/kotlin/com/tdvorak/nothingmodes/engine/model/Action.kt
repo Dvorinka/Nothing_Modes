@@ -305,7 +305,7 @@ sealed interface Action {
         val restore: Boolean = false,
     ) : Action
 
-    /** Set the device wallpaper from a content URI. which = "home" or "lock". */
+    /** Set the device wallpaper from a content URI. which = "home", "lock" or "both". */
     @Serializable
     @SerialName(ActionTypeIds.SET_WALLPAPER)
     data class SetWallpaper(

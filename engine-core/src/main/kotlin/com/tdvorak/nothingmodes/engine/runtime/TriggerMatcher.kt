@@ -230,6 +230,13 @@ class TriggerMatcher {
                         )
                 }
 
+            // "While this app is open": leaving the foreground ends the mode,
+            // so a rotation or volume set on open reverts on exit (#77).
+            is Trigger.AppOpened ->
+                event is TriggerEvent.AppForegroundChanged &&
+                    !event.inForeground &&
+                    event.pkg == trigger.pkg
+
             is Trigger.DeviceUnlocked -> event is TriggerEvent.DeviceLockedEvent
             is Trigger.DeviceLocked -> event is TriggerEvent.DeviceUnlockedEvent
 

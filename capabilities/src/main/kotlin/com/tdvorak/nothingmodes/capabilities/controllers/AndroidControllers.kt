@@ -217,16 +217,15 @@ class AndroidWallpaperController(
             val wallpaperManager = WallpaperManager.getInstance(context)
             val parsed = Uri.parse(uri)
             context.contentResolver.openInputStream(parsed)?.use { stream ->
+                // Always pass the flag: the one-argument setStream writes BOTH
+                // screens, so "home" used to replace the lock screen too (#77).
                 val target =
                     when (which.lowercase()) {
-                        "lock" -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) WallpaperManager.FLAG_LOCK else 0
+                        "lock" -> WallpaperManager.FLAG_LOCK
+                        "both" -> WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK
                         else -> WallpaperManager.FLAG_SYSTEM
                     }
-                if (target == WallpaperManager.FLAG_LOCK && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                    wallpaperManager.setStream(stream, null, true, WallpaperManager.FLAG_LOCK)
-                } else {
-                    wallpaperManager.setStream(stream)
-                }
+                wallpaperManager.setStream(stream, null, true, target)
                 ControllerResult.Success
             } ?: ControllerResult.Failure("Could not open wallpaper URI: $uri")
         } catch (e: SecurityException) {

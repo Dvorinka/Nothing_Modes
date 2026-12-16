@@ -103,7 +103,7 @@ fun WallpaperActionEditor(
         NothingEnumSelector(
             label = "Which",
             value = action.which,
-            options = listOf("home", "lock"),
+            options = listOf("home", "lock", "both"),
             onSelect = { onActionChange(action.copy(which = it)) },
         )
     }
