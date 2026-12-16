@@ -111,6 +111,11 @@ fun ActionConfigScreen(
                             checked = a.on,
                             onChange = { action = a.copy(on = it) },
                         )
+                        BooleanRow(
+                            label = "Revert when mode ends",
+                            checked = a.restore,
+                            onChange = { action = a.copy(restore = it) },
+                        )
                     }
 
                     is Action.ConnectBluetoothDevice ->
