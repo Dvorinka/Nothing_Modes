@@ -148,6 +148,7 @@ class RealActionExecutor(
             is Action.SetRinger -> ringer.setRinger(action.mode).toActionResult()
             is Action.Vibrate -> vibrate(action.durationMs)
             is Action.CopyText -> copyText(action.text)
+            is Action.TextTransform -> textTransform(action.input, action.transform)
             is Action.LaunchApp -> {
                 val results = action.packages.map { launchApp(it, action, context) }
                 when {
@@ -1281,6 +1282,23 @@ class RealActionExecutor(
             ActionResult.Success
         } catch (e: Exception) {
             ActionResult.Failure(e.message ?: "copyText failed")
+        }
+
+    private fun textTransform(input: String, transform: Action.TextTransformType): ActionResult =
+        try {
+            val result = when (transform) {
+                Action.TextTransformType.UPPERCASE -> input.uppercase()
+                Action.TextTransformType.LOWERCASE -> input.lowercase()
+                Action.TextTransformType.TRIM -> input.trim()
+                Action.TextTransformType.CAPITALIZE -> {
+                    if (input.isEmpty()) input else input.substring(0, 1).uppercase() + input.substring(1)
+                }
+            }
+            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            clipboard.setPrimaryClip(ClipData.newPlainText("Nothing Modes", result))
+            ActionResult.Success
+        } catch (e: Exception) {
+            ActionResult.Failure(e.message ?: "textTransform failed")
         }
 
     private suspend fun httpRequest(action: Action.HttpRequest): ActionResult {

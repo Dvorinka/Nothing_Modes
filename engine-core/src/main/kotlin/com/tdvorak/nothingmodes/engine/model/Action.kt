@@ -54,6 +54,7 @@ object ActionTypeIds {
     const val SET_GLYPH_INTERFACE = "set_glyph_interface"
     const val SET_MOBILE_DATA = "set_mobile_data"
     const val COPY_TEXT = "copy_text"
+    const val TEXT_TRANSFORM = "text_transform"
     const val WAIT = "wait"
     const val WRITE_SETTING = "write_setting"
     const val SET_AUTO_ROTATE = "set_auto_rotate"
@@ -422,6 +423,17 @@ sealed interface Action {
     data class CopyText(
         val text: String,
     ) : Action
+
+    /** Transforms input text (upper/lower/trim/capitalize) and copies the result to the clipboard. */
+    @Serializable
+    @SerialName(ActionTypeIds.TEXT_TRANSFORM)
+    data class TextTransform(
+        val input: String = "",
+        val transform: TextTransformType = TextTransformType.UPPERCASE,
+    ) : Action
+
+    @Serializable
+    enum class TextTransformType { UPPERCASE, LOWERCASE, TRIM, CAPITALIZE }
 
     @Serializable
     @SerialName(ActionTypeIds.WAIT)

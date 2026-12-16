@@ -225,6 +225,7 @@ fun iconForAction(action: Action): ImageVector =
         is Action.Wait -> Icons.Outlined.Snooze
         is Action.SendSms -> Icons.Outlined.Sms
         is Action.CopyText -> Icons.Outlined.ContentCopy
+        is Action.TextTransform -> Icons.Outlined.FormatSize
         is Action.WriteSetting -> Icons.Outlined.Settings
         is Action.SetGlyphInterface -> Icons.Outlined.ToggleOn
         is Action.SetFontScale -> Icons.Outlined.FormatSize

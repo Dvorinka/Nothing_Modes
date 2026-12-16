@@ -85,6 +85,7 @@ object CapabilityIds {
     const val ACTION_GLYPH_COUNTDOWN = "action_glyph_countdown"
     const val ACTION_GLYPH_MUSIC = "action_glyph_music"
     const val ACTION_COPY_TEXT = "action_copy_text"
+    const val ACTION_TEXT_TRANSFORM = "action_text_transform"
     const val ACTION_WAIT = "action_wait"
     const val ACTION_WRITE_SETTING = "action_write_setting"
     const val ACTION_SET_AUTO_ROTATE = "action_set_auto_rotate"
@@ -311,6 +312,7 @@ object CapabilityRequirements {
             is Action.SetGlyphInterface ->
                 setOf(CapabilityIds.ACTION_SET_GLYPH_INTERFACE, CapabilityIds.SHIZUKU_REQUIRED)
             is Action.CopyText -> setOf(CapabilityIds.ACTION_COPY_TEXT)
+            is Action.TextTransform -> setOf(CapabilityIds.ACTION_TEXT_TRANSFORM)
             is Action.Wait -> setOf(CapabilityIds.ACTION_WAIT)
             is Action.WriteSetting -> setOf(CapabilityIds.ACTION_WRITE_SETTING, CapabilityIds.SHIZUKU_REQUIRED)
             is Action.SetAutoRotate -> setOf(CapabilityIds.ACTION_SET_AUTO_ROTATE)

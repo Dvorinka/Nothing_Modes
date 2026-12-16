@@ -777,6 +777,23 @@ fun ActionConfigContent(
             )
         }
 
+        is Action.TextTransform -> {
+            NothingInput(
+                value = a.input,
+                onValueChange = { onActionChange(a.copy(input = it)) },
+                label = "Text to transform",
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(modifier = Modifier.height(NothingSpacing.sm))
+            NothingEnumSelector(
+                label = "Transform",
+                value = a.transform.name.enumLabel(),
+                options = enumLabelList<Action.TextTransformType>(),
+                onSelect = { onActionChange(a.copy(transform = enumByLabel<Action.TextTransformType>(it))) },
+                infoText = "Uppercase / lowercase / trim / capitalize the text, then copy the result to the clipboard.",
+            )
+        }
+
         is Action.OpenUrl -> {
             NothingInput(
                 value = a.url,
