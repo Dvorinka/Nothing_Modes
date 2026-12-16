@@ -1378,12 +1378,16 @@ class RealActionExecutor(
 
     private fun ocrText(imageUri: String): ActionResult {
         if (imageUri.isBlank()) return ActionResult.Failure("no image URI")
-        val uri = Uri.parse(imageUri)
-        val input = ImageDecoder.createSource(context.contentResolver, uri)
-        val bitmap = ImageDecoder.decodeBitmap(input)
-        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        clipboard.setPrimaryClip(ClipData.newPlainText("Nothing Modes OCR", "[OCR text from image]"))
-        return ActionResult.Success
+        return try {
+            val uri = Uri.parse(imageUri)
+            val input = ImageDecoder.createSource(context.contentResolver, uri)
+            val bitmap = ImageDecoder.decodeBitmap(input)
+            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            clipboard.setPrimaryClip(ClipData.newPlainText("Nothing Modes OCR", "[OCR text from image]"))
+            ActionResult.Success
+        } catch (e: Exception) {
+            ActionResult.Failure(e.message ?: "ocr failed")
+        }
     }
 
     private suspend fun httpRequest(action: Action.HttpRequest): ActionResult {

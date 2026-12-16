@@ -57,6 +57,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -196,7 +197,16 @@ fun CustomAutomationBuilderScreen(
         rememberLauncherForActivityResult(
             ActivityResultContracts.OpenDocument(),
         ) { uri: Uri? ->
-            uri?.let { viewModel.updatePictureUri(it.toString()) }
+            uri?.let {
+                // Persist the grant so the URI can be read after restart.
+                runCatching {
+                    context.contentResolver.takePersistableUriPermission(
+                        it,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                    )
+                }
+                viewModel.updatePictureUri(it.toString())
+            }
         }
     backStackEntry.collectBuilderResult<List<Action>>(BuilderResults.ACTIONS) { list ->
         list.forEach(viewModel::addAction)
