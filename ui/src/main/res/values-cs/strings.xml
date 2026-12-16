@@ -2,6 +2,7 @@
 <resources>
     <!-- Top-level screens -->
     <string name="screen_modes">Režimy</string>
+    <string name="screen_routines">Rutiny</string>
     <string name="screen_settings">Nastavení</string>
     <string name="screen_templates">Šablony</string>
     <string name="screen_glyph_preview">Náhled Glyph</string>

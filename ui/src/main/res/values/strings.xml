@@ -5,6 +5,7 @@
 
     <!-- Top-level screens -->
     <string name="screen_modes">Modes</string>
+    <string name="screen_routines">Routines</string>
     <string name="screen_settings">Settings</string>
     <string name="screen_templates">Templates</string>
     <string name="screen_glyph_preview">Glyph Preview</string>

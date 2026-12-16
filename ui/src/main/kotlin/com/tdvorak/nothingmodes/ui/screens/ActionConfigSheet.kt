@@ -1747,7 +1747,7 @@ private val blinkPresets =
         "Strobe" to 100,
     )
 
-private fun actionTitle(action: Action): String =
+internal fun actionTitle(action: Action): String =
     when (action) {
         is Action.SetWifi -> "Wi-Fi"
         is Action.SetBluetooth -> "Bluetooth"

@@ -233,7 +233,8 @@ internal fun ActiveModeCard(
                         modifier = Modifier.weight(1f, fill = false),
                     )
                     Spacer(modifier = Modifier.width(NothingSpacing.md))
-                    NothingStatusDot(color = NothingColors.accent, size = 8f)
+                    // Classic accent is the theme primary (black), unreadable on the scrim.
+                    NothingStatusDot(color = if (picture != null) Color.White else NothingColors.accent, size = 8f)
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(text = "Active", style = MaterialTheme.typography.labelLarge, color = textColor)
                 }
@@ -292,7 +293,7 @@ private fun timelineStages(automation: Automation): List<TimelineStage> {
         val reverts =
             automation.actions
                 .filter { it.supportsRestore && it.affectedSettings.none { key -> key in endKeys } }
-                .map { iconForAction(it) to "Revert: ${actionDescription(it)}" }
+                .map { iconForAction(it) to "Restore: ${actionTitle(it)}" }
         val rows = reverts + automation.endActions.toRows()
         if (rows.isNotEmpty()) {
             val label = if (automation.type == AutomationType.ROUTINE) "When routine ends" else "When mode ends"

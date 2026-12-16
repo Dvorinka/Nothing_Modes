@@ -506,6 +506,8 @@ fun AutomationListScreen(
                 title =
                     if (inSelection) {
                         pluralStringResource(R.plurals.home_n_selected, selected.size, selected.size)
+                    } else if (selectedTab == AutomationType.ROUTINE && items.isNotEmpty()) {
+                        stringResource(R.string.screen_routines)
                     } else {
                         stringResource(R.string.screen_modes)
                     },
@@ -677,6 +679,7 @@ fun AutomationListScreen(
                                 }
                             } else {
                                 ModeHeroCard(
+                                    totalLabel = if (selectedTab == AutomationType.MODE) "MODES" else "ROUTINES",
                                     totalModes = visibleItems.size,
                                     activeModes = visibleItems.count { activeIds.contains(it.id.value) },
                                     dotStates = dotStates,
@@ -861,6 +864,7 @@ fun AutomationListScreen(
 
 @Composable
 private fun ModeHeroCard(
+    totalLabel: String,
     totalModes: Int,
     activeModes: Int,
     dotStates: List<ModeDotState>,
@@ -882,7 +886,7 @@ private fun ModeHeroCard(
                     fontFamily = NothingFonts.doto(),
                 )
                 Text(
-                    text = "MODES",
+                    text = totalLabel,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = NothingFonts.mono(),

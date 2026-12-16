@@ -43,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -82,6 +83,7 @@ import com.tdvorak.nothingmodes.ui.theme.TopBarAction
 import com.tdvorak.nothingmodes.ui.util.PermissionHealth
 import com.tdvorak.nothingmodes.ui.util.isFailing
 import com.tdvorak.nothingmodes.ui.util.permissionHealth
+import com.tdvorak.nothingmodes.ui.util.rememberModePicture
 import com.tdvorak.nothingmodes.ui.util.rememberUnits
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
@@ -495,17 +497,30 @@ fun AutomationDetailScreen(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        val picture = rememberModePicture(data.pictureUri, maxDim = 192)
                         NothingIconCircle(size = 56f) {
-                            Text(
-                                text =
-                                    data.name
-                                        .firstOrNull()
-                                        ?.uppercaseChar()
-                                        ?.toString() ?: "?",
-                                style = MaterialTheme.typography.headlineSmall,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                fontFamily = NothingFonts.mono(),
-                            )
+                            if (picture != null) {
+                                Image(
+                                    bitmap = picture,
+                                    contentDescription = null,
+                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                    modifier =
+                                        Modifier
+                                            .fillMaxSize()
+                                            .clip(androidx.compose.foundation.shape.CircleShape),
+                                )
+                            } else {
+                                Text(
+                                    text =
+                                        data.name
+                                            .firstOrNull()
+                                            ?.uppercaseChar()
+                                            ?.toString() ?: "?",
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    fontFamily = NothingFonts.mono(),
+                                )
+                            }
                         }
                         Spacer(modifier = Modifier.width(NothingSpacing.md))
                         Column(Modifier.weight(1f)) {
