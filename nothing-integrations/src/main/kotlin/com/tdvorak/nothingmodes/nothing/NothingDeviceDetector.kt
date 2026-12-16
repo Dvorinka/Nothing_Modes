@@ -22,6 +22,8 @@ class NothingDeviceDetector(
             model.startsWith("A063P") -> NothingDeviceIds.PHONE_4A_PRO
             model.startsWith("A172") && !model.contains("P") -> NothingDeviceIds.PHONE_4A
             model.startsWith("A172P") -> NothingDeviceIds.PHONE_4B
+            // Retail/global Phone (4a) SKU; same light-stripe hardware as A172 (#78).
+            model.startsWith("A069") -> NothingDeviceIds.PHONE_4A
             else -> null
         }
     }
