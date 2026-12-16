@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -630,12 +629,18 @@ fun AutomationListScreen(
                                 NothingCompactPillButton(
                                     text = "MODES (${items.count { it.type == AutomationType.MODE }})",
                                     active = selectedTab == AutomationType.MODE,
-                                    onClick = { selectedTab = AutomationType.MODE },
+                                    onClick = {
+                                        selectedTab = AutomationType.MODE
+                                        viewModel.clearSelection()
+                                    },
                                 )
                                 NothingCompactPillButton(
                                     text = "ROUTINES (${items.count { it.type == AutomationType.ROUTINE }})",
                                     active = selectedTab == AutomationType.ROUTINE,
-                                    onClick = { selectedTab = AutomationType.ROUTINE },
+                                    onClick = {
+                                        selectedTab = AutomationType.ROUTINE
+                                        viewModel.clearSelection()
+                                    },
                                 )
                                 if (activeOverrides.isNotEmpty()) {
                                     NothingCompactPillButton(
@@ -893,7 +898,6 @@ private fun ActiveOverridesSheet(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .statusBarsPadding()
                     .navigationBarsPadding()
                     .padding(NothingSpacing.md)
                     .padding(bottom = NothingSpacing.xl)
