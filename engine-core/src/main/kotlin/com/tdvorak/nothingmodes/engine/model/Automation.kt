@@ -55,6 +55,8 @@ data class Automation(
     val iconBackground: String = "",
     /** Icon tint color as a hex string. */
     val iconTint: String = "",
+    /** User-picked image URI displayed as the mode picture instead of the icon. */
+    val pictureUri: String = "",
     /** User-paused until this epoch-millis ("pause today" from the controls
      *  notification). Automatic fires are skipped while it lies in the
      *  future; explicit manual runs and window ends are not. */

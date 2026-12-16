@@ -1,6 +1,8 @@
 package com.tdvorak.nothingmodes.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -31,6 +33,7 @@ import androidx.compose.material.icons.outlined.LinkOff
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.foundation.Image
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -48,11 +51,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
@@ -184,6 +191,13 @@ fun CustomAutomationBuilderScreen(
     var endActionSheetAction by remember { mutableStateOf<Action?>(null) }
     var showIconPicker by remember { mutableStateOf(false) }
     var showDiscardDialog by remember { mutableStateOf(false) }
+
+    val pictureLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.OpenDocument(),
+        ) { uri: Uri? ->
+            uri?.let { viewModel.updatePictureUri(it.toString()) }
+        }
     backStackEntry.collectBuilderResult<List<Action>>(BuilderResults.ACTIONS) { list ->
         list.forEach(viewModel::addAction)
     }
@@ -275,7 +289,7 @@ fun CustomAutomationBuilderScreen(
             item {
                 AutomationPreviewTile(
                     state = state,
-                    onClick = { showIconPicker = true },
+                    onClick = { pictureLauncher.launch(arrayOf("image/*")) },
                     modifier = Modifier.padding(vertical = NothingSpacing.sm),
                 )
             }
@@ -1526,9 +1540,22 @@ private fun AutomationPreviewTile(
     NothingCard(modifier = modifier) {
         NothingListRow(
             title = state.name.ifBlank { "Untitled" },
-            subtitle = "${state.actions.size} actions · ${state.conditions.size} conditions — tap to set icon",
+            subtitle = "${state.actions.size} actions · ${state.conditions.size} conditions — tap to set picture",
             onClick = onClick,
             leading = {
+                val ctx = LocalContext.current
+                val pictureUri = state.pictureUri.takeIf { it.isNotBlank() }
+                val pictureBitmap = remember(pictureUri) {
+                    pictureUri?.let { uri ->
+                        runCatching {
+                            Uri.parse(uri).let { parsedUri ->
+                                ctx.contentResolver.openInputStream(parsedUri)?.use { input ->
+                                    BitmapFactory.decodeStream(input)
+                                }
+                            }
+                        }.getOrNull()
+                    }
+                }
                 val bgColor =
                     state.iconBackground
                         .takeIf { it.isNotBlank() }
@@ -1539,7 +1566,13 @@ private fun AutomationPreviewTile(
                         ?.let { runCatching { Color(android.graphics.Color.parseColor(it)) }.getOrNull() }
                         ?: MaterialTheme.colorScheme.onSurface
                 NothingIconCircle(size = 48f, backgroundColor = bgColor) {
-                    if (state.icon.isNotBlank()) {
+                    if (pictureBitmap != null) {
+                        Image(
+                            bitmap = pictureBitmap.asImageBitmap(),
+                            contentDescription = null,
+                            modifier = Modifier.size(32.dp),
+                        )
+                    } else if (state.icon.isNotBlank()) {
                         Icon(
                             imageVector = iconForName(state.icon),
                             contentDescription = null,
