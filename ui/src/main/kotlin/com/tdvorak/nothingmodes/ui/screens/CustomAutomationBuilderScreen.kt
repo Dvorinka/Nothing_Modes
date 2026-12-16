@@ -230,7 +230,8 @@ fun CustomAutomationBuilderScreen(
     androidx.compose.runtime.LaunchedEffect(saved) {
         if (saved) {
             viewModel.clearSaved()
-            onSaved(if (automationId != null) "Mode updated" else "Mode saved")
+            val noun = if (state.effectiveType() == AutomationType.ROUTINE) "Routine" else "Mode"
+            onSaved(if (automationId != null) "$noun updated" else "$noun saved")
         }
     }
 
@@ -239,7 +240,14 @@ fun CustomAutomationBuilderScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             NothingTopBar(
-                title = stringResource(if (automationId != null) R.string.screen_edit_mode else R.string.screen_new_mode),
+                title =
+                    stringResource(
+                        if (state.effectiveType() == AutomationType.ROUTINE) {
+                            if (automationId != null) R.string.screen_edit_routine else R.string.screen_new_routine
+                        } else {
+                            if (automationId != null) R.string.screen_edit_mode else R.string.screen_new_mode
+                        },
+                    ),
                 onBack = { if (dirty) showDiscardDialog = true else onBack() },
             )
         },

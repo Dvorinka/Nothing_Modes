@@ -429,7 +429,8 @@ fun AutomationListScreen(
     // Samsung-style split (#77): Modes are persistent state profiles,
     // Routines are event-driven rules. The type already lives on the model
     // and is auto-derived by the builder; this only splits the list view.
-    var selectedTab by remember { mutableStateOf(AutomationType.MODE) }
+    // Saveable: opening a routine and coming back must land on Routines again.
+    var selectedTab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(AutomationType.MODE) }
     val visibleItems = items.filter { it.type == selectedTab }
     val activeOverrides = items.filter { activeIds.contains(it.id.value) }
     var showActiveOverrides by remember { mutableStateOf(false) }

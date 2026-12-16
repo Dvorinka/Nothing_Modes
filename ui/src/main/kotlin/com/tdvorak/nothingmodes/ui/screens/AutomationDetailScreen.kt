@@ -55,6 +55,7 @@ import com.tdvorak.nothingmodes.automation.lifecycle.startForegroundServiceSafel
 import com.tdvorak.nothingmodes.capabilities.CapabilitiesCache
 import com.tdvorak.nothingmodes.engine.model.Automation
 import com.tdvorak.nothingmodes.engine.model.AutomationStatus
+import com.tdvorak.nothingmodes.engine.model.AutomationType
 import com.tdvorak.nothingmodes.engine.model.CapabilityRequirements
 import com.tdvorak.nothingmodes.data.community.CommunityApi
 import com.tdvorak.nothingmodes.engine.model.EngineJson
@@ -416,7 +417,7 @@ fun AutomationDetailScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             NothingTopBar(
-                title = "MODE",
+                title = if (automation?.type == AutomationType.ROUTINE) "ROUTINE" else "MODE",
                 onBack = onBack,
                 actions =
                     listOf(
@@ -535,7 +536,7 @@ fun AutomationDetailScreen(
                                 NothingStatusDot(color = statusColor, size = 6f)
                                 Spacer(modifier = Modifier.width(NothingSpacing.sm))
                                 Text(
-                                    text = "MODE · $statusText",
+                                    text = "${if (data.type == AutomationType.ROUTINE) "ROUTINE" else "MODE"} · $statusText",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     fontFamily = NothingFonts.mono(),

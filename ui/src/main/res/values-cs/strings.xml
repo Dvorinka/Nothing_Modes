@@ -9,6 +9,8 @@
     <string name="screen_notification_log">Protokol oznámení</string>
     <string name="screen_new_mode">Nový režim</string>
     <string name="screen_edit_mode">Upravit režim</string>
+    <string name="screen_new_routine">Nová rutina</string>
+    <string name="screen_edit_routine">Upravit rutinu</string>
 
     <!-- Pickers -->
     <string name="picker_add_trigger">Přidat spouštěč</string>

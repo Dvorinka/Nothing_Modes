@@ -12,6 +12,8 @@
     <string name="screen_notification_log">Notification Log</string>
     <string name="screen_new_mode">New Mode</string>
     <string name="screen_edit_mode">Edit Mode</string>
+    <string name="screen_new_routine">New Routine</string>
+    <string name="screen_edit_routine">Edit Routine</string>
 
     <!-- Pickers -->
     <string name="picker_add_trigger">Add trigger</string>
