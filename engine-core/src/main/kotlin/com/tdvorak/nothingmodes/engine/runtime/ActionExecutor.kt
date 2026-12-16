@@ -41,14 +41,32 @@ fun ActionResult.failureLabel(action: Action): String? {
     }
 }
 
-/** Context passed to action executors at fire time. */
+/**
+ * Context passed to action executors at fire time.
+ *
+ * Notification payload fields carry the firing notification (or SMS) so
+ * text actions can bind it via `%title`/`%text`/`%sender`/`%package`
+ * placeholders (#77). Null for every non-notification fire.
+ */
 data class FireContext(
     val eventId: String,
     val executionId: String,
     val automationId: com.tdvorak.nothingmodes.engine.model.AutomationId,
     val actionIndex: Int,
     val priority: Int,
+    val notificationTitle: String? = null,
+    val notificationText: String? = null,
+    val notificationSender: String? = null,
+    val notificationPackage: String? = null,
 )
+
+/** Substitutes notification placeholders in [template]; missing values become empty. */
+fun FireContext.substitutePayload(template: String): String =
+    template
+        .replace("%title", notificationTitle.orEmpty())
+        .replace("%text", notificationText.orEmpty())
+        .replace("%sender", notificationSender.orEmpty())
+        .replace("%package", notificationPackage.orEmpty())
 
 /** Executes a single action. Implemented by the Android runtime. */
 fun interface ActionExecutor {
