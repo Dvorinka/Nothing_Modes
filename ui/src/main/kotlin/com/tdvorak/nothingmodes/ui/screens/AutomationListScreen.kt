@@ -68,6 +68,7 @@ import com.tdvorak.nothingmodes.data.dao.ScheduledTimeAlarmDao
 import com.tdvorak.nothingmodes.engine.model.Automation
 import com.tdvorak.nothingmodes.engine.model.AutomationId
 import com.tdvorak.nothingmodes.engine.model.AutomationStatus
+import com.tdvorak.nothingmodes.engine.model.AutomationType
 import com.tdvorak.nothingmodes.engine.model.CapabilityLabels
 import com.tdvorak.nothingmodes.engine.model.Condition
 import com.tdvorak.nothingmodes.engine.model.Trigger
@@ -263,8 +264,8 @@ class AutomationListViewModel
             _selected.value = if (_selected.value.contains(id)) _selected.value - id else _selected.value + id
         }
 
-        fun selectAll() {
-            _selected.value = _items.value.map { it.id }.toSet()
+        fun selectAll(ids: Collection<AutomationId>) {
+            _selected.value = ids.toSet()
         }
 
         fun clearSelection() {
@@ -407,7 +408,11 @@ fun AutomationListScreen(
     val healthAlerts by viewModel.healthAlerts.collectAsState()
     val inSelection = selected.isNotEmpty()
 
-    val visibleItems = items
+    // Samsung-style split (#77): Modes are persistent state profiles,
+    // Routines are event-driven rules. The type already lives on the model
+    // and is auto-derived by the builder; this only splits the list view.
+    var selectedTab by remember { mutableStateOf(AutomationType.MODE) }
+    val visibleItems = items.filter { it.type == selectedTab }
 
     val importLauncher =
         rememberLauncherForActivityResult(
@@ -574,9 +579,31 @@ fun AutomationListScreen(
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         Column(modifier = Modifier.padding(bottom = NothingSpacing.sm)) {
                             NothingScreenHero(
-                                title = "MODES",
-                                caption = "${visibleItems.size} ${if (visibleItems.size == 1) "mode" else "modes"}",
+                                title = if (selectedTab == AutomationType.MODE) "MODES" else "ROUTINES",
+                                caption =
+                                    "${visibleItems.size} " +
+                                        if (selectedTab == AutomationType.MODE) {
+                                            if (visibleItems.size == 1) "mode" else "modes"
+                                        } else {
+                                            if (visibleItems.size == 1) "routine" else "routines"
+                                        },
                             )
+                            Spacer(modifier = Modifier.height(NothingSpacing.md))
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
+                                modifier = Modifier.padding(bottom = NothingSpacing.md),
+                            ) {
+                                NothingCompactPillButton(
+                                    text = "MODES (${items.count { it.type == AutomationType.MODE }})",
+                                    active = selectedTab == AutomationType.MODE,
+                                    onClick = { selectedTab = AutomationType.MODE },
+                                )
+                                NothingCompactPillButton(
+                                    text = "ROUTINES (${items.count { it.type == AutomationType.ROUTINE }})",
+                                    active = selectedTab == AutomationType.ROUTINE,
+                                    onClick = { selectedTab = AutomationType.ROUTINE },
+                                )
+                            }
                             Spacer(modifier = Modifier.height(NothingSpacing.lg))
                             val dotStates =
                                 remember(visibleItems, activeIds, nextFires) {
@@ -654,7 +681,7 @@ fun AutomationListScreen(
                                     letterSpacing = 1.0.sp,
                                     modifier =
                                         Modifier
-                                            .clickable(onClick = viewModel::selectAll)
+                                            .clickable(onClick = { viewModel.selectAll(visibleItems.map { it.id }) })
                                             .padding(vertical = NothingSpacing.sm),
                                 )
                                 Spacer(modifier = Modifier.weight(1f))
@@ -666,6 +693,22 @@ fun AutomationListScreen(
                                     letterSpacing = 1.0.sp,
                                 )
                             }
+                        }
+                    }
+
+                    if (visibleItems.isEmpty()) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            Text(
+                                text =
+                                    if (selectedTab == AutomationType.MODE) {
+                                        "No modes yet. Tap + to create one — modes hold settings until turned off."
+                                    } else {
+                                        "No routines yet. Tap + to create one — routines react to triggers and revert when they end."
+                                    },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                         }
                     }
 
