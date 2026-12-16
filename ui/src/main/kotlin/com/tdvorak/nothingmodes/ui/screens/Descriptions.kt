@@ -179,6 +179,7 @@ fun triggerTypeDescription(trigger: Trigger): String =
         is Trigger.BatteryLevel -> "When battery crosses a level"
         is Trigger.ScreenStateTrigger -> "When the screen turns on or off"
         is Trigger.AppOpened -> "When an app is opened"
+        is Trigger.AppClosed -> "When an app is closed"
         is Trigger.Geofence -> "When you enter or leave an area"
         is Trigger.Manual -> "Runs when you tap Run"
         is Trigger.BluetoothDevice -> "When a Bluetooth device connects"
@@ -231,6 +232,7 @@ fun triggerDescription(
             is Trigger.BatteryLevel -> "Battery at ${trigger.level}%"
             is Trigger.ScreenStateTrigger -> "Screen ${trigger.state}"
             is Trigger.AppOpened -> "App opened: ${appLabel(trigger.pkg)}"
+            is Trigger.AppClosed -> "App closed: ${appLabel(trigger.pkg)}"
             is Trigger.Geofence ->
                 "Area · ${String.format("%.4f", trigger.lat)}, " +
                     "${String.format("%.4f", trigger.lng)} · ${units.formatDistance(trigger.radiusM)}"

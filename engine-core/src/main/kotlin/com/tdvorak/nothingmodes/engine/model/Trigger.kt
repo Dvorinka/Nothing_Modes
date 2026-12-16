@@ -176,6 +176,13 @@ sealed interface Trigger {
         val pkg: String,
     ) : Trigger
 
+    /** Fires when [pkg] leaves the foreground (app exit / switch away) (#77). */
+    @Serializable
+    @SerialName("app_closed")
+    data class AppClosed(
+        val pkg: String,
+    ) : Trigger
+
     @Serializable
     @SerialName("geofence")
     data class Geofence(

@@ -82,6 +82,11 @@ class TriggerMatcher {
                     event.inForeground &&
                     event.pkg == trigger.pkg
 
+            is Trigger.AppClosed ->
+                event is TriggerEvent.AppForegroundChanged &&
+                    !event.inForeground &&
+                    event.pkg == trigger.pkg
+
             is Trigger.Geofence ->
                 event is TriggerEvent.GeofenceTriggered &&
                     event.transition == trigger.transition

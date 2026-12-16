@@ -459,6 +459,29 @@ class TriggerMatcherTest {
         assertFalse(matcher.matches(trigger, event))
     }
 
+    // --- AppClosed ---
+
+    @Test
+    fun `AppClosed trigger matches when app leaves foreground`() {
+        val trigger = Trigger.AppClosed(pkg = "com.android.chrome")
+        val event = TriggerEvent.AppForegroundChanged("e1", "com.android.chrome", inForeground = false)
+        assertTrue(matcher.matches(trigger, event))
+    }
+
+    @Test
+    fun `AppClosed trigger does not match when app comes to foreground`() {
+        val trigger = Trigger.AppClosed(pkg = "com.android.chrome")
+        val event = TriggerEvent.AppForegroundChanged("e1", "com.android.chrome", inForeground = true)
+        assertFalse(matcher.matches(trigger, event))
+    }
+
+    @Test
+    fun `AppClosed trigger does not match different package`() {
+        val trigger = Trigger.AppClosed(pkg = "com.android.chrome")
+        val event = TriggerEvent.AppForegroundChanged("e1", "com.whatsapp", inForeground = false)
+        assertFalse(matcher.matches(trigger, event))
+    }
+
     // --- Geofence ---
 
     @Test
