@@ -129,6 +129,13 @@ object CapabilityIds {
     const val ACTION_FORCE_STOP_APP = "action_force_stop_app"
     const val ACTION_EXPAND_STATUS_BAR = "action_expand_status_bar"
     const val ACTION_SEND_BROADCAST = "action_send_broadcast"
+    const val ACTION_APP_PAIR = "action_app_pair"
+    const val ACTION_HOME_SHORTCUT = "action_home_shortcut"
+    const val ACTION_QS_TILE = "action_qs_tile"
+    const val ACTION_DND_EXCEPTIONS = "action_dnd_exceptions"
+    const val ACTION_APP_USAGE_LIMITS = "action_app_usage_limits"
+    const val ACTION_PERIODIC_CLEANUP = "action_periodic_cleanup"
+    const val ACTION_OCR_TEXT = "action_ocr_text"
 
     // Shizuku
     const val SHIZUKU_REQUIRED = "shizuku_required"
@@ -201,6 +208,13 @@ object CapabilityLabels {
             CapabilityIds.ACTION_FORCE_STOP_APP,
             CapabilityIds.ACTION_EXPAND_STATUS_BAR,
             -> "Shizuku"
+            CapabilityIds.ACTION_APP_PAIR -> "Launch apps"
+            CapabilityIds.ACTION_HOME_SHORTCUT -> "Install home shortcuts"
+            CapabilityIds.ACTION_QS_TILE -> "Add quick settings tiles"
+            CapabilityIds.ACTION_DND_EXCEPTIONS -> "Do Not Disturb access"
+            CapabilityIds.ACTION_APP_USAGE_LIMITS -> "Usage access"
+            CapabilityIds.ACTION_PERIODIC_CLEANUP -> "Notification listener / cache access"
+            CapabilityIds.ACTION_OCR_TEXT -> "On-device text recognition"
             else -> ""
         }
 }
@@ -357,6 +371,14 @@ object CapabilityRequirements {
             is Action.ForceStopApp -> setOf(CapabilityIds.ACTION_FORCE_STOP_APP, CapabilityIds.SHIZUKU_REQUIRED)
             is Action.ExpandStatusBar -> setOf(CapabilityIds.ACTION_EXPAND_STATUS_BAR, CapabilityIds.SHIZUKU_REQUIRED)
             is Action.SendBroadcast -> setOf(CapabilityIds.ACTION_SEND_BROADCAST)
+            is Action.TextTransform -> setOf(CapabilityIds.ACTION_COPY_TEXT)
+            is Action.AppPair -> setOf(CapabilityIds.ACTION_APP_PAIR)
+            is Action.HomeShortcut -> setOf(CapabilityIds.ACTION_HOME_SHORTCUT)
+            is Action.QsTile -> setOf(CapabilityIds.ACTION_QS_TILE)
+            is Action.DndExceptions -> setOf(CapabilityIds.ACTION_DND_EXCEPTIONS)
+            is Action.AppUsageLimits -> setOf(CapabilityIds.ACTION_APP_USAGE_LIMITS)
+            is Action.PeriodicCleanup -> setOf(CapabilityIds.ACTION_PERIODIC_CLEANUP)
+            is Action.OcrText -> setOf(CapabilityIds.ACTION_OCR_TEXT)
             is Action.Group -> action.actions.flatMapTo(mutableSetOf()) { actionCapabilities(it) }
         }
 

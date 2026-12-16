@@ -37,6 +37,7 @@ data class BuilderState(
     val icon: String = "",
     val iconBackground: String = "",
     val iconTint: String = "",
+    val pictureUri: String = "",
     val enabled: Boolean = true,
     val quickAction: Boolean = true,
     val cooldownMs: Long = 0,
@@ -60,6 +61,7 @@ private data class BuilderDraft(
     val icon: String = "",
     val iconBackground: String = "",
     val iconTint: String = "",
+    val pictureUri: String = "",
     val enabled: Boolean = true,
     val quickAction: Boolean = true,
     val cooldownMs: Long = 0,
@@ -79,6 +81,7 @@ private fun BuilderState.toDraft() =
         icon = icon,
         iconBackground = iconBackground,
         iconTint = iconTint,
+        pictureUri = pictureUri,
         enabled = enabled,
         quickAction = quickAction,
         cooldownMs = cooldownMs,
@@ -98,6 +101,7 @@ private fun BuilderDraft.toState() =
         icon = icon,
         iconBackground = iconBackground,
         iconTint = iconTint,
+        pictureUri = pictureUri,
         enabled = enabled,
         quickAction = quickAction,
         cooldownMs = cooldownMs,
@@ -228,6 +232,7 @@ class CustomBuilderViewModel
                         icon = automation.icon,
                         iconBackground = automation.iconBackground,
                         iconTint = automation.iconTint,
+                        pictureUri = automation.pictureUri,
                         enabled = automation.enabled,
                         quickAction = automation.quickAction,
                         cooldownMs = automation.cooldownMs,
@@ -291,6 +296,10 @@ class CustomBuilderViewModel
 
         fun updateIconTint(color: String) {
             _state.value = _state.value.copy(iconTint = color)
+        }
+
+        fun updatePictureUri(uri: String) {
+            _state.value = _state.value.copy(pictureUri = uri)
         }
 
         fun addAction(action: Action) {
@@ -493,6 +502,7 @@ class CustomBuilderViewModel
                         icon = s.icon,
                         iconBackground = s.iconBackground,
                         iconTint = s.iconTint,
+                        pictureUri = s.pictureUri,
                         // Pause is runtime state, not configuration — an edit
                         // must not silently un-pause the mode.
                         pausedUntilMillis = existing?.pausedUntilMillis,
@@ -550,6 +560,7 @@ class CustomBuilderViewModel
                         icon = s.icon,
                         iconBackground = s.iconBackground,
                         iconTint = s.iconTint,
+                        pictureUri = s.pictureUri,
                     )
                 runCatching {
                     store.save(automation)
