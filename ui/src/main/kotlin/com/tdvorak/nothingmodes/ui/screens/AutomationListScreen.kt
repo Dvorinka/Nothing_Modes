@@ -630,12 +630,18 @@ fun AutomationListScreen(
                                 NothingCompactPillButton(
                                     text = "MODES (${items.count { it.type == AutomationType.MODE }})",
                                     active = selectedTab == AutomationType.MODE,
-                                    onClick = { selectedTab = AutomationType.MODE },
+                                    onClick = {
+                                        selectedTab = AutomationType.MODE
+                                        viewModel.clearSelection()
+                                    },
                                 )
                                 NothingCompactPillButton(
                                     text = "ROUTINES (${items.count { it.type == AutomationType.ROUTINE }})",
                                     active = selectedTab == AutomationType.ROUTINE,
-                                    onClick = { selectedTab = AutomationType.ROUTINE },
+                                    onClick = {
+                                        selectedTab = AutomationType.ROUTINE
+                                        viewModel.clearSelection()
+                                    },
                                 )
                                 if (activeOverrides.isNotEmpty()) {
                                     NothingCompactPillButton(
