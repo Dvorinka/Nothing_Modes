@@ -61,6 +61,7 @@ class PersistentMonitorService : Service() {
     private var mediaSessionMonitor: MediaSessionMonitor? = null
     private var sensorStateMonitor: SensorStateMonitor? = null
     private var calendarObserver: CalendarObserver? = null
+    private var screenshotObserver: ScreenshotObserver? = null
     private var deviceStateMonitor: DeviceStateMonitor? = null
 
     // Last observed BatteryManager.EXTRA_PLUGGED value; -1 = not yet seen.
@@ -122,6 +123,7 @@ class PersistentMonitorService : Service() {
         registerReceivers()
         registerTorchCallback()
         startCalendarObserver()
+        startScreenshotObserver()
         deviceStateMonitor = DeviceStateMonitor(this).also { it.start() }
         deviceStateMonitor?.let { monitor ->
             sensorStateMonitor = SensorStateMonitor(this, monitor)
@@ -162,6 +164,8 @@ class PersistentMonitorService : Service() {
         mediaSessionMonitor = null
         calendarObserver?.stop()
         calendarObserver = null
+        screenshotObserver?.stop()
+        screenshotObserver = null
         deviceStateMonitor?.stop()
         deviceStateMonitor = null
         sensorStateMonitor?.stop()
@@ -599,6 +603,17 @@ class PersistentMonitorService : Service() {
                         putExtra(EXTRA_CAL_TITLE, event.title)
                         putExtra(EXTRA_CAL_ID, event.calendarId)
                         putExtra(EXTRA_CAL_EVENT_ID, event.calendarEventId ?: -1L)
+                    }
+                startForegroundServiceSafely(intent)
+            }.also { it.start() }
+    }
+
+    private fun startScreenshotObserver() {
+        screenshotObserver =
+            ScreenshotObserver(this) {
+                val intent =
+                    Intent(this, AutomationService::class.java).apply {
+                        action = AutomationService.ACTION_SCREENSHOT_TAKEN
                     }
                 startForegroundServiceSafely(intent)
             }.also { it.start() }

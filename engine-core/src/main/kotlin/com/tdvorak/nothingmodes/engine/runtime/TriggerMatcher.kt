@@ -103,6 +103,8 @@ class TriggerMatcher {
                 event is TriggerEvent.WifiConnectedChanged &&
                     (trigger.ssid == null || event.ssid?.contains(trigger.ssid, ignoreCase = true) == true)
 
+            is Trigger.ScreenshotTaken -> event is TriggerEvent.ScreenshotTaken
+
             is Trigger.CalendarEvent ->
                 event is TriggerEvent.CalendarEventChanged &&
                     event.direction == trigger.direction &&

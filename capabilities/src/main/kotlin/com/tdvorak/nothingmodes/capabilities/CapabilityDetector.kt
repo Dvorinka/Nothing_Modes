@@ -92,6 +92,14 @@ class CapabilityDetector(
                 hasBackgroundLocationPermission = checkBackgroundLocationPermission(),
                 hasActiveDeviceAdmin = checkActiveDeviceAdmin(),
                 hasReadCalendar = checkPermission(android.Manifest.permission.READ_CALENDAR),
+                hasMediaImages =
+                    checkPermission(
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            android.Manifest.permission.READ_MEDIA_IMAGES
+                        } else {
+                            android.Manifest.permission.READ_EXTERNAL_STORAGE
+                        },
+                    ),
                 hasReceiveSms = checkPermission(android.Manifest.permission.RECEIVE_SMS),
                 hasSendSms = checkPermission(android.Manifest.permission.SEND_SMS),
                 hasReadPhoneState = checkPermission(android.Manifest.permission.READ_PHONE_STATE),

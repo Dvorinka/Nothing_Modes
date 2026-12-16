@@ -8,6 +8,15 @@
         android:name="android.permission.USE_FULL_SCREEN_INTENT"
         tools:node="remove" />
 
+    <!-- Play restricts broad photo access; the screenshot-taken trigger
+         stays available on the GitHub build only. -->
+    <uses-permission
+        android:name="android.permission.READ_MEDIA_IMAGES"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        tools:node="remove" />
+
     <!-- Ultra dim on Play uses the overlay permission only. The accessibility
          host is a touch-safety upgrade; Play treats it as an AccessibilityService
          API use. GitHub keeps the service. -->

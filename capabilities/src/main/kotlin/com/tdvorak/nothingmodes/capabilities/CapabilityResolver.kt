@@ -60,6 +60,7 @@ class CapabilityResolver(
                 capabilities.androidVersion < 29 || capabilities.hasBackgroundLocationPermission
             CapabilityIds.TRIGGER_MANUAL -> true
             CapabilityIds.TRIGGER_CALENDAR_EVENT -> capabilities.hasReadCalendar
+            CapabilityIds.TRIGGER_SCREENSHOT -> capabilities.hasMediaImages
             CapabilityIds.TRIGGER_MEDIA_PLAYBACK,
             CapabilityIds.TRIGGER_MEDIA_TRACK,
             -> capabilities.hasNotificationListenerAccess
@@ -242,6 +243,7 @@ class CapabilityResolver(
             CapabilityIds.TRIGGER_PHONE_CALL -> "Phone state permission required"
             CapabilityIds.TRIGGER_PHONE_CALLER -> "Call log permission required to match a caller number"
             CapabilityIds.TRIGGER_CALENDAR_EVENT -> "Calendar permission required"
+            CapabilityIds.TRIGGER_SCREENSHOT -> "Photos permission required — the app can't see new screenshots"
             CapabilityIds.TRIGGER_MEDIA_PLAYBACK,
             CapabilityIds.TRIGGER_MEDIA_TRACK,
             -> "Notification access required — the app can't see media sessions"

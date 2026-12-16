@@ -182,6 +182,7 @@ class AutomationService : Service() {
                 ACTION_MODE_STOP -> handleModeStop(intent)
                 ACTION_MODE_RESUME -> handleModeResume(intent)
                 ACTION_CALENDAR_EVENT -> handleCalendarEvent(intent)
+                ACTION_SCREENSHOT_TAKEN -> handleScreenshotTaken()
                 ACTION_DEVICE_STATE -> handleDeviceState(intent)
                 ACTION_AUTOMATION_REMOVED -> handleAutomationRemoved(intent)
             }
@@ -1015,6 +1016,14 @@ class AutomationService : Service() {
         )
     }
 
+    private fun handleScreenshotTaken() {
+        dispatchEvent(
+            TriggerEvent.ScreenshotTaken(
+                eventId = "screenshot:${System.currentTimeMillis()}",
+            ),
+        )
+    }
+
     private fun handleCalendarEvent(intent: Intent) {
         val directionStr = intent.getStringExtra(PersistentMonitorService.EXTRA_CAL_DIRECTION) ?: return
         val direction =
@@ -1201,6 +1210,7 @@ class AutomationService : Service() {
         const val ACTION_TORCH_STATE = "com.tdvorak.nothingmodes.TORCH_STATE"
         const val ACTION_MANUAL = "com.tdvorak.nothingmodes.MANUAL"
         const val ACTION_CALENDAR_EVENT = "com.tdvorak.nothingmodes.CALENDAR_EVENT"
+        const val ACTION_SCREENSHOT_TAKEN = "com.tdvorak.nothingmodes.SCREENSHOT_TAKEN"
         const val ACTION_MEDIA_PLAYBACK = "com.tdvorak.nothingmodes.MEDIA_PLAYBACK"
         const val ACTION_MEDIA_TRACK = "com.tdvorak.nothingmodes.MEDIA_TRACK"
         const val ACTION_PACKAGE_CHANGED = "com.tdvorak.nothingmodes.PACKAGE_CHANGED"
