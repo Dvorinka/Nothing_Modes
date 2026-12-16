@@ -733,10 +733,13 @@ class Engine(
         }
         // Read back what the restore claimed to write. An explicit end value
         // for the same key is intentional, so it is not a missed restore.
+        // Only toggles Android can silently refuse are checked: values the
+        // system moves on its own (adaptive brightness, volume keys) would
+        // raise false alarms.
         val endKeys = automation.endActions.flatMap { it.affectedSettings }.toSet()
         val expected =
             latestByKey.values
-                .filter { it.settingKey in restoredKeys && it.settingKey !in endKeys }
+                .filter { it.settingKey in VERIFIED_RESTORE_KEYS && it.settingKey in restoredKeys && it.settingKey !in endKeys }
                 .associate { it.settingKey to it.previousValue }
         val unrestored = unrestoredAfterReadBack(expected)
         if (unrestored.isNotEmpty()) {
@@ -940,3 +943,18 @@ class Engine(
 
 private const val READ_BACK_ATTEMPTS = 5
 private const val READ_BACK_INTERVAL_MS = 600L
+
+/** Settings a normal app can be silently blocked from writing back. */
+private val VERIFIED_RESTORE_KEYS =
+    setOf(
+        "location_mode",
+        "bluetooth_enabled",
+        "wifi_enabled",
+        "mobile_data_enabled",
+        "nfc_enabled",
+        "hotspot_enabled",
+        "airplane_mode_on",
+        "dnd_mode",
+        "auto_sync",
+        "data_saver",
+    )

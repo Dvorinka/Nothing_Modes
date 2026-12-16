@@ -903,6 +903,18 @@ class ConflictAndRestoreTest {
         }
 
     @Test
+    fun `brightness moved by adaptive brightness is not a missed restore`() =
+        runTest {
+            val device = mutableMapOf("screen_brightness" to "120")
+            val reported =
+                endWithDevice(device, listOf(Action.SetBrightness(26, restore = true))) { action ->
+                    // Adaptive brightness keeps moving the level after restore.
+                    if (action is Action.SetBrightness) device["screen_brightness"] = (action.level + 7).toString()
+                }
+            assertTrue(reported.isEmpty())
+        }
+
+    @Test
     fun `explicit end value for the same key is not a missed restore`() =
         runTest {
             val device = mutableMapOf("bluetooth_enabled" to "false")
