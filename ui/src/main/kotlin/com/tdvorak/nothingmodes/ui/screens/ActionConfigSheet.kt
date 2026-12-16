@@ -1350,6 +1350,28 @@ fun ActionConfigContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = NothingFonts.mono(),
                 )
+                var times by remember(a.repeat) { mutableStateOf(a.repeat.toString()) }
+                NothingInput(
+                    value = times,
+                    onValueChange = {
+                        times = it
+                        it.toIntOrNull()?.let { n -> onActionChange(a.copy(repeat = n.coerceIn(1, 20))) }
+                    },
+                    label = "Run times (1-20)",
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (a.repeat > 1) {
+                    var gapSecs by remember(a.repeatIntervalMs) { mutableStateOf((a.repeatIntervalMs / 1000).toString()) }
+                    NothingInput(
+                        value = gapSecs,
+                        onValueChange = {
+                            gapSecs = it
+                            it.toLongOrNull()?.let { s -> onActionChange(a.copy(repeatIntervalMs = s.coerceIn(0, 300) * 1000)) }
+                        },
+                        label = "Seconds between runs (max 300)",
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
         }
 

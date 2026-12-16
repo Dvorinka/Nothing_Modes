@@ -184,6 +184,7 @@ class AutomationService : Service() {
                 ACTION_MODE_RESUME -> handleModeResume(intent)
                 ACTION_CALENDAR_EVENT -> handleCalendarEvent(intent)
                 ACTION_SCREENSHOT_TAKEN -> handleScreenshotTaken()
+                ACTION_NFC_TAG -> handleNfcTag(intent)
                 ACTION_DEVICE_STATE -> handleDeviceState(intent)
                 ACTION_AUTOMATION_REMOVED -> handleAutomationRemoved(intent)
             }
@@ -520,6 +521,8 @@ class AutomationService : Service() {
                     },
                 conversationId =
                     intent.getStringExtra(AutomationNotificationListener.EXTRA_CONVERSATION_ID),
+                ongoing = intent.getBooleanExtra(AutomationNotificationListener.EXTRA_ONGOING, false),
+                fromSelf = pkg == packageName,
             ),
         )
     }
@@ -1025,6 +1028,16 @@ class AutomationService : Service() {
         )
     }
 
+    private fun handleNfcTag(intent: Intent) {
+        val tagId = intent.getStringExtra(EXTRA_NFC_TAG_ID)?.takeIf { it.isNotBlank() } ?: return
+        dispatchEvent(
+            TriggerEvent.NfcTagScanned(
+                eventId = "nfc:$tagId:${System.currentTimeMillis()}",
+                tagId = tagId,
+            ),
+        )
+    }
+
     private fun handleCalendarEvent(intent: Intent) {
         val directionStr = intent.getStringExtra(PersistentMonitorService.EXTRA_CAL_DIRECTION) ?: return
         val direction =
@@ -1212,6 +1225,8 @@ class AutomationService : Service() {
         const val ACTION_MANUAL = "com.tdvorak.nothingmodes.MANUAL"
         const val ACTION_CALENDAR_EVENT = "com.tdvorak.nothingmodes.CALENDAR_EVENT"
         const val ACTION_SCREENSHOT_TAKEN = "com.tdvorak.nothingmodes.SCREENSHOT_TAKEN"
+        const val ACTION_NFC_TAG = "com.tdvorak.nothingmodes.NFC_TAG"
+        const val EXTRA_NFC_TAG_ID = "nfc_tag_id"
         const val ACTION_MEDIA_PLAYBACK = "com.tdvorak.nothingmodes.MEDIA_PLAYBACK"
         const val ACTION_MEDIA_TRACK = "com.tdvorak.nothingmodes.MEDIA_TRACK"
         const val ACTION_PACKAGE_CHANGED = "com.tdvorak.nothingmodes.PACKAGE_CHANGED"

@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.res.Configuration
 import android.database.ContentObserver
+import android.hardware.display.DisplayManager
 import android.location.LocationManager
 import android.media.AudioManager
 import android.net.ConnectivityManager
@@ -49,6 +50,7 @@ class DeviceStateMonitor(
     private var stateReceiver: BroadcastReceiver? = null
     private var thermalListener: PowerManager.OnThermalStatusChangedListener? = null
     private var tetheringCallback: Any? = null
+    private var displayListener: DisplayManager.DisplayListener? = null
 
     fun start() {
         val thread = HandlerThread("device-state-monitor").apply { start() }
@@ -60,6 +62,7 @@ class DeviceStateMonitor(
         registerBroadcastReceiver()
         registerThermalListener()
         registerTetheringCallback()
+        registerDisplayListener()
         schedulePoll()
     }
 
@@ -70,6 +73,8 @@ class DeviceStateMonitor(
         stateReceiver = null
         unregisterThermalListener()
         unregisterTetheringCallback()
+        displayListener?.let { l -> context.getSystemService(DisplayManager::class.java)?.unregisterDisplayListener(l) }
+        displayListener = null
         pollHandler?.removeCallbacksAndMessages(null)
         pollHandler = null
         observerThread?.quitSafely()
@@ -251,6 +256,30 @@ class DeviceStateMonitor(
     private fun readPowerSaver(): String {
         val pm = context.getSystemService(PowerManager::class.java) ?: return "false"
         return bool(pm.isPowerSaveMode)
+    }
+
+    /**
+     * Presentation displays: HDMI/USB-C monitors, wireless (Miracast) and
+     * mirroring targets. App-level casting (a video sent to a Chromecast)
+     * creates no display and does not count.
+     */
+    private fun readExternalDisplay(): String {
+        val dm = context.getSystemService(DisplayManager::class.java) ?: return "false"
+        return bool(dm.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION).isNotEmpty())
+    }
+
+    private fun registerDisplayListener() {
+        val dm = context.getSystemService(DisplayManager::class.java) ?: return
+        val listener =
+            object : DisplayManager.DisplayListener {
+                override fun onDisplayAdded(displayId: Int) = update(DeviceStateKeys.EXTERNAL_DISPLAY) { readExternalDisplay() }
+
+                override fun onDisplayRemoved(displayId: Int) = update(DeviceStateKeys.EXTERNAL_DISPLAY) { readExternalDisplay() }
+
+                override fun onDisplayChanged(displayId: Int) = Unit
+            }
+        displayListener = listener
+        runCatching { dm.registerDisplayListener(listener, observerHandler) }
     }
 
     private fun readDozeIdle(): String {
@@ -535,6 +564,7 @@ class DeviceStateMonitor(
                 DeviceStateKeys.CHARGING_STATUS to { readChargingStatus() },
                 DeviceStateKeys.ORIENTATION to { readOrientation() },
                 DeviceStateKeys.DOZE_IDLE to { readDozeIdle() },
+                DeviceStateKeys.EXTERNAL_DISPLAY to { readExternalDisplay() },
             )
 
         /**

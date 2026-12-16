@@ -32,6 +32,7 @@ object CapabilityIds {
     const val TRIGGER_WIFI_CONNECTED = "trigger_wifi_connected"
     const val TRIGGER_CALENDAR_EVENT = "trigger_calendar_event"
     const val TRIGGER_SCREENSHOT = "trigger_screenshot"
+    const val TRIGGER_NFC_TAG = "trigger_nfc_tag"
     const val TRIGGER_TORCH_STATE = "trigger_torch_state"
     const val TRIGGER_MEDIA_PLAYBACK = "trigger_media_playback"
     const val TRIGGER_MEDIA_TRACK = "trigger_media_track"
@@ -273,6 +274,7 @@ object CapabilityRequirements {
             is Trigger.WifiConnected -> setOf(CapabilityIds.TRIGGER_WIFI_CONNECTED)
             is Trigger.CalendarEvent -> setOf(CapabilityIds.TRIGGER_CALENDAR_EVENT)
             is Trigger.ScreenshotTaken -> setOf(CapabilityIds.TRIGGER_SCREENSHOT)
+            is Trigger.NfcTag -> setOf(CapabilityIds.TRIGGER_NFC_TAG)
             is Trigger.ChargerConnected -> setOf(CapabilityIds.TRIGGER_BATTERY_LEVEL)
             is Trigger.DeviceUnlocked -> setOf(CapabilityIds.TRIGGER_SCREEN_STATE)
             is Trigger.DeviceLocked -> setOf(CapabilityIds.TRIGGER_SCREEN_STATE)

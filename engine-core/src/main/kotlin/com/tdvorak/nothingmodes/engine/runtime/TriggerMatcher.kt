@@ -29,10 +29,18 @@ class TriggerMatcher {
 
             is Trigger.Notification ->
                 event is TriggerEvent.NotificationPosted &&
-                    event.pkg == trigger.pkg &&
+                    (
+                        if (trigger.pkg.isBlank()) {
+                            // Any app: skip status noise and our own posts, or a
+                            // "show notification" action would retrigger itself.
+                            !event.ongoing && !event.fromSelf
+                        } else {
+                            event.pkg == trigger.pkg
+                        }
+                    ) &&
                     (trigger.sender == null || event.sender?.equals(trigger.sender, ignoreCase = true) == true) &&
-                    (trigger.titleMatch == null || event.title?.contains(trigger.titleMatch, ignoreCase = true) == true) &&
-                    (trigger.textMatch == null || event.text?.contains(trigger.textMatch, ignoreCase = true) == true) &&
+                    TextMatcher.matches(trigger.titleMatch, event.title, trigger.matchMode) &&
+                    TextMatcher.matches(trigger.textMatch, event.text, trigger.matchMode) &&
                     (trigger.isGroup == null || event.isGroup == trigger.isGroup) &&
                     (trigger.conversationId == null || event.conversationId == trigger.conversationId)
 
@@ -104,6 +112,7 @@ class TriggerMatcher {
                     (trigger.ssid == null || event.ssid?.contains(trigger.ssid, ignoreCase = true) == true)
 
             is Trigger.ScreenshotTaken -> event is TriggerEvent.ScreenshotTaken
+            is Trigger.NfcTag -> event is TriggerEvent.NfcTagScanned && trigger.tagId.isNotBlank() && event.tagId == trigger.tagId
 
             is Trigger.CalendarEvent ->
                 event is TriggerEvent.CalendarEventChanged &&

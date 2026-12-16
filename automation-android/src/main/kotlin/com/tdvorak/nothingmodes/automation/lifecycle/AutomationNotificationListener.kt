@@ -92,6 +92,7 @@ class AutomationNotificationListener : NotificationListenerService() {
                 putExtra(EXTRA_CATEGORY, category)
                 putExtra(EXTRA_SENDER, sender)
                 putExtra(EXTRA_IS_GROUP, sbn.isGroup)
+                putExtra(EXTRA_ONGOING, sbn.isOngoing)
                 // groupKey is the stable per-conversation identifier Android
                 // gives the listener (no public conversation-id extra exists).
                 sbn.groupKey?.let { putExtra(EXTRA_CONVERSATION_ID, it) }
@@ -184,6 +185,7 @@ class AutomationNotificationListener : NotificationListenerService() {
         const val EXTRA_SENDER = "notification_sender"
         const val EXTRA_IS_GROUP = "notification_is_group"
         const val EXTRA_CONVERSATION_ID = "notification_conversation_id"
+        const val EXTRA_ONGOING = "notification_ongoing"
         private const val REFRESH_DEBOUNCE_MS = 500L
     }
 }

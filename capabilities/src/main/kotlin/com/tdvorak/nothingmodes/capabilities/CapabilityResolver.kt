@@ -30,6 +30,8 @@ class CapabilityResolver(
             CapabilityIds.TRIGGER_SOLAR,
             CapabilityIds.TRIGGER_IMMEDIATE,
             CapabilityIds.TRIGGER_BOOT,
+            // Phones without NFC are told so in the tag writer.
+            CapabilityIds.TRIGGER_NFC_TAG,
             -> true
 
             CapabilityIds.TRIGGER_NOTIFICATION -> capabilities.hasNotificationListenerAccess

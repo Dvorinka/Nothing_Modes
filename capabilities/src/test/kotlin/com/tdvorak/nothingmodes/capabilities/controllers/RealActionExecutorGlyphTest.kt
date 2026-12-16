@@ -60,10 +60,11 @@ class RealActionExecutorGlyphTest {
     private fun executor(
         glyphProvider: NothingGlyphProvider? = null,
         glyphMatrixProvider: NothingGlyphMatrixProvider? = null,
+        brightness: BrightnessController = FakeBrightnessController,
     ): RealActionExecutor =
         RealActionExecutor(
             context = ctx,
-            brightness = FakeBrightnessController,
+            brightness = brightness,
             extraDim = FakeExtraDimController,
             dnd = FakeDndController,
             volume = FakeVolumeController,
@@ -90,6 +91,23 @@ class RealActionExecutorGlyphTest {
         runTest {
             val result = executor().execute(Action.Wait(10), fireContext)
             assertEquals(ActionResult.Success, result)
+        }
+
+    @Test
+    fun `Group with repeat runs its actions that many times`() =
+        runTest {
+            val levels = mutableListOf<Int>()
+            val counting =
+                object : BrightnessController by FakeBrightnessController {
+                    override suspend fun setBrightness(level: Int): ControllerResult {
+                        levels += level
+                        return ControllerResult.Success
+                    }
+                }
+            val group = Action.Group(actions = listOf(Action.SetBrightness(40)), repeat = 3, repeatIntervalMs = 1_000)
+            val result = executor(brightness = counting).execute(group, fireContext)
+            assertEquals(ActionResult.Success, result)
+            assertEquals(listOf(40, 40, 40), levels)
         }
 
     @Test

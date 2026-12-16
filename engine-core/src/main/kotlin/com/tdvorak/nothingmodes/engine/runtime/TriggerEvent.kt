@@ -36,6 +36,10 @@ sealed interface TriggerEvent {
         val sender: String?,
         val isGroup: Boolean? = null,
         val conversationId: String? = null,
+        /** Ongoing (media, download, foreground service) notification. */
+        val ongoing: Boolean = false,
+        /** Posted by this app — never feeds an "any app" trigger. */
+        val fromSelf: Boolean = false,
     ) : TriggerEvent
 
     data class PhoneStateChanged(
@@ -133,6 +137,11 @@ sealed interface TriggerEvent {
 
     data class ScreenshotTaken(
         override val eventId: String,
+    ) : TriggerEvent
+
+    data class NfcTagScanned(
+        override val eventId: String,
+        val tagId: String,
     ) : TriggerEvent
 
     data class ChargerConnectedChanged(

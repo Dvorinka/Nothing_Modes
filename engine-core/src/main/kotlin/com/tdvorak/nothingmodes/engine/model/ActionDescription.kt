@@ -182,6 +182,7 @@ fun actionDescription(action: Action): String =
             is Action.AppUsageLimits -> "App usage limit: ${action.packageName} ${action.dailyMinutes} min${if (!action.enforce) " (clear)" else ""}"
             is Action.PeriodicCleanup -> "Periodic cleanup: every ${action.everyMinutes} min${if (action.clearNotifications) " clear notifications" else ""}${if (action.clearCache) " clear cache" else ""}"
             is Action.OcrText -> "OCR text: ${action.imageUri.take(40)}"
-            is Action.Group -> "${action.name}: ${action.actions.size} actions"
+            is Action.Group ->
+                "${action.name}: ${action.actions.size} actions" + if (action.repeat > 1) " ×${action.repeat}" else ""
         }
     ).uppercase()

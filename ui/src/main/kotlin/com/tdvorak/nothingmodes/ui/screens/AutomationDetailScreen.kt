@@ -2,6 +2,8 @@ package com.tdvorak.nothingmodes.ui.screens
 
 import android.content.Context
 import android.content.Intent
+import android.media.ThumbnailUtils
+import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -18,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.AddToHomeScreen
 import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
@@ -46,12 +49,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import androidx.core.content.pm.ShortcutInfoCompat
+import androidx.core.content.pm.ShortcutManagerCompat
+import androidx.core.graphics.drawable.IconCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tdvorak.nothingmodes.automation.lifecycle.AutomationService
 import com.tdvorak.nothingmodes.automation.lifecycle.ModeControlMath
 import com.tdvorak.nothingmodes.automation.lifecycle.startForegroundServiceSafely
+import com.tdvorak.nothingmodes.automation.quickactions.RunShortcutActivity
 import com.tdvorak.nothingmodes.capabilities.CapabilitiesCache
 import com.tdvorak.nothingmodes.engine.model.Automation
 import com.tdvorak.nothingmodes.engine.model.AutomationStatus
@@ -82,16 +89,19 @@ import com.tdvorak.nothingmodes.ui.theme.NothingToggle
 import com.tdvorak.nothingmodes.ui.theme.NothingTopBar
 import com.tdvorak.nothingmodes.ui.theme.TopBarAction
 import com.tdvorak.nothingmodes.ui.util.PermissionHealth
+import com.tdvorak.nothingmodes.ui.util.decodeSampledBitmap
 import com.tdvorak.nothingmodes.ui.util.isFailing
 import com.tdvorak.nothingmodes.ui.util.permissionHealth
 import com.tdvorak.nothingmodes.ui.util.rememberModePicture
 import com.tdvorak.nothingmodes.ui.util.rememberUnits
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import java.io.File
 import javax.inject.Inject
@@ -127,6 +137,44 @@ class AutomationDetailViewModel
                     putExtra(AutomationService.EXTRA_MANUAL_ID, current.id.value)
                 }
             context.startForegroundServiceSafely(intent)
+        }
+
+        /**
+         * Asks the launcher to pin a one-tap shortcut that runs this mode
+         * (#77). Uses the mode's picture as the icon when it has one.
+         */
+        fun pinShortcut() {
+            val current = _automation.value ?: return
+            if (!ShortcutManagerCompat.isRequestPinShortcutSupported(context)) {
+                Toast.makeText(context, "Your launcher does not support pinned shortcuts", Toast.LENGTH_SHORT).show()
+                return
+            }
+            viewModelScope.launch {
+                val picture =
+                    withContext(Dispatchers.IO) {
+                        current.pictureUri.takeIf { it.isNotBlank() }?.let { uri ->
+                            runCatching {
+                                decodeSampledBitmap(context.contentResolver, Uri.parse(uri), SHORTCUT_ICON_PX)
+                                    ?.let { ThumbnailUtils.extractThumbnail(it, SHORTCUT_ICON_PX, SHORTCUT_ICON_PX) }
+                            }.getOrNull()
+                        }
+                    }
+                val run =
+                    Intent(RunShortcutActivity.ACTION_RUN)
+                        .setClass(context, RunShortcutActivity::class.java)
+                        .putExtra(RunShortcutActivity.EXTRA_AUTOMATION_ID, current.id.value)
+                val shortcut =
+                    ShortcutInfoCompat
+                        .Builder(context, "mode_${current.id.value}")
+                        .setShortLabel(current.name.ifBlank { "Mode" }.take(24))
+                        .setLongLabel("Run ${current.name}".take(48))
+                        .setIcon(
+                            picture?.let(IconCompat::createWithBitmap)
+                                ?: IconCompat.createWithResource(context, context.applicationInfo.icon),
+                        ).setIntent(run)
+                        .build()
+                ShortcutManagerCompat.requestPinShortcut(context, shortcut, null)
+            }
         }
 
         fun setEnabled(enabled: Boolean) {
@@ -429,6 +477,7 @@ fun AutomationDetailScreen(
                     listOf(
                         TopBarAction("Share", icon = Icons.Filled.Share, onClick = { viewModel.share() }),
                         TopBarAction("Copy", icon = Icons.Filled.ContentCopy, onClick = { viewModel.duplicate(onBack) }),
+                        TopBarAction("Home screen", icon = Icons.AutoMirrored.Filled.AddToHomeScreen, onClick = { viewModel.pinShortcut() }),
                         TopBarAction("Delete", icon = Icons.Filled.Delete, accent = true, onClick = { confirmDelete = true }),
                     ),
             )
@@ -1137,3 +1186,5 @@ private fun formatPauseEnd(untilMillis: Long): String {
     val hm = java.time.format.DateTimeFormatter.ofPattern("HH:mm").format(time)
     return "at " + hm + if (time.toLocalDate() != now.toLocalDate()) " tomorrow" else ""
 }
+
+private const val SHORTCUT_ICON_PX = 192

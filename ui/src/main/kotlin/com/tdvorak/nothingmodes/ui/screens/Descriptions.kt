@@ -133,6 +133,7 @@ fun deviceStateLabel(key: String): String =
         DeviceStateKeys.PRESSURE_HPA -> "Pressure"
         DeviceStateKeys.RELATIVE_HUMIDITY -> "Humidity"
         DeviceStateKeys.DOZE_IDLE -> "Doze idle"
+        DeviceStateKeys.EXTERNAL_DISPLAY -> "External display"
         else -> key.replace('_', ' ').replaceFirstChar { it.uppercase() }
     }
 
@@ -177,6 +178,7 @@ fun triggerTypeDescription(trigger: Trigger): String =
         is Trigger.Connectivity -> "When connectivity changes"
         is Trigger.Boot -> "When the phone finishes booting"
         is Trigger.ScreenshotTaken -> "When a new screenshot is saved"
+        is Trigger.NfcTag -> "When you tap this mode's NFC tag"
         is Trigger.BatteryLevel -> "When battery crosses a level"
         is Trigger.ScreenStateTrigger -> "When the screen turns on or off"
         is Trigger.AppOpened -> "When an app is opened"
@@ -226,11 +228,12 @@ fun triggerDescription(
                 base + offset
             }
             is Trigger.Immediate -> "Immediate"
-            is Trigger.Notification -> "Notification from ${appLabel(trigger.pkg)}"
+            is Trigger.Notification -> if (trigger.pkg.isBlank()) "Notification from any app" else "Notification from ${appLabel(trigger.pkg)}"
             is Trigger.PhoneState -> "Phone: ${trigger.event.name.enumLabel()}"
             is Trigger.Connectivity -> "${trigger.medium.name.enumLabel()} ${trigger.state.name}"
             is Trigger.Boot -> "On boot"
             is Trigger.ScreenshotTaken -> "Screenshot saved"
+            is Trigger.NfcTag -> "NFC tag tapped"
             is Trigger.BatteryLevel -> "Battery at ${trigger.level}%"
             is Trigger.ScreenStateTrigger -> "Screen ${trigger.state}"
             is Trigger.AppOpened -> "App opened: ${appLabel(trigger.pkg)}"

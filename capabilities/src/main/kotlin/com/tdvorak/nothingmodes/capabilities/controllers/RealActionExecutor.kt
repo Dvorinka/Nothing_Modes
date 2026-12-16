@@ -339,7 +339,11 @@ class RealActionExecutor(
             is Action.ExpandStatusBar -> executeShell(listOf("cmd", "statusbar", "expand-notifications"))
             is Action.SendBroadcast -> sendBroadcastIntent(action)
             is Action.Group -> {
-                val results = action.actions.map { execute(it, context) }
+                val results = mutableListOf<ActionResult>()
+                for (pass in 0 until action.repeat.coerceIn(1, 20)) {
+                    if (pass > 0) delay(action.repeatIntervalMs.coerceIn(0, 300_000))
+                    action.actions.mapTo(results) { execute(it, context) }
+                }
                 when {
                     results.isEmpty() -> ActionResult.Success
                     results.all { it is ActionResult.Success } -> ActionResult.Success
