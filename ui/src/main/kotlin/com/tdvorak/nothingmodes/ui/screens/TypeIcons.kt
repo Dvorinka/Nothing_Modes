@@ -153,6 +153,7 @@ fun iconForCondition(condition: Condition): ImageVector =
         is Condition.PowerSaving -> Icons.Outlined.PowerSettingsNew
         is Condition.DarkModeActive -> Icons.Outlined.DarkMode
         is Condition.MediaPlaying -> Icons.Outlined.GraphicEq
+        is Condition.OrientationIs -> Icons.Outlined.ScreenRotation
         is Condition.RingerMode -> Icons.AutoMirrored.Outlined.VolumeUp
         is Condition.AirplaneModeOn -> Icons.Outlined.Flight
         is Condition.NfcEnabled -> Icons.Outlined.Nfc

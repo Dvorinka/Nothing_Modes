@@ -370,6 +370,7 @@ object CapabilityRequirements {
             is Condition.DarkModeActive -> setOf(CapabilityIds.STATE_READER_SETTING)
             is Condition.PowerSaving -> setOf(CapabilityIds.STATE_READER_SETTING)
             is Condition.MediaPlaying -> setOf(CapabilityIds.STATE_READER_BUILTIN)
+            is Condition.OrientationIs -> setOf(CapabilityIds.STATE_READER_BUILTIN)
             is Condition.RingerMode -> setOf(CapabilityIds.STATE_READER_BUILTIN)
             is Condition.AirplaneModeOn -> setOf(CapabilityIds.STATE_READER_SETTING)
             is Condition.NfcEnabled -> setOf(CapabilityIds.STATE_READER_SETTING)

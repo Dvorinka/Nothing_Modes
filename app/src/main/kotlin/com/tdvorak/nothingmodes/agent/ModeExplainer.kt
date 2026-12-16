@@ -171,6 +171,7 @@ object ModeExplainer {
             is Condition.DarkModeActive -> "dark mode ${if (condition.active) "is" else "is not"} active"
             is Condition.PowerSaving -> "power saving ${if (condition.on) "is" else "is not"} on"
             is Condition.MediaPlaying -> "media ${if (condition.playing) "is" else "is not"} playing"
+            is Condition.OrientationIs -> "the device is in ${condition.orientation.name.lowercase()} orientation"
             is Condition.RingerMode -> "ringer mode is ${condition.mode}"
             is Condition.AirplaneModeOn -> "airplane mode ${if (condition.on) "is" else "is not"} on"
             is Condition.NfcEnabled -> "NFC ${if (condition.enabled) "is" else "is not"} enabled"
