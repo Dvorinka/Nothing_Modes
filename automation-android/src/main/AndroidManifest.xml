@@ -46,6 +46,13 @@
                 <!-- Alarms survive app updates — re-arm them through the
                      current scheduling code path after an upgrade. -->
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <!-- Exact alarms are epoch-based; a time/timezone change
+                     invalidates every armed wall-clock schedule. Both are
+                     exempt implicit broadcasts (delivered to manifest
+                     receivers), and route to ACTION_RESCHEDULE, not
+                     ACTION_BOOT, so no BootCompleted trigger fires. -->
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
         </receiver>
 
