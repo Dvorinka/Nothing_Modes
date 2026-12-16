@@ -208,6 +208,26 @@ object PrivacyScrubber {
                 if (action.address.isNotBlank() || action.deviceName != null) missing += "Bluetooth device"
                 action.copy(address = "", deviceName = null)
             }
+            is Action.HomeShortcut -> {
+                if (action.label.isNotBlank()) missing += "shortcut label"
+                action.copy(label = "")
+            }
+            is Action.AppPair -> {
+                if (action.firstPackage.isNotBlank() || action.secondPackage.isNotBlank()) missing += "app package names"
+                action.copy(firstPackage = "", secondPackage = "")
+            }
+            is Action.DndExceptions -> {
+                if (action.packageNames.isNotEmpty()) missing += "exception package names"
+                action.copy(packageNames = emptyList())
+            }
+            is Action.AppUsageLimits -> {
+                if (action.packageName.isNotBlank()) missing += "package name"
+                action.copy(packageName = "")
+            }
+            is Action.OcrText -> {
+                if (action.imageUri.isNotBlank()) missing += "image URI"
+                action.copy(imageUri = "")
+            }
             is Action.Group -> action.copy(actions = action.actions.map { scrubAction(it, missing) })
             else -> action
         }

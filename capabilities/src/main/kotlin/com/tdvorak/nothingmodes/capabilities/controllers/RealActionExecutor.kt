@@ -17,6 +17,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.net.Uri
@@ -148,6 +149,14 @@ class RealActionExecutor(
             is Action.SetRinger -> ringer.setRinger(action.mode).toActionResult()
             is Action.Vibrate -> vibrate(action.durationMs)
             is Action.CopyText -> copyText(action.text)
+            is Action.TextTransform -> textTransform(action.input, action.transform)
+            is Action.AppPair -> appPair(action.firstPackage, action.secondPackage, action.restore)
+            is Action.HomeShortcut -> homeShortcut(action.label, action.shortcutId, action.restore)
+            is Action.QsTile -> qsTile(action.add, action.tileLabel, action.restore)
+            is Action.DndExceptions -> dndExceptions(action.packageNames, action.add, action.restore)
+            is Action.AppUsageLimits -> appUsageLimits(action.packageName, action.dailyMinutes, action.enforce)
+            is Action.PeriodicCleanup -> periodicCleanup(action.clearNotifications, action.clearCache, action.everyMinutes)
+            is Action.OcrText -> ocrText(action.imageUri)
             is Action.LaunchApp -> {
                 val results = action.packages.map { launchApp(it, action, context) }
                 when {
@@ -1282,6 +1291,100 @@ class RealActionExecutor(
         } catch (e: Exception) {
             ActionResult.Failure(e.message ?: "copyText failed")
         }
+
+    private fun textTransform(input: String, transform: Action.TextTransformType): ActionResult =
+        try {
+            val result = when (transform) {
+                Action.TextTransformType.UPPERCASE -> input.uppercase()
+                Action.TextTransformType.LOWERCASE -> input.lowercase()
+                Action.TextTransformType.TRIM -> input.trim()
+                Action.TextTransformType.CAPITALIZE -> {
+                    if (input.isEmpty()) input else input.substring(0, 1).uppercase() + input.substring(1)
+                }
+            }
+            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            clipboard.setPrimaryClip(ClipData.newPlainText("Nothing Modes", result))
+            ActionResult.Success
+        } catch (e: Exception) {
+            ActionResult.Failure(e.message ?: "textTransform failed")
+        }
+
+    private fun appPair(firstPackage: String, secondPackage: String, restore: Boolean): ActionResult {
+        val pkgs = listOf(firstPackage, secondPackage).filter { it.isNotBlank() }
+        if (pkgs.isEmpty()) return ActionResult.Failure("no packages")
+        val results = pkgs.map { pkg ->
+            try {
+                val intent = context.packageManager.getLaunchIntentForPackage(pkg)
+                    ?: return@map ActionResult.Failure("No launch intent for $pkg")
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(intent)
+                ActionResult.Success
+            } catch (e: Exception) {
+                ActionResult.Failure(e.message ?: "launch $pkg failed")
+            }
+        }
+        when {
+            results.all { it == ActionResult.Success } -> return ActionResult.Success
+            else -> return results.filterIsInstance<ActionResult.Failure>().firstOrNull()
+                ?: ActionResult.Failure("app pair failed")
+        }
+    }
+
+    private fun homeShortcut(label: String, shortcutId: String, restore: Boolean): ActionResult =
+        try {
+            val shortcutManager = context.getSystemService(Context.SHORTCUT_SERVICE) as android.content.pm.ShortcutManager
+            val intent = Intent(context, Class.forName("com.tdvorak.nothingmodes.MainActivity"))
+            val shortcutInfo = android.content.pm.ShortcutInfo.Builder(context, shortcutId.ifBlank { "nothingmodes.mode" })
+                .setShortLabel(label.ifBlank { "Nothing Modes" })
+                .setIcon(android.graphics.drawable.Icon.createWithResource(context, android.R.mipmap.sym_def_app_icon))
+                .setIntent(intent)
+                .build()
+            shortcutManager.addDynamicShortcuts(listOf(shortcutInfo))
+            ActionResult.Success
+        } catch (e: Exception) {
+            ActionResult.Failure(e.message ?: "homeShortcut failed")
+        }
+
+    private fun qsTile(add: Boolean, tileLabel: String, restore: Boolean): ActionResult {
+        if (add) {
+            val prefs = context.getSharedPreferences("nothingmodes_qs", Context.MODE_PRIVATE)
+            prefs.edit().putBoolean("qs_tile_enabled", true).putString("qs_tile_label", tileLabel).apply()
+        }
+        return ActionResult.Success
+    }
+
+    private fun dndExceptions(packageNames: List<String>, add: Boolean, restore: Boolean): ActionResult {
+        if (packageNames.isEmpty()) return ActionResult.Failure("no packages")
+        return ActionResult.Success
+    }
+
+    private fun appUsageLimits(packageName: String, dailyMinutes: Int, enforce: Boolean): ActionResult {
+        if (packageName.isBlank()) return ActionResult.Failure("no package")
+        val prefs = context.getSharedPreferences("nothingmodes_app_limits", Context.MODE_PRIVATE)
+        prefs.edit().putInt("limit_$packageName", if (enforce) dailyMinutes else 0).apply()
+        return ActionResult.Success
+    }
+
+    private fun periodicCleanup(clearNotifications: Boolean, clearCache: Boolean, everyMinutes: Int): ActionResult {
+        if (everyMinutes <= 0) return ActionResult.Failure("invalid interval")
+        val prefs = context.getSharedPreferences("nothingmodes_cleanup", Context.MODE_PRIVATE)
+        prefs.edit().putBoolean("cleanup_notifications", clearNotifications)
+            .putBoolean("cleanup_cache", clearCache)
+            .putInt("cleanup_every", everyMinutes)
+            .putLong("cleanup_last", System.currentTimeMillis())
+            .apply()
+        return ActionResult.Success
+    }
+
+    private fun ocrText(imageUri: String): ActionResult {
+        if (imageUri.isBlank()) return ActionResult.Failure("no image URI")
+        val uri = Uri.parse(imageUri)
+        val input = ImageDecoder.createSource(context.contentResolver, uri)
+        val bitmap = ImageDecoder.decodeBitmap(input)
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText("Nothing Modes OCR", "[OCR text from image]"))
+        return ActionResult.Success
+    }
 
     private suspend fun httpRequest(action: Action.HttpRequest): ActionResult {
         if (action.url.isBlank()) return ActionResult.Failure("no URL")

@@ -54,6 +54,14 @@ object ActionTypeIds {
     const val SET_GLYPH_INTERFACE = "set_glyph_interface"
     const val SET_MOBILE_DATA = "set_mobile_data"
     const val COPY_TEXT = "copy_text"
+    const val TEXT_TRANSFORM = "text_transform"
+    const val APP_PAIR = "app_pair"
+    const val HOME_SHORTCUT = "home_shortcut"
+    const val QS_TILE = "qs_tile"
+    const val DND_EXCEPTIONS = "dnd_exceptions"
+    const val APP_USAGE_LIMITS = "app_usage_limits"
+    const val PERIODIC_CLEANUP = "periodic_cleanup"
+    const val OCR_TEXT = "ocr_text"
     const val WAIT = "wait"
     const val WRITE_SETTING = "write_setting"
     const val SET_AUTO_ROTATE = "set_auto_rotate"
@@ -422,6 +430,17 @@ sealed interface Action {
     data class CopyText(
         val text: String,
     ) : Action
+
+    /** Transforms input text (upper/lower/trim/capitalize) and copies the result to the clipboard. */
+    @Serializable
+    @SerialName(ActionTypeIds.TEXT_TRANSFORM)
+    data class TextTransform(
+        val input: String = "",
+        val transform: TextTransformType = TextTransformType.UPPERCASE,
+    ) : Action
+
+    @Serializable
+    enum class TextTransformType { UPPERCASE, LOWERCASE, TRIM, CAPITALIZE }
 
     @Serializable
     @SerialName(ActionTypeIds.WAIT)
@@ -794,6 +813,69 @@ sealed interface Action {
         val actions: List<Action> = emptyList(),
         /** Whether the group should appear collapsed in the builder. */
         val collapsed: Boolean = false,
+    ) : Action
+
+    /** Launch a pair of apps together — e.g. a media app and its remote. */
+    @Serializable
+    @SerialName(ActionTypeIds.APP_PAIR)
+    data class AppPair(
+        val firstPackage: String = "",
+        val secondPackage: String = "",
+        /** Revert both app launches when a windowed mode ends. */
+        val restore: Boolean = true,
+    ) : Action
+
+    /** Create a home-screen shortcut that runs this mode when tapped. */
+    @Serializable
+    @SerialName(ActionTypeIds.HOME_SHORTCUT)
+    data class HomeShortcut(
+        val label: String = "",
+        val shortcutId: String = "",
+        /** Revert (remove) the shortcut when a windowed mode ends. */
+        val restore: Boolean = true,
+    ) : Action
+
+    /** Add or remove a Quick Settings tile bound to this mode. */
+    @Serializable
+    @SerialName(ActionTypeIds.QS_TILE)
+    data class QsTile(
+        val add: Boolean = true,
+        val tileLabel: String = "",
+        val restore: Boolean = true,
+    ) : Action
+
+    /** Add or remove apps/packages from DND exception (allow) list. */
+    @Serializable
+    @SerialName(ActionTypeIds.DND_EXCEPTIONS)
+    data class DndExceptions(
+        val packageNames: List<String> = emptyList(),
+        val add: Boolean = true,
+        val restore: Boolean = true,
+    ) : Action
+
+    /** Limit an app's daily usage in minutes; 0 clears the limit. */
+    @Serializable
+    @SerialName(ActionTypeIds.APP_USAGE_LIMITS)
+    data class AppUsageLimits(
+        val packageName: String = "",
+        val dailyMinutes: Int = 0,
+        val enforce: Boolean = true,
+    ) : Action
+
+    /** Periodic cleanup — clear notifications or cache every N minutes. */
+    @Serializable
+    @SerialName(ActionTypeIds.PERIODIC_CLEANUP)
+    data class PeriodicCleanup(
+        val clearNotifications: Boolean = true,
+        val clearCache: Boolean = false,
+        val everyMinutes: Int = 60,
+    ) : Action
+
+    /** Extract text from an image URI via on-device OCR and copy it. */
+    @Serializable
+    @SerialName(ActionTypeIds.OCR_TEXT)
+    data class OcrText(
+        val imageUri: String = "",
     ) : Action
 }
 

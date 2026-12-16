@@ -173,6 +173,14 @@ fun actionDescription(action: Action): String =
             is Action.ForceStopApp -> "Force stop: ${action.packageName}"
             is Action.ExpandStatusBar -> "Expand status bar"
             is Action.SendBroadcast -> "Broadcast: ${action.action.take(40)}"
+            is Action.TextTransform -> "Text transform: ${action.input.take(30)}"
+            is Action.AppPair -> "Launch apps: ${action.firstPackage} + ${action.secondPackage}"
+            is Action.HomeShortcut -> "Home shortcut: ${action.label.ifBlank { "Untitled" }}"
+            is Action.QsTile -> "Quick settings tile: ${if (action.add) "add" else "remove"} ${action.tileLabel.ifBlank { "Mode" }}"
+            is Action.DndExceptions -> "DND exceptions: ${if (action.add) "add" else "remove"} ${action.packageNames.joinToString(", ")}"
+            is Action.AppUsageLimits -> "App usage limit: ${action.packageName} ${action.dailyMinutes} min${if (!action.enforce) " (clear)" else ""}"
+            is Action.PeriodicCleanup -> "Periodic cleanup: every ${action.everyMinutes} min${if (action.clearNotifications) " clear notifications" else ""}${if (action.clearCache) " clear cache" else ""}"
+            is Action.OcrText -> "OCR text: ${action.imageUri.take(40)}"
             is Action.Group -> "${action.name}: ${action.actions.size} actions"
         }
     ).uppercase()
