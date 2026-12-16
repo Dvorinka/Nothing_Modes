@@ -854,6 +854,12 @@ fun ActionConfigContent(
                 label = "Message",
                 modifier = Modifier.fillMaxWidth(),
             )
+            Text(
+                text = "Placeholders: %title, %text, %sender, %package (from the firing notification/SMS).",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
 
         is Action.SpeakText -> {
@@ -861,6 +867,12 @@ fun ActionConfigContent(
                 value = a.text,
                 onValueChange = { onActionChange(a.copy(text = it)) },
                 label = "Text to speak",
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(
+                text = "Placeholders: %title, %text, %sender, %package (from the firing notification/SMS).",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth(),
             )
         }

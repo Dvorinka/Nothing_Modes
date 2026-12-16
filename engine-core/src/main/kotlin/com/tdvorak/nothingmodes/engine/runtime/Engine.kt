@@ -264,6 +264,28 @@ class Engine(
                                 automationId = automation.id,
                                 actionIndex = index,
                                 priority = automation.priority,
+                                notificationTitle =
+                                    when (event) {
+                                        is TriggerEvent.NotificationPosted -> event.title
+                                        else -> null
+                                    },
+                                notificationText =
+                                    when (event) {
+                                        is TriggerEvent.NotificationPosted -> event.text
+                                        is TriggerEvent.PhoneStateChanged -> event.smsText
+                                        else -> null
+                                    },
+                                notificationSender =
+                                    when (event) {
+                                        is TriggerEvent.NotificationPosted -> event.sender
+                                        is TriggerEvent.PhoneStateChanged -> event.number
+                                        else -> null
+                                    },
+                                notificationPackage =
+                                    when (event) {
+                                        is TriggerEvent.NotificationPosted -> event.pkg
+                                        else -> null
+                                    },
                             )
                         val result =
                             try {
