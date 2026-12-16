@@ -70,7 +70,7 @@ internal fun NfcTagContent(
     Column {
         HelpText(
             text =
-                "Write this mode's tag once, then tap the phone on it to run the mode. " +
+                "Write the tag once, then tap the phone on it to run this. " +
                     "Any writable NFC sticker or card works. The screen must be on and unlocked.",
         )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
@@ -121,7 +121,7 @@ private fun writeUri(
                 it.format(message)
             }
         }
-        "Tag written. Tap it to run the mode."
+        "Tag written. Tap it to run this."
     }.getOrElse { "Write failed: ${it.message ?: "move the tag and try again"}" }
 }
 

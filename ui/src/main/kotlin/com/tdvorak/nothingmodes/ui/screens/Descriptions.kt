@@ -178,7 +178,7 @@ fun triggerTypeDescription(trigger: Trigger): String =
         is Trigger.Connectivity -> "When connectivity changes"
         is Trigger.Boot -> "When the phone finishes booting"
         is Trigger.ScreenshotTaken -> "When a new screenshot is saved"
-        is Trigger.NfcTag -> "When you tap this mode's NFC tag"
+        is Trigger.NfcTag -> "When its NFC tag is tapped"
         is Trigger.BatteryLevel -> "When battery crosses a level"
         is Trigger.ScreenStateTrigger -> "When the screen turns on or off"
         is Trigger.AppOpened -> "When an app is opened"
