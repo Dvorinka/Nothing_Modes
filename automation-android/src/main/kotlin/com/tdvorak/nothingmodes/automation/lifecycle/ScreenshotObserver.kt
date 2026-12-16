@@ -8,6 +8,7 @@ import android.os.HandlerThread
 import android.provider.MediaStore
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
@@ -65,6 +66,8 @@ class ScreenshotObserver(
 
     fun stop() {
         runCatching { context.contentResolver.unregisterContentObserver(observer) }
+        scope.cancel()
+        thread.quitSafely()
     }
 
     private suspend fun checkNewScreenshots() {
