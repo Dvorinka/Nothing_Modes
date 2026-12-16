@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.19.32]
+
+### Added
+- Modes and Routines tabs on the home screen, splitting the home list into the two tabs.
+- Active overrides sheet with End now, a Bluetooth revert toggle in action config, and an Orientation (portrait/landscape) condition option.
+- Text transform action (UPPERCASE, LOWERCASE, TRIM, CAPITALIZE), pictureUri per mode, and the new action types APP_PAIR, HOME_SHORTCUT, QS_TILE, DND_EXCEPTIONS, APP_USAGE_LIMITS, PERIODIC_CLEANUP, OCR_TEXT.
+- Screenshot-taken trigger and App closed trigger for exit-edge routines.
+
+### Changed
+- Switching between Modes and Routines tabs now clears the selection, so batch actions (Enable, Disable, Delete, Run selected) can no longer act on items hidden in the other tab.
+
+### Fixed
+- Scheduler now re-arms alarms on time and timezone changes.
+- Glyph recognition now recognises retail Phone (4a) A069 as light-stripe hardware.
+- Stopping the screenshot observer now cancels its coroutine scope and quits the handler thread.
+- Picture URIs picked via the system document picker now request persistable read permission so they can be read after process restart, and OCR text extraction reports failure instead of crashing when the image cannot be decoded.
+
 ## [0.19.31]
 
 ### Added

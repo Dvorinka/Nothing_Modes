@@ -1,0 +1,1 @@
+Modes and Routines tabs, new triggers and actions (Text transform, pictureUri, APP_PAIR, HOME_SHORTCUT, QS_TILE, DND_EXCEPTIONS, APP_USAGE_LIMITS, PERIODIC_CLEANUP, OCR_TEXT), scheduler/glyph fixes, and screenshot observer cleanup — v0.19.32.
