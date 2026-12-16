@@ -155,6 +155,10 @@ object PrivacyScrubber {
                 if (action.text.isNotBlank()) missing += "clipboard text"
                 action.copy(text = "")
             }
+            is Action.TextTransform -> {
+                if (action.input.isNotBlank()) missing += "text input"
+                action.copy(input = "")
+            }
             is Action.OpenUrl -> {
                 if (action.url.isNotBlank()) missing += "URL"
                 action.copy(url = "")

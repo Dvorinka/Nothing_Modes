@@ -117,6 +117,7 @@ fun actionDescription(action: Action): String =
             is Action.GlyphTurnOff -> "Glyph Off"
             is Action.SetGlyphInterface -> "Glyph interface: ${if (action.on) "On" else "Off"}"
             is Action.CopyText -> if (action.text.isBlank()) "Copy text" else "Copy: ${action.text.take(30)}"
+            is Action.TextTransform -> "Text transform ${action.transform.name.lowercase()}: ${action.input.take(30)}"
             is Action.Wait -> "Wait: ${formatDuration(action.durationMs)}"
             is Action.WriteSetting -> "Write: ${action.namespace.name.enumLabel()}/${action.key}=${action.value}"
             is Action.SetAutoRotate -> "Auto-rotate: ${if (action.on) "On" else "Off"}"

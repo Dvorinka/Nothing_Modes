@@ -181,7 +181,12 @@ fun GlyphPreviewScreen(
                             "Open system Glyph settings",
                             Modifier.weight(1f),
                         ) {
-                            toysBridge.openToysManager() || toysBridge.openAodToyPicker()
+                            // Light-stripe devices (e.g. Phone (4a)) have no Glyph
+                            // Toys manager; fall back to system Settings, where the
+                            // Glyph section lives, instead of a dead-end toast (#78).
+                            toysBridge.openToysManager() ||
+                                toysBridge.openAodToyPicker() ||
+                                openSystemSettings(context)
                         }
                     }
                     if (!systemInstalled) {
@@ -270,6 +275,13 @@ fun GlyphPreviewScreen(
             }
         }
     }
+}
+
+private fun openSystemSettings(context: Context): Boolean {
+    val intent =
+        Intent(android.provider.Settings.ACTION_SETTINGS)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    return runCatching { context.startActivity(intent) }.isSuccess
 }
 
 private const val GLYPH_MUSEUM_PKG = "com.pauwma.glyphmuseum"

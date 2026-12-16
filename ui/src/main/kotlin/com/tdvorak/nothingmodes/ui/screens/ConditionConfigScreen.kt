@@ -26,6 +26,7 @@ import com.tdvorak.nothingmodes.engine.model.CallState
 import com.tdvorak.nothingmodes.engine.model.ChargerSource
 import com.tdvorak.nothingmodes.engine.model.CmpOp
 import com.tdvorak.nothingmodes.engine.model.Condition
+import com.tdvorak.nothingmodes.engine.model.DeviceOrientation
 import com.tdvorak.nothingmodes.engine.model.DayOfWeek
 import com.tdvorak.nothingmodes.engine.model.ScreenState
 import com.tdvorak.nothingmodes.engine.model.VolumeStream
@@ -233,6 +234,26 @@ fun ConditionConfigScreen(
                             label = "Media playing",
                             checked = c.playing,
                             onChange = { condition = c.copy(playing = it) },
+                        )
+                    }
+
+                    is Condition.OrientationIs -> {
+                        NothingEnumSelector(
+                            label = "Orientation",
+                            value = c.orientation.name.lowercase().replaceFirstChar { it.titlecase() },
+                            options = listOf("Portrait", "Landscape"),
+                            onSelect = {
+                                condition =
+                                    c.copy(
+                                        orientation =
+                                            if (it == "Landscape") {
+                                                DeviceOrientation.LANDSCAPE
+                                            } else {
+                                                DeviceOrientation.PORTRAIT
+                                            },
+                                    )
+                            },
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
 

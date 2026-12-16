@@ -1,6 +1,7 @@
 package com.tdvorak.nothingmodes.ui.screens
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.automirrored.outlined.MobileScreenShare
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.BluetoothConnected
@@ -116,9 +117,11 @@ fun iconForTrigger(trigger: Trigger): ImageVector =
                 ConnMedium.AIRPLANE -> Icons.Outlined.AirplanemodeActive
             }
         is Trigger.Boot -> Icons.Outlined.PowerSettingsNew
+        is Trigger.ScreenshotTaken -> Icons.Outlined.Devices
         is Trigger.BatteryLevel -> Icons.Outlined.BatteryFull
         is Trigger.ScreenStateTrigger -> Icons.Outlined.Devices
         is Trigger.AppOpened -> Icons.Outlined.Apps
+        is Trigger.AppClosed -> Icons.AutoMirrored.Outlined.Logout
         is Trigger.Geofence -> Icons.Outlined.LocationOn
         is Trigger.BluetoothDevice -> Icons.Outlined.Bluetooth
         is Trigger.WifiConnected -> Icons.Outlined.Wifi
@@ -151,6 +154,7 @@ fun iconForCondition(condition: Condition): ImageVector =
         is Condition.PowerSaving -> Icons.Outlined.PowerSettingsNew
         is Condition.DarkModeActive -> Icons.Outlined.DarkMode
         is Condition.MediaPlaying -> Icons.Outlined.GraphicEq
+        is Condition.OrientationIs -> Icons.Outlined.ScreenRotation
         is Condition.RingerMode -> Icons.AutoMirrored.Outlined.VolumeUp
         is Condition.AirplaneModeOn -> Icons.Outlined.Flight
         is Condition.NfcEnabled -> Icons.Outlined.Nfc
@@ -225,6 +229,7 @@ fun iconForAction(action: Action): ImageVector =
         is Action.Wait -> Icons.Outlined.Snooze
         is Action.SendSms -> Icons.Outlined.Sms
         is Action.CopyText -> Icons.Outlined.ContentCopy
+        is Action.TextTransform -> Icons.Outlined.FormatSize
         is Action.WriteSetting -> Icons.Outlined.Settings
         is Action.SetGlyphInterface -> Icons.Outlined.ToggleOn
         is Action.SetFontScale -> Icons.Outlined.FormatSize
@@ -302,6 +307,7 @@ private fun iconForDeviceStateKey(key: String): ImageVector =
 internal fun appPackageOf(item: Any): String? =
     when (item) {
         is Trigger.AppOpened -> item.pkg
+        is Trigger.AppClosed -> item.pkg
         is Trigger.Notification -> item.pkg
         is Trigger.MediaPlayback -> item.packageName
         is Trigger.MediaTrackChanged -> item.packageName

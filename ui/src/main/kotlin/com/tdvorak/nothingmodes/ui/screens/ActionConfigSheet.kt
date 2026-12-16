@@ -220,6 +220,13 @@ fun ActionConfigContent(
                 checked = a.on,
                 onChange = { onActionChange(a.copy(on = it)) },
             )
+            // Explicit revert (#77): snapshot-restore is the default; turning
+            // this off leaves Bluetooth as-is when the mode/routine ends.
+            BooleanRow(
+                label = "Revert when mode ends",
+                checked = a.restore,
+                onChange = { onActionChange(a.copy(restore = it)) },
+            )
         }
 
         is Action.ConnectBluetoothDevice -> ConnectBluetoothDeviceConfig(a, onActionChange)
@@ -777,6 +784,23 @@ fun ActionConfigContent(
             )
         }
 
+        is Action.TextTransform -> {
+            NothingInput(
+                value = a.input,
+                onValueChange = { onActionChange(a.copy(input = it)) },
+                label = "Text to transform",
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(modifier = Modifier.height(NothingSpacing.sm))
+            NothingEnumSelector(
+                label = "Transform",
+                value = a.transform.name.enumLabel(),
+                options = enumLabelList<Action.TextTransformType>(),
+                onSelect = { onActionChange(a.copy(transform = enumByLabel<Action.TextTransformType>(it))) },
+                infoText = "Uppercase / lowercase / trim / capitalize the text, then copy the result to the clipboard.",
+            )
+        }
+
         is Action.OpenUrl -> {
             NothingInput(
                 value = a.url,
@@ -854,6 +878,12 @@ fun ActionConfigContent(
                 label = "Message",
                 modifier = Modifier.fillMaxWidth(),
             )
+            Text(
+                text = "Placeholders: %title, %text, %sender, %package (from the firing notification/SMS).",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
 
         is Action.SpeakText -> {
@@ -861,6 +891,12 @@ fun ActionConfigContent(
                 value = a.text,
                 onValueChange = { onActionChange(a.copy(text = it)) },
                 label = "Text to speak",
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(
+                text = "Placeholders: %title, %text, %sender, %package (from the firing notification/SMS).",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth(),
             )
         }

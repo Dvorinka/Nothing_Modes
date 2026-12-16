@@ -176,6 +176,13 @@ sealed interface Trigger {
         val pkg: String,
     ) : Trigger
 
+    /** Fires when [pkg] leaves the foreground (app exit / switch away) (#77). */
+    @Serializable
+    @SerialName("app_closed")
+    data class AppClosed(
+        val pkg: String,
+    ) : Trigger
+
     @Serializable
     @SerialName("geofence")
     data class Geofence(
@@ -224,6 +231,11 @@ sealed interface Trigger {
         /** Explicitly picked events; empty falls back to the title/calendar filters. */
         val events: List<PickedCalendarEvent> = emptyList(),
     ) : Trigger
+
+    /** A screenshot was saved. Requires media-images read permission. */
+    @Serializable
+    @SerialName("screenshot_taken")
+    data object ScreenshotTaken : Trigger
 
     /** Charger plugged in or unplugged. source = optional filter (e.g. WIRELESS). */
     @Serializable

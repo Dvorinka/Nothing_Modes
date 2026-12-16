@@ -82,6 +82,11 @@ class TriggerMatcher {
                     event.inForeground &&
                     event.pkg == trigger.pkg
 
+            is Trigger.AppClosed ->
+                event is TriggerEvent.AppForegroundChanged &&
+                    !event.inForeground &&
+                    event.pkg == trigger.pkg
+
             is Trigger.Geofence ->
                 event is TriggerEvent.GeofenceTriggered &&
                     event.transition == trigger.transition
@@ -97,6 +102,8 @@ class TriggerMatcher {
             is Trigger.WifiConnected ->
                 event is TriggerEvent.WifiConnectedChanged &&
                     (trigger.ssid == null || event.ssid?.contains(trigger.ssid, ignoreCase = true) == true)
+
+            is Trigger.ScreenshotTaken -> event is TriggerEvent.ScreenshotTaken
 
             is Trigger.CalendarEvent ->
                 event is TriggerEvent.CalendarEventChanged &&

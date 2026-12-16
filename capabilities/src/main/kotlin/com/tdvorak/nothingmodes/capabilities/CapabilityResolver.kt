@@ -54,11 +54,13 @@ class CapabilityResolver(
             CapabilityIds.TRIGGER_DEVICE_STATE -> true
             CapabilityIds.TRIGGER_TORCH_STATE -> capabilities.hasFlashlight
             CapabilityIds.TRIGGER_APP_OPENED -> capabilities.hasUsageAccess
+            CapabilityIds.TRIGGER_APP_CLOSED -> capabilities.hasUsageAccess
             CapabilityIds.TRIGGER_GEOFENCE -> capabilities.hasLocation && capabilities.hasLocationPermission
             CapabilityIds.TRIGGER_GEOFENCE_BACKGROUND ->
                 capabilities.androidVersion < 29 || capabilities.hasBackgroundLocationPermission
             CapabilityIds.TRIGGER_MANUAL -> true
             CapabilityIds.TRIGGER_CALENDAR_EVENT -> capabilities.hasReadCalendar
+            CapabilityIds.TRIGGER_SCREENSHOT -> capabilities.hasMediaImages
             CapabilityIds.TRIGGER_MEDIA_PLAYBACK,
             CapabilityIds.TRIGGER_MEDIA_TRACK,
             -> capabilities.hasNotificationListenerAccess
@@ -231,6 +233,7 @@ class CapabilityResolver(
             -> "No Glyph Matrix on this device"
             CapabilityIds.TRIGGER_NOTIFICATION -> "Notification access required — the app can't see incoming notifications"
             CapabilityIds.TRIGGER_APP_OPENED -> "Usage access required — the app can't see which app is open"
+            CapabilityIds.TRIGGER_APP_CLOSED -> "Usage access required — the app can't see which app is open"
             CapabilityIds.TRIGGER_GEOFENCE -> "Location permission required"
             CapabilityIds.TRIGGER_GEOFENCE_BACKGROUND -> "Background location required so geofences work while the app is closed"
             CapabilityIds.STATE_FOREGROUND_APP -> "Usage access required — the app can't see which app is open"
@@ -240,6 +243,7 @@ class CapabilityResolver(
             CapabilityIds.TRIGGER_PHONE_CALL -> "Phone state permission required"
             CapabilityIds.TRIGGER_PHONE_CALLER -> "Call log permission required to match a caller number"
             CapabilityIds.TRIGGER_CALENDAR_EVENT -> "Calendar permission required"
+            CapabilityIds.TRIGGER_SCREENSHOT -> "Photos permission required — the app can't see new screenshots"
             CapabilityIds.TRIGGER_MEDIA_PLAYBACK,
             CapabilityIds.TRIGGER_MEDIA_TRACK,
             -> "Notification access required — the app can't see media sessions"

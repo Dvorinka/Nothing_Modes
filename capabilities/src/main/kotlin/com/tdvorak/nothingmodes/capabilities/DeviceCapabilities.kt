@@ -29,6 +29,7 @@ data class DeviceCapabilities(
     val hasBackgroundLocationPermission: Boolean = false,
     val hasActiveDeviceAdmin: Boolean = false,
     val hasReadCalendar: Boolean = false,
+    val hasMediaImages: Boolean = false,
     val hasReceiveSms: Boolean = false,
     val hasSendSms: Boolean = false,
     val hasReadPhoneState: Boolean = false,

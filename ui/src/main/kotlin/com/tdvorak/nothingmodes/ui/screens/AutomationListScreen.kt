@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -31,6 +33,9 @@ import androidx.compose.material.icons.automirrored.outlined.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -68,6 +73,7 @@ import com.tdvorak.nothingmodes.data.dao.ScheduledTimeAlarmDao
 import com.tdvorak.nothingmodes.engine.model.Automation
 import com.tdvorak.nothingmodes.engine.model.AutomationId
 import com.tdvorak.nothingmodes.engine.model.AutomationStatus
+import com.tdvorak.nothingmodes.engine.model.AutomationType
 import com.tdvorak.nothingmodes.engine.model.CapabilityLabels
 import com.tdvorak.nothingmodes.engine.model.Condition
 import com.tdvorak.nothingmodes.engine.model.Trigger
@@ -84,6 +90,7 @@ import com.tdvorak.nothingmodes.ui.theme.NothingCard
 import com.tdvorak.nothingmodes.ui.theme.NothingColors
 import com.tdvorak.nothingmodes.ui.theme.NothingCompactPillButton
 import com.tdvorak.nothingmodes.ui.theme.NothingDotGrid
+import com.tdvorak.nothingmodes.ui.theme.NothingDragHandle
 import com.tdvorak.nothingmodes.ui.theme.NothingEmptyState
 import com.tdvorak.nothingmodes.ui.theme.NothingFonts
 import com.tdvorak.nothingmodes.ui.theme.NothingGhostButton
@@ -198,6 +205,16 @@ class AutomationListViewModel
             _items.value.find { it.id == id }?.let { runNow(it) }
         }
 
+        /** End an active mode now — same path as the controls-notification button. */
+        fun endNow(automation: Automation) {
+            val intent =
+                Intent(context, AutomationService::class.java).apply {
+                    action = AutomationService.ACTION_MODE_END_NOW
+                    putExtra(AutomationService.EXTRA_MANUAL_ID, automation.id.value)
+                }
+            context.startForegroundServiceSafely(intent)
+        }
+
         fun toggleEnabled(automation: Automation) {
             viewModelScope.launch {
                 val updated = automation.copy(enabled = !automation.enabled)
@@ -263,8 +280,8 @@ class AutomationListViewModel
             _selected.value = if (_selected.value.contains(id)) _selected.value - id else _selected.value + id
         }
 
-        fun selectAll() {
-            _selected.value = _items.value.map { it.id }.toSet()
+        fun selectAll(ids: Collection<AutomationId>) {
+            _selected.value = ids.toSet()
         }
 
         fun clearSelection() {
@@ -407,7 +424,13 @@ fun AutomationListScreen(
     val healthAlerts by viewModel.healthAlerts.collectAsState()
     val inSelection = selected.isNotEmpty()
 
-    val visibleItems = items
+    // Samsung-style split (#77): Modes are persistent state profiles,
+    // Routines are event-driven rules. The type already lives on the model
+    // and is auto-derived by the builder; this only splits the list view.
+    var selectedTab by remember { mutableStateOf(AutomationType.MODE) }
+    val visibleItems = items.filter { it.type == selectedTab }
+    val activeOverrides = items.filter { activeIds.contains(it.id.value) }
+    var showActiveOverrides by remember { mutableStateOf(false) }
 
     val importLauncher =
         rememberLauncherForActivityResult(
@@ -443,6 +466,21 @@ fun AutomationListScreen(
             snackbarHostState.showSnackbar(savedMessage, withDismissAction = true)
             onSavedMessageConsumed()
         }
+    }
+
+    if (showActiveOverrides) {
+        ActiveOverridesSheet(
+            automations = activeOverrides,
+            onEndNow = { viewModel.endNow(it) },
+            onOpen = { id ->
+                showActiveOverrides = false
+                onAutomationClick(id)
+            },
+            onDismiss = {
+                showActiveOverrides = false
+                viewModel.load()
+            },
+        )
     }
 
     Scaffold(
@@ -574,9 +612,43 @@ fun AutomationListScreen(
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         Column(modifier = Modifier.padding(bottom = NothingSpacing.sm)) {
                             NothingScreenHero(
-                                title = "MODES",
-                                caption = "${visibleItems.size} ${if (visibleItems.size == 1) "mode" else "modes"}",
+                                title = if (selectedTab == AutomationType.MODE) "MODES" else "ROUTINES",
+                                caption =
+                                    "${visibleItems.size} " +
+                                        if (selectedTab == AutomationType.MODE) {
+                                            if (visibleItems.size == 1) "mode" else "modes"
+                                        } else {
+                                            if (visibleItems.size == 1) "routine" else "routines"
+                                        },
                             )
+                            Spacer(modifier = Modifier.height(NothingSpacing.md))
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
+                                modifier = Modifier.padding(bottom = NothingSpacing.md),
+                            ) {
+                                NothingCompactPillButton(
+                                    text = "MODES (${items.count { it.type == AutomationType.MODE }})",
+                                    active = selectedTab == AutomationType.MODE,
+                                    onClick = {
+                                        selectedTab = AutomationType.MODE
+                                        viewModel.clearSelection()
+                                    },
+                                )
+                                NothingCompactPillButton(
+                                    text = "ROUTINES (${items.count { it.type == AutomationType.ROUTINE }})",
+                                    active = selectedTab == AutomationType.ROUTINE,
+                                    onClick = {
+                                        selectedTab = AutomationType.ROUTINE
+                                        viewModel.clearSelection()
+                                    },
+                                )
+                                if (activeOverrides.isNotEmpty()) {
+                                    NothingCompactPillButton(
+                                        text = "ACTIVE (${activeOverrides.size})",
+                                        onClick = { showActiveOverrides = true },
+                                    )
+                                }
+                            }
                             Spacer(modifier = Modifier.height(NothingSpacing.lg))
                             val dotStates =
                                 remember(visibleItems, activeIds, nextFires) {
@@ -654,7 +726,7 @@ fun AutomationListScreen(
                                     letterSpacing = 1.0.sp,
                                     modifier =
                                         Modifier
-                                            .clickable(onClick = viewModel::selectAll)
+                                            .clickable(onClick = { viewModel.selectAll(visibleItems.map { it.id }) })
                                             .padding(vertical = NothingSpacing.sm),
                                 )
                                 Spacer(modifier = Modifier.weight(1f))
@@ -666,6 +738,22 @@ fun AutomationListScreen(
                                     letterSpacing = 1.0.sp,
                                 )
                             }
+                        }
+                    }
+
+                    if (visibleItems.isEmpty()) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            Text(
+                                text =
+                                    if (selectedTab == AutomationType.MODE) {
+                                        "No modes yet. Tap + to create one — modes hold settings until turned off."
+                                    } else {
+                                        "No routines yet. Tap + to create one — routines react to triggers and revert when they end."
+                                    },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                         }
                     }
 
@@ -780,6 +868,81 @@ private fun ModeHeroCard(
         }
         Spacer(modifier = Modifier.height(NothingSpacing.md))
         ModeDotRow(states = dotStates)
+    }
+}
+
+/**
+ * Everything currently overriding device state (#77): active modes with a
+ * one-tap End now, which runs the same teardown as the controls
+ * notification (snapshot restore, then end actions).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ActiveOverridesSheet(
+    automations: List<Automation>,
+    onEndNow: (Automation) -> Unit,
+    onOpen: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        shape = NothingShapes.sheet,
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        tonalElevation = 0.dp,
+        dragHandle = { NothingDragHandle() },
+    ) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(NothingSpacing.md)
+                    .padding(bottom = NothingSpacing.xl)
+                    .verticalScroll(rememberScrollState()),
+        ) {
+            NothingLabel(text = "Active overrides")
+            Spacer(modifier = Modifier.height(NothingSpacing.md))
+            if (automations.isEmpty()) {
+                Text(
+                    text = "No modes are currently active.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            automations.forEach { automation ->
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { onOpen(automation.id.value) }
+                            .padding(vertical = NothingSpacing.sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(NothingSpacing.md),
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = automation.name,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text =
+                                if (automation.type == AutomationType.MODE) "Mode" else "Routine",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontFamily = NothingFonts.mono(),
+                        )
+                    }
+                    NothingCompactPillButton(
+                        text = "END NOW",
+                        onClick = { onEndNow(automation) },
+                    )
+                }
+            }
+        }
     }
 }
 

@@ -18,9 +18,13 @@ class BootWorker(
     params: WorkerParameters,
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
+        // Boot passes ACTION_BOOT (re-arm + BootCompleted dispatch); a
+        // time/timezone change passes ACTION_RESCHEDULE (re-arm only).
+        val serviceAction =
+            inputData.getString(KEY_SERVICE_ACTION) ?: AutomationService.ACTION_BOOT
         applicationContext.startForegroundServiceSafely(
             Intent(applicationContext, AutomationService::class.java)
-                .setAction(AutomationService.ACTION_BOOT),
+                .setAction(serviceAction),
         )
         applicationContext.startForegroundServiceSafely(
             Intent(applicationContext, PersistentMonitorService::class.java),
@@ -30,5 +34,6 @@ class BootWorker(
 
     companion object {
         const val WORK_NAME = "boot_reschedule"
+        const val KEY_SERVICE_ACTION = "service_action"
     }
 }

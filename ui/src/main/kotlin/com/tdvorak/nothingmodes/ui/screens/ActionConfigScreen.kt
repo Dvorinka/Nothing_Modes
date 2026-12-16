@@ -111,6 +111,11 @@ fun ActionConfigScreen(
                             checked = a.on,
                             onChange = { action = a.copy(on = it) },
                         )
+                        BooleanRow(
+                            label = "Revert when mode ends",
+                            checked = a.restore,
+                            onChange = { action = a.copy(restore = it) },
+                        )
                     }
 
                     is Action.ConnectBluetoothDevice ->
@@ -435,6 +440,21 @@ fun ActionConfigScreen(
                             value = a.text,
                             onValueChange = { action = a.copy(text = it) },
                             label = "Text to copy",
+                        )
+                    }
+
+                    is Action.TextTransform -> {
+                        NothingInput(
+                            value = a.input,
+                            onValueChange = { action = a.copy(input = it) },
+                            label = "Text to transform",
+                        )
+                        Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                        NothingEnumSelector(
+                            label = "Transform",
+                            value = a.transform.name.enumLabel(),
+                            options = enumLabelList<Action.TextTransformType>(),
+                            onSelect = { action = a.copy(transform = enumByLabel<Action.TextTransformType>(it)) },
                         )
                     }
 

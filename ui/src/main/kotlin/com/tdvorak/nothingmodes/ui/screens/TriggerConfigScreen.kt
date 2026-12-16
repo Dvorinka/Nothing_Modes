@@ -32,6 +32,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -266,6 +267,7 @@ private fun triggerTypes(): List<TriggerType> =
         TriggerType("Calendar", "Schedule", Icons.Outlined.CalendarMonth, Trigger.CalendarEvent()),
         TriggerType("Manual", "Manual", Icons.Outlined.TouchApp, Trigger.Manual),
         TriggerType("Boot", "Device", Icons.Outlined.PowerSettingsNew, Trigger.Boot),
+        TriggerType("Screenshot", "Device", Icons.Outlined.Devices, Trigger.ScreenshotTaken),
         TriggerType("Screen", "Device", Icons.Outlined.Devices, Trigger.ScreenStateTrigger(ScreenState.ON)),
         TriggerType("Battery", "Battery", Icons.Outlined.BatteryFull, Trigger.BatteryLevel(20)),
         TriggerType("Charger", "Battery", Icons.Outlined.BatteryChargingFull, Trigger.ChargerConnected()),
@@ -280,6 +282,7 @@ private fun triggerTypes(): List<TriggerType> =
         TriggerType("Failed login", "Device", Icons.Outlined.Password, Trigger.FailedLogin),
         TriggerType("Shake", "Device", Icons.Outlined.Vibration, Trigger.Shake),
         TriggerType("App opened", "Apps", Icons.Outlined.Apps, Trigger.AppOpened("")),
+        TriggerType("App closed", "Apps", Icons.AutoMirrored.Outlined.Logout, Trigger.AppClosed("")),
         TriggerType("Notification", "Apps", Icons.Outlined.Notifications, Trigger.Notification("")),
         TriggerType("Phone", "Connections", Icons.Outlined.Phone, Trigger.PhoneState(PhoneEvent.INCOMING_CALL)),
         TriggerType("Connectivity", "Connections", Icons.Outlined.Wifi, Trigger.Connectivity(ConnMedium.WIFI, ConnState.CONNECTED)),
@@ -608,6 +611,7 @@ private fun TriggerConfigContent(
         is Trigger.Immediate,
         is Trigger.Manual,
         is Trigger.Boot,
+        is Trigger.ScreenshotTaken,
         is Trigger.DeviceUnlocked,
         is Trigger.DeviceLocked,
         is Trigger.FailedLogin,
@@ -634,6 +638,9 @@ private fun TriggerConfigContent(
                         is Trigger.Boot ->
                             "Fires after the phone finishes starting up. " +
                                 "The mode must be armed when the phone reboots."
+                        is Trigger.ScreenshotTaken ->
+                            "Fires whenever a new screenshot is saved to the media store. " +
+                                "Photos permission is required."
                         is Trigger.DeviceUnlocked ->
                             "Fires when you unlock the phone with your PIN, " +
                                 "fingerprint, or face."
@@ -740,6 +747,16 @@ private fun TriggerConfigContent(
         is Trigger.AppOpened ->
             Column {
                 HelpText(text = "Fires when this app moves to the foreground. Usage access may be required to detect foreground changes.")
+                Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                AppPicker(
+                    currentPackage = t.pkg,
+                    onPkgChange = { onUpdate(t.copy(pkg = it)) },
+                )
+            }
+
+        is Trigger.AppClosed ->
+            Column {
+                HelpText(text = "Fires when this app leaves the foreground (closed or switched away). Usage access may be required to detect foreground changes.")
                 Spacer(modifier = Modifier.height(NothingSpacing.sm))
                 AppPicker(
                     currentPackage = t.pkg,

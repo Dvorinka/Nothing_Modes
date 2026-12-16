@@ -75,6 +75,7 @@ object ModeExplainer {
                 }
             }
             Trigger.Boot -> "the device finishes booting"
+            Trigger.ScreenshotTaken -> "a new screenshot is saved"
             is Trigger.BatteryLevel -> {
                 val direction =
                     trigger.direction
@@ -88,6 +89,7 @@ object ModeExplainer {
             }
             is Trigger.ScreenStateTrigger -> "the screen ${describeScreenState(trigger.state)}"
             is Trigger.AppOpened -> "${trigger.pkg} comes to the foreground"
+            is Trigger.AppClosed -> "${trigger.pkg} leaves the foreground"
             is Trigger.Geofence -> "the device ${trigger.transition.name.lowercase()}s the area around (${trigger.lat}, ${trigger.lng}, r=${trigger.radiusM}m)"
             Trigger.Manual -> "the user taps Run"
             is Trigger.BluetoothDevice -> {
@@ -170,6 +172,7 @@ object ModeExplainer {
             is Condition.DarkModeActive -> "dark mode ${if (condition.active) "is" else "is not"} active"
             is Condition.PowerSaving -> "power saving ${if (condition.on) "is" else "is not"} on"
             is Condition.MediaPlaying -> "media ${if (condition.playing) "is" else "is not"} playing"
+            is Condition.OrientationIs -> "the device is in ${condition.orientation.name.lowercase()} orientation"
             is Condition.RingerMode -> "ringer mode is ${condition.mode}"
             is Condition.AirplaneModeOn -> "airplane mode ${if (condition.on) "is" else "is not"} on"
             is Condition.NfcEnabled -> "NFC ${if (condition.enabled) "is" else "is not"} enabled"
@@ -243,6 +246,7 @@ object ModeExplainer {
             Action.GlyphTurnOff -> "turn off Glyph"
             is Action.SetGlyphInterface -> "turn the Glyph interface ${if (action.on) "on" else "off"}"
             is Action.CopyText -> "copy '${action.text}' to clipboard"
+            is Action.TextTransform -> "transform text '${action.input}' via ${action.transform.name.lowercase()}"
             is Action.Wait -> "wait ${action.durationMs}ms"
             is Action.WriteSetting -> "write ${action.namespace} setting ${action.key}=${action.value}"
             is Action.SetAutoRotate -> "set auto rotate ${if (action.on) "on" else "off"}"

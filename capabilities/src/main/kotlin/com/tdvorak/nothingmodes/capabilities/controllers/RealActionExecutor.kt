@@ -50,6 +50,7 @@ import com.tdvorak.nothingmodes.engine.runtime.ActionResult
 import com.tdvorak.nothingmodes.engine.runtime.ActiveNotifications
 import com.tdvorak.nothingmodes.engine.runtime.FeatureFlags
 import com.tdvorak.nothingmodes.engine.runtime.FireContext
+import com.tdvorak.nothingmodes.engine.runtime.substitutePayload
 import com.tdvorak.nothingmodes.nothing.GlyphPreflight
 import com.tdvorak.nothingmodes.nothing.GlyphPresets
 import com.tdvorak.nothingmodes.nothing.NothingGlyphMatrixProvider
@@ -314,8 +315,8 @@ class RealActionExecutor(
             is Action.OpenClock -> openClock(action, context)
             is Action.HttpRequest -> httpRequest(action)
             is Action.ShellCommand -> executeShell(listOf("sh", "-c", action.command))
-            is Action.ShowToast -> showToast(action.message)
-            is Action.SpeakText -> speakText(action.text)
+            is Action.ShowToast -> showToast(context.substitutePayload(action.message))
+            is Action.SpeakText -> speakText(context.substitutePayload(action.text))
             is Action.RunMode ->
                 when {
                     action.automationId == context.automationId.value -> ActionResult.Failure("a mode cannot run itself")

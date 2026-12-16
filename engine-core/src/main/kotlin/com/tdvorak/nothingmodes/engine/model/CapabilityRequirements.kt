@@ -23,6 +23,7 @@ object CapabilityIds {
     const val TRIGGER_BATTERY_LEVEL = "trigger_battery_level"
     const val TRIGGER_SCREEN_STATE = "trigger_screen_state"
     const val TRIGGER_APP_OPENED = "trigger_app_opened"
+    const val TRIGGER_APP_CLOSED = "trigger_app_closed"
     const val TRIGGER_GEOFENCE = "trigger_geofence"
     /** Android 10+ requires background location before geofences can fire while the app is closed. */
     const val TRIGGER_GEOFENCE_BACKGROUND = "trigger_geofence_background"
@@ -30,6 +31,7 @@ object CapabilityIds {
     const val TRIGGER_BT_DEVICE = "trigger_bt_device"
     const val TRIGGER_WIFI_CONNECTED = "trigger_wifi_connected"
     const val TRIGGER_CALENDAR_EVENT = "trigger_calendar_event"
+    const val TRIGGER_SCREENSHOT = "trigger_screenshot"
     const val TRIGGER_TORCH_STATE = "trigger_torch_state"
     const val TRIGGER_MEDIA_PLAYBACK = "trigger_media_playback"
     const val TRIGGER_MEDIA_TRACK = "trigger_media_track"
@@ -85,6 +87,7 @@ object CapabilityIds {
     const val ACTION_GLYPH_COUNTDOWN = "action_glyph_countdown"
     const val ACTION_GLYPH_MUSIC = "action_glyph_music"
     const val ACTION_COPY_TEXT = "action_copy_text"
+    const val ACTION_TEXT_TRANSFORM = "action_text_transform"
     const val ACTION_WAIT = "action_wait"
     const val ACTION_WRITE_SETTING = "action_write_setting"
     const val ACTION_SET_AUTO_ROTATE = "action_set_auto_rotate"
@@ -188,7 +191,7 @@ object CapabilityLabels {
             CapabilityIds.TRIGGER_PHONE_SMS -> "Receive SMS permission"
             CapabilityIds.TRIGGER_PHONE_CALL -> "Phone state permission"
             CapabilityIds.TRIGGER_PHONE_CALLER -> "Call log permission"
-            CapabilityIds.TRIGGER_APP_OPENED, CapabilityIds.STATE_FOREGROUND_APP -> "Usage access"
+            CapabilityIds.TRIGGER_APP_OPENED, CapabilityIds.TRIGGER_APP_CLOSED, CapabilityIds.STATE_FOREGROUND_APP -> "Usage access"
             CapabilityIds.TRIGGER_TORCH_STATE -> "Camera torch callback"
             CapabilityIds.TRIGGER_MEDIA_PLAYBACK, CapabilityIds.TRIGGER_MEDIA_TRACK -> "Media session access"
             CapabilityIds.TRIGGER_FAILED_LOGIN -> "Device admin access"
@@ -263,11 +266,13 @@ object CapabilityRequirements {
             is Trigger.BatteryLevel -> setOf(CapabilityIds.TRIGGER_BATTERY_LEVEL)
             is Trigger.ScreenStateTrigger -> setOf(CapabilityIds.TRIGGER_SCREEN_STATE)
             is Trigger.AppOpened -> setOf(CapabilityIds.TRIGGER_APP_OPENED)
+            is Trigger.AppClosed -> setOf(CapabilityIds.TRIGGER_APP_CLOSED)
             is Trigger.Geofence -> setOf(CapabilityIds.TRIGGER_GEOFENCE, CapabilityIds.TRIGGER_GEOFENCE_BACKGROUND)
             is Trigger.Manual -> setOf(CapabilityIds.TRIGGER_MANUAL)
             is Trigger.BluetoothDevice -> setOf(CapabilityIds.TRIGGER_BT_DEVICE)
             is Trigger.WifiConnected -> setOf(CapabilityIds.TRIGGER_WIFI_CONNECTED)
             is Trigger.CalendarEvent -> setOf(CapabilityIds.TRIGGER_CALENDAR_EVENT)
+            is Trigger.ScreenshotTaken -> setOf(CapabilityIds.TRIGGER_SCREENSHOT)
             is Trigger.ChargerConnected -> setOf(CapabilityIds.TRIGGER_BATTERY_LEVEL)
             is Trigger.DeviceUnlocked -> setOf(CapabilityIds.TRIGGER_SCREEN_STATE)
             is Trigger.DeviceLocked -> setOf(CapabilityIds.TRIGGER_SCREEN_STATE)
@@ -325,6 +330,7 @@ object CapabilityRequirements {
             is Action.SetGlyphInterface ->
                 setOf(CapabilityIds.ACTION_SET_GLYPH_INTERFACE, CapabilityIds.SHIZUKU_REQUIRED)
             is Action.CopyText -> setOf(CapabilityIds.ACTION_COPY_TEXT)
+            is Action.TextTransform -> setOf(CapabilityIds.ACTION_TEXT_TRANSFORM)
             is Action.Wait -> setOf(CapabilityIds.ACTION_WAIT)
             is Action.WriteSetting -> setOf(CapabilityIds.ACTION_WRITE_SETTING, CapabilityIds.SHIZUKU_REQUIRED)
             is Action.SetAutoRotate -> setOf(CapabilityIds.ACTION_SET_AUTO_ROTATE)
@@ -390,6 +396,7 @@ object CapabilityRequirements {
             is Condition.DarkModeActive -> setOf(CapabilityIds.STATE_READER_SETTING)
             is Condition.PowerSaving -> setOf(CapabilityIds.STATE_READER_SETTING)
             is Condition.MediaPlaying -> setOf(CapabilityIds.STATE_READER_BUILTIN)
+            is Condition.OrientationIs -> setOf(CapabilityIds.STATE_READER_BUILTIN)
             is Condition.RingerMode -> setOf(CapabilityIds.STATE_READER_BUILTIN)
             is Condition.AirplaneModeOn -> setOf(CapabilityIds.STATE_READER_SETTING)
             is Condition.NfcEnabled -> setOf(CapabilityIds.STATE_READER_SETTING)

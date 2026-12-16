@@ -92,6 +92,14 @@ class CapabilityDetector(
                 hasBackgroundLocationPermission = checkBackgroundLocationPermission(),
                 hasActiveDeviceAdmin = checkActiveDeviceAdmin(),
                 hasReadCalendar = checkPermission(android.Manifest.permission.READ_CALENDAR),
+                hasMediaImages =
+                    checkPermission(
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            android.Manifest.permission.READ_MEDIA_IMAGES
+                        } else {
+                            android.Manifest.permission.READ_EXTERNAL_STORAGE
+                        },
+                    ),
                 hasReceiveSms = checkPermission(android.Manifest.permission.RECEIVE_SMS),
                 hasSendSms = checkPermission(android.Manifest.permission.SEND_SMS),
                 hasReadPhoneState = checkPermission(android.Manifest.permission.READ_PHONE_STATE),
@@ -209,16 +217,18 @@ class CapabilityDetector(
 
     private fun resolveDeviceName(model: String): String =
         when {
+            // P-suffixed SKUs first: their base prefixes also match them.
+            model.startsWith("A063P") -> "Phone (4a) Pro"
+            model.startsWith("A142P") -> "Phone (2a) Plus"
+            model.startsWith("A059P") -> "Phone (3a) Pro"
+            model.startsWith("A172P") -> "Phone (4b)"
             model.startsWith("A063") -> "Phone (1)"
             model.startsWith("A065") -> "Phone (2)"
             model.startsWith("A142") -> "Phone (2a)"
-            model.startsWith("A142P") -> "Phone (2a) Plus"
             model.startsWith("A059") -> "Phone (3a)"
-            model.startsWith("A059P") -> "Phone (3a) Pro"
             model.startsWith("A024") -> "Phone (3)"
-            model.startsWith("A063P") -> "Phone (4a) Pro"
             model.startsWith("A172") -> "Phone (4a)"
-            model.startsWith("A172P") -> "Phone (4b)"
+            model.startsWith("A069") -> "Phone (4a)"
             else -> model
         }
 
