@@ -816,7 +816,7 @@ sealed interface Action {
         /** How many times to run the group (#77), 1–20. */
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         val repeat: Int = 1,
-        /** Pause between runs, capped at 5 minutes like Wait. */
+        /** Pause between runs; all pauses together are capped at 5 minutes, like one Wait. */
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         val repeatIntervalMs: Long = 0,
     ) : Action

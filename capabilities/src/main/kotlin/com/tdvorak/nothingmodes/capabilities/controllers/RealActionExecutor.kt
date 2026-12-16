@@ -340,8 +340,12 @@ class RealActionExecutor(
             is Action.SendBroadcast -> sendBroadcastIntent(action)
             is Action.Group -> {
                 val results = mutableListOf<ActionResult>()
-                for (pass in 0 until action.repeat.coerceIn(1, 20)) {
-                    if (pass > 0) delay(action.repeatIntervalMs.coerceIn(0, 300_000))
+                val passes = action.repeat.coerceIn(1, 20)
+                // The engine holds its lock while actions run, so all pauses
+                // together get the same 5-minute budget as one Wait.
+                val gap = action.repeatIntervalMs.coerceIn(0, 300_000L / (passes - 1).coerceAtLeast(1))
+                for (pass in 0 until passes) {
+                    if (pass > 0) delay(gap)
                     action.actions.mapTo(results) { execute(it, context) }
                 }
                 when {

@@ -1361,14 +1361,16 @@ fun ActionConfigContent(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 if (a.repeat > 1) {
+                    // All pauses share a 5-minute budget (the engine waits on them).
+                    val maxGap = 300L / (a.repeat - 1)
                     var gapSecs by remember(a.repeatIntervalMs) { mutableStateOf((a.repeatIntervalMs / 1000).toString()) }
                     NothingInput(
                         value = gapSecs,
                         onValueChange = {
                             gapSecs = it
-                            it.toLongOrNull()?.let { s -> onActionChange(a.copy(repeatIntervalMs = s.coerceIn(0, 300) * 1000)) }
+                            it.toLongOrNull()?.let { s -> onActionChange(a.copy(repeatIntervalMs = s.coerceIn(0, maxGap) * 1000)) }
                         },
-                        label = "Seconds between runs (max 300)",
+                        label = "Seconds between runs (max $maxGap)",
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
