@@ -407,7 +407,7 @@ class PersistentMonitorService : Service() {
         shizukuWatchScope.launch {
             val armed = runCatching { store.armed() }.getOrDefault(emptyList())
             usageStatsMonitor?.setAutomationDispatchEnabled(
-                armed.any { it.trigger is Trigger.AppOpened },
+                armed.any { it.trigger is Trigger.AppOpened || it.trigger is Trigger.AppClosed },
             )
             val sensorKeys =
                 armed

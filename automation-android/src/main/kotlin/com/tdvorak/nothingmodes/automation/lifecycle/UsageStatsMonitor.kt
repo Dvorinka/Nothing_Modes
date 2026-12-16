@@ -115,6 +115,7 @@ class UsageStatsMonitor(
 
         if (pkg != lastForegroundPackage) {
             Log.d(TAG, "Foreground app changed: $lastForegroundPackage -> $pkg")
+            val previousPkg = lastForegroundPackage
             lastForegroundPackage = pkg
             onForegroundPackage(pkg)
             // The first read only establishes the baseline. Replaying an app
@@ -122,10 +123,22 @@ class UsageStatsMonitor(
             // long after the user actually opened the app.
             if (priming || !automationDispatchEnabled) return
 
+            // The previous app left the foreground first — AppClosed triggers
+            // (e.g. rotation-on-exit) key off this edge (#77).
+            if (previousPkg != null) {
+                val exitIntent =
+                    Intent(context, AutomationService::class.java).apply {
+                        action = AutomationService.ACTION_APP_FOREGROUND
+                        putExtra(EXTRA_PACKAGE, previousPkg)
+                        putExtra(EXTRA_IN_FOREGROUND, false)
+                    }
+                context.startForegroundServiceSafely(exitIntent)
+            }
             val intent =
                 Intent(context, AutomationService::class.java).apply {
                     action = AutomationService.ACTION_APP_FOREGROUND
                     putExtra(EXTRA_PACKAGE, pkg)
+                    putExtra(EXTRA_IN_FOREGROUND, true)
                 }
             context.startForegroundServiceSafely(intent)
         }
@@ -155,5 +168,6 @@ class UsageStatsMonitor(
         private const val TAG = "UsageStatsMonitor"
         private const val POLL_INTERVAL_MS = 5000L
         const val EXTRA_PACKAGE = "foreground_pkg"
+        const val EXTRA_IN_FOREGROUND = "in_foreground"
     }
 }

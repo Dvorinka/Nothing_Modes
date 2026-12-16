@@ -586,7 +586,11 @@ class AutomationService : Service() {
             TriggerEvent.AppForegroundChanged(
                 eventId = "app:${System.currentTimeMillis()}",
                 pkg = pkg,
-                inForeground = true,
+                inForeground =
+                    intent.getBooleanExtra(
+                        UsageStatsMonitor.EXTRA_IN_FOREGROUND,
+                        true,
+                    ),
             ),
         )
     }

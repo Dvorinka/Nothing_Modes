@@ -1,6 +1,7 @@
 package com.tdvorak.nothingmodes.ui.screens
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.automirrored.outlined.MobileScreenShare
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.BluetoothConnected
@@ -119,6 +120,7 @@ fun iconForTrigger(trigger: Trigger): ImageVector =
         is Trigger.BatteryLevel -> Icons.Outlined.BatteryFull
         is Trigger.ScreenStateTrigger -> Icons.Outlined.Devices
         is Trigger.AppOpened -> Icons.Outlined.Apps
+        is Trigger.AppClosed -> Icons.AutoMirrored.Outlined.Logout
         is Trigger.Geofence -> Icons.Outlined.LocationOn
         is Trigger.BluetoothDevice -> Icons.Outlined.Bluetooth
         is Trigger.WifiConnected -> Icons.Outlined.Wifi
@@ -294,6 +296,7 @@ private fun iconForDeviceStateKey(key: String): ImageVector =
 internal fun appPackageOf(item: Any): String? =
     when (item) {
         is Trigger.AppOpened -> item.pkg
+        is Trigger.AppClosed -> item.pkg
         is Trigger.Notification -> item.pkg
         is Trigger.MediaPlayback -> item.packageName
         is Trigger.MediaTrackChanged -> item.packageName

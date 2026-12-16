@@ -32,6 +32,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -280,6 +281,7 @@ private fun triggerTypes(): List<TriggerType> =
         TriggerType("Failed login", "Device", Icons.Outlined.Password, Trigger.FailedLogin),
         TriggerType("Shake", "Device", Icons.Outlined.Vibration, Trigger.Shake),
         TriggerType("App opened", "Apps", Icons.Outlined.Apps, Trigger.AppOpened("")),
+        TriggerType("App closed", "Apps", Icons.AutoMirrored.Outlined.Logout, Trigger.AppClosed("")),
         TriggerType("Notification", "Apps", Icons.Outlined.Notifications, Trigger.Notification("")),
         TriggerType("Phone", "Connections", Icons.Outlined.Phone, Trigger.PhoneState(PhoneEvent.INCOMING_CALL)),
         TriggerType("Connectivity", "Connections", Icons.Outlined.Wifi, Trigger.Connectivity(ConnMedium.WIFI, ConnState.CONNECTED)),
@@ -740,6 +742,16 @@ private fun TriggerConfigContent(
         is Trigger.AppOpened ->
             Column {
                 HelpText(text = "Fires when this app moves to the foreground. Usage access may be required to detect foreground changes.")
+                Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                AppPicker(
+                    currentPackage = t.pkg,
+                    onPkgChange = { onUpdate(t.copy(pkg = it)) },
+                )
+            }
+
+        is Trigger.AppClosed ->
+            Column {
+                HelpText(text = "Fires when this app leaves the foreground (closed or switched away). Usage access may be required to detect foreground changes.")
                 Spacer(modifier = Modifier.height(NothingSpacing.sm))
                 AppPicker(
                     currentPackage = t.pkg,

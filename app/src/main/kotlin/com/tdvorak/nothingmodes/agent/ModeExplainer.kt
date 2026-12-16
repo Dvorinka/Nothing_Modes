@@ -88,6 +88,7 @@ object ModeExplainer {
             }
             is Trigger.ScreenStateTrigger -> "the screen ${describeScreenState(trigger.state)}"
             is Trigger.AppOpened -> "${trigger.pkg} comes to the foreground"
+            is Trigger.AppClosed -> "${trigger.pkg} leaves the foreground"
             is Trigger.Geofence -> "the device ${trigger.transition.name.lowercase()}s the area around (${trigger.lat}, ${trigger.lng}, r=${trigger.radiusM}m)"
             Trigger.Manual -> "the user taps Run"
             is Trigger.BluetoothDevice -> {
