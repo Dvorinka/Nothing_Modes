@@ -155,7 +155,7 @@ class RealActionExecutor(
             is Action.QsTile -> qsTile()
             is Action.DndExceptions -> dndExceptions()
             is Action.AppUsageLimits -> appUsageLimits()
-            is Action.PeriodicCleanup -> periodicCleanup()
+            is Action.PeriodicCleanup -> periodicCleanup(action)
             is Action.OcrText -> ocrText()
             is Action.LaunchApp -> {
                 val results = action.packages.map { launchApp(it, action, context) }
@@ -1354,13 +1354,42 @@ class RealActionExecutor(
         ActionResult.Failure("Android only lets you add Quick Settings tiles from the tile editor")
 
     private fun dndExceptions(): ActionResult =
-        ActionResult.Failure("Android does not let apps change per-app Do Not Disturb exceptions")
+        // Nothing to apply at fire time: while the automation stays active the
+        // notification listener silences everything outside the exception
+        // list, recomputed from activation state on every mode edge (#77).
+        ActionResult.Success
 
     private fun appUsageLimits(): ActionResult =
         ActionResult.Failure("Android does not let apps set app timers; use Digital Wellbeing")
 
-    private fun periodicCleanup(): ActionResult =
-        ActionResult.Failure("Android does not let apps clear other apps' data")
+    private fun periodicCleanup(action: Action.PeriodicCleanup): ActionResult {
+        var didWork = false
+        var notificationsMissing = false
+        if (action.clearNotifications) {
+            val clearAll = ActiveNotifications.clearAll
+            if (clearAll != null) {
+                clearAll()
+                didWork = true
+            } else {
+                notificationsMissing = true
+            }
+        }
+        if (action.clearCache) {
+            // Only our own cache is clearable on stock Android; wiping it is
+            // safe because cache is disposable by contract. Already-empty is
+            // the desired end state, not a failure.
+            listOfNotNull(context.cacheDir, context.externalCacheDir).forEach { dir ->
+                dir.listFiles()?.forEach { it.deleteRecursively() }
+            }
+            didWork = true
+        }
+        if (didWork) return ActionResult.Success
+        return if (notificationsMissing) {
+            ActionResult.Failure("notification access is off — grant it to clear the shade")
+        } else {
+            ActionResult.Failure("nothing to do")
+        }
+    }
 
     private fun ocrText(): ActionResult =
         ActionResult.Failure("text recognition is not available in this build")

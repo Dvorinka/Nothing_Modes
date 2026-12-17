@@ -968,6 +968,17 @@ fun ActionConfigContent(
             )
         }
 
+        is Action.DndExceptions -> {
+            HelpText(
+                text = "While this automation is active, notifications from every app are silenced except the ones you pick here. Pick none to silence everything. Needs notification access.",
+            )
+            Spacer(modifier = Modifier.height(NothingSpacing.sm))
+            MultiAppPicker(
+                currentPackages = a.packageNames,
+                onChange = { onActionChange(a.copy(packageNames = it)) },
+            )
+        }
+
         is Action.ShowNotification -> {
             NothingInput(
                 value = a.title,
@@ -1850,6 +1861,7 @@ internal fun actionTitle(action: Action): String =
         is Action.ExpandStatusBar -> "Expand status bar"
         is Action.SendBroadcast -> "Send broadcast"
         is Action.Group -> action.name
+        is Action.DndExceptions -> "Silence notifications"
         else -> "Action"
     }
 

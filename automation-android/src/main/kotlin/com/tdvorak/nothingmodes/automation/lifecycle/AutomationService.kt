@@ -258,6 +258,13 @@ class AutomationService : Service() {
             val armed = store.armed()
             val now = System.currentTimeMillis()
             val activeIds = modeActivationProvider.activeModeIds().toSet()
+            // Suppression state is in-memory only — rebuild it after process
+            // death so inverted DND exceptions survive a restart (#77).
+            val (requested, allowed) =
+                com.tdvorak.nothingmodes.engine.runtime.exceptionPackages(
+                    armed.filter { it.id.value in activeIds },
+                )
+            com.tdvorak.nothingmodes.engine.runtime.NotificationSuppression.configure(requested, allowed)
             armed
                 .filter { ModeControlMath.shouldRepostControls(it, activeIds, helper.effectiveRules(it)) }
                 .forEach { helper.postControls(it, ongoing = true) }

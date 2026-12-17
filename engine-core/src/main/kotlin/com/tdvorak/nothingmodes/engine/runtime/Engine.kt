@@ -353,8 +353,10 @@ class Engine(
 
                 if (isModeActivation) {
                     modeActivationSink.activate(automation.id, batchNow)
+                    refreshNotificationSuppression()
                 } else if (isModeDeactivation) {
                     modeActivationSink.deactivate(automation.id, batchNow)
+                    refreshNotificationSuppression()
                 }
 
                 audit.record(
@@ -470,6 +472,25 @@ class Engine(
      * Whether a lifecycle mode is currently active — the mode row says so, or
      * snapshots captured at activation are still pending restore.
      */
+    /**
+     * Recomputes inverted DND exceptions from the currently active modes.
+     * Runs on activation edges only; the listener applies the resulting
+     * suppression set to every new shade post (#77).
+     */
+    private suspend fun refreshNotificationSuppression() {
+        runCatching {
+            val activeIds = modeActivationProvider.activeModeIds().toSet()
+            if (activeIds.isEmpty()) {
+                NotificationSuppression.configure(requested = false, allowed = emptySet())
+                return
+            }
+            val activeAutomations =
+                store.armed().filter { it.id.value in activeIds }
+            val (requested, allowed) = exceptionPackages(activeAutomations)
+            NotificationSuppression.configure(requested = requested, allowed = allowed)
+        }
+    }
+
     private suspend fun isLifecycleActive(automation: Automation): Boolean =
         modeActivationProvider.activeModeIds().contains(automation.id.value) ||
             snapshotStore.forAutomation(automation.id).isNotEmpty()

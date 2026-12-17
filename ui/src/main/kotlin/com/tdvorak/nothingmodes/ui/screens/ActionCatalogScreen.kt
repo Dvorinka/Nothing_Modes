@@ -169,6 +169,13 @@ fun ActionCatalogScreen(navController: NavController) {
                 ActionItem("Color inversion", "Display", Icons.Outlined.InvertColors, Action.SetColorInversion(true)),
                 ActionItem("Color correction", "Display", Icons.Outlined.Palette, Action.SetDaltonizer(true)),
                 ActionItem("Do not disturb", "Sound", Icons.Outlined.Notifications, Action.SetDnd(DndMode.OFF)),
+                ActionItem(
+                    "Silence notifications",
+                    "Sound",
+                    Icons.Outlined.DoNotDisturbOn,
+                    Action.DndExceptions(),
+                    desc = "While active, silence every notification except the apps you allow — per-mode focus filtering.",
+                ),
                 ActionItem("Volume", "Sound", Icons.AutoMirrored.Outlined.VolumeUp, Action.SetVolume(mapOf(VolumeStream.MEDIA to 8))),
                 ActionItem("Vibrate", "Sound", Icons.Outlined.Vibration, Action.Vibrate(500)),
                 ActionItem("Ringer mode", "Sound", Icons.AutoMirrored.Outlined.VolumeUp, Action.SetRinger("normal")),

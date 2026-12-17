@@ -183,7 +183,12 @@ fun actionDescription(action: Action): String =
             is Action.AppPair -> "Launch apps: ${action.firstPackage} + ${action.secondPackage}"
             is Action.HomeShortcut -> "Home shortcut: ${action.label.ifBlank { "Untitled" }}"
             is Action.QsTile -> "Quick settings tile: ${if (action.add) "add" else "remove"} ${action.tileLabel.ifBlank { "Mode" }}"
-            is Action.DndExceptions -> "DND exceptions: ${if (action.add) "add" else "remove"} ${action.packageNames.joinToString(", ")}"
+            is Action.DndExceptions ->
+                if (action.packageNames.isEmpty()) {
+                    "Silence notifications while active"
+                } else {
+                    "Silence notifications except: ${action.packageNames.joinToString(", ")}"
+                }
             is Action.AppUsageLimits -> "App usage limit: ${action.packageName} ${action.dailyMinutes} min${if (!action.enforce) " (clear)" else ""}"
             is Action.PeriodicCleanup -> "Periodic cleanup: every ${action.everyMinutes} min${if (action.clearNotifications) " clear notifications" else ""}${if (action.clearCache) " clear cache" else ""}"
             is Action.OcrText -> "OCR text: ${action.imageUri.take(40)}"
