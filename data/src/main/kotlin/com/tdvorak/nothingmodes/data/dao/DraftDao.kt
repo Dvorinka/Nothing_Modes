@@ -15,6 +15,9 @@ interface DraftDao {
     @Query("SELECT * FROM pending_drafts ORDER BY updatedAtMillis DESC")
     fun observeAll(): Flow<List<PendingDraftEntity>>
 
+    @Query("SELECT * FROM pending_drafts ORDER BY updatedAtMillis DESC")
+    suspend fun all(): List<PendingDraftEntity>
+
     @Query("SELECT * FROM pending_drafts WHERE id = :id")
     suspend fun get(id: String): PendingDraftEntity?
 

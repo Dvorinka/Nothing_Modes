@@ -20,7 +20,6 @@ import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -63,19 +62,20 @@ class NothingModesApplication : Application() {
             runCatching {
                 val automations = store.all()
                 val uris = automations.flatMap { it.wallpaperUris() }
-                val drafts = draftDao.observeAll().first().map { it.draftJson }
+                val drafts = draftDao.all().map { it.draftJson }
                 WallpaperOrphanSweep.sweep(filesDir, WallpaperOrphanSweep.referencedNames(uris, drafts))
             }
         }
     }
 }
 
-private fun Automation.wallpaperUris(): List<String> =
+internal fun Automation.wallpaperUris(): List<String> =
     (actions + endActions).flatMap { it.wallpaperUris() }
 
 private fun Action.wallpaperUris(): List<String> =
     when (this) {
         is Action.SetWallpaper -> listOf(uri)
+        is Action.OcrText -> if (imageUri.isNotBlank()) listOf(imageUri) else emptyList()
         is Action.Group -> actions.flatMap { it.wallpaperUris() }
         else -> emptyList()
     }
