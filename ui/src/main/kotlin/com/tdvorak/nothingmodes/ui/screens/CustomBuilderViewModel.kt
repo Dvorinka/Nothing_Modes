@@ -14,6 +14,7 @@ import com.tdvorak.nothingmodes.engine.model.NotifyRule
 import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.model.hasStateLifecycle
 import com.tdvorak.nothingmodes.engine.runtime.AutomationStore
+import com.tdvorak.nothingmodes.ui.util.copyPictureToStorage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -332,26 +333,7 @@ class CustomBuilderViewModel
             viewModelScope.launch {
                 val stored =
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                        runCatching {
-                            val src = android.graphics.ImageDecoder.createSource(context.contentResolver, source)
-                            val bitmap =
-                                android.graphics.ImageDecoder.decodeBitmap(src) { decoder, info, _ ->
-                                    val longEdge = maxOf(info.size.width, info.size.height)
-                                    if (longEdge > PICTURE_MAX_DIM) {
-                                        val scale = PICTURE_MAX_DIM.toFloat() / longEdge
-                                        decoder.setTargetSize(
-                                            (info.size.width * scale).toInt().coerceAtLeast(1),
-                                            (info.size.height * scale).toInt().coerceAtLeast(1),
-                                        )
-                                    }
-                                }
-                            // shortcut: replaced or never-saved pictures stay in mode_pictures;
-                            // prune files no automation references if storage use ever matters.
-                            val dir = java.io.File(context.filesDir, "mode_pictures").apply { mkdirs() }
-                            val file = java.io.File(dir, "${java.util.UUID.randomUUID()}.jpg")
-                            file.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 88, it) }
-                            android.net.Uri.fromFile(file).toString()
-                        }.getOrNull()
+                        copyPictureToStorage(context.contentResolver, context.filesDir, source, PICTURE_MAX_DIM)
                     }
                 updatePictureUri(stored ?: source.toString())
             }

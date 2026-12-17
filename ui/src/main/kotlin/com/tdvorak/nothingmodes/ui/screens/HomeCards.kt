@@ -372,10 +372,10 @@ private fun timelineStages(automation: Automation): List<TimelineStage> {
             automation.actions
                 .filter { it.supportsRestore && it.affectedSettings.none { key -> key in endKeys } }
                 .map { iconForAction(it) to "Restore: ${actionTitle(it)}" }
-        val rows = reverts + automation.endActions.toRows()
+        val rows = capTimelineRows(reverts + automation.endActions.toActionRows())
         if (rows.isNotEmpty()) {
             val label = if (automation.type == AutomationType.ROUTINE) "When routine ends" else "When mode ends"
-            stages += TimelineStage(label, rows.take(MAX_ROWS))
+            stages += TimelineStage(label, rows)
         }
     }
     return stages
@@ -383,9 +383,13 @@ private fun timelineStages(automation: Automation): List<TimelineStage> {
 
 private const val MAX_ROWS = 4
 
-private fun List<Action>.toRows(): List<Pair<ImageVector, String>> {
-    val rows = take(MAX_ROWS).map { iconForAction(it) to actionDescription(it) }
-    return if (size > MAX_ROWS) rows + (rows.last().first to "+${size - MAX_ROWS} more") else rows
+private fun List<Action>.toRows(): List<Pair<ImageVector, String>> = capTimelineRows(toActionRows())
+
+private fun List<Action>.toActionRows(): List<Pair<ImageVector, String>> = map { iconForAction(it) to actionDescription(it) }
+
+internal fun capTimelineRows(rows: List<Pair<ImageVector, String>>): List<Pair<ImageVector, String>> {
+    if (rows.size <= MAX_ROWS) return rows
+    return rows.take(MAX_ROWS - 1) + (rows[MAX_ROWS - 1].first to "+${rows.size - (MAX_ROWS - 1)} more")
 }
 
 /** A routine laid out as a vertical If -> Only if -> Then -> When it ends rail. */
