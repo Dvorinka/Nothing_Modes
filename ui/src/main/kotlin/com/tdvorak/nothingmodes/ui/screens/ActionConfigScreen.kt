@@ -112,7 +112,7 @@ fun ActionConfigScreen(
                             onChange = { action = a.copy(on = it) },
                         )
                         BooleanRow(
-                            label = "Revert when mode ends",
+                            label = "Revert when it ends",
                             checked = a.restore,
                             onChange = { action = a.copy(restore = it) },
                         )
@@ -232,7 +232,7 @@ fun ActionConfigScreen(
                             }
                         }
                         BooleanRow(
-                            label = "Revert when mode ends",
+                            label = "Revert when it ends",
                             checked = a.restore,
                             onChange = { action = a.copy(restore = it) },
                         )
@@ -537,16 +537,14 @@ fun ActionConfigScreen(
                     }
 
                     is Action.RunMode -> {
-                        ModeSelector(
-                            manualOnly = true,
+                        AutomationSelector(
                             currentId = a.automationId,
                             onSelect = { action = a.copy(automationId = it) },
                         )
                     }
 
                     is Action.SetModeEnabled -> {
-                        ModeSelector(
-                            manualOnly = false,
+                        AutomationSelector(
                             currentId = a.automationId,
                             onSelect = { action = a.copy(automationId = it) },
                         )

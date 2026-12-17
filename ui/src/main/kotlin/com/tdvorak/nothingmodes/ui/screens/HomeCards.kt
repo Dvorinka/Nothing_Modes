@@ -24,8 +24,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Route
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -69,14 +71,17 @@ import com.tdvorak.nothingmodes.ui.util.rememberUnits
 // picture card for each active mode, and routine cards that read top to
 // bottom as If -> Only if -> Then -> When it ends.
 
-/** Bottom navigation between the Modes and Routines lists. A red dot marks
- *  a tab that has something running. */
+/** Top-level destinations in the Samsung-style app structure. */
+enum class PrimaryDestination { MODES, ROUTINES, ACTIVITY, SETTINGS }
+
+/** Bottom navigation across Modes, Routines, Activity, and Settings. Red dots
+ *  mark Modes/Routines tabs that have something running. */
 @Composable
-internal fun ModesRoutinesBar(
-    selected: AutomationType,
+fun PrimaryNavigationBar(
+    selected: PrimaryDestination,
     modesActive: Boolean,
     routinesActive: Boolean,
-    onSelect: (AutomationType) -> Unit,
+    onSelect: (PrimaryDestination) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val classic = LocalUiStyle.current == ThemeManager.UiStyle.CLASSIC
@@ -108,17 +113,33 @@ internal fun ModesRoutinesBar(
                 BarTab(
                     label = "Modes",
                     icon = Icons.Outlined.Layers,
-                    selected = selected == AutomationType.MODE,
+                    selected = selected == PrimaryDestination.MODES,
                     showDot = modesActive,
-                    onClick = { onSelect(AutomationType.MODE) },
+                    onClick = { onSelect(PrimaryDestination.MODES) },
                     modifier = Modifier.weight(1f),
                 )
                 BarTab(
                     label = "Routines",
                     icon = Icons.Outlined.Route,
-                    selected = selected == AutomationType.ROUTINE,
+                    selected = selected == PrimaryDestination.ROUTINES,
                     showDot = routinesActive,
-                    onClick = { onSelect(AutomationType.ROUTINE) },
+                    onClick = { onSelect(PrimaryDestination.ROUTINES) },
+                    modifier = Modifier.weight(1f),
+                )
+                BarTab(
+                    label = "Activity",
+                    icon = Icons.Outlined.History,
+                    selected = selected == PrimaryDestination.ACTIVITY,
+                    showDot = false,
+                    onClick = { onSelect(PrimaryDestination.ACTIVITY) },
+                    modifier = Modifier.weight(1f),
+                )
+                BarTab(
+                    label = "Settings",
+                    icon = Icons.Outlined.Settings,
+                    selected = selected == PrimaryDestination.SETTINGS,
+                    showDot = false,
+                    onClick = { onSelect(PrimaryDestination.SETTINGS) },
                     modifier = Modifier.weight(1f),
                 )
             }

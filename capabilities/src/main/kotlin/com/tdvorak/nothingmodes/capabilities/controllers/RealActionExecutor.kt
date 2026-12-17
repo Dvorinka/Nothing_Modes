@@ -92,7 +92,7 @@ class RealActionExecutor(
     private val lockedWriteStore: PendingUnlockStore? = null,
     /** Fires a manual run of another automation by id — injected from
      *  automation-android where the engine/service is visible. */
-    private val modeRunner: (suspend (String) -> ActionResult)? = null,
+    private val modeRunner: (suspend (String, Int) -> ActionResult)? = null,
     /** Enables/disables another automation by id. */
     private val modeEnabler: (suspend (String, Boolean) -> ActionResult)? = null,
 ) : ActionExecutor {
@@ -318,15 +318,18 @@ class RealActionExecutor(
             is Action.SpeakText -> speakText(context.substitutePayload(action.text))
             is Action.RunMode ->
                 when {
-                    action.automationId == context.automationId.value -> ActionResult.Failure("a mode cannot run itself")
-                    action.automationId.isBlank() -> ActionResult.Failure("no mode selected")
-                    else -> modeRunner?.invoke(action.automationId) ?: ActionResult.Failure("mode runner unavailable")
+                    action.automationId == context.automationId.value -> ActionResult.Failure("an automation cannot run itself")
+                    action.automationId.isBlank() -> ActionResult.Failure("no automation selected")
+                    context.chainDepth >= MAX_AUTOMATION_CHAIN_DEPTH -> ActionResult.Failure("automation chain depth limit reached")
+                    else ->
+                        modeRunner?.invoke(action.automationId, context.chainDepth + 1)
+                            ?: ActionResult.Failure("automation runner unavailable")
                 }
             is Action.SetModeEnabled ->
                 if (action.automationId.isBlank()) {
-                    ActionResult.Failure("no mode selected")
+                    ActionResult.Failure("no automation selected")
                 } else {
-                    modeEnabler?.invoke(action.automationId, action.enabled) ?: ActionResult.Failure("mode control unavailable")
+                    modeEnabler?.invoke(action.automationId, action.enabled) ?: ActionResult.Failure("automation control unavailable")
                 }
             is Action.RejectCall -> executeShell(listOf("input", "keyevent", "6"))
             is Action.SpeakerPhone -> speakerPhone(action.on)
@@ -2421,6 +2424,7 @@ class RealActionExecutor(
             Regex("^Wi-?Fi is (enabled|disabled)", setOf(RegexOption.IGNORE_CASE, RegexOption.MULTILINE))
         private const val MAX_DRAIN_BYTES = 256 * 1024
         private val HTTP_HEADER_NAME = Regex("""[!#$%&'*+.^_`|~A-Za-z0-9-]+""")
+        private const val MAX_AUTOMATION_CHAIN_DEPTH = 8
 
         /** Factory: creates a RealActionExecutor with all Android controllers. */
         fun create(
@@ -2430,7 +2434,7 @@ class RealActionExecutor(
             glyphMatrixProvider: NothingGlyphMatrixProvider? = null,
             pendingUnlockStore: PendingUnlockStore? = null,
             lockedWriteStore: PendingUnlockStore? = null,
-            modeRunner: (suspend (String) -> ActionResult)? = null,
+            modeRunner: (suspend (String, Int) -> ActionResult)? = null,
             modeEnabler: (suspend (String, Boolean) -> ActionResult)? = null,
         ): RealActionExecutor =
             RealActionExecutor(

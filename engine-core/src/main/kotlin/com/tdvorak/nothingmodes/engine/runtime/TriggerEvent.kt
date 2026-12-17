@@ -112,6 +112,8 @@ sealed interface TriggerEvent {
         /** Set after the user confirmed "run anyway" on a blocked manual run —
          *  skips the ONLY-IF condition gate for this fire. */
         val bypassConditions: Boolean = false,
+        /** Nested Run-automation depth; circular chains are capped before they can loop forever. */
+        val chainDepth: Int = 0,
     ) : TriggerEvent
 
     data class BluetoothDeviceChanged(

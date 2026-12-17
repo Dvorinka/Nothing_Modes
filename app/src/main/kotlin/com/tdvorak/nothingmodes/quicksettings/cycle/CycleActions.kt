@@ -458,14 +458,14 @@ object CycleActions {
         }
 
     /**
-     * Stateless runner: each tap fires the next armed manual mode, wrapping at
+     * Stateless runner: each tap fires the next armed manual automation, wrapping at
      * the end of the list. Steps are live automation ids, so the spec's own
      * step list is ignored and the engine's per-slot cursor drives rotation.
      */
     val modeRunner =
         object : CycleAction {
             override val id = "mode_runner"
-            override val label = "Run a mode"
+            override val label = "Run automation"
             override val iconRes = R.drawable.ic_tile_modes
             override val defaultSteps = emptyList<String>()
             override val allowedValues: List<String>? = null

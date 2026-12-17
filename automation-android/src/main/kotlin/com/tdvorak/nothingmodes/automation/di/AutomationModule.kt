@@ -126,18 +126,19 @@ object AutomationModule {
             glyphMatrixProvider = glyphMatrixProvider,
             pendingUnlockStore = pendingUnlockStore,
             lockedWriteStore = lockedWriteStore,
-            modeRunner = { id ->
+            modeRunner = { id, chainDepth ->
                 val target = store.get(com.tdvorak.nothingmodes.engine.model.AutomationId(id))
                 when {
                     target == null ->
-                        com.tdvorak.nothingmodes.engine.runtime.ActionResult.Failure("mode not found")
-                    !target.enabled || target.trigger !is com.tdvorak.nothingmodes.engine.model.Trigger.Manual ->
-                        com.tdvorak.nothingmodes.engine.runtime.ActionResult.Failure("mode is not a runnable manual mode")
+                        com.tdvorak.nothingmodes.engine.runtime.ActionResult.Failure("automation not found")
+                    !target.enabled ->
+                        com.tdvorak.nothingmodes.engine.runtime.ActionResult.Failure("automation is disabled")
                     else -> {
                         context.startService(
                             android.content.Intent(context, com.tdvorak.nothingmodes.automation.lifecycle.AutomationService::class.java).apply {
                                 action = com.tdvorak.nothingmodes.automation.lifecycle.AutomationService.ACTION_MANUAL
                                 putExtra(com.tdvorak.nothingmodes.automation.lifecycle.AutomationService.EXTRA_MANUAL_ID, id)
+                                putExtra(com.tdvorak.nothingmodes.automation.lifecycle.AutomationService.EXTRA_CHAIN_DEPTH, chainDepth)
                             },
                         )
                         com.tdvorak.nothingmodes.engine.runtime.ActionResult.Success
@@ -147,7 +148,7 @@ object AutomationModule {
             modeEnabler = { id, enabled ->
                 val target = store.get(com.tdvorak.nothingmodes.engine.model.AutomationId(id))
                 if (target == null) {
-                    com.tdvorak.nothingmodes.engine.runtime.ActionResult.Failure("mode not found")
+                    com.tdvorak.nothingmodes.engine.runtime.ActionResult.Failure("automation not found")
                 } else {
                     store.save(target.copy(enabled = enabled))
                     com.tdvorak.nothingmodes.engine.runtime.ActionResult.Success

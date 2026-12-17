@@ -128,6 +128,7 @@ fun CustomAutomationBuilderScreen(
     onBack: () -> Unit,
     onSaved: (message: String) -> Unit,
     automationId: String? = null,
+    initialType: AutomationType? = null,
     navController: NavController? = null,
     onConfigureTrigger: ((String) -> Unit)? = null,
     onAddCondition: (() -> Unit)? = null,
@@ -143,8 +144,16 @@ fun CustomAutomationBuilderScreen(
     val context = LocalContext.current
 
     // Dirty tracking — editing an untouched mode shows no save/cancel UI.
-    // A brand-new mode counts as dirty only after a real edit, not from the pristine default.
-    val dirty = originalState?.let { state != it } ?: (state != BuilderState())
+    // A brand-new automation counts as dirty only after a real edit. The
+    // creation sheet's Mode/Routine choice is intentional input, not an edit.
+    val pristineState =
+        remember(initialType) {
+            BuilderState(
+                type = initialType ?: AutomationType.ROUTINE,
+                typeChosen = initialType != null,
+            )
+        }
+    val dirty = originalState?.let { state != it } ?: (state != pristineState)
 
     var caps by remember { mutableStateOf(CapabilitiesCache.peek() ?: DeviceCapabilities()) }
     androidx.compose.runtime.LaunchedEffect(Unit) { caps = CapabilitiesCache.refresh(context) }
@@ -162,8 +171,12 @@ fun CustomAutomationBuilderScreen(
         }
     val saveHint = saveSummary(resolution, state.actions)
 
-    androidx.compose.runtime.LaunchedEffect(automationId) {
-        if (automationId != null) viewModel.loadForEdit(automationId)
+    androidx.compose.runtime.LaunchedEffect(automationId, initialType) {
+        if (automationId != null) {
+            viewModel.loadForEdit(automationId)
+        } else if (initialType != null) {
+            viewModel.applyInitialType(initialType)
+        }
         viewModel.checkForDraft(automationId)
     }
 
@@ -255,7 +268,14 @@ fun CustomAutomationBuilderScreen(
         bottomBar = {
             if (dirty) {
                 NothingBottomActionBar(
-                    text = if (automationId != null) "Save changes" else "Create mode",
+                    text =
+                        if (automationId != null) {
+                            "Save changes"
+                        } else if (state.effectiveType() == AutomationType.ROUTINE) {
+                            "Create routine"
+                        } else {
+                            "Create mode"
+                        },
                     onClick = { viewModel.save() },
                     // A mode with no actions does nothing — keep it un-savable.
                     enabled = state.actions.isNotEmpty(),
@@ -303,9 +323,9 @@ fun CustomAutomationBuilderScreen(
                 )
             }
 
-            // Mode or Routine (#77). Follows the trigger until the user picks;
-            // it decides the home tab, and whether a one-shot trigger keeps
-            // the settings on until you end it (Mode) or just runs (Routine).
+            // Mode or Routine (#77). The creation sheet normally pre-picks this;
+            // it decides the home tab, while state-lifecycle triggers keep their
+            // natural end behavior for both types.
             item {
                 val type = state.effectiveType()
                 Column(modifier = Modifier.padding(top = NothingSpacing.md)) {
@@ -330,7 +350,7 @@ fun CustomAutomationBuilderScreen(
                                 type == AutomationType.MODE ->
                                     "Mode: on while the trigger lasts, then puts your settings back."
                                 state.trigger.hasStateLifecycle ->
-                                    "Routine: runs when the trigger starts and puts your settings back when it ends."
+                                    "Routine: reacts when the trigger starts and cleans up when it ends."
                                 else -> "Routine: runs its actions each time the trigger fires."
                             },
                     )
@@ -481,7 +501,7 @@ fun CustomAutomationBuilderScreen(
                     NothingDivider()
                     if (state.actions.isEmpty()) {
                         Text(
-                            "No actions yet — add what this mode should do below.",
+                            "No actions yet — add what this automation should do below.",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontFamily = NothingFonts.mono(),
@@ -557,8 +577,10 @@ fun CustomAutomationBuilderScreen(
                             text =
                                 if (endLocal != null) {
                                     "AFTER IT ENDS (${units.formatLocalTime(endLocal)})"
-                                } else {
+                                } else if (state.effectiveType() == AutomationType.MODE) {
                                     "WHEN THE MODE ENDS"
+                                } else {
+                                    "WHEN IT ENDS"
                                 },
                             style = MaterialTheme.typography.headlineLarge,
                             color = MaterialTheme.colorScheme.primary,
@@ -566,7 +588,7 @@ fun CustomAutomationBuilderScreen(
                             modifier = Modifier.padding(bottom = NothingSpacing.sm),
                         )
                         Text(
-                            text = "Per change: revert to how it was, keep the mode's value, or set a specific value for after it ends.",
+                            text = "Per change: revert to how it was, keep the new value, or set a specific value for after it ends.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontFamily = NothingFonts.mono(),
@@ -575,7 +597,7 @@ fun CustomAutomationBuilderScreen(
                         val restorable = restorableActions
                         if (restorable.isEmpty() && state.endActions.isEmpty()) {
                             Text(
-                                text = "No revertible changes — the mode just stops.",
+                                text = "No revertible changes — it just stops.",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontFamily = NothingFonts.mono(),
@@ -603,7 +625,7 @@ fun CustomAutomationBuilderScreen(
                                         subtitle =
                                             when (endChoice) {
                                                 EndChoice.REVERT -> "Revert to previous value"
-                                                EndChoice.KEEP -> "Keep the mode's value"
+                                                EndChoice.KEEP -> "Keep the new value"
                                                 EndChoice.SET -> "Set to: ${actionDescription(endAction!!)}"
                                             },
                                         onClick = {
@@ -701,7 +723,7 @@ fun CustomAutomationBuilderScreen(
                             orphanEndActions.forEach { (endIndex, endAction) ->
                                 NothingListRow(
                                     title = actionDescription(endAction),
-                                    subtitle = "Also runs when the mode ends",
+                                    subtitle = "Also runs when it ends",
                                     onClick = {
                                         editingEndActionIndex = endIndex
                                         endActionSheetAction = endAction
@@ -727,7 +749,7 @@ fun CustomAutomationBuilderScreen(
                         }
                         if (state.actions.any { it.isGlyphAction }) {
                             Text(
-                                text = "Glyph lights always turn off when the mode ends.",
+                                text = "Glyph lights always turn off when it ends.",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontFamily = NothingFonts.mono(),
@@ -781,7 +803,7 @@ fun CustomAutomationBuilderScreen(
                             modifier = Modifier.padding(top = NothingSpacing.sm, bottom = NothingSpacing.xs),
                         )
                         Text(
-                            text = "Heads-up about this mode. Off unless you add a rule.",
+                            text = "Heads-up about this automation. Off unless you add a rule.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontFamily = NothingFonts.mono(),
@@ -796,7 +818,7 @@ fun CustomAutomationBuilderScreen(
                         NothingDivider()
                         NothingListRow(
                             title = "Enabled",
-                            subtitle = "Off means the mode is saved but never fires",
+                            subtitle = "Off means it is saved but never fires",
                             onClick = { viewModel.updateEnabled(!state.enabled) },
                             trailing = {
                                 NothingToggle(
@@ -819,12 +841,12 @@ fun CustomAutomationBuilderScreen(
                                     text = stringResource(R.string.builder_cooldown),
                                     infoTitle = stringResource(R.string.builder_cooldown),
                                     infoText =
-                                        "Minimum minutes between two runs of this mode. " +
-                                            "Stops a mode from re-firing every time its trigger re-triggers — " +
+                                        "Minimum minutes between two runs of this automation. " +
+                                            "Stops it from re-firing every time its trigger re-triggers — " +
                                             "e.g. Wi-Fi flapping would otherwise toggle it constantly.",
                                 )
                                 Text(
-                                    text = "Minimum minutes before the mode can fire again.",
+                                    text = "Minimum minutes before it can fire again.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(top = NothingSpacing.xs),
@@ -860,12 +882,12 @@ fun CustomAutomationBuilderScreen(
                                     text = stringResource(R.string.builder_priority),
                                     infoTitle = stringResource(R.string.builder_priority),
                                     infoText =
-                                        "When two enabled modes conflict over the same setting " +
-                                            "(for example both want to control volume), the mode with the " +
+                                        "When two enabled automations conflict over the same setting " +
+                                            "(for example both want to control volume), the one with the " +
                                             "higher priority wins. 0 is lowest, 10 is highest.",
                                 )
                                 Text(
-                                    text = "Higher wins when two modes fight.",
+                                    text = "Higher wins when two automations fight.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(top = NothingSpacing.xs),

@@ -57,10 +57,10 @@ internal fun auditKindLabel(kind: String): String =
         "FIRED" -> "Fired"
         "ACTION_FAILED" -> "Action failed"
         "ACTION_REPLAYED" -> "Replayed after unlock"
-        "MODE_ACTIVATED" -> "Mode started"
-        "MODE_DEACTIVATED" -> "Mode ended"
+        "MODE_ACTIVATED" -> "Automation started"
+        "MODE_DEACTIVATED" -> "Automation ended"
         "SUPPRESSED_COOLDOWN" -> "Skipped — cooldown"
-        "SUPPRESSED_CONFLICT" -> "Skipped — another mode holds a setting"
+        "SUPPRESSED_CONFLICT" -> "Skipped — another automation holds a setting"
         "SUPPRESSED_DUPLICATE" -> "Skipped — duplicate event"
         "CONDITIONS_NOT_MET" -> "Conditions not met"
         "BLOCKED_POLICY" -> "Blocked — policy"
@@ -199,6 +199,7 @@ class ExecutionLogViewModel
 @Composable
 fun ExecutionLogScreen(
     onBack: () -> Unit,
+    bottomBar: @Composable () -> Unit = {},
     viewModel: ExecutionLogViewModel = hiltViewModel(),
 ) {
     val entries by viewModel.entries.collectAsState()
@@ -220,8 +221,9 @@ fun ExecutionLogScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = bottomBar,
         topBar = {
-            NothingTopBar(title = "Execution Log", onBack = onBack)
+            NothingTopBar(title = "Activity", onBack = onBack)
         },
     ) { padding ->
         Box(
@@ -233,7 +235,7 @@ fun ExecutionLogScreen(
             if (entries.isEmpty()) {
                 NothingEmptyState(
                     title = "No executions yet",
-                    description = "Modes will appear here when they fire",
+                    description = "Modes and routines will appear here when they run",
                 )
             } else {
                 LazyColumn(
@@ -289,9 +291,9 @@ fun ExecutionLogScreen(
                                 valueColor = MaterialTheme.colorScheme.primary,
                             )
                             Spacer(modifier = Modifier.height(NothingSpacing.md))
-                            NothingInfoRow(label = "Mode Activated", value = stats.modeActivatedCount.toString())
+                            NothingInfoRow(label = "Started", value = stats.modeActivatedCount.toString())
                             Spacer(modifier = Modifier.height(NothingSpacing.md))
-                            NothingInfoRow(label = "Mode Deactivated", value = stats.modeDeactivatedCount.toString())
+                            NothingInfoRow(label = "Ended", value = stats.modeDeactivatedCount.toString())
                             Spacer(modifier = Modifier.height(NothingSpacing.md))
                             NothingInfoRow(
                                 label = "Skipped — cooldown",

@@ -99,6 +99,7 @@ import com.tdvorak.nothingmodes.ui.theme.NothingFonts
 import com.tdvorak.nothingmodes.ui.theme.NothingGhostButton
 import com.tdvorak.nothingmodes.ui.theme.NothingIconCircle
 import com.tdvorak.nothingmodes.ui.theme.NothingLabel
+import com.tdvorak.nothingmodes.ui.theme.NothingListRow
 import com.tdvorak.nothingmodes.ui.theme.NothingPrimaryButton
 import com.tdvorak.nothingmodes.ui.theme.NothingScreenHero
 import com.tdvorak.nothingmodes.ui.theme.NothingShapes
@@ -350,10 +351,10 @@ class AutomationListViewModel
                 val share =
                     Intent(Intent.ACTION_SEND).apply {
                         type = "application/json"
-                        putExtra(Intent.EXTRA_SUBJECT, "Nothing Modes export (${result.count} ${if (result.count == 1) "mode" else "modes"})")
+                        putExtra(Intent.EXTRA_SUBJECT, "Nothing Modes export (${result.count} ${if (result.count == 1) "automation" else "automations"})")
                         putExtra(Intent.EXTRA_TEXT, result.json)
                     }
-                val chooser = Intent.createChooser(share, "Share modes")
+                val chooser = Intent.createChooser(share, "Share automations")
                 chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 context.startActivity(chooser)
                 _selected.value = emptySet()
@@ -373,7 +374,7 @@ class AutomationListViewModel
                     preview.setupRequirements.values
                         .flatten()
                         .distinct()
-                        .map { "$it — fill it in or the mode won't work" }
+                        .map { "$it — fill it in or the automation won't work" }
                 _importWarnings.value = (capWarnings + setupWarnings).distinct()
                 _importResult.value = importExportService.import(json)
                 load()
@@ -404,12 +405,14 @@ fun AutomationListScreen(
     onAutomationClick: (String) -> Unit,
     onSettingsClick: () -> Unit,
     onLogClick: () -> Unit,
-    onCreateClick: () -> Unit = {},
+    onCreateClick: (AutomationType) -> Unit = {},
     onTemplatesClick: () -> Unit = {},
     onGuideClick: () -> Unit = {},
     onHealthClick: () -> Unit = {},
     savedMessageFlow: StateFlow<String>? = null,
     onSavedMessageConsumed: () -> Unit = {},
+    requestedTabFlow: StateFlow<String>? = null,
+    onRequestedTabConsumed: () -> Unit = {},
     viewModel: AutomationListViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -426,8 +429,8 @@ fun AutomationListScreen(
     val inSelection = selected.isNotEmpty()
 
     // Samsung-style split (#77): Modes are persistent state profiles,
-    // Routines are event-driven rules. The type already lives on the model
-    // and is auto-derived by the builder; this only splits the list view.
+    // Routines are event-driven rules. The type is chosen at creation and
+    // lives on the shared automation model; this only splits the list view.
     // Saveable: opening a routine and coming back must land on Routines again.
     var selectedTab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(AutomationType.MODE) }
     val visibleItems = items.filter { it.type == selectedTab }
@@ -439,6 +442,7 @@ fun AutomationListScreen(
         }
     val activeOverrides = items.filter { activeIds.contains(it.id.value) }
     var showActiveOverrides by remember { mutableStateOf(false) }
+    var showCreateChooser by remember { mutableStateOf(false) }
 
     val importLauncher =
         rememberLauncherForActivityResult(
@@ -476,6 +480,23 @@ fun AutomationListScreen(
         }
     }
 
+    // Activity/Settings tabs return to the existing home entry and request
+    // which half of the split it should show.
+    val requestedTab by (requestedTabFlow ?: remember { MutableStateFlow("") }).collectAsState()
+    LaunchedEffect(requestedTab) {
+        val requestedType =
+            when (requestedTab) {
+                AutomationType.MODE.name -> AutomationType.MODE
+                AutomationType.ROUTINE.name -> AutomationType.ROUTINE
+                else -> null
+            }
+        if (requestedType != null) {
+            selectedTab = requestedType
+            viewModel.clearSelection()
+            onRequestedTabConsumed()
+        }
+    }
+
     if (showActiveOverrides) {
         ActiveOverridesSheet(
             automations = activeOverrides,
@@ -491,18 +512,43 @@ fun AutomationListScreen(
         )
     }
 
+    if (showCreateChooser) {
+        CreateAutomationSheet(
+            onCreate = { type ->
+                showCreateChooser = false
+                onCreateClick(type)
+            },
+            onDismiss = { showCreateChooser = false },
+        )
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
-            if (!inSelection && items.isNotEmpty()) {
-                ModesRoutinesBar(
-                    selected = selectedTab,
+            if (!inSelection) {
+                PrimaryNavigationBar(
+                    selected =
+                        if (selectedTab == AutomationType.MODE) {
+                            PrimaryDestination.MODES
+                        } else {
+                            PrimaryDestination.ROUTINES
+                        },
                     modesActive = activeOverrides.any { it.type == AutomationType.MODE },
                     routinesActive = activeOverrides.any { it.type == AutomationType.ROUTINE },
-                    onSelect = {
-                        selectedTab = it
-                        viewModel.clearSelection()
+                    onSelect = { destination ->
+                        when (destination) {
+                            PrimaryDestination.MODES -> {
+                                selectedTab = AutomationType.MODE
+                                viewModel.clearSelection()
+                            }
+                            PrimaryDestination.ROUTINES -> {
+                                selectedTab = AutomationType.ROUTINE
+                                viewModel.clearSelection()
+                            }
+                            PrimaryDestination.ACTIVITY -> onLogClick()
+                            PrimaryDestination.SETTINGS -> onSettingsClick()
+                        }
                     },
                 )
             }
@@ -522,8 +568,7 @@ fun AutomationListScreen(
                         listOf(TopBarAction("Close") { viewModel.clearSelection() })
                     } else {
                         listOf(
-                            TopBarAction("Add", icon = Icons.Outlined.Add, onClick = onCreateClick),
-                            TopBarAction("Settings", icon = Icons.Outlined.Settings, onClick = onSettingsClick),
+                            TopBarAction("Add", icon = Icons.Outlined.Add, onClick = { showCreateChooser = true }),
                         )
                     },
                 overflowActions =
@@ -537,7 +582,6 @@ fun AutomationListScreen(
                                 icon = Icons.Outlined.FileDownload,
                                 onClick = { importLauncher.launch(arrayOf("application/json")) },
                             ),
-                            TopBarAction("Log", icon = Icons.Outlined.History, onClick = onLogClick),
                         )
                     },
             )
@@ -577,8 +621,8 @@ fun AutomationListScreen(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 NothingPrimaryButton(
-                                    text = "Create your first mode",
-                                    onClick = onCreateClick,
+                                    text = stringResource(R.string.create_mode_or_routine),
+                                    onClick = { showCreateChooser = true },
                                 )
                                 NothingGhostButton(
                                     text = "Import from backup",
@@ -737,7 +781,7 @@ fun AutomationListScreen(
                                         )
                                         Spacer(modifier = Modifier.height(NothingSpacing.xs))
                                         Text(
-                                            text = "Some modes won't run reliably.",
+                                            text = "Some automations won't run reliably.",
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
@@ -785,9 +829,9 @@ fun AutomationListScreen(
                             Text(
                                 text =
                                     if (selectedTab == AutomationType.MODE) {
-                                        "No modes yet. Add one below — a mode holds its settings until it ends or you turn it off."
+                                        "No modes yet. Use Add to create a device profile that stays active until it ends or you turn it off."
                                     } else {
-                                        "No routines yet. Add one below — a routine reacts to a trigger and reverts when the trigger ends."
+                                        "No routines yet. Use Add to automate a reaction to an event, with cleanup when it ends."
                                     },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -860,7 +904,7 @@ fun AutomationListScreen(
                         viewModel.runSelected()
                         scope.launch {
                             snackbarHostState.showSnackbar(
-                                "Running ${selected.size} ${if (selected.size == 1) "mode" else "modes"}",
+                                "Running ${selected.size} ${if (selected.size == 1) "automation" else "automations"}",
                                 withDismissAction = true,
                             )
                         }
@@ -871,6 +915,69 @@ fun AutomationListScreen(
                             .navigationBarsPadding(),
                 )
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CreateAutomationSheet(
+    onCreate: (AutomationType) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        shape = NothingShapes.sheet,
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        tonalElevation = 0.dp,
+        dragHandle = { NothingDragHandle() },
+    ) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(NothingSpacing.md)
+                    .padding(bottom = NothingSpacing.xl),
+        ) {
+            NothingLabel(text = stringResource(R.string.create_title))
+            Spacer(modifier = Modifier.height(NothingSpacing.xs))
+            Text(
+                text = stringResource(R.string.create_subtitle),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(modifier = Modifier.height(NothingSpacing.sm))
+            NothingListRow(
+                title = stringResource(R.string.create_mode_title),
+                subtitle = stringResource(R.string.create_mode_subtitle),
+                onClick = { onCreate(AutomationType.MODE) },
+                leading = {
+                    NothingIconCircle {
+                        Icon(Icons.Outlined.Layers, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
+                    }
+                },
+            )
+            NothingListRow(
+                title = stringResource(R.string.create_routine_title),
+                subtitle = stringResource(R.string.create_routine_subtitle),
+                onClick = { onCreate(AutomationType.ROUTINE) },
+                leading = {
+                    NothingIconCircle {
+                        Icon(Icons.Outlined.Route, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
+                    }
+                },
+            )
+            Spacer(modifier = Modifier.height(NothingSpacing.xs))
+            Text(
+                text = stringResource(R.string.create_shared_engine),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontFamily = NothingFonts.mono(),
+            )
         }
     }
 }
@@ -911,7 +1018,7 @@ private fun ActiveOverridesSheet(
             Spacer(modifier = Modifier.height(NothingSpacing.md))
             if (automations.isEmpty()) {
                 Text(
-                    text = "No modes are currently active.",
+                    text = "No automations are currently active.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

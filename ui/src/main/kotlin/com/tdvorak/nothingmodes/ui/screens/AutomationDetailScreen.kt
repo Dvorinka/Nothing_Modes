@@ -355,10 +355,10 @@ class AutomationDetailViewModel
                         Intent(Intent.ACTION_SEND).apply {
                             type = "application/json"
                             putExtra(Intent.EXTRA_STREAM, uri)
-                            putExtra(Intent.EXTRA_SUBJECT, "Nothing Modes mode: ${current.name}")
+                            putExtra(Intent.EXTRA_SUBJECT, "Nothing Modes automation: ${current.name}")
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         }
-                    val chooser = Intent.createChooser(share, "Save or share mode file")
+                    val chooser = Intent.createChooser(share, "Save or share automation file")
                     chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     context.startActivity(chooser)
                 }.onFailure {
@@ -866,7 +866,7 @@ fun AutomationDetailScreen(
                             NothingDivider()
                             NothingListRow(
                                 title = conditionDescription(condition, units),
-                                subtitle = "Must hold while the mode runs",
+                                subtitle = "Must hold while it runs",
                                 onClick = onEdit,
                                 leading = {
                                     NothingIconCircle(size = 40f) {
@@ -953,7 +953,7 @@ fun AutomationDetailScreen(
                                             "$featureName: reverts to previous value" to
                                                 "While active: $modeValue"
                                         else ->
-                                            "$featureName: keeps the mode's value" to
+                                            "$featureName: keeps the new value" to
                                                 "While active: $modeValue"
                                     }
                                 NothingDivider()
@@ -983,7 +983,7 @@ fun AutomationDetailScreen(
                                     NothingDivider()
                                     NothingListRow(
                                         title = actionDescription(endAction),
-                                        subtitle = "Runs when the mode ends",
+                                        subtitle = "Runs when it ends",
                                         onClick = onEdit,
                                         leading = {
                                             NothingIconCircle(size = 40f) {
@@ -1024,7 +1024,7 @@ fun AutomationDetailScreen(
                         }
                         missingGrants.isNotEmpty() -> {
                             verdict = "Missing grant"
-                            verdictDetail = "Required by this mode's trigger or actions."
+                            verdictDetail = "Required by this automation's trigger or actions."
                             problem = true
                         }
                         blocker != null -> {
@@ -1170,7 +1170,7 @@ fun AutomationDetailScreen(
                         Spacer(modifier = Modifier.width(NothingSpacing.md))
                         Column(Modifier.weight(1f)) {
                             Text(
-                                text = "Share this mode",
+                                text = "Share this automation",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
@@ -1222,7 +1222,7 @@ fun AutomationDetailScreen(
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
             icon = { Icon(Icons.Filled.Delete, contentDescription = null) },
-            title = { Text("Delete this mode?") },
+            title = { Text("Delete this automation?") },
             text = { Text(automation?.name.orEmpty()) },
         )
     }
@@ -1253,8 +1253,8 @@ internal fun modeDiagnosticContext(
     missingGrants: List<PermissionHealth>,
 ): String =
     listOf(
-        "Mode diagnostic report",
-        "Mode: ${automation.name}",
+        "Automation diagnostic report",
+        "Automation: ${automation.name}",
         "Automation id: ${automation.id.value}",
         "Enabled: ${automation.enabled}",
         "Verdict: $verdict",

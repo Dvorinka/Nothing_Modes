@@ -746,9 +746,9 @@ sealed interface Action {
     ) : Action
 
     /**
-     * Runs another mode by id — subroutines, like MacroDroid's run-macro.
-     * The target must be a manual-trigger mode; firing a mode's own id is
-     * rejected to keep loops out.
+     * Runs another automation by id — subroutines, like MacroDroid's run-macro.
+     * Firing the automation's own id is rejected and nested chains are
+     * depth-capped to keep loops out.
      */
     @Serializable
     @SerialName(ActionTypeIds.RUN_MODE)
@@ -756,7 +756,7 @@ sealed interface Action {
         val automationId: String = "",
     ) : Action
 
-    /** Enables or disables another mode by id. */
+    /** Enables or disables another automation by id. */
     @Serializable
     @SerialName(ActionTypeIds.SET_MODE_ENABLED)
     data class SetModeEnabled(

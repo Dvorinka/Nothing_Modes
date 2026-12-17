@@ -223,7 +223,7 @@ fun ActionConfigContent(
             // Explicit revert (#77): snapshot-restore is the default; turning
             // this off leaves Bluetooth as-is when the mode/routine ends.
             BooleanRow(
-                label = "Revert when mode ends",
+                label = "Revert when it ends",
                 checked = a.restore,
                 onChange = { onActionChange(a.copy(restore = it)) },
             )
@@ -354,7 +354,7 @@ fun ActionConfigContent(
                 )
             }
             BooleanRow(
-                label = "Revert when mode ends",
+                label = "Revert when it ends",
                 checked = a.restore,
                 onChange = { onActionChange(a.copy(restore = it)) },
             )
@@ -902,8 +902,7 @@ fun ActionConfigContent(
         }
 
         is Action.RunMode -> {
-            ModeSelector(
-                manualOnly = true,
+            AutomationSelector(
                 currentId = a.automationId,
                 onSelect = { onActionChange(a.copy(automationId = it)) },
             )
@@ -911,8 +910,7 @@ fun ActionConfigContent(
 
         is Action.SetModeEnabled -> {
             Column {
-                ModeSelector(
-                    manualOnly = false,
+                AutomationSelector(
                     currentId = a.automationId,
                     onSelect = { onActionChange(a.copy(automationId = it)) },
                 )
@@ -1492,7 +1490,7 @@ fun ActionConfigContent(
                 )
             }
             BooleanRow(
-                label = "Revert when mode ends",
+                label = "Revert when it ends",
                 checked = a.restore,
                 onChange = { onActionChange(a.copy(restore = it)) },
             )
@@ -1533,7 +1531,7 @@ fun ActionConfigContent(
                 }
             }
             BooleanRow(
-                label = "Revert when mode ends",
+                label = "Revert when it ends",
                 checked = a.restore,
                 onChange = { onActionChange(a.copy(restore = it)) },
             )
@@ -1546,7 +1544,7 @@ fun ActionConfigContent(
                 onChange = { onActionChange(a.copy(on = it)) },
             )
             BooleanRow(
-                label = "Revert when mode ends",
+                label = "Revert when it ends",
                 checked = a.restore,
                 onChange = { onActionChange(a.copy(restore = it)) },
             )
@@ -1559,7 +1557,7 @@ fun ActionConfigContent(
                 onChange = { onActionChange(a.copy(on = it)) },
             )
             BooleanRow(
-                label = "Revert when mode ends",
+                label = "Revert when it ends",
                 checked = a.restore,
                 onChange = { onActionChange(a.copy(restore = it)) },
             )
@@ -1572,7 +1570,7 @@ fun ActionConfigContent(
                 onChange = { onActionChange(a.copy(on = it)) },
             )
             BooleanRow(
-                label = "Revert when mode ends",
+                label = "Revert when it ends",
                 checked = a.restore,
                 onChange = { onActionChange(a.copy(restore = it)) },
             )
@@ -1898,8 +1896,8 @@ internal fun actionTitle(action: Action): String =
         is Action.ShellCommand -> "Shell command"
         is Action.ShowToast -> "Show toast"
         is Action.SpeakText -> "Speak text"
-        is Action.RunMode -> "Run mode"
-        is Action.SetModeEnabled -> "Enable mode"
+        is Action.RunMode -> "Run automation"
+        is Action.SetModeEnabled -> "Enable automation"
         is Action.RejectCall -> "Reject call"
         is Action.SpeakerPhone -> "Speakerphone"
         is Action.ForceStopApp -> "Force stop app"
@@ -2269,45 +2267,42 @@ internal fun parseColorHex(text: String): Int? =
         Integer.parseInt(hex, 16) or 0xFF000000.toInt()
     }.getOrNull()
 
-/** Loads automations for the Run mode / Enable mode pickers. */
+/** Loads automations for the Run/Enable automation pickers. */
 @HiltViewModel
-class ModePickerViewModel
+class AutomationPickerViewModel
     @Inject
     constructor(
         store: com.tdvorak.nothingmodes.engine.runtime.AutomationStore,
     ) : androidx.lifecycle.ViewModel() {
-        data class ModeEntry(
+        data class AutomationEntry(
             val id: String,
             val name: String,
-            val manual: Boolean,
         )
 
-        val modes = kotlinx.coroutines.flow.MutableStateFlow<List<ModeEntry>>(emptyList())
+        val automations = kotlinx.coroutines.flow.MutableStateFlow<List<AutomationEntry>>(emptyList())
 
         init {
             viewModelScope.launch {
-                modes.value =
+                automations.value =
                     store.all().map {
-                        ModeEntry(it.id.value, it.name, it.trigger is Trigger.Manual)
+                        AutomationEntry(it.id.value, it.name)
                     }
             }
         }
     }
 
-/** Dropdown of saved modes; manualOnly restricts to manual-trigger targets. */
+/** Dropdown of saved modes and routines that an automation can start or control. */
 @Composable
-internal fun ModeSelector(
-    manualOnly: Boolean,
+internal fun AutomationSelector(
     currentId: String,
     onSelect: (String) -> Unit,
-    viewModel: ModePickerViewModel = hiltViewModel(),
+    viewModel: AutomationPickerViewModel = hiltViewModel(),
 ) {
-    val all by viewModel.modes.collectAsState()
-    val options = all.filter { !manualOnly || it.manual }
+    val options by viewModel.automations.collectAsState()
     val current = options.firstOrNull { it.id == currentId }
     NothingEnumSelector(
-        label = "Mode",
-        value = current?.name ?: "(pick a mode)",
+        label = "Automation",
+        value = current?.name ?: "(pick an automation)",
         options = options.map { it.name },
         onSelect = { sel -> options.firstOrNull { it.name == sel }?.let { onSelect(it.id) } },
     )

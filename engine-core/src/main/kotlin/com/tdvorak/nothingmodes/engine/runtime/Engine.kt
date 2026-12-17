@@ -267,6 +267,7 @@ class Engine(
                                 automationId = automation.id,
                                 actionIndex = index,
                                 priority = automation.priority,
+                                chainDepth = (event as? TriggerEvent.ManualFired)?.chainDepth ?: 0,
                                 notificationTitle =
                                     when (event) {
                                         is TriggerEvent.NotificationPosted -> event.title

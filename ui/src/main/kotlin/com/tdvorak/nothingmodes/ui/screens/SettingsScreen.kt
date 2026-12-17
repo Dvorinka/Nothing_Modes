@@ -213,6 +213,7 @@ class SettingsViewModel
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
+    bottomBar: @Composable () -> Unit = {},
     onOnboarding: () -> Unit = {},
     onGuide: () -> Unit = {},
     onGlyphPreview: () -> Unit = {},
@@ -306,6 +307,7 @@ fun SettingsScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = bottomBar,
         topBar = {
             NothingTopBar(
                 title = stringResource(R.string.screen_settings),

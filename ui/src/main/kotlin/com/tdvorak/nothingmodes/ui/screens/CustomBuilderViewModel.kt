@@ -50,7 +50,7 @@ data class BuilderState(
 
 enum class ConditionMode { ALL, ANY }
 
-/** Mode when the trigger has a natural end or end actions exist, else Routine. */
+/** Legacy fallback when no creation choice exists; the creation sheet normally picks explicitly. */
 fun BuilderState.derivedType(): AutomationType =
     if (trigger.hasStateLifecycle || endActions.isNotEmpty()) AutomationType.MODE else AutomationType.ROUTINE
 
@@ -249,10 +249,7 @@ class CustomBuilderViewModel
                         quickAction = automation.quickAction,
                         cooldownMs = automation.cooldownMs,
                         notifyRules = automation.notifyRules,
-                    ).let { loaded ->
-                        // A saved type that differs from the derived one was picked.
-                        loaded.copy(typeChosen = loaded.type != loaded.derivedType())
-                    }
+                    ).copy(typeChosen = true)
                 _originalState.value = _state.value
             }
         }
@@ -311,6 +308,14 @@ class CustomBuilderViewModel
 
         fun updateType(type: AutomationType) {
             _state.value = _state.value.copy(type = type, typeChosen = true)
+        }
+
+        /** Apply the creation sheet's Mode/Routine choice once to a pristine new builder. */
+        fun applyInitialType(type: AutomationType) {
+            if (_editingId.value != null) return
+            if (_state.value == BuilderState()) {
+                _state.value = BuilderState(type = type, typeChosen = true)
+            }
         }
 
         fun updatePictureUri(uri: String) {
@@ -533,10 +538,8 @@ class CustomBuilderViewModel
                     Automation(
                         id = id,
                         name = s.name.ifBlank { "Untitled" },
-                        // jarvis: modes and routines merged — any state-lifecycle
-                        // trigger (window, charger on, torch on, ...) is a mode.
-                        // So is anything with end actions: they only run on the
-                        // mode-end path, which requires mode semantics.
+                        // The creation choice is authoritative. State-lifecycle
+                        // triggers keep their natural end behavior for both types.
                         type = s.effectiveType(),
                         createdBy = existing?.createdBy ?: CreatedBy.USER,
                         status = existing?.status ?: AutomationStatus.ARMED,

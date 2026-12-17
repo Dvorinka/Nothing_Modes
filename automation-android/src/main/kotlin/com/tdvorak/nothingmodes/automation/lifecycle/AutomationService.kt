@@ -980,6 +980,7 @@ class AutomationService : Service() {
         val idStr = intent.getStringExtra(EXTRA_MANUAL_ID) ?: return
         val automationId = AutomationId(idStr)
         val bypass = intent.getBooleanExtra(EXTRA_MANUAL_BYPASS, false)
+        val chainDepth = intent.getIntExtra(EXTRA_CHAIN_DEPTH, 0)
         if (bypass) {
             // Confirmed "run anyway" — skip the pre-check and the engine's
             // ONLY-IF gate entirely.
@@ -988,6 +989,7 @@ class AutomationService : Service() {
                     eventId = "manual:${System.currentTimeMillis()}",
                     automationId = automationId,
                     bypassConditions = true,
+                    chainDepth = chainDepth,
                 ),
             )
             return
@@ -1013,6 +1015,7 @@ class AutomationService : Service() {
                         TriggerEvent.ManualFired(
                             eventId = "manual:${System.currentTimeMillis()}",
                             automationId = automationId,
+                            chainDepth = chainDepth,
                         ),
                     )
                 } else {
@@ -1260,6 +1263,7 @@ class AutomationService : Service() {
         const val EXTRA_MEDIA_TITLE = "media_title"
         const val EXTRA_MANUAL_ID = "manual_automation_id"
         const val EXTRA_MANUAL_BYPASS = "manual_bypass_conditions"
+        const val EXTRA_CHAIN_DEPTH = "manual_chain_depth"
         const val ACTION_MODE_END_NOW = "com.tdvorak.nothingmodes.MODE_END_NOW"
         const val ACTION_MODE_PAUSE = "com.tdvorak.nothingmodes.MODE_PAUSE"
         const val ACTION_MODE_PAUSE_ADJUST = "com.tdvorak.nothingmodes.MODE_PAUSE_ADJUST"
