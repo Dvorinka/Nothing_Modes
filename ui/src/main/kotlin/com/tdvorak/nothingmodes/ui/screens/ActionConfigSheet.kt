@@ -979,6 +979,28 @@ fun ActionConfigContent(
             )
         }
 
+        is Action.PeriodicCleanup -> {
+            HelpText(
+                text = "Runs when the automation fires — pair it with a repeating time trigger for weekly or monthly maintenance. Storage review scans for rarely used apps and stale downloads, then posts a review sheet when something is worth cleaning. Nothing is deleted without your confirmation.",
+            )
+            Spacer(modifier = Modifier.height(NothingSpacing.sm))
+            BooleanRow(
+                label = "Clear the notification shade",
+                checked = a.clearNotifications,
+                onChange = { onActionChange(a.copy(clearNotifications = it)) },
+            )
+            BooleanRow(
+                label = "Clear own cache",
+                checked = a.clearCache,
+                onChange = { onActionChange(a.copy(clearCache = it)) },
+            )
+            BooleanRow(
+                label = "Scan storage and surface the review sheet",
+                checked = a.reviewStorage,
+                onChange = { onActionChange(a.copy(reviewStorage = it)) },
+            )
+        }
+
         is Action.AppUsageLimits -> {
             HelpText(
                 text = "While this automation is active, opening the app after its daily budget is spent bounces you back home. The budget counts the whole day, including time before the mode started. Needs usage access; the home bounce needs the accessibility service, without it you get a warning instead.",
@@ -1885,6 +1907,7 @@ internal fun actionTitle(action: Action): String =
         is Action.SendBroadcast -> "Send broadcast"
         is Action.Group -> action.name
         is Action.DndExceptions -> "Silence notifications"
+        is Action.PeriodicCleanup -> "Cleanup"
         is Action.AppUsageLimits -> "App usage limit"
         else -> "Action"
     }

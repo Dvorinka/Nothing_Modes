@@ -190,7 +190,13 @@ fun actionDescription(action: Action): String =
                     "Silence notifications except: ${action.packageNames.joinToString(", ")}"
                 }
             is Action.AppUsageLimits -> "Limit ${action.packageName} to ${action.dailyMinutes} min/day while active"
-            is Action.PeriodicCleanup -> "Periodic cleanup: every ${action.everyMinutes} min${if (action.clearNotifications) " clear notifications" else ""}${if (action.clearCache) " clear cache" else ""}"
+            is Action.PeriodicCleanup ->
+                buildList {
+                    if (action.clearNotifications) add("clear notifications")
+                    if (action.clearCache) add("clear own cache")
+                    if (action.reviewStorage) add("review storage")
+                }.takeIf { it.isNotEmpty() }?.joinToString(", ", prefix = "Cleanup: ")
+                    ?: "Cleanup: nothing selected"
             is Action.OcrText -> "OCR text: ${action.imageUri.take(40)}"
             is Action.Group ->
                 "${action.name}: ${action.actions.size} actions" + if (action.repeat > 1) " ×${action.repeat}" else ""

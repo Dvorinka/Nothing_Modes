@@ -183,6 +183,13 @@ fun ActionCatalogScreen(navController: NavController) {
                     Action.AppUsageLimits(dailyMinutes = 30),
                     desc = "While active, bounce out of the chosen app once its daily budget is spent — focus-mode app blocking.",
                 ),
+                ActionItem(
+                    "Cleanup",
+                    "System",
+                    Icons.Outlined.CleaningServices,
+                    Action.PeriodicCleanup(reviewStorage = true),
+                    desc = "Clear the notification shade and scan for unused apps and stale downloads, surfacing a review sheet when something is worth cleaning.",
+                ),
                 ActionItem("Volume", "Sound", Icons.AutoMirrored.Outlined.VolumeUp, Action.SetVolume(mapOf(VolumeStream.MEDIA to 8))),
                 ActionItem("Vibrate", "Sound", Icons.Outlined.Vibration, Action.Vibrate(500)),
                 ActionItem("Ringer mode", "Sound", Icons.AutoMirrored.Outlined.VolumeUp, Action.SetRinger("normal")),

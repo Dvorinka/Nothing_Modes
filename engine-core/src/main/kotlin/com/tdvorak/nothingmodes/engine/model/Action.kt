@@ -875,6 +875,8 @@ sealed interface Action {
         val clearNotifications: Boolean = true,
         val clearCache: Boolean = false,
         val everyMinutes: Int = 60,
+        /** Scan for unused apps and stale downloads; surface the review sheet. */
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val reviewStorage: Boolean = false,
     ) : Action
 
     /** Extract text from an image URI via on-device OCR and copy it. */

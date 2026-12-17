@@ -1365,9 +1365,13 @@ class RealActionExecutor(
         // system-tracked daily budget is spent (#77).
         ActionResult.Success
 
-    private fun periodicCleanup(action: Action.PeriodicCleanup): ActionResult {
+    private suspend fun periodicCleanup(action: Action.PeriodicCleanup): ActionResult {
         var didWork = false
         var notificationsMissing = false
+        if (action.reviewStorage) {
+            postStorageReviewIfUseful()
+            didWork = true
+        }
         if (action.clearNotifications) {
             val clearAll = ActiveNotifications.clearAll
             if (clearAll != null) {
@@ -1392,6 +1396,64 @@ class RealActionExecutor(
         } else {
             ActionResult.Failure("nothing to do")
         }
+    }
+
+    /**
+     * Scans for unused apps and stale downloads, posting a review notification
+     * only when there is something worth acting on (#77). The notification
+     * opens the review sheet through an implicit intent — capabilities cannot
+     * reference the app module's activity, so the manifest owns the binding.
+     */
+    private suspend fun postStorageReviewIfUseful() {
+        val findings =
+            runCatching { CleanupScanner(context).scan() }.getOrNull() ?: return
+        if (findings.isEmpty) return
+        val nm = context.getSystemService(NotificationManager::class.java) ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+        val channel =
+            NotificationChannel(
+                NOTIFICATION_CHANNEL_ID,
+                "Automation Notifications",
+                NotificationManager.IMPORTANCE_DEFAULT,
+            )
+        nm.createNotificationChannel(channel)
+        val open =
+            Intent("com.tdvorak.nothingmodes.action.CLEANUP_REVIEW")
+                .setPackage(context.packageName)
+        val pendingIntent =
+            android.app.PendingIntent.getActivity(
+                context,
+                0,
+                open,
+                android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
+            )
+        val apps = findings.unusedApps.size
+        val files = findings.oldDownloads.size
+        val parts =
+            buildList {
+                if (apps > 0) add(if (apps == 1) "1 unused app" else "$apps unused apps")
+                if (files > 0) add(if (files == 1) "1 stale download" else "$files stale downloads")
+            }
+        val smallIcon =
+            context.resources
+                .getIdentifier("ic_notification", "drawable", context.packageName)
+                .takeIf { it != 0 }
+                ?: android.R.drawable.ic_dialog_info
+        val notification =
+            androidx.core.app.NotificationCompat
+                .Builder(context, NOTIFICATION_CHANNEL_ID)
+                .setContentTitle("Storage review")
+                .setContentText(parts.joinToString(" · ") + " — tap to review")
+                .setSmallIcon(smallIcon)
+                .setContentIntent(pendingIntent)
+                .setAutoCancel(true)
+                .build()
+        nm.notify(NOTIFICATION_ID_BASE + NOTIFICATION_ID_CLEANUP_OFFSET, notification)
     }
 
     private fun ocrText(): ActionResult =
@@ -2348,6 +2410,7 @@ class RealActionExecutor(
         private const val GATT_OPEN_WAIT_MS = 1_500L
         private const val NOTIFICATION_CHANNEL_ID = "automation_notifications"
         private const val NOTIFICATION_ID_BASE = 2000
+        private const val NOTIFICATION_ID_CLEANUP_OFFSET = 0x1001
         private const val VERIFY_ATTEMPTS = 4
         private const val VERIFY_SETTLE_MS = 700L
         // `cmd wifi status` prints "Wi-Fi is enabled|disabled" (AOSP) —

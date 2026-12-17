@@ -256,6 +256,18 @@
             </intent-filter>
         </activity>
 
+        <!-- Storage review sheet — opened by the periodic-cleanup scan
+             notification through an implicit intent (#77). -->
+        <activity
+            android:name=".cleanup.CleanupReviewActivity"
+            android:exported="false"
+            android:theme="@style/Theme.NothingModes">
+            <intent-filter>
+                <action android:name="com.tdvorak.nothingmodes.action.CLEANUP_REVIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <!-- Home-screen cycle widget: same tap-to-cycle engine as the tiles. -->
         <activity
             android:name=".widget.CycleWidgetConfigActivity"
