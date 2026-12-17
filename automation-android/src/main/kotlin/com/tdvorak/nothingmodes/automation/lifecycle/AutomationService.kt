@@ -270,6 +270,9 @@ class AutomationService : Service() {
                     armed.filter { it.id.value in activeIds },
                 ),
             )
+            com.tdvorak.nothingmodes.engine.runtime.ActiveModeState.publish(
+                armed.filter { it.id.value in activeIds }.map { it.name },
+            )
             armed
                 .filter { ModeControlMath.shouldRepostControls(it, activeIds, helper.effectiveRules(it)) }
                 .forEach { helper.postControls(it, ongoing = true) }

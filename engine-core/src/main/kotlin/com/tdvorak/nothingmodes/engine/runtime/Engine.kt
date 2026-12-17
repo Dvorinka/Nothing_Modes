@@ -484,6 +484,7 @@ class Engine(
             if (activeIds.isEmpty()) {
                 NotificationSuppression.configure(requested = false, allowed = emptySet())
                 AppLimits.reset()
+                ActiveModeState.publish(emptyList())
                 return
             }
             val activeAutomations =
@@ -491,6 +492,7 @@ class Engine(
             val (requested, allowed) = exceptionPackages(activeAutomations)
             NotificationSuppression.configure(requested = requested, allowed = allowed)
             AppLimits.configure(limitPackages(activeAutomations))
+            ActiveModeState.publish(activeAutomations.map { it.name })
         }
     }
 
