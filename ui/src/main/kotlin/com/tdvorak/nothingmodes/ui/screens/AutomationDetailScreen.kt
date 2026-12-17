@@ -1305,8 +1305,7 @@ private fun formatPauseEnd(untilMillis: Long): String {
 
 private const val SHORTCUT_ICON_PX = 192
 
-/** Wraps instead of squeezing, so "Pause today" never breaks onto two lines. */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+/** Two balanced columns; mono Nothing labels are too wide for one row. */
 @Composable
 private fun QuickControlsRow(
     isActive: Boolean,
@@ -1315,16 +1314,35 @@ private fun QuickControlsRow(
     onPause: (Int?) -> Unit,
     onStop: () -> Unit,
 ) {
-    androidx.compose.foundation.layout.FlowRow(
+    val controls: List<Triple<String, Boolean, () -> Unit>> =
+        buildList {
+            if (isActive) add(Triple("End now", true, onEndNow))
+            if (canPause) {
+                add(Triple("Pause 1h", false, { onPause(60) }))
+                add(Triple("Pause today", false, { onPause(null) }))
+            }
+            if (isActive) add(Triple("Stop", false, onStop))
+        }
+
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
         verticalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
     ) {
-        if (isActive) NothingCompactPillButton(text = "End now", onClick = onEndNow, active = true)
-        if (canPause) {
-            NothingCompactPillButton(text = "Pause 1h", onClick = { onPause(60) })
-            NothingCompactPillButton(text = "Pause today", onClick = { onPause(null) })
+        controls.chunked(2).forEach { rowControls ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
+            ) {
+                rowControls.forEach { (text, active, action) ->
+                    NothingCompactPillButton(
+                        text = text,
+                        onClick = action,
+                        active = active,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                if (rowControls.size == 1) Spacer(modifier = Modifier.weight(1f))
+            }
         }
-        if (isActive) NothingCompactPillButton(text = "Stop", onClick = onStop)
     }
 }

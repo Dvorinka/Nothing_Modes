@@ -101,7 +101,12 @@ fun actionDescription(action: Action): String =
                 val label = screenTimeoutPresets.firstOrNull { it.second == action.timeoutMs }?.first ?: "${action.timeoutMs}ms"
                 "Screen Timeout: $label"
             }
-            is Action.SetWallpaper -> "Wallpaper: ${action.which} (${action.uri.take(30)})"
+            is Action.SetWallpaper ->
+                when (action.which) {
+                    "lock" -> "Wallpaper: lock screen"
+                    "both" -> "Wallpaper: home and lock screens"
+                    else -> "Wallpaper: home screen"
+                }
             is Action.SetGlyph -> "Glyph: ${if (action.on) "On" else "Off"}"
             is Action.SetGlyphMatrix -> "Glyph Matrix: ${if (action.restore) "Restore" else "Set"}"
             is Action.GlyphAnimate ->

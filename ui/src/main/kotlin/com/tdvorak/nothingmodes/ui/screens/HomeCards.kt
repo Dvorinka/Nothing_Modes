@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Route
 import androidx.compose.material3.Icon
@@ -186,42 +185,6 @@ private fun BarTab(
     }
 }
 
-/** Centered "+ Add mode / routine" pill that replaces the corner FAB. */
-@Composable
-internal fun AddAutomationPill(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val classic = LocalUiStyle.current == ThemeManager.UiStyle.CLASSIC
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerHighest,
-        shape = NothingShapes.pill,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shadowElevation = if (classic) 3.dp else 0.dp,
-        modifier = modifier.clickable(onClick = onClick, role = Role.Button),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-        ) {
-            Icon(
-                imageVector = Icons.Filled.Add,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(modifier = Modifier.width(NothingSpacing.sm))
-            Text(
-                text = text,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.Medium,
-            )
-        }
-    }
-}
-
 /** Full-width card for a running mode, with its cover picture when set. */
 @Composable
 internal fun ActiveModeCard(
@@ -295,7 +258,11 @@ internal fun ActiveModeCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                val summary = automation.actions.take(3).joinToString(" · ") { actionDescription(it) }
+                val shownActions = automation.actions.take(2).map { actionDescription(it) }
+                val hiddenCount = automation.actions.size - shownActions.size
+                val summary =
+                    (shownActions + listOfNotNull(if (hiddenCount > 0) "+$hiddenCount more" else null))
+                        .joinToString(" · ")
                 if (summary.isNotBlank()) {
                     Spacer(modifier = Modifier.height(NothingSpacing.xs))
                     Box(
@@ -314,7 +281,7 @@ internal fun ActiveModeCard(
                             text = summary,
                             style = MaterialTheme.typography.labelSmall,
                             color = textColor.copy(alpha = 0.9f),
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }

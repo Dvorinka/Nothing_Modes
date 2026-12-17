@@ -255,7 +255,7 @@ fun CustomAutomationBuilderScreen(
         bottomBar = {
             if (dirty) {
                 NothingBottomActionBar(
-                    text = if (automationId != null) "Save Changes" else "Create Mode",
+                    text = if (automationId != null) "Save changes" else "Create mode",
                     onClick = { viewModel.save() },
                     // A mode with no actions does nothing — keep it un-savable.
                     enabled = state.actions.isNotEmpty(),
@@ -311,12 +311,12 @@ fun CustomAutomationBuilderScreen(
                 Column(modifier = Modifier.padding(top = NothingSpacing.md)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm)) {
                         NothingCompactPillButton(
-                            text = "MODE",
+                            text = "Mode",
                             active = type == AutomationType.MODE,
                             onClick = { viewModel.updateType(AutomationType.MODE) },
                         )
                         NothingCompactPillButton(
-                            text = "ROUTINE",
+                            text = "Routine",
                             active = type == AutomationType.ROUTINE,
                             onClick = { viewModel.updateType(AutomationType.ROUTINE) },
                         )
@@ -350,12 +350,12 @@ fun CustomAutomationBuilderScreen(
                     modifier = Modifier.padding(bottom = NothingSpacing.sm),
                 ) {
                     NothingCompactPillButton(
-                        text = if (state.pictureUri.isBlank()) "ADD PICTURE" else "CHANGE PICTURE",
+                        text = if (state.pictureUri.isBlank()) "Add picture" else "Change picture",
                         onClick = { pictureLauncher.launch(arrayOf("image/*")) },
                     )
                     if (state.pictureUri.isNotBlank()) {
                         NothingCompactPillButton(
-                            text = "REMOVE PICTURE",
+                            text = "Remove picture",
                             onClick = { viewModel.updatePictureUri("") },
                         )
                     }

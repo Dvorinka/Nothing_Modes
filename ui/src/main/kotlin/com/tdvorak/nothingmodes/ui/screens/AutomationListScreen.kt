@@ -634,7 +634,7 @@ fun AutomationListScreen(
                             start = NothingSpacing.md,
                             end = NothingSpacing.md,
                             top = NothingSpacing.xs,
-                            bottom = 140.dp,
+                            bottom = NothingSpacing.xxl,
                         ),
                     verticalArrangement = Arrangement.spacedBy(NothingSpacing.md),
                     horizontalArrangement = Arrangement.spacedBy(NothingSpacing.md),
@@ -659,11 +659,35 @@ fun AutomationListScreen(
                                 // Everything currently changed by a running mode or
                                 // routine, with End now (#77).
                                 if (activeOverrides.isNotEmpty()) {
+                                    val activeModes = activeOverrides.count { it.type == AutomationType.MODE }
+                                    val activeRoutines = activeOverrides.size - activeModes
+                                    val activeText =
+                                        when {
+                                            activeRoutines == 0 ->
+                                                if (activeModes == 1) "1 mode active" else "$activeModes modes active"
+                                            activeModes == 0 ->
+                                                if (activeRoutines == 1) "1 routine active" else "$activeRoutines routines active"
+                                            else ->
+                                                if (activeOverrides.size == 1) "1 active" else "${activeOverrides.size} active"
+                                        }
                                     NothingCompactPillButton(
-                                        text = if (activeOverrides.size == 1) "1 active" else "${activeOverrides.size} active",
+                                        text = activeText,
                                         onClick = { showActiveOverrides = true },
                                     )
                                 }
+                            }
+                            if (!inSelection) {
+                                Spacer(modifier = Modifier.height(NothingSpacing.xs))
+                                Text(
+                                    text =
+                                        if (selectedTab == AutomationType.MODE) {
+                                            "Ongoing device states you turn on, pause, or end."
+                                        } else {
+                                            "Automatic reactions to events, with cleanup when they end."
+                                        },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
                             Spacer(modifier = Modifier.height(NothingSpacing.md))
                             val activeHere =
@@ -845,15 +869,6 @@ fun AutomationListScreen(
                         Modifier
                             .align(Alignment.BottomCenter)
                             .navigationBarsPadding(),
-                )
-            } else if (items.isNotEmpty()) {
-                AddAutomationPill(
-                    text = if (selectedTab == AutomationType.MODE) "Add mode" else "Add routine",
-                    onClick = onCreateClick,
-                    modifier =
-                        Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(bottom = NothingSpacing.lg),
                 )
             }
         }
