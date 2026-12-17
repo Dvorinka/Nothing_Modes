@@ -173,6 +173,70 @@ class ModeNotificationHelper(
         notificationManager.notify(gateNotificationId(automation.id), notification)
     }
 
+    /**
+     * A mode ended but some settings did not go back (read-back mismatch).
+     * Android blocks silent Location/Bluetooth toggles for normal apps and
+     * drops settings panels opened from the background, so the user gets a
+     * one-tap way to finish the revert. Bypasses NotifyRules like the gate:
+     * it asks for an action, it isn't a fire report.
+     */
+    fun postRestoreNeeded(
+        automation: Automation,
+        keys: Set<String>,
+    ) {
+        if (keys.isEmpty() || !canPost(GATE_CHANNEL_ID)) return
+        val targets = keys.sorted().map { restoreTarget(it) }
+        val names = targets.joinToString(", ") { it.first }
+        val text = "Mode ended but $names did not switch back. Tap to change it."
+        fun settingsIntent(
+            action: String,
+            index: Int,
+        ): PendingIntent =
+            PendingIntent.getActivity(
+                context,
+                restoreRequestCode(automation.id) + index,
+                Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        val builder =
+            NotificationCompat
+                .Builder(context, GATE_CHANNEL_ID)
+                .setContentTitle("Finish ending · ${automation.name.ifBlank { "Untitled" }}")
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setSmallIcon(R.drawable.ic_notification)
+                .setLargeIcon(appIcon())
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_STATUS)
+                .setAutoCancel(true)
+                .setContentIntent(settingsIntent(targets.first().second, 0))
+        // One button per setting when there is more than one to fix.
+        if (targets.size > 1) {
+            targets.take(3).forEachIndexed { i, (name, action) ->
+                builder.addAction(0, name, settingsIntent(action, i + 1))
+            }
+        }
+        notificationManager.notify(restoreNotificationId(automation.id), builder.build())
+    }
+
+    /** Human name and settings screen for a snapshotted setting key. */
+    private fun restoreTarget(key: String): Pair<String, String> =
+        when (key) {
+            "location_mode" -> "Location" to android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS
+            "bluetooth_enabled" -> "Bluetooth" to android.provider.Settings.ACTION_BLUETOOTH_SETTINGS
+            "wifi_enabled" -> "Wi-Fi" to android.provider.Settings.ACTION_WIFI_SETTINGS
+            "mobile_data_enabled" -> "Mobile data" to android.provider.Settings.ACTION_DATA_ROAMING_SETTINGS
+            "nfc_enabled" -> "NFC" to android.provider.Settings.ACTION_NFC_SETTINGS
+            "hotspot_enabled" -> "Hotspot" to "android.settings.TETHER_SETTINGS"
+            "airplane_mode_on" -> "Airplane mode" to android.provider.Settings.ACTION_AIRPLANE_MODE_SETTINGS
+            "dnd_mode" -> "Do Not Disturb" to "android.settings.ZEN_MODE_SETTINGS"
+            "auto_sync" -> "Auto-sync" to android.provider.Settings.ACTION_SYNC_SETTINGS
+            "data_saver" -> "Data Saver" to android.provider.Settings.ACTION_DATA_USAGE_SETTINGS
+            else ->
+                key.replace('_', ' ').replaceFirstChar { it.uppercase() } to
+                    android.provider.Settings.ACTION_SETTINGS
+        }
+
     fun cancelGate(automationId: AutomationId) {
         notificationManager.cancel(gateNotificationId(automationId))
     }
@@ -585,6 +649,12 @@ class ModeNotificationHelper(
     private fun gateRequestCode(id: AutomationId): Int =
         (id.value.hashCode() and 0x7FFFFFFF) xor 0x6A7E
 
+    private fun restoreNotificationId(id: AutomationId): Int =
+        (id.value.hashCode() and 0x7FFFFFFF) + 6000
+
+    private fun restoreRequestCode(id: AutomationId): Int =
+        (id.value.hashCode() and 0x7FFFFFFF) xor 0x7E57
+
     private fun runNotificationId(id: AutomationId): Int =
         (id.value.hashCode() and 0x7FFFFFFF) + 4000
 
@@ -616,7 +686,7 @@ class ModeNotificationHelper(
                     GATE_CHANNEL_ID,
                     "Pending mode ends",
                     NotificationManager.IMPORTANCE_HIGH,
-                ).apply { description = "Location-gated ends waiting on your position" }
+                ).apply { description = "Mode ends waiting on your position or a tap to finish" }
             val controlsChannel =
                 NotificationChannel(
                     CONTROLS_CHANNEL_ID,

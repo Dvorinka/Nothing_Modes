@@ -11,6 +11,7 @@ import com.tdvorak.nothingmodes.data.NothingModesDatabase
 import com.tdvorak.nothingmodes.data.entities.NotificationLogEntity
 import com.tdvorak.nothingmodes.data.guardedAppend
 import com.tdvorak.nothingmodes.engine.runtime.ActiveNotifications
+import com.tdvorak.nothingmodes.engine.runtime.NotificationSuppression
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -57,6 +58,19 @@ class AutomationNotificationListener : NotificationListenerService() {
         val pkg = sbn.packageName ?: return
         val notification = sbn.notification ?: return
         val category = notification.category ?: ""
+
+        // Inverted DND exceptions (#77): while a mode carrying the action is
+        // active, silence everything that is not excepted. Ongoing posts are
+        // left alone — they are usually music, navigation, or call state the
+        // user is actively using, and several cannot be cancelled anyway.
+        // Our own package is exempt inside the suppression check because the
+        // controls notification is the user's way out of the mode.
+        if (shouldSuppress(pkg, sbn)) {
+            Log.d(TAG, "Suppressed notification from $pkg (active mode exceptions)")
+            runCatching { cancelNotification(sbn.key) }
+            return
+        }
+
         val (title, text, sender) = notification.readExtras(pkg)
 
         Log.d(TAG, "Notification posted from $pkg")
@@ -92,6 +106,7 @@ class AutomationNotificationListener : NotificationListenerService() {
                 putExtra(EXTRA_CATEGORY, category)
                 putExtra(EXTRA_SENDER, sender)
                 putExtra(EXTRA_IS_GROUP, sbn.isGroup)
+                putExtra(EXTRA_ONGOING, sbn.isOngoing)
                 // groupKey is the stable per-conversation identifier Android
                 // gives the listener (no public conversation-id extra exists).
                 sbn.groupKey?.let { putExtra(EXTRA_CONVERSATION_ID, it) }
@@ -118,6 +133,16 @@ class AutomationNotificationListener : NotificationListenerService() {
     override fun onListenerDisconnected() {
         ActiveNotifications.clearAll = null
         super.onListenerDisconnected()
+    }
+
+    private fun shouldSuppress(
+        pkg: String,
+        sbn: StatusBarNotification,
+    ): Boolean {
+        if (!NotificationSuppression.active) return false
+        if (pkg == packageName) return false
+        if (sbn.isOngoing) return false
+        return pkg !in NotificationSuppression.allowedPackages
     }
 
     private fun refreshActiveNotifications() {
@@ -184,6 +209,7 @@ class AutomationNotificationListener : NotificationListenerService() {
         const val EXTRA_SENDER = "notification_sender"
         const val EXTRA_IS_GROUP = "notification_is_group"
         const val EXTRA_CONVERSATION_ID = "notification_conversation_id"
+        const val EXTRA_ONGOING = "notification_ongoing"
         private const val REFRESH_DEBOUNCE_MS = 500L
     }
 }

@@ -89,7 +89,7 @@ fun CycleSpecEditorScreen(
                         val allowed = action.allowedValues
                         if (action.usesDynamicSteps) {
                             Text(
-                                text = "Cycles through your armed manual modes — the step list is live.",
+                                text = "Cycles through your armed manual automations - the step list is live.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontFamily = NothingFonts.mono(),
@@ -148,7 +148,7 @@ fun CycleSpecEditorScreen(
                     Text(
                         text =
                             if (action.usesDynamicSteps) {
-                                "Each tap runs the next armed manual mode"
+                                "Each tap runs the next armed manual automation"
                             } else if (resolvedSteps.isNullOrEmpty()) {
                                 "Add at least one step"
                             } else {

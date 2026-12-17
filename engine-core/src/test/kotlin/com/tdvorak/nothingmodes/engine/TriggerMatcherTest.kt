@@ -9,8 +9,11 @@ import com.tdvorak.nothingmodes.engine.model.DeviceStateKeys
 import com.tdvorak.nothingmodes.engine.model.PhoneEvent
 import com.tdvorak.nothingmodes.engine.model.ScreenState
 import com.tdvorak.nothingmodes.engine.model.SolarEvent
+import com.tdvorak.nothingmodes.engine.model.TextMatchMode
 import com.tdvorak.nothingmodes.engine.model.Transition
+import com.tdvorak.nothingmodes.engine.model.hasStateLifecycle
 import com.tdvorak.nothingmodes.engine.model.Trigger
+import com.tdvorak.nothingmodes.engine.runtime.TextMatcher
 import com.tdvorak.nothingmodes.engine.runtime.TriggerEvent
 import com.tdvorak.nothingmodes.engine.runtime.TriggerMatcher
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -222,6 +225,55 @@ class TriggerMatcherTest {
         val trigger = Trigger.Notification(pkg = "com.whatsapp", titleMatch = "OTP")
         val event = TriggerEvent.NotificationPosted("e1", "com.whatsapp", "Your OTP code", "1234", null)
         assertTrue(matcher.matches(trigger, event))
+    }
+
+    @Test
+    fun `NFC tag trigger matches only its own tag`() {
+        val trigger = Trigger.NfcTag(tagId = "abc123")
+        assertTrue(matcher.matches(trigger, TriggerEvent.NfcTagScanned("e1", "abc123")))
+        assertFalse(matcher.matches(trigger, TriggerEvent.NfcTagScanned("e2", "other")))
+        assertFalse(matcher.matches(Trigger.NfcTag(), TriggerEvent.NfcTagScanned("e3", "")))
+    }
+
+    @Test
+    fun `any-app notification trigger skips ongoing and own notifications`() {
+        val trigger = Trigger.Notification(pkg = "", textMatch = "code")
+        assertTrue(matcher.matches(trigger, TriggerEvent.NotificationPosted("e1", "com.bank", "Bank", "Your code", null)))
+        assertFalse(
+            matcher.matches(trigger, TriggerEvent.NotificationPosted("e2", "com.music", "Song", "code", null, ongoing = true)),
+        )
+        assertFalse(
+            matcher.matches(trigger, TriggerEvent.NotificationPosted("e3", "com.self", "Mode", "code", null, fromSelf = true)),
+        )
+    }
+
+    @Test
+    fun `regex notification filter matches a 6-digit code`() {
+        val trigger = Trigger.Notification(pkg = "", textMatch = "\\b\\d{6}\\b", matchMode = TextMatchMode.REGEX)
+        assertTrue(matcher.matches(trigger, TriggerEvent.NotificationPosted("e1", "com.bank", "Bank", "Code 482913 expires", null)))
+        assertFalse(matcher.matches(trigger, TriggerEvent.NotificationPosted("e2", "com.bank", "Bank", "Code 4829 expires", null)))
+    }
+
+    @Test
+    fun `exact notification filter needs the whole text`() {
+        val trigger = Trigger.Notification(pkg = "com.a", titleMatch = "Mom", matchMode = TextMatchMode.EXACT)
+        assertTrue(matcher.matches(trigger, TriggerEvent.NotificationPosted("e1", "com.a", " mom ", "hi", null)))
+        assertFalse(matcher.matches(trigger, TriggerEvent.NotificationPosted("e2", "com.a", "Mom and Dad", "hi", null)))
+    }
+
+    @Test
+    fun `invalid regex never matches`() {
+        val trigger = Trigger.Notification(pkg = "", textMatch = "([a-z", matchMode = TextMatchMode.REGEX)
+        assertFalse(matcher.matches(trigger, TriggerEvent.NotificationPosted("e1", "com.a", "t", "([a-z", null)))
+        assertFalse(TextMatcher.isValidRegex("([a-z"))
+    }
+
+    @Test
+    fun `catastrophic regex is cut off instead of hanging`() {
+        val text = "a".repeat(3_000) + "!"
+        val started = System.nanoTime()
+        assertFalse(TextMatcher.matches("(a+)+$", text, TextMatchMode.REGEX))
+        assertTrue(System.nanoTime() - started < 2_000_000_000L)
     }
 
     @Test
@@ -457,6 +509,23 @@ class TriggerMatcherTest {
         val trigger = Trigger.AppOpened(pkg = "com.android.chrome")
         val event = TriggerEvent.AppForegroundChanged("e1", "com.whatsapp", inForeground = true)
         assertFalse(matcher.matches(trigger, event))
+    }
+
+    @Test
+    fun `AppOpened mode ends when that app leaves the foreground`() {
+        val trigger = Trigger.AppOpened(pkg = "com.android.chrome")
+        assertTrue(trigger.hasStateLifecycle)
+        val exit = TriggerEvent.AppForegroundChanged("e1", "com.android.chrome", inForeground = false)
+        assertTrue(matcher.isInverseEdge(trigger, exit))
+    }
+
+    @Test
+    fun `AppOpened mode does not end when another app closes`() {
+        val trigger = Trigger.AppOpened(pkg = "com.android.chrome")
+        val otherExit = TriggerEvent.AppForegroundChanged("e1", "com.whatsapp", inForeground = false)
+        val reopen = TriggerEvent.AppForegroundChanged("e2", "com.android.chrome", inForeground = true)
+        assertFalse(matcher.isInverseEdge(trigger, otherExit))
+        assertFalse(matcher.isInverseEdge(trigger, reopen))
     }
 
     // --- AppClosed ---

@@ -51,7 +51,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -59,7 +58,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -89,6 +87,7 @@ import com.tdvorak.nothingmodes.ui.theme.NothingBottomActionBar
 import com.tdvorak.nothingmodes.ui.theme.NothingCard
 import com.tdvorak.nothingmodes.ui.theme.NothingCardLarge
 import com.tdvorak.nothingmodes.ui.theme.NothingColors
+import com.tdvorak.nothingmodes.ui.theme.NothingCompactPillButton
 import com.tdvorak.nothingmodes.ui.theme.NothingDestructiveButton
 import com.tdvorak.nothingmodes.ui.theme.NothingDivider
 import com.tdvorak.nothingmodes.ui.theme.NothingFonts
@@ -107,6 +106,7 @@ import com.tdvorak.nothingmodes.ui.util.DisplayUnits
 import com.tdvorak.nothingmodes.ui.util.booleanStateLabel
 import com.tdvorak.nothingmodes.ui.util.collectBuilderResult
 import com.tdvorak.nothingmodes.ui.util.numericStateLabel
+import com.tdvorak.nothingmodes.ui.util.rememberModePicture
 import com.tdvorak.nothingmodes.ui.util.rememberUnits
 import com.tdvorak.nothingmodes.ui.util.requirementBadges
 import androidx.compose.ui.res.pluralStringResource
@@ -128,6 +128,7 @@ fun CustomAutomationBuilderScreen(
     onBack: () -> Unit,
     onSaved: (message: String) -> Unit,
     automationId: String? = null,
+    initialType: AutomationType? = null,
     navController: NavController? = null,
     onConfigureTrigger: ((String) -> Unit)? = null,
     onAddCondition: (() -> Unit)? = null,
@@ -143,8 +144,16 @@ fun CustomAutomationBuilderScreen(
     val context = LocalContext.current
 
     // Dirty tracking — editing an untouched mode shows no save/cancel UI.
-    // A brand-new mode counts as dirty only after a real edit, not from the pristine default.
-    val dirty = originalState?.let { state != it } ?: (state != BuilderState())
+    // A brand-new automation counts as dirty only after a real edit. The
+    // creation sheet's Mode/Routine choice is intentional input, not an edit.
+    val pristineState =
+        remember(initialType) {
+            BuilderState(
+                type = initialType ?: AutomationType.ROUTINE,
+                typeChosen = initialType != null,
+            )
+        }
+    val dirty = originalState?.let { state != it } ?: (state != pristineState)
 
     var caps by remember { mutableStateOf(CapabilitiesCache.peek() ?: DeviceCapabilities()) }
     androidx.compose.runtime.LaunchedEffect(Unit) { caps = CapabilitiesCache.refresh(context) }
@@ -162,8 +171,12 @@ fun CustomAutomationBuilderScreen(
         }
     val saveHint = saveSummary(resolution, state.actions)
 
-    androidx.compose.runtime.LaunchedEffect(automationId) {
-        if (automationId != null) viewModel.loadForEdit(automationId)
+    androidx.compose.runtime.LaunchedEffect(automationId, initialType) {
+        if (automationId != null) {
+            viewModel.loadForEdit(automationId)
+        } else if (initialType != null) {
+            viewModel.applyInitialType(initialType)
+        }
         viewModel.checkForDraft(automationId)
     }
 
@@ -198,14 +211,15 @@ fun CustomAutomationBuilderScreen(
             ActivityResultContracts.OpenDocument(),
         ) { uri: Uri? ->
             uri?.let {
-                // Persist the grant so the URI can be read after restart.
+                // Keep the grant for the fallback path, where the picked URI
+                // itself is stored because the copy into app storage failed.
                 runCatching {
                     context.contentResolver.takePersistableUriPermission(
                         it,
                         Intent.FLAG_GRANT_READ_URI_PERMISSION,
                     )
                 }
-                viewModel.updatePictureUri(it.toString())
+                viewModel.importPicture(it)
             }
         }
     backStackEntry.collectBuilderResult<List<Action>>(BuilderResults.ACTIONS) { list ->
@@ -229,7 +243,8 @@ fun CustomAutomationBuilderScreen(
     androidx.compose.runtime.LaunchedEffect(saved) {
         if (saved) {
             viewModel.clearSaved()
-            onSaved(if (automationId != null) "Mode updated" else "Mode saved")
+            val noun = if (state.effectiveType() == AutomationType.ROUTINE) "Routine" else "Mode"
+            onSaved(if (automationId != null) "$noun updated" else "$noun saved")
         }
     }
 
@@ -238,7 +253,14 @@ fun CustomAutomationBuilderScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             NothingTopBar(
-                title = stringResource(if (automationId != null) R.string.screen_edit_mode else R.string.screen_new_mode),
+                title =
+                    stringResource(
+                        if (state.effectiveType() == AutomationType.ROUTINE) {
+                            if (automationId != null) R.string.screen_edit_routine else R.string.screen_new_routine
+                        } else {
+                            if (automationId != null) R.string.screen_edit_mode else R.string.screen_new_mode
+                        },
+                    ),
                 onBack = { if (dirty) showDiscardDialog = true else onBack() },
             )
         },
@@ -246,7 +268,14 @@ fun CustomAutomationBuilderScreen(
         bottomBar = {
             if (dirty) {
                 NothingBottomActionBar(
-                    text = if (automationId != null) "Save Changes" else "Create Mode",
+                    text =
+                        if (automationId != null) {
+                            "Save changes"
+                        } else if (state.effectiveType() == AutomationType.ROUTINE) {
+                            "Create routine"
+                        } else {
+                            "Create mode"
+                        },
                     onClick = { viewModel.save() },
                     // A mode with no actions does nothing — keep it un-savable.
                     enabled = state.actions.isNotEmpty(),
@@ -285,7 +314,6 @@ fun CustomAutomationBuilderScreen(
                 Spacer(modifier = Modifier.height(NothingSpacing.sm))
             }
 
-            // Name (Mode/Routine type selector removed — keep If/Then semantics only)
             item {
                 NothingInput(
                     value = state.name,
@@ -295,13 +323,63 @@ fun CustomAutomationBuilderScreen(
                 )
             }
 
+            // Mode or Routine (#77). The creation sheet normally pre-picks this;
+            // it decides the home tab, while state-lifecycle triggers keep their
+            // natural end behavior for both types.
+            item {
+                val type = state.effectiveType()
+                Column(modifier = Modifier.padding(top = NothingSpacing.md)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm)) {
+                        NothingCompactPillButton(
+                            text = "Mode",
+                            active = type == AutomationType.MODE,
+                            onClick = { viewModel.updateType(AutomationType.MODE) },
+                        )
+                        NothingCompactPillButton(
+                            text = "Routine",
+                            active = type == AutomationType.ROUTINE,
+                            onClick = { viewModel.updateType(AutomationType.ROUTINE) },
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(NothingSpacing.xs))
+                    HelpText(
+                        text =
+                            when {
+                                type == AutomationType.MODE && !state.trigger.hasStateLifecycle ->
+                                    "Mode: stays on after it starts and puts your settings back when you end it."
+                                type == AutomationType.MODE ->
+                                    "Mode: on while the trigger lasts, then puts your settings back."
+                                state.trigger.hasStateLifecycle ->
+                                    "Routine: reacts when the trigger starts and cleans up when it ends."
+                                else -> "Routine: runs its actions each time the trigger fires."
+                            },
+                    )
+                }
+            }
+
             // Preview tile — live visual of the saved mode card, tappable to pick icon/color
             item {
                 AutomationPreviewTile(
                     state = state,
-                    onClick = { pictureLauncher.launch(arrayOf("image/*")) },
+                    onClick = { showIconPicker = true },
                     modifier = Modifier.padding(vertical = NothingSpacing.sm),
                 )
+                // Cover picture for the home card (#77).
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
+                    modifier = Modifier.padding(bottom = NothingSpacing.sm),
+                ) {
+                    NothingCompactPillButton(
+                        text = if (state.pictureUri.isBlank()) "Add picture" else "Change picture",
+                        onClick = { pictureLauncher.launch(arrayOf("image/*")) },
+                    )
+                    if (state.pictureUri.isNotBlank()) {
+                        NothingCompactPillButton(
+                            text = "Remove picture",
+                            onClick = { viewModel.updatePictureUri("") },
+                        )
+                    }
+                }
             }
 
             // IF: the trigger decides when the mode fires.
@@ -423,7 +501,7 @@ fun CustomAutomationBuilderScreen(
                     NothingDivider()
                     if (state.actions.isEmpty()) {
                         Text(
-                            "No actions yet — add what this mode should do below.",
+                            "No actions yet — add what this automation should do below.",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontFamily = NothingFonts.mono(),
@@ -487,7 +565,8 @@ fun CustomAutomationBuilderScreen(
             // the mode has nothing to revert and no end actions.
             val restorableActions =
                 state.actions.mapIndexedNotNull { i, a -> if (a.canRestore) i to a else null }
-            if ((state.trigger.hasStateLifecycle && (restorableActions.isNotEmpty() || state.endActions.isNotEmpty())) ||
+            val hasEnd = state.trigger.hasStateLifecycle || state.effectiveType() == AutomationType.MODE
+            if ((hasEnd && (restorableActions.isNotEmpty() || state.endActions.isNotEmpty())) ||
                 state.endActions.isNotEmpty()
             ) {
                 item {
@@ -498,8 +577,10 @@ fun CustomAutomationBuilderScreen(
                             text =
                                 if (endLocal != null) {
                                     "AFTER IT ENDS (${units.formatLocalTime(endLocal)})"
-                                } else {
+                                } else if (state.effectiveType() == AutomationType.MODE) {
                                     "WHEN THE MODE ENDS"
+                                } else {
+                                    "WHEN IT ENDS"
                                 },
                             style = MaterialTheme.typography.headlineLarge,
                             color = MaterialTheme.colorScheme.primary,
@@ -507,7 +588,7 @@ fun CustomAutomationBuilderScreen(
                             modifier = Modifier.padding(bottom = NothingSpacing.sm),
                         )
                         Text(
-                            text = "Per change: revert to how it was, keep the mode's value, or set a specific value for after it ends.",
+                            text = "Per change: revert to how it was, keep the new value, or set a specific value for after it ends.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontFamily = NothingFonts.mono(),
@@ -516,7 +597,7 @@ fun CustomAutomationBuilderScreen(
                         val restorable = restorableActions
                         if (restorable.isEmpty() && state.endActions.isEmpty()) {
                             Text(
-                                text = "No revertible changes — the mode just stops.",
+                                text = "No revertible changes — it just stops.",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontFamily = NothingFonts.mono(),
@@ -544,7 +625,7 @@ fun CustomAutomationBuilderScreen(
                                         subtitle =
                                             when (endChoice) {
                                                 EndChoice.REVERT -> "Revert to previous value"
-                                                EndChoice.KEEP -> "Keep the mode's value"
+                                                EndChoice.KEEP -> "Keep the new value"
                                                 EndChoice.SET -> "Set to: ${actionDescription(endAction!!)}"
                                             },
                                         onClick = {
@@ -642,7 +723,7 @@ fun CustomAutomationBuilderScreen(
                             orphanEndActions.forEach { (endIndex, endAction) ->
                                 NothingListRow(
                                     title = actionDescription(endAction),
-                                    subtitle = "Also runs when the mode ends",
+                                    subtitle = "Also runs when it ends",
                                     onClick = {
                                         editingEndActionIndex = endIndex
                                         endActionSheetAction = endAction
@@ -668,7 +749,7 @@ fun CustomAutomationBuilderScreen(
                         }
                         if (state.actions.any { it.isGlyphAction }) {
                             Text(
-                                text = "Glyph lights always turn off when the mode ends.",
+                                text = "Glyph lights always turn off when it ends.",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontFamily = NothingFonts.mono(),
@@ -722,7 +803,7 @@ fun CustomAutomationBuilderScreen(
                             modifier = Modifier.padding(top = NothingSpacing.sm, bottom = NothingSpacing.xs),
                         )
                         Text(
-                            text = "Heads-up about this mode. Off unless you add a rule.",
+                            text = "Heads-up about this automation. Off unless you add a rule.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontFamily = NothingFonts.mono(),
@@ -737,7 +818,7 @@ fun CustomAutomationBuilderScreen(
                         NothingDivider()
                         NothingListRow(
                             title = "Enabled",
-                            subtitle = "Off means the mode is saved but never fires",
+                            subtitle = "Off means it is saved but never fires",
                             onClick = { viewModel.updateEnabled(!state.enabled) },
                             trailing = {
                                 NothingToggle(
@@ -760,12 +841,12 @@ fun CustomAutomationBuilderScreen(
                                     text = stringResource(R.string.builder_cooldown),
                                     infoTitle = stringResource(R.string.builder_cooldown),
                                     infoText =
-                                        "Minimum minutes between two runs of this mode. " +
-                                            "Stops a mode from re-firing every time its trigger re-triggers — " +
+                                        "Minimum minutes between two runs of this automation. " +
+                                            "Stops it from re-firing every time its trigger re-triggers — " +
                                             "e.g. Wi-Fi flapping would otherwise toggle it constantly.",
                                 )
                                 Text(
-                                    text = "Minimum minutes before the mode can fire again.",
+                                    text = "Minimum minutes before it can fire again.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(top = NothingSpacing.xs),
@@ -801,12 +882,12 @@ fun CustomAutomationBuilderScreen(
                                     text = stringResource(R.string.builder_priority),
                                     infoTitle = stringResource(R.string.builder_priority),
                                     infoText =
-                                        "When two enabled modes conflict over the same setting " +
-                                            "(for example both want to control volume), the mode with the " +
+                                        "When two enabled automations conflict over the same setting " +
+                                            "(for example both want to control volume), the one with the " +
                                             "higher priority wins. 0 is lowest, 10 is highest.",
                                 )
                                 Text(
-                                    text = "Higher wins when two modes fight.",
+                                    text = "Higher wins when two automations fight.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(top = NothingSpacing.xs),
@@ -1550,22 +1631,10 @@ private fun AutomationPreviewTile(
     NothingCard(modifier = modifier) {
         NothingListRow(
             title = state.name.ifBlank { "Untitled" },
-            subtitle = "${state.actions.size} actions · ${state.conditions.size} conditions — tap to set picture",
+            subtitle = "${state.actions.size} actions · ${state.conditions.size} conditions — tap to set icon and color",
             onClick = onClick,
             leading = {
-                val ctx = LocalContext.current
-                val pictureUri = state.pictureUri.takeIf { it.isNotBlank() }
-                val pictureBitmap = remember(pictureUri) {
-                    pictureUri?.let { uri ->
-                        runCatching {
-                            Uri.parse(uri).let { parsedUri ->
-                                ctx.contentResolver.openInputStream(parsedUri)?.use { input ->
-                                    BitmapFactory.decodeStream(input)
-                                }
-                            }
-                        }.getOrNull()
-                    }
-                }
+                val pictureBitmap = rememberModePicture(state.pictureUri, maxDim = 192)
                 val bgColor =
                     state.iconBackground
                         .takeIf { it.isNotBlank() }
@@ -1578,9 +1647,10 @@ private fun AutomationPreviewTile(
                 NothingIconCircle(size = 48f, backgroundColor = bgColor) {
                     if (pictureBitmap != null) {
                         Image(
-                            bitmap = pictureBitmap.asImageBitmap(),
+                            bitmap = pictureBitmap,
                             contentDescription = null,
-                            modifier = Modifier.size(32.dp),
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                            modifier = Modifier.size(48.dp).clip(androidx.compose.foundation.shape.CircleShape),
                         )
                     } else if (state.icon.isNotBlank()) {
                         Icon(

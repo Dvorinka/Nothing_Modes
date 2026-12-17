@@ -26,10 +26,13 @@ import com.tdvorak.nothingmodes.ui.screens.IntegratedBrowserScreen
 import com.tdvorak.nothingmodes.ui.screens.NotificationLogScreen
 import com.tdvorak.nothingmodes.ui.screens.OnboardingScreen
 import com.tdvorak.nothingmodes.ui.screens.PermissionHealthScreen
+import com.tdvorak.nothingmodes.ui.screens.PrimaryDestination
+import com.tdvorak.nothingmodes.ui.screens.PrimaryNavigationBar
 import com.tdvorak.nothingmodes.ui.screens.SettingsScreen
 import com.tdvorak.nothingmodes.ui.screens.TemplateCatalogScreen
 import com.tdvorak.nothingmodes.ui.screens.TriggerConfigScreen
 import com.tdvorak.nothingmodes.ui.util.popBackStackOr
+import com.tdvorak.nothingmodes.engine.model.AutomationType
 import java.net.URLEncoder
 
 object Routes {
@@ -37,7 +40,7 @@ object Routes {
     const val GUIDE = "guide"
     const val AUTOMATION_LIST = "automations"
     const val AUTOMATION_DETAIL = "automation/{id}"
-    const val CREATE_AUTOMATION = "create"
+    const val CREATE_AUTOMATION = "create?type={type}"
     const val EDIT_AUTOMATION = "edit/{id}"
     const val CUSTOM_BUILDER = "builder"
     const val CUSTOM_BUILDER_EDIT = "builder/edit/{id}"
@@ -58,6 +61,8 @@ object Routes {
     const val QUICK_SETTINGS = "quick_settings"
     const val TEMPLATES = "templates"
 
+    fun createAutomation(type: AutomationType) = "create?type=${type.name}"
+
     fun automationDetail(id: String) = "automation/$id"
 
     fun editAutomation(id: String) = "edit/$id"
@@ -73,12 +78,53 @@ object Routes {
     fun actionConfig(actionJson: String) = "action_config?action=" + URLEncoder.encode(actionJson, "UTF-8")
 }
 
+
+@Composable
+private fun PrimaryBottomBar(
+    selected: PrimaryDestination,
+    onHomeTab: (AutomationType) -> Unit,
+    onActivity: () -> Unit,
+    onSettings: () -> Unit,
+) {
+    PrimaryNavigationBar(
+        selected = selected,
+        modesActive = false,
+        routinesActive = false,
+        onSelect = { destination ->
+            when (destination) {
+                PrimaryDestination.MODES -> onHomeTab(AutomationType.MODE)
+                PrimaryDestination.ROUTINES -> onHomeTab(AutomationType.ROUTINE)
+                PrimaryDestination.ACTIVITY -> onActivity()
+                PrimaryDestination.SETTINGS -> onSettings()
+            }
+        },
+    )
+}
+
 @Composable
 fun NothingModesNavHost(navController: NavHostController = rememberNavController()) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { context.getSharedPreferences("nothing_modes", android.content.Context.MODE_PRIVATE) }
     val onboardingCompleted = remember { prefs.getBoolean("onboarding_completed", false) }
     val startDestination = if (onboardingCompleted) Routes.AUTOMATION_LIST else Routes.ONBOARDING
+
+    fun navigatePrimary(route: String) {
+        navController.navigate(route) {
+            popUpTo(Routes.AUTOMATION_LIST) { inclusive = false }
+            launchSingleTop = true
+        }
+    }
+
+    fun navigateHomeTab(type: AutomationType) {
+        runCatching {
+            navController
+                .getBackStackEntry(Routes.AUTOMATION_LIST)
+                .savedStateHandle["home_tab"] = type.name
+        }
+        if (!navController.popBackStack(Routes.AUTOMATION_LIST, inclusive = false)) {
+            navController.navigate(Routes.AUTOMATION_LIST)
+        }
+    }
 
     NavHost(
         navController = navController,
@@ -103,14 +149,16 @@ fun NothingModesNavHost(navController: NavHostController = rememberNavController
         composable(Routes.AUTOMATION_LIST) { entry ->
             AutomationListScreen(
                 onAutomationClick = { id -> navController.navigate(Routes.automationDetail(id)) },
-                onSettingsClick = { navController.navigate(Routes.SETTINGS) },
-                onLogClick = { navController.navigate(Routes.EXECUTION_LOG) },
-                onCreateClick = { navController.navigate(Routes.CREATE_AUTOMATION) },
+                onSettingsClick = { navigatePrimary(Routes.SETTINGS) },
+                onLogClick = { navigatePrimary(Routes.EXECUTION_LOG) },
+                onCreateClick = { type -> navController.navigate(Routes.createAutomation(type)) },
                 onTemplatesClick = { navController.navigate(Routes.TEMPLATES) },
                 onGuideClick = { navController.navigate(Routes.GUIDE) },
                 onHealthClick = { navController.navigate(Routes.PERMISSION_HEALTH) },
                 savedMessageFlow = entry.savedStateHandle.getStateFlow("mode_saved_msg", ""),
                 onSavedMessageConsumed = { entry.savedStateHandle["mode_saved_msg"] = "" },
+                requestedTabFlow = entry.savedStateHandle.getStateFlow("home_tab", ""),
+                onRequestedTabConsumed = { entry.savedStateHandle["home_tab"] = "" },
             )
         }
 
@@ -144,8 +192,23 @@ fun NothingModesNavHost(navController: NavHostController = rememberNavController
             )
         }
 
-        composable(Routes.CREATE_AUTOMATION) {
+        composable(
+            route = Routes.CREATE_AUTOMATION,
+            arguments =
+                listOf(
+                    navArgument("type") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    },
+                ),
+        ) { backStackEntry ->
+            val initialType =
+                backStackEntry.arguments
+                    ?.getString("type")
+                    ?.let { runCatching { AutomationType.valueOf(it) }.getOrNull() }
             CustomAutomationBuilderScreen(
+                initialType = initialType,
                 onBack = { navController.popBackStackOr(Routes.AUTOMATION_LIST) },
                 onSaved = { message ->
                     navController.popBackStack(Routes.AUTOMATION_LIST, inclusive = false)
@@ -292,7 +355,17 @@ fun NothingModesNavHost(navController: NavHostController = rememberNavController
         }
 
         composable(Routes.EXECUTION_LOG) {
-            ExecutionLogScreen(onBack = { navController.popBackStackOr(Routes.AUTOMATION_LIST) })
+            ExecutionLogScreen(
+                onBack = { navController.popBackStackOr(Routes.AUTOMATION_LIST) },
+                bottomBar = {
+                    PrimaryBottomBar(
+                        selected = PrimaryDestination.ACTIVITY,
+                        onHomeTab = ::navigateHomeTab,
+                        onActivity = {},
+                        onSettings = { navigatePrimary(Routes.SETTINGS) },
+                    )
+                },
+            )
         }
 
         composable(Routes.NOTIFICATION_LOG) {
@@ -331,6 +404,14 @@ fun NothingModesNavHost(navController: NavHostController = rememberNavController
         composable(Routes.SETTINGS) {
             SettingsScreen(
                 onBack = { navController.popBackStackOr(Routes.AUTOMATION_LIST) },
+                bottomBar = {
+                    PrimaryBottomBar(
+                        selected = PrimaryDestination.SETTINGS,
+                        onHomeTab = ::navigateHomeTab,
+                        onActivity = { navigatePrimary(Routes.EXECUTION_LOG) },
+                        onSettings = {},
+                    )
+                },
                 onOnboarding = { navController.navigate(Routes.ONBOARDING) },
                 onGuide = { navController.navigate(Routes.GUIDE) },
                 onGlyphPreview = { navController.navigate(Routes.GLYPH_PREVIEW) },

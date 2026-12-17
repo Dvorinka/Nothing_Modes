@@ -54,6 +54,8 @@ data class FireContext(
     val automationId: com.tdvorak.nothingmodes.engine.model.AutomationId,
     val actionIndex: Int,
     val priority: Int,
+    /** Nested Run-automation depth; user-initiated runs start at zero. */
+    val chainDepth: Int = 0,
     val notificationTitle: String? = null,
     val notificationText: String? = null,
     val notificationSender: String? = null,

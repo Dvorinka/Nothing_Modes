@@ -24,6 +24,7 @@ import androidx.compose.material.icons.outlined.Brightness6
 import androidx.compose.material.icons.outlined.BrightnessLow
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Campaign
+import androidx.compose.material.icons.outlined.Cast
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.DataSaverOn
@@ -118,6 +119,7 @@ fun iconForTrigger(trigger: Trigger): ImageVector =
             }
         is Trigger.Boot -> Icons.Outlined.PowerSettingsNew
         is Trigger.ScreenshotTaken -> Icons.Outlined.Devices
+        is Trigger.NfcTag -> Icons.Outlined.Nfc
         is Trigger.BatteryLevel -> Icons.Outlined.BatteryFull
         is Trigger.ScreenStateTrigger -> Icons.Outlined.Devices
         is Trigger.AppOpened -> Icons.Outlined.Apps
@@ -290,6 +292,7 @@ private fun iconForDeviceStateKey(key: String): ImageVector =
         DeviceStateKeys.PRESSURE_HPA -> Icons.Outlined.Speed
         DeviceStateKeys.RELATIVE_HUMIDITY -> Icons.Outlined.WaterDrop
         DeviceStateKeys.DOZE_IDLE -> Icons.Outlined.Bedtime
+        DeviceStateKeys.EXTERNAL_DISPLAY -> Icons.Outlined.Cast
         DeviceStateKeys.WIFI_RADIO -> Icons.Outlined.Wifi
         DeviceStateKeys.BLUETOOTH_RADIO -> Icons.Outlined.Bluetooth
         DeviceStateKeys.NFC -> Icons.Outlined.Nfc

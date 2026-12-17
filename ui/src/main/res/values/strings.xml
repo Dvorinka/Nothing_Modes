@@ -5,12 +5,15 @@
 
     <!-- Top-level screens -->
     <string name="screen_modes">Modes</string>
+    <string name="screen_routines">Routines</string>
     <string name="screen_settings">Settings</string>
     <string name="screen_templates">Templates</string>
     <string name="screen_glyph_preview">Glyph Preview</string>
     <string name="screen_notification_log">Notification Log</string>
     <string name="screen_new_mode">New Mode</string>
     <string name="screen_edit_mode">Edit Mode</string>
+    <string name="screen_new_routine">New Routine</string>
+    <string name="screen_edit_routine">Edit Routine</string>
 
     <!-- Pickers -->
     <string name="picker_add_trigger">Add trigger</string>
@@ -70,8 +73,19 @@
         <item quantity="one">%d action</item>
         <item quantity="other">%d actions</item>
     </plurals>
-    <string name="home_empty">No modes yet</string>
-    <string name="home_empty_hint">Tap + to build your first mode</string>
+    <string name="home_empty">No modes or routines yet</string>
+    <string name="home_empty_hint">Create a mode or routine to get started</string>
+
+
+    <!-- Create automation sheet -->
+    <string name="create_mode_or_routine">Create mode or routine</string>
+    <string name="create_title">Create</string>
+    <string name="create_subtitle">Modes change how your phone behaves. Routines automate what your phone does.</string>
+    <string name="create_mode_title">Create mode</string>
+    <string name="create_mode_subtitle">Set up a device profile that stays active until it ends or you turn it off.</string>
+    <string name="create_routine_title">Create routine</string>
+    <string name="create_routine_subtitle">React to an event, run actions, and optionally clean up when the trigger ends.</string>
+    <string name="create_shared_engine">Both use the same automation engine and can start each other.</string>
 
     <!-- Capability / permission hints -->
     <string name="req_shizuku">Requires Shizuku</string>

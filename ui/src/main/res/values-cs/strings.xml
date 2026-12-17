@@ -2,12 +2,15 @@
 <resources>
     <!-- Top-level screens -->
     <string name="screen_modes">Režimy</string>
+    <string name="screen_routines">Rutiny</string>
     <string name="screen_settings">Nastavení</string>
     <string name="screen_templates">Šablony</string>
     <string name="screen_glyph_preview">Náhled Glyph</string>
     <string name="screen_notification_log">Protokol oznámení</string>
     <string name="screen_new_mode">Nový režim</string>
     <string name="screen_edit_mode">Upravit režim</string>
+    <string name="screen_new_routine">Nová rutina</string>
+    <string name="screen_edit_routine">Upravit rutinu</string>
 
     <!-- Pickers -->
     <string name="picker_add_trigger">Přidat spouštěč</string>
@@ -75,8 +78,19 @@
         <item quantity="many">%d akcí</item>
         <item quantity="other">%d akcí</item>
     </plurals>
-    <string name="home_empty">Zatím žádné režimy</string>
-    <string name="home_empty_hint">Klepnutím na + vytvoříte první režim</string>
+    <string name="home_empty">Zatím žádné režimy ani rutiny</string>
+    <string name="home_empty_hint">Začněte vytvořením režimu nebo rutiny</string>
+
+
+    <!-- Create automation sheet -->
+    <string name="create_mode_or_routine">Vytvořit režim nebo rutinu</string>
+    <string name="create_title">Vytvořit</string>
+    <string name="create_subtitle">Režimy mění, jak se telefon chová. Rutiny automatizují, co telefon dělá.</string>
+    <string name="create_mode_title">Vytvořit režim</string>
+    <string name="create_mode_subtitle">Nastavte profil zařízení, který zůstane aktivní, dokud neskončí nebo ho nevypnete.</string>
+    <string name="create_routine_title">Vytvořit rutinu</string>
+    <string name="create_routine_subtitle">Reaguje na událost, spustí akce a po skončení spouštěče může vše uklidit.</string>
+    <string name="create_shared_engine">Obojí používá stejný automatizační engine a může se navzájem spouštět.</string>
 
     <!-- Capability / permission hints -->
     <string name="req_shizuku">Vyžaduje Shizuku</string>

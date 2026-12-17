@@ -35,8 +35,36 @@
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
     <uses-permission android:name="com.nothing.ketchum.permission.ENABLE" />
+    <!-- NFC tag trigger: read and write our own tags. -->
+    <uses-permission android:name="android.permission.NFC" />
+    <uses-feature android:name="android.hardware.nfc" android:required="false" />
 
     <application>
+        <!-- Pinned home-screen shortcut target: runs a mode and closes. -->
+        <activity
+            android:name=".quickactions.RunShortcutActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
+
+        <!-- NFC tag trigger: Android opens this for tags holding
+             nothingmodes://nfc/<id>. Exported so the NFC service can start it. -->
+        <activity
+            android:name=".quickactions.NfcTagActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.nfc.action.NDEF_DISCOVERED" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="nothingmodes" android:host="nfc" />
+            </intent-filter>
+        </activity>
+
         <receiver
             android:name=".scheduler.AutomationAlarmReceiver"
             android:exported="false" />

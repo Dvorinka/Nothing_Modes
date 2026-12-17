@@ -305,7 +305,7 @@ sealed interface Action {
         val restore: Boolean = false,
     ) : Action
 
-    /** Set the device wallpaper from a content URI. which = "home" or "lock". */
+    /** Set the device wallpaper from a content URI. which = "home", "lock" or "both". */
     @Serializable
     @SerialName(ActionTypeIds.SET_WALLPAPER)
     data class SetWallpaper(
@@ -746,9 +746,9 @@ sealed interface Action {
     ) : Action
 
     /**
-     * Runs another mode by id — subroutines, like MacroDroid's run-macro.
-     * The target must be a manual-trigger mode; firing a mode's own id is
-     * rejected to keep loops out.
+     * Runs another automation by id — subroutines, like MacroDroid's run-macro.
+     * Firing the automation's own id is rejected and nested chains are
+     * depth-capped to keep loops out.
      */
     @Serializable
     @SerialName(ActionTypeIds.RUN_MODE)
@@ -756,7 +756,7 @@ sealed interface Action {
         val automationId: String = "",
     ) : Action
 
-    /** Enables or disables another mode by id. */
+    /** Enables or disables another automation by id. */
     @Serializable
     @SerialName(ActionTypeIds.SET_MODE_ENABLED)
     data class SetModeEnabled(
@@ -813,6 +813,12 @@ sealed interface Action {
         val actions: List<Action> = emptyList(),
         /** Whether the group should appear collapsed in the builder. */
         val collapsed: Boolean = false,
+        /** How many times to run the group (#77), 1–20. */
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val repeat: Int = 1,
+        /** Pause between runs; all pauses together are capped at 5 minutes, like one Wait. */
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val repeatIntervalMs: Long = 0,
     ) : Action
 
     /** Launch a pair of apps together — e.g. a media app and its remote. */
@@ -869,6 +875,8 @@ sealed interface Action {
         val clearNotifications: Boolean = true,
         val clearCache: Boolean = false,
         val everyMinutes: Int = 60,
+        /** Scan for unused apps and stale downloads; surface the review sheet. */
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val reviewStorage: Boolean = false,
     ) : Action
 
     /** Extract text from an image URI via on-device OCR and copy it. */

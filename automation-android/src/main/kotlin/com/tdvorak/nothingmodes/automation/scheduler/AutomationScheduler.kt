@@ -14,7 +14,6 @@ import com.tdvorak.nothingmodes.automation.lifecycle.GeofenceMonitor
 import com.tdvorak.nothingmodes.engine.model.Automation
 import com.tdvorak.nothingmodes.engine.model.AutomationId
 import com.tdvorak.nothingmodes.engine.model.AutomationStatus
-import com.tdvorak.nothingmodes.engine.model.AutomationType
 import com.tdvorak.nothingmodes.engine.model.Condition
 import com.tdvorak.nothingmodes.engine.model.GeofenceEndMode
 import com.tdvorak.nothingmodes.engine.model.NotifyRule
@@ -134,9 +133,7 @@ class AutomationScheduler(
         val transitions =
             buildSet {
                 add(trigger.transition)
-                if (automation.type == AutomationType.MODE &&
-                    trigger.endMode != GeofenceEndMode.MANUAL
-                ) {
+                if (trigger.endMode != GeofenceEndMode.MANUAL) {
                     add(trigger.transition.inverse())
                 }
             }

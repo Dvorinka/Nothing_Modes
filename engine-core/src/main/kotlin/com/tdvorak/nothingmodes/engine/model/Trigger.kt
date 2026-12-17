@@ -42,6 +42,10 @@ enum class ConnState { CONNECTED, DISCONNECTED }
 
 enum class TimePrecision { FLEXIBLE, EXACT }
 
+/** How a text filter compares. Every mode ignores case. */
+@Serializable
+enum class TextMatchMode { CONTAINS, EXACT, REGEX }
+
 /** Solar edge used by [Trigger.Solar]. */
 @Serializable
 enum class SolarEvent { SUNRISE, SUNSET }
@@ -126,6 +130,8 @@ sealed interface Trigger {
         @EncodeDefault(EncodeDefault.Mode.NEVER) val days: List<DayOfWeek>? = null,
     ) : Trigger
 
+    /** A notification was posted. A blank [pkg] matches any app except
+     *  ongoing notifications and this app's own (#77). */
     @Serializable
     @SerialName("notification")
     data class Notification(
@@ -135,6 +141,8 @@ sealed interface Trigger {
         val isGroup: Boolean? = null,
         val titleMatch: String? = null,
         val textMatch: String? = null,
+        /** How [titleMatch] and [textMatch] compare. */
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val matchMode: TextMatchMode = TextMatchMode.CONTAINS,
     ) : Trigger
 
     @Serializable
@@ -236,6 +244,17 @@ sealed interface Trigger {
     @Serializable
     @SerialName("screenshot_taken")
     data object ScreenshotTaken : Trigger
+
+    /**
+     * An NFC tag written by this app was tapped (#77). The tag holds
+     * `nothingmodes://nfc/<tagId>`; [tagId] is random so other apps and
+     * tags cannot guess it.
+     */
+    @Serializable
+    @SerialName("nfc_tag")
+    data class NfcTag(
+        val tagId: String = "",
+    ) : Trigger
 
     /** Charger plugged in or unplugged. source = optional filter (e.g. WIRELESS). */
     @Serializable
@@ -362,6 +381,9 @@ object DeviceStateKeys {
     const val ORIENTATION = "orientation"
     const val PROXIMITY = "proximity"
     const val DOZE_IDLE = "doze_idle"
+
+    /** "true" while a TV, monitor or screen-mirroring target is connected (#77). */
+    const val EXTERNAL_DISPLAY = "external_display"
     const val AMBIENT_LIGHT = "ambient_light"
     const val PRESSURE_HPA = "pressure_hpa"
     const val RELATIVE_HUMIDITY = "relative_humidity"
@@ -390,6 +412,7 @@ val Trigger.hasStateLifecycle: Boolean
             is Trigger.Connectivity,
             is Trigger.DeviceUnlocked,
             is Trigger.DeviceLocked,
+            is Trigger.AppOpened,
             -> true
             // A geofence with a deactivation policy is a lifecycle mode;
             // MANUAL stays a plain edge trigger.

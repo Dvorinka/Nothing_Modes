@@ -36,6 +36,10 @@ sealed interface TriggerEvent {
         val sender: String?,
         val isGroup: Boolean? = null,
         val conversationId: String? = null,
+        /** Ongoing (media, download, foreground service) notification. */
+        val ongoing: Boolean = false,
+        /** Posted by this app — never feeds an "any app" trigger. */
+        val fromSelf: Boolean = false,
     ) : TriggerEvent
 
     data class PhoneStateChanged(
@@ -108,6 +112,8 @@ sealed interface TriggerEvent {
         /** Set after the user confirmed "run anyway" on a blocked manual run —
          *  skips the ONLY-IF condition gate for this fire. */
         val bypassConditions: Boolean = false,
+        /** Nested Run-automation depth; circular chains are capped before they can loop forever. */
+        val chainDepth: Int = 0,
     ) : TriggerEvent
 
     data class BluetoothDeviceChanged(
@@ -133,6 +139,11 @@ sealed interface TriggerEvent {
 
     data class ScreenshotTaken(
         override val eventId: String,
+    ) : TriggerEvent
+
+    data class NfcTagScanned(
+        override val eventId: String,
+        val tagId: String,
     ) : TriggerEvent
 
     data class ChargerConnectedChanged(

@@ -5,13 +5,13 @@ import com.tdvorak.nothingmodes.engine.model.AodMode
 import com.tdvorak.nothingmodes.engine.model.Automation
 import com.tdvorak.nothingmodes.engine.model.AutomationId
 import com.tdvorak.nothingmodes.engine.model.AutomationStatus
-import com.tdvorak.nothingmodes.engine.model.AutomationType
 import com.tdvorak.nothingmodes.engine.model.GateDirection
 import com.tdvorak.nothingmodes.engine.model.GeofenceEndMode
 import com.tdvorak.nothingmodes.engine.model.Transition
 import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.model.affectedSettings
 import com.tdvorak.nothingmodes.engine.model.isGlyphAction
+import com.tdvorak.nothingmodes.engine.model.isLifecycle
 import com.tdvorak.nothingmodes.engine.model.isOneShot
 import com.tdvorak.nothingmodes.engine.model.supportsRestore
 import kotlinx.coroutines.CancellationException
@@ -36,6 +36,7 @@ class Engine(
     private val modeActivationProvider: ModeActivationProvider = NoopModeActivationProvider,
     private val executionIds: ExecutionIdFactory = StableExecutionIdFactory,
     private val geofenceGate: GeofenceGate = NoopGeofenceGate,
+    private val restoreIssues: RestoreIssueSink = NoopRestoreIssueSink,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     suspend fun onTrigger(envelope: TriggerEnvelope): List<FireOutcome> {
@@ -103,11 +104,13 @@ class Engine(
                 // ONLY IF conditions still gate it.
                 val forcedRun = event is TriggerEvent.ManualFired
 
-                // Window semantics come from the trigger, not the legacy type
-                // flag — but edge triggers (charger on, torch on, ...) become
-                // modes too via AutomationType.MODE.
+                // A trigger with a natural end (window, charger, app open, ...)
+                // always ends and reverts — a Samsung-style routine has a
+                // "when routine ends" too (#77). The MODE type adds the
+                // manual-profile case: a one-shot trigger that stays on until
+                // the user ends it. The type otherwise only picks the tab.
                 val isWindowed = automation.trigger is Trigger.TimeWindow
-                val modeLike = automation.type == AutomationType.MODE || isWindowed
+                val modeLike = automation.isLifecycle
 
                 // A snooze alarm re-evaluates a deferred gated geofence end.
                 // Only GATED triggers qualify — a mode re-armed as MANUAL must
@@ -264,6 +267,7 @@ class Engine(
                                 automationId = automation.id,
                                 actionIndex = index,
                                 priority = automation.priority,
+                                chainDepth = (event as? TriggerEvent.ManualFired)?.chainDepth ?: 0,
                                 notificationTitle =
                                     when (event) {
                                         is TriggerEvent.NotificationPosted -> event.title
@@ -350,8 +354,10 @@ class Engine(
 
                 if (isModeActivation) {
                     modeActivationSink.activate(automation.id, batchNow)
+                    refreshNotificationSuppression()
                 } else if (isModeDeactivation) {
                     modeActivationSink.deactivate(automation.id, batchNow)
+                    refreshNotificationSuppression()
                 }
 
                 audit.record(
@@ -467,6 +473,30 @@ class Engine(
      * Whether a lifecycle mode is currently active — the mode row says so, or
      * snapshots captured at activation are still pending restore.
      */
+    /**
+     * Recomputes inverted DND exceptions and app-usage limits from the
+     * currently active modes. Runs on activation edges only; the listener
+     * applies the suppression set to every new shade post and the usage
+     * enforcer reads the budgets on every foreground poll (#77).
+     */
+    private suspend fun refreshNotificationSuppression() {
+        runCatching {
+            val activeIds = modeActivationProvider.activeModeIds().toSet()
+            if (activeIds.isEmpty()) {
+                NotificationSuppression.configure(requested = false, allowed = emptySet())
+                AppLimits.reset()
+                ActiveModeState.publish(emptyList())
+                return
+            }
+            val activeAutomations =
+                store.armed().filter { it.id.value in activeIds }
+            val (requested, allowed) = exceptionPackages(activeAutomations)
+            NotificationSuppression.configure(requested = requested, allowed = allowed)
+            AppLimits.configure(limitPackages(activeAutomations))
+            ActiveModeState.publish(activeAutomations.map { it.name })
+        }
+    }
+
     private suspend fun isLifecycleActive(automation: Automation): Boolean =
         modeActivationProvider.activeModeIds().contains(automation.id.value) ||
             snapshotStore.forAutomation(automation.id).isNotEmpty()
@@ -476,7 +506,7 @@ class Engine(
         automation: Automation,
         batchNow: Long,
     ) {
-        val restoredKeys = restoreSnapshots(automation.id, batchNow)
+        val restoredKeys = restoreSnapshots(automation, batchNow)
         val failures = mutableListOf<String>()
         // Custom end values run AFTER snapshot restore so an explicit
         // "set volume to X" wins over "revert to previous" for that setting.
@@ -554,7 +584,7 @@ class Engine(
                 .activeModeIds()
                 .filter { AutomationId(it) != excludeId }
                 .mapNotNull { store.get(AutomationId(it)) }
-                .filter { it.type == AutomationType.MODE || it.trigger is Trigger.TimeWindow }
+                .filter { it.isLifecycle }
                 .sortedWith(compareByDescending<Automation> { it.priority }.thenBy { it.id.value })
         val failures = mutableListOf<String>()
         for (owner in owners) {
@@ -696,9 +726,10 @@ class Engine(
 
     /** Restores snapshots; returns the setting keys actually written. */
     private suspend fun restoreSnapshots(
-        id: AutomationId,
+        automation: Automation,
         batchNow: Long,
     ): Set<String> {
+        val id = automation.id
         val snapshots = snapshotStore.forAutomation(id)
         // Deduplicate by setting key, keeping the newest snapshot per key
         val latestByKey = snapshots.associateBy { it.settingKey }
@@ -729,7 +760,46 @@ class Engine(
                 ),
             )
         }
+        // Read back what the restore claimed to write. An explicit end value
+        // for the same key is intentional, so it is not a missed restore.
+        // Only toggles Android can silently refuse are checked: values the
+        // system moves on its own (adaptive brightness, volume keys) would
+        // raise false alarms.
+        val endKeys = automation.endActions.flatMap { it.affectedSettings }.toSet()
+        val expected =
+            latestByKey.values
+                .filter { it.settingKey in VERIFIED_RESTORE_KEYS && it.settingKey in restoredKeys && it.settingKey !in endKeys }
+                .associate { it.settingKey to it.previousValue }
+        val unrestored = unrestoredAfterReadBack(expected)
+        if (unrestored.isNotEmpty()) {
+            audit.record(
+                AuditEvent(
+                    automationId = id,
+                    kind = AuditKind.ACTION_FAILED,
+                    atMillis = batchNow,
+                    detail = "not restored: " + unrestored.sorted().joinToString(", "),
+                ),
+            )
+            restoreIssues.unrestored(automation, unrestored)
+        }
         return restoredKeys
+    }
+
+    /** Radios settle asynchronously (Bluetooth takes a second or two), so a
+     *  mismatch is re-read a few times before it counts. Unreadable keys
+     *  (null) are never reported — there is nothing to compare. */
+    private suspend fun unrestoredAfterReadBack(expected: Map<String, String>): Set<String> {
+        var pending = expected
+        repeat(READ_BACK_ATTEMPTS) { attempt ->
+            pending =
+                pending.filter { (key, want) ->
+                    val got = runCatching { settingReader.read(key) }.getOrNull()
+                    got != null && got != want
+                }
+            if (pending.isEmpty()) return emptySet()
+            if (attempt < READ_BACK_ATTEMPTS - 1) kotlinx.coroutines.delay(READ_BACK_INTERVAL_MS)
+        }
+        return pending.keys
     }
 
     /** Executes one end/restore action — converts executor exceptions into
@@ -899,3 +969,21 @@ class Engine(
             LocalTime.parse(trigger.startLocal, fmt) > LocalTime.parse(trigger.endLocal, fmt)
         }.getOrDefault(false)
 }
+
+private const val READ_BACK_ATTEMPTS = 5
+private const val READ_BACK_INTERVAL_MS = 600L
+
+/** Settings a normal app can be silently blocked from writing back. */
+private val VERIFIED_RESTORE_KEYS =
+    setOf(
+        "location_mode",
+        "bluetooth_enabled",
+        "wifi_enabled",
+        "mobile_data_enabled",
+        "nfc_enabled",
+        "hotspot_enabled",
+        "airplane_mode_on",
+        "dnd_mode",
+        "auto_sync",
+        "data_saver",
+    )

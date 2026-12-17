@@ -32,6 +32,7 @@ import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.model.isOneShot
 import com.tdvorak.nothingmodes.engine.model.EngineJson
 import com.tdvorak.nothingmodes.engine.model.NotifyRule
+import com.tdvorak.nothingmodes.engine.model.isLifecycle
 import com.tdvorak.nothingmodes.engine.runtime.ActionResult
 import com.tdvorak.nothingmodes.engine.runtime.Engine
 import com.tdvorak.nothingmodes.engine.runtime.TriggerEnvelope
@@ -183,6 +184,7 @@ class AutomationService : Service() {
                 ACTION_MODE_RESUME -> handleModeResume(intent)
                 ACTION_CALENDAR_EVENT -> handleCalendarEvent(intent)
                 ACTION_SCREENSHOT_TAKEN -> handleScreenshotTaken()
+                ACTION_NFC_TAG -> handleNfcTag(intent)
                 ACTION_DEVICE_STATE -> handleDeviceState(intent)
                 ACTION_AUTOMATION_REMOVED -> handleAutomationRemoved(intent)
             }
@@ -256,6 +258,21 @@ class AutomationService : Service() {
             val armed = store.armed()
             val now = System.currentTimeMillis()
             val activeIds = modeActivationProvider.activeModeIds().toSet()
+            // Suppression state is in-memory only — rebuild it after process
+            // death so inverted DND exceptions survive a restart (#77).
+            val (requested, allowed) =
+                com.tdvorak.nothingmodes.engine.runtime.exceptionPackages(
+                    armed.filter { it.id.value in activeIds },
+                )
+            com.tdvorak.nothingmodes.engine.runtime.NotificationSuppression.configure(requested, allowed)
+            com.tdvorak.nothingmodes.engine.runtime.AppLimits.configure(
+                com.tdvorak.nothingmodes.engine.runtime.limitPackages(
+                    armed.filter { it.id.value in activeIds },
+                ),
+            )
+            com.tdvorak.nothingmodes.engine.runtime.ActiveModeState.publish(
+                armed.filter { it.id.value in activeIds }.map { it.name },
+            )
             armed
                 .filter { ModeControlMath.shouldRepostControls(it, activeIds, helper.effectiveRules(it)) }
                 .forEach { helper.postControls(it, ongoing = true) }
@@ -519,6 +536,8 @@ class AutomationService : Service() {
                     },
                 conversationId =
                     intent.getStringExtra(AutomationNotificationListener.EXTRA_CONVERSATION_ID),
+                ongoing = intent.getBooleanExtra(AutomationNotificationListener.EXTRA_ONGOING, false),
+                fromSelf = pkg == packageName,
             ),
         )
     }
@@ -961,6 +980,7 @@ class AutomationService : Service() {
         val idStr = intent.getStringExtra(EXTRA_MANUAL_ID) ?: return
         val automationId = AutomationId(idStr)
         val bypass = intent.getBooleanExtra(EXTRA_MANUAL_BYPASS, false)
+        val chainDepth = intent.getIntExtra(EXTRA_CHAIN_DEPTH, 0)
         if (bypass) {
             // Confirmed "run anyway" — skip the pre-check and the engine's
             // ONLY-IF gate entirely.
@@ -969,6 +989,7 @@ class AutomationService : Service() {
                     eventId = "manual:${System.currentTimeMillis()}",
                     automationId = automationId,
                     bypassConditions = true,
+                    chainDepth = chainDepth,
                 ),
             )
             return
@@ -994,6 +1015,7 @@ class AutomationService : Service() {
                         TriggerEvent.ManualFired(
                             eventId = "manual:${System.currentTimeMillis()}",
                             automationId = automationId,
+                            chainDepth = chainDepth,
                         ),
                     )
                 } else {
@@ -1020,6 +1042,16 @@ class AutomationService : Service() {
         dispatchEvent(
             TriggerEvent.ScreenshotTaken(
                 eventId = "screenshot:${System.currentTimeMillis()}",
+            ),
+        )
+    }
+
+    private fun handleNfcTag(intent: Intent) {
+        val tagId = intent.getStringExtra(EXTRA_NFC_TAG_ID)?.takeIf { it.isNotBlank() } ?: return
+        dispatchEvent(
+            TriggerEvent.NfcTagScanned(
+                eventId = "nfc:$tagId:${System.currentTimeMillis()}",
+                tagId = tagId,
             ),
         )
     }
@@ -1088,10 +1120,10 @@ class AutomationService : Service() {
                                                 it is ActionResult.DeferredUntilUnlock
                                         }
                                     if (ran) {
-                                        val modeLike =
-                                            outcome.automation.type == com.tdvorak.nothingmodes.engine.model.AutomationType.MODE ||
-                                                outcome.automation.trigger is com.tdvorak.nothingmodes.engine.model.Trigger.TimeWindow
-                                        helper.postControls(outcome.automation, ongoing = modeLike)
+                                        helper.postControls(
+                                            outcome.automation,
+                                            ongoing = outcome.automation.isLifecycle,
+                                        )
                                     }
                                 }
                             }
@@ -1211,6 +1243,8 @@ class AutomationService : Service() {
         const val ACTION_MANUAL = "com.tdvorak.nothingmodes.MANUAL"
         const val ACTION_CALENDAR_EVENT = "com.tdvorak.nothingmodes.CALENDAR_EVENT"
         const val ACTION_SCREENSHOT_TAKEN = "com.tdvorak.nothingmodes.SCREENSHOT_TAKEN"
+        const val ACTION_NFC_TAG = "com.tdvorak.nothingmodes.NFC_TAG"
+        const val EXTRA_NFC_TAG_ID = "nfc_tag_id"
         const val ACTION_MEDIA_PLAYBACK = "com.tdvorak.nothingmodes.MEDIA_PLAYBACK"
         const val ACTION_MEDIA_TRACK = "com.tdvorak.nothingmodes.MEDIA_TRACK"
         const val ACTION_PACKAGE_CHANGED = "com.tdvorak.nothingmodes.PACKAGE_CHANGED"
@@ -1229,6 +1263,7 @@ class AutomationService : Service() {
         const val EXTRA_MEDIA_TITLE = "media_title"
         const val EXTRA_MANUAL_ID = "manual_automation_id"
         const val EXTRA_MANUAL_BYPASS = "manual_bypass_conditions"
+        const val EXTRA_CHAIN_DEPTH = "manual_chain_depth"
         const val ACTION_MODE_END_NOW = "com.tdvorak.nothingmodes.MODE_END_NOW"
         const val ACTION_MODE_PAUSE = "com.tdvorak.nothingmodes.MODE_PAUSE"
         const val ACTION_MODE_PAUSE_ADJUST = "com.tdvorak.nothingmodes.MODE_PAUSE_ADJUST"

@@ -101,7 +101,12 @@ fun actionDescription(action: Action): String =
                 val label = screenTimeoutPresets.firstOrNull { it.second == action.timeoutMs }?.first ?: "${action.timeoutMs}ms"
                 "Screen Timeout: $label"
             }
-            is Action.SetWallpaper -> "Wallpaper: ${action.which} (${action.uri.take(30)})"
+            is Action.SetWallpaper ->
+                when (action.which) {
+                    "lock" -> "Wallpaper: lock screen"
+                    "both" -> "Wallpaper: home and lock screens"
+                    else -> "Wallpaper: home screen"
+                }
             is Action.SetGlyph -> "Glyph: ${if (action.on) "On" else "Off"}"
             is Action.SetGlyphMatrix -> "Glyph Matrix: ${if (action.restore) "Restore" else "Set"}"
             is Action.GlyphAnimate ->
@@ -167,8 +172,8 @@ fun actionDescription(action: Action): String =
             is Action.ShellCommand -> "Shell: ${action.command.take(40)}"
             is Action.ShowToast -> "Toast: ${action.message.take(30)}"
             is Action.SpeakText -> "Speak: ${action.text.take(30)}"
-            is Action.RunMode -> "Run mode: ${action.automationId}"
-            is Action.SetModeEnabled -> "Mode ${if (action.enabled) "enable" else "disable"}: ${action.automationId}"
+            is Action.RunMode -> "Run automation: ${action.automationId}"
+            is Action.SetModeEnabled -> "${if (action.enabled) "Enable" else "Disable"} automation: ${action.automationId}"
             is Action.RejectCall -> "Reject call"
             is Action.SpeakerPhone -> "Speakerphone: ${if (action.on) "On" else "Off"}"
             is Action.ForceStopApp -> "Force stop: ${action.packageName}"
@@ -178,10 +183,22 @@ fun actionDescription(action: Action): String =
             is Action.AppPair -> "Launch apps: ${action.firstPackage} + ${action.secondPackage}"
             is Action.HomeShortcut -> "Home shortcut: ${action.label.ifBlank { "Untitled" }}"
             is Action.QsTile -> "Quick settings tile: ${if (action.add) "add" else "remove"} ${action.tileLabel.ifBlank { "Mode" }}"
-            is Action.DndExceptions -> "DND exceptions: ${if (action.add) "add" else "remove"} ${action.packageNames.joinToString(", ")}"
-            is Action.AppUsageLimits -> "App usage limit: ${action.packageName} ${action.dailyMinutes} min${if (!action.enforce) " (clear)" else ""}"
-            is Action.PeriodicCleanup -> "Periodic cleanup: every ${action.everyMinutes} min${if (action.clearNotifications) " clear notifications" else ""}${if (action.clearCache) " clear cache" else ""}"
+            is Action.DndExceptions ->
+                if (action.packageNames.isEmpty()) {
+                    "Silence notifications while active"
+                } else {
+                    "Silence notifications except: ${action.packageNames.joinToString(", ")}"
+                }
+            is Action.AppUsageLimits -> "Limit ${action.packageName} to ${action.dailyMinutes} min/day while active"
+            is Action.PeriodicCleanup ->
+                buildList {
+                    if (action.clearNotifications) add("clear notifications")
+                    if (action.clearCache) add("clear own cache")
+                    if (action.reviewStorage) add("review storage")
+                }.takeIf { it.isNotEmpty() }?.joinToString(", ", prefix = "Cleanup: ")
+                    ?: "Cleanup: nothing selected"
             is Action.OcrText -> "OCR text: ${action.imageUri.take(40)}"
-            is Action.Group -> "${action.name}: ${action.actions.size} actions"
+            is Action.Group ->
+                "${action.name}: ${action.actions.size} actions" + if (action.repeat > 1) " ×${action.repeat}" else ""
         }
-    ).uppercase()
+    )

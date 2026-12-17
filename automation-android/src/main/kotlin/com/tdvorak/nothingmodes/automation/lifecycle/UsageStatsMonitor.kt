@@ -27,6 +27,11 @@ class UsageStatsMonitor(
     private val context: Context,
     private val onForegroundPackage: (String) -> Unit = {},
     private val onUsageAccessLost: () -> Unit = {},
+    /** Invoked on every poll with the current foreground package — unlike
+     *  [onForegroundPackage], which fires on changes only. Budget enforcement
+     *  needs the repetition: staying inside one over-budget app is exactly
+     *  the case a change edge never reports. */
+    private val onForegroundPoll: (String) -> Unit = {},
 ) {
     private val handler = Handler(Looper.getMainLooper())
     private val bgScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -81,7 +86,14 @@ class UsageStatsMonitor(
             return
         }
         usageAccessWasAvailable = true
-        if (!automationDispatchEnabled && !UltraDimController.isActive) return
+        // App-limit enforcement is a third consumer next to trigger dispatch
+        // and Ultra Dim — skipping the read while a budgeted mode is active
+        // would silently disable the bounce (#77).
+        if (!automationDispatchEnabled && !UltraDimController.isActive &&
+            com.tdvorak.nothingmodes.engine.runtime.AppLimits.limits.isEmpty()
+        ) {
+            return
+        }
         val now = System.currentTimeMillis()
         // queryEvents emits MOVE_TO_FOREGROUND as it happens; queryUsageStats
         // aggregates can lag minutes behind, which would fire the trigger late.
@@ -112,6 +124,7 @@ class UsageStatsMonitor(
             }
         }
         if (pkg == null) return
+        onForegroundPoll(pkg)
 
         if (pkg != lastForegroundPackage) {
             Log.d(TAG, "Foreground app changed: $lastForegroundPackage -> $pkg")

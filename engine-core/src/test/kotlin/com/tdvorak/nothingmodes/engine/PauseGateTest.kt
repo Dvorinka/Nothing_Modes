@@ -98,6 +98,36 @@ class PauseGateTest {
         }
 
     @Test
+    fun `manual run targets an automation whose own trigger is automatic`() =
+        runTest {
+            // Routines activate modes through this path: the forced run skips
+            // trigger-shape matching but still targets exactly one automation.
+            val store = InMemoryAutomationStore()
+            store.save(makeAutomation("automatic", trigger = Trigger.Boot, type = AutomationType.MODE))
+
+            var seenDepth = -1
+            val depthEngine =
+                Engine(
+                    store = store,
+                    executor =
+                        ActionExecutor { _, context ->
+                            seenDepth = context.chainDepth
+                            ActionResult.Success
+                        },
+                    modeActivationProvider = ModeActivationProvider { emptyList() },
+                    now = { now },
+                )
+
+            val outcomes =
+                depthEngine.onTrigger(
+                    envelope(TriggerEvent.ManualFired("e4b", AutomationId("automatic"), chainDepth = 3)),
+                )
+
+            assertEquals(1, outcomes.size)
+            assertEquals(3, seenDepth)
+        }
+
+    @Test
     fun `window end is never blocked by a pause`() =
         runTest {
             // A swallowed end would strand the mode active with its settings

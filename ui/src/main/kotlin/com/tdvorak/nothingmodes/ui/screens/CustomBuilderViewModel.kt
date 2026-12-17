@@ -14,6 +14,7 @@ import com.tdvorak.nothingmodes.engine.model.NotifyRule
 import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.model.hasStateLifecycle
 import com.tdvorak.nothingmodes.engine.runtime.AutomationStore
+import com.tdvorak.nothingmodes.ui.util.copyPictureToStorage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,9 +45,18 @@ data class BuilderState(
     val notifyRules: List<NotifyRule> = emptyList(),
     /** How multiple conditions combine — engine maps to Condition.And / Condition.Or. */
     val conditionMode: ConditionMode = ConditionMode.ALL,
+    /** The user picked Mode or Routine; until then [type] follows the trigger. */
+    val typeChosen: Boolean = false,
 )
 
 enum class ConditionMode { ALL, ANY }
+
+/** Legacy fallback when no creation choice exists; the creation sheet normally picks explicitly. */
+fun BuilderState.derivedType(): AutomationType =
+    if (trigger.hasStateLifecycle || endActions.isNotEmpty()) AutomationType.MODE else AutomationType.ROUTINE
+
+/** The type that will be saved: the user's pick, or the derived default. */
+fun BuilderState.effectiveType(): AutomationType = if (typeChosen) type else derivedType()
 
 /** Serializable mirror of [BuilderState] persisted in pending_drafts.draftJson. */
 @Serializable
@@ -67,6 +77,7 @@ private data class BuilderDraft(
     val cooldownMs: Long = 0,
     val notifyRules: List<NotifyRule> = emptyList(),
     val conditionMode: ConditionMode = ConditionMode.ALL,
+    val typeChosen: Boolean = false,
 )
 
 private fun BuilderState.toDraft() =
@@ -87,6 +98,7 @@ private fun BuilderState.toDraft() =
         cooldownMs = cooldownMs,
         notifyRules = notifyRules,
         conditionMode = conditionMode,
+        typeChosen = typeChosen,
     )
 
 private fun BuilderDraft.toState() =
@@ -107,6 +119,7 @@ private fun BuilderDraft.toState() =
         cooldownMs = cooldownMs,
         notifyRules = notifyRules,
         conditionMode = conditionMode,
+        typeChosen = typeChosen,
     )
 
 @HiltViewModel
@@ -237,17 +250,13 @@ class CustomBuilderViewModel
                         quickAction = automation.quickAction,
                         cooldownMs = automation.cooldownMs,
                         notifyRules = automation.notifyRules,
-                    )
+                    ).copy(typeChosen = true)
                 _originalState.value = _state.value
             }
         }
 
         fun updateName(name: String) {
             _state.value = _state.value.copy(name = name)
-        }
-
-        fun updateType(type: AutomationType) {
-            _state.value = _state.value.copy(type = type)
         }
 
         fun updateTrigger(trigger: Trigger) {
@@ -298,8 +307,36 @@ class CustomBuilderViewModel
             _state.value = _state.value.copy(iconTint = color)
         }
 
+        fun updateType(type: AutomationType) {
+            _state.value = _state.value.copy(type = type, typeChosen = true)
+        }
+
+        /** Apply the creation sheet's Mode/Routine choice once to a pristine new builder. */
+        fun applyInitialType(type: AutomationType) {
+            if (_editingId.value != null) return
+            if (_state.value == BuilderState()) {
+                _state.value = BuilderState(type = type, typeChosen = true)
+            }
+        }
+
         fun updatePictureUri(uri: String) {
             _state.value = _state.value.copy(pictureUri = uri)
+        }
+
+        /**
+         * Copies a picked picture into app storage (#77) so deleting it from
+         * the gallery never breaks the mode. ImageDecoder applies the photo's
+         * EXIF rotation and downsamples to [PICTURE_MAX_DIM]. Falls back to
+         * the picked URI if the copy fails.
+         */
+        fun importPicture(source: android.net.Uri) {
+            viewModelScope.launch {
+                val stored =
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        copyPictureToStorage(context.contentResolver, context.filesDir, source, PICTURE_MAX_DIM)
+                    }
+                updatePictureUri(stored ?: source.toString())
+            }
         }
 
         fun addAction(action: Action) {
@@ -483,11 +520,9 @@ class CustomBuilderViewModel
                     Automation(
                         id = id,
                         name = s.name.ifBlank { "Untitled" },
-                        // jarvis: modes and routines merged — any state-lifecycle
-                        // trigger (window, charger on, torch on, ...) is a mode.
-                        // So is anything with end actions: they only run on the
-                        // mode-end path, which requires mode semantics.
-                        type = if (s.trigger.hasStateLifecycle || s.endActions.isNotEmpty()) AutomationType.MODE else AutomationType.ROUTINE,
+                        // The creation choice is authoritative. State-lifecycle
+                        // triggers keep their natural end behavior for both types.
+                        type = s.effectiveType(),
                         createdBy = existing?.createdBy ?: CreatedBy.USER,
                         status = existing?.status ?: AutomationStatus.ARMED,
                         trigger = s.trigger,
@@ -545,7 +580,7 @@ class CustomBuilderViewModel
                     Automation(
                         id = id,
                         name = "${s.name.ifBlank { "Untitled" }} (copy)",
-                        type = if (s.trigger.hasStateLifecycle || s.endActions.isNotEmpty()) AutomationType.MODE else AutomationType.ROUTINE,
+                        type = s.effectiveType(),
                         createdBy = CreatedBy.USER,
                         status = AutomationStatus.ARMED,
                         trigger = s.trigger,
@@ -571,3 +606,5 @@ class CustomBuilderViewModel
             }
         }
     }
+
+private const val PICTURE_MAX_DIM = 1440

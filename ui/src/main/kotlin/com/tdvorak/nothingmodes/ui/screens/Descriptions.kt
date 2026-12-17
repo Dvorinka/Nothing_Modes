@@ -133,6 +133,7 @@ fun deviceStateLabel(key: String): String =
         DeviceStateKeys.PRESSURE_HPA -> "Pressure"
         DeviceStateKeys.RELATIVE_HUMIDITY -> "Humidity"
         DeviceStateKeys.DOZE_IDLE -> "Doze idle"
+        DeviceStateKeys.EXTERNAL_DISPLAY -> "External display"
         else -> key.replace('_', ' ').replaceFirstChar { it.uppercase() }
     }
 
@@ -177,6 +178,7 @@ fun triggerTypeDescription(trigger: Trigger): String =
         is Trigger.Connectivity -> "When connectivity changes"
         is Trigger.Boot -> "When the phone finishes booting"
         is Trigger.ScreenshotTaken -> "When a new screenshot is saved"
+        is Trigger.NfcTag -> "When its NFC tag is tapped"
         is Trigger.BatteryLevel -> "When battery crosses a level"
         is Trigger.ScreenStateTrigger -> "When the screen turns on or off"
         is Trigger.AppOpened -> "When an app is opened"
@@ -226,18 +228,17 @@ fun triggerDescription(
                 base + offset
             }
             is Trigger.Immediate -> "Immediate"
-            is Trigger.Notification -> "Notification from ${appLabel(trigger.pkg)}"
+            is Trigger.Notification -> if (trigger.pkg.isBlank()) "Notification from any app" else "Notification from ${appLabel(trigger.pkg)}"
             is Trigger.PhoneState -> "Phone: ${trigger.event.name.enumLabel()}"
             is Trigger.Connectivity -> "${trigger.medium.name.enumLabel()} ${trigger.state.name}"
             is Trigger.Boot -> "On boot"
             is Trigger.ScreenshotTaken -> "Screenshot saved"
+            is Trigger.NfcTag -> "NFC tag tapped"
             is Trigger.BatteryLevel -> "Battery at ${trigger.level}%"
             is Trigger.ScreenStateTrigger -> "Screen ${trigger.state}"
             is Trigger.AppOpened -> "App opened: ${appLabel(trigger.pkg)}"
             is Trigger.AppClosed -> "App closed: ${appLabel(trigger.pkg)}"
-            is Trigger.Geofence ->
-                "Area · ${String.format("%.4f", trigger.lat)}, " +
-                    "${String.format("%.4f", trigger.lng)} · ${units.formatDistance(trigger.radiusM)}"
+            is Trigger.Geofence -> "Area within ${units.formatDistance(trigger.radiusM)}"
             is Trigger.Manual -> "Manual"
             is Trigger.BluetoothDevice -> "Bluetooth device ${trigger.state.name.enumLabel().lowercase()}${trigger.deviceName?.let { ": $it" } ?: ""}"
             is Trigger.WifiConnected -> "Wi-Fi connected${trigger.ssid?.let { ": $it" } ?: ""}"
@@ -263,7 +264,7 @@ fun triggerDescription(
             is Trigger.DeviceState ->
                 "${deviceStateLabel(trigger.key)} = ${deviceStateValueLabel(trigger.key, trigger.value)}"
         }
-    ).uppercase()
+    )
 
 /**
  * One-line requirement/behavior note shown at the top of the action config
@@ -372,7 +373,7 @@ fun actionRequirementHint(action: Action): String? =
         is Action.WriteSetting -> "Advanced. Secure and global keys need Shizuku."
         is Action.TakeScreenshot -> "Detected: may not work on this device. Toggle override to try anyway."
         is Action.SetFlashlight -> "Toggles the camera flashlight."
-        is Action.SetWallpaper -> "Sets the home or lock-screen wallpaper from an image you pick."
+        is Action.SetWallpaper -> "Sets the home screen, lock screen or both from an image you pick."
         is Action.SetRinger -> "Changes how calls and notifications ring."
         is Action.SetVolume -> "Adjusts the selected volume stream."
         is Action.LaunchApp -> "Opens the selected app(s) in the foreground."
@@ -388,8 +389,8 @@ fun actionRequirementHint(action: Action): String? =
         is Action.ShellCommand -> "Runs a shell command inside Shizuku — the escape hatch for system-only operations."
         is Action.ShowToast -> "Shows a short toast message. Supports %title, %text, %sender, %package placeholders."
         is Action.SpeakText -> "Speaks text aloud through text-to-speech. Supports %title, %text, %sender, %package placeholders."
-        is Action.RunMode -> "Runs another manual mode — use modes as subroutines."
-        is Action.SetModeEnabled -> "Enables or disables another mode."
+        is Action.RunMode -> "Runs another mode or routine now, even if it normally waits for a trigger."
+        is Action.SetModeEnabled -> "Turns another automation on or off without running it."
         is Action.RejectCall -> "Ends the ringing or active call. Needs Shizuku."
         is Action.SpeakerPhone -> "Routes call audio to the loudspeaker."
         is Action.ForceStopApp -> "Force-stops an app. Needs Shizuku."
@@ -468,13 +469,13 @@ fun actionFeatureDescription(action: Action): String? =
         is Action.Vibrate -> "Vibrates the phone for the selected duration."
         is Action.MediaControl -> "Sends a media playback command."
         is Action.ClearNotifications -> "Clears all status bar notifications."
-        is Action.SetWallpaper -> "Sets the home or lock-screen wallpaper."
+        is Action.SetWallpaper -> "Sets the home screen, lock screen or both."
         is Action.HttpRequest -> "Fires a background HTTP request."
         is Action.ShellCommand -> "Runs a shell command inside Shizuku."
         is Action.ShowToast -> "Shows a short toast message."
         is Action.SpeakText -> "Speaks text aloud (supports %placeholders)."
-        is Action.RunMode -> "Runs another manual mode."
-        is Action.SetModeEnabled -> "Enables or disables another mode."
+        is Action.RunMode -> "Runs another mode or routine now."
+        is Action.SetModeEnabled -> "Turns another automation on or off without running it."
         is Action.RejectCall -> "Ends the ringing or active call."
         is Action.SpeakerPhone -> "Routes call audio to the loudspeaker."
         is Action.ForceStopApp -> "Force-stops an app."

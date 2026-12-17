@@ -60,7 +60,7 @@ fun CapabilityWarningDialog(
                 )
                 Text(
                     text =
-                        "The mode stays saved, but it won't fire until " +
+                        "The automation stays saved, but it won't fire until " +
                             "the items below are sorted.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

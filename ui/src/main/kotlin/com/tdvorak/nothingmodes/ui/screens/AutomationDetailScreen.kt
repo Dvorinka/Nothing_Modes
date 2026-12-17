@@ -2,10 +2,14 @@ package com.tdvorak.nothingmodes.ui.screens
 
 import android.content.Context
 import android.content.Intent
+import android.media.ThumbnailUtils
+import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,12 +22,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.AddToHomeScreen
 import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -43,17 +48,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import androidx.core.content.pm.ShortcutInfoCompat
+import androidx.core.content.pm.ShortcutManagerCompat
+import androidx.core.graphics.drawable.IconCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tdvorak.nothingmodes.automation.lifecycle.AutomationService
 import com.tdvorak.nothingmodes.automation.lifecycle.ModeControlMath
 import com.tdvorak.nothingmodes.automation.lifecycle.startForegroundServiceSafely
+import com.tdvorak.nothingmodes.automation.quickactions.RunShortcutActivity
 import com.tdvorak.nothingmodes.capabilities.CapabilitiesCache
 import com.tdvorak.nothingmodes.engine.model.Automation
 import com.tdvorak.nothingmodes.engine.model.AutomationStatus
+import com.tdvorak.nothingmodes.engine.model.AutomationType
 import com.tdvorak.nothingmodes.engine.model.CapabilityRequirements
 import com.tdvorak.nothingmodes.data.community.CommunityApi
 import com.tdvorak.nothingmodes.engine.model.EngineJson
@@ -74,21 +88,26 @@ import com.tdvorak.nothingmodes.ui.theme.NothingIconCircle
 import com.tdvorak.nothingmodes.ui.theme.NothingListRow
 import com.tdvorak.nothingmodes.ui.theme.NothingPillButton
 import com.tdvorak.nothingmodes.ui.theme.NothingSectionHeader
+import com.tdvorak.nothingmodes.ui.theme.NothingShapes
 import com.tdvorak.nothingmodes.ui.theme.NothingSpacing
 import com.tdvorak.nothingmodes.ui.theme.NothingStatusDot
 import com.tdvorak.nothingmodes.ui.theme.NothingToggle
 import com.tdvorak.nothingmodes.ui.theme.NothingTopBar
 import com.tdvorak.nothingmodes.ui.theme.TopBarAction
 import com.tdvorak.nothingmodes.ui.util.PermissionHealth
+import com.tdvorak.nothingmodes.ui.util.decodeSampledBitmap
 import com.tdvorak.nothingmodes.ui.util.isFailing
 import com.tdvorak.nothingmodes.ui.util.permissionHealth
+import com.tdvorak.nothingmodes.ui.util.rememberModePicture
 import com.tdvorak.nothingmodes.ui.util.rememberUnits
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import java.io.File
 import javax.inject.Inject
@@ -100,6 +119,7 @@ class AutomationDetailViewModel
         @dagger.hilt.android.qualifiers.ApplicationContext private val context: Context,
         private val store: AutomationStore,
         db: com.tdvorak.nothingmodes.data.NothingModesDatabase,
+        private val modeActivationProvider: com.tdvorak.nothingmodes.engine.runtime.ModeActivationProvider,
     ) : ViewModel() {
         private val _automation = MutableStateFlow<Automation?>(null)
         val automation: StateFlow<Automation?> = _automation.asStateFlow()
@@ -116,6 +136,49 @@ class AutomationDetailViewModel
         private val _recentEvents = MutableStateFlow<List<AuditEntry>>(emptyList())
         val recentEvents: StateFlow<List<AuditEntry>> = _recentEvents.asStateFlow()
 
+        /** True while this mode is running — drives the in-app quick controls. */
+        private val _isActive = MutableStateFlow(false)
+        val isActive: StateFlow<Boolean> = _isActive.asStateFlow()
+
+        private fun refreshActive(id: String) {
+            viewModelScope.launch {
+                _isActive.value = runCatching { modeActivationProvider.activeModeIds().contains(id) }.getOrDefault(false)
+            }
+        }
+
+        /** In-app twin of the controls notification's END NOW: tear down, stay armed. */
+        fun endNow() {
+            val current = _automation.value ?: return
+            _isActive.value = false
+            controlIntent(AutomationService.ACTION_MODE_END_NOW, current)
+        }
+
+        /** In-app twin of PAUSE RUNS. `minutes == null` pauses for the rest of today. */
+        fun pauseRuns(minutes: Int?) {
+            val current = _automation.value ?: return
+            _automation.value =
+                current.copy(
+                    pausedUntilMillis =
+                        ModeControlMath.pauseInputUntilMillis(
+                            minutes,
+                            current.pausedUntilMillis,
+                            System.currentTimeMillis(),
+                            java.time.ZoneId.systemDefault(),
+                        ),
+                )
+            controlIntent(AutomationService.ACTION_MODE_PAUSE, current) {
+                putExtra(AutomationService.EXTRA_PAUSE_INPUT, minutes?.toString().orEmpty())
+            }
+        }
+
+        /** In-app twin of STOP: end the running mode and disable it. */
+        fun stop() {
+            val current = _automation.value ?: return
+            _isActive.value = false
+            _automation.value = current.copy(enabled = false)
+            controlIntent(AutomationService.ACTION_MODE_STOP, current)
+        }
+
         fun runNow() {
             val current = _automation.value ?: return
             val intent =
@@ -124,6 +187,48 @@ class AutomationDetailViewModel
                     putExtra(AutomationService.EXTRA_MANUAL_ID, current.id.value)
                 }
             context.startForegroundServiceSafely(intent)
+            viewModelScope.launch {
+                delay(1_500)
+                refreshActive(current.id.value)
+            }
+        }
+
+        /**
+         * Asks the launcher to pin a one-tap shortcut that runs this mode
+         * (#77). Uses the mode's picture as the icon when it has one.
+         */
+        fun pinShortcut() {
+            val current = _automation.value ?: return
+            if (!ShortcutManagerCompat.isRequestPinShortcutSupported(context)) {
+                Toast.makeText(context, "Your launcher does not support pinned shortcuts", Toast.LENGTH_SHORT).show()
+                return
+            }
+            viewModelScope.launch {
+                val picture =
+                    withContext(Dispatchers.IO) {
+                        current.pictureUri.takeIf { it.isNotBlank() }?.let { uri ->
+                            runCatching {
+                                decodeSampledBitmap(context.contentResolver, Uri.parse(uri), SHORTCUT_ICON_PX)
+                                    ?.let { ThumbnailUtils.extractThumbnail(it, SHORTCUT_ICON_PX, SHORTCUT_ICON_PX) }
+                            }.getOrNull()
+                        }
+                    }
+                val run =
+                    Intent(RunShortcutActivity.ACTION_RUN)
+                        .setClass(context, RunShortcutActivity::class.java)
+                        .putExtra(RunShortcutActivity.EXTRA_AUTOMATION_ID, current.id.value)
+                val shortcut =
+                    ShortcutInfoCompat
+                        .Builder(context, "mode_${current.id.value}")
+                        .setShortLabel(current.name.ifBlank { "Mode" }.take(24))
+                        .setLongLabel("Run ${current.name}".take(48))
+                        .setIcon(
+                            picture?.let(IconCompat::createWithBitmap)
+                                ?: IconCompat.createWithResource(context, context.applicationInfo.icon),
+                        ).setIntent(run)
+                        .build()
+                ShortcutManagerCompat.requestPinShortcut(context, shortcut, null)
+            }
         }
 
         fun setEnabled(enabled: Boolean) {
@@ -194,6 +299,7 @@ class AutomationDetailViewModel
                             .AutomationId(id),
                     )
                 _nextFireAt.value = scheduledTimeAlarmDao.getNextStart(id)?.wakeAtMillis
+                refreshActive(id)
                 _automation.value?.let { automation ->
                     runCatching {
                         _missingGrants.value =
@@ -249,10 +355,10 @@ class AutomationDetailViewModel
                         Intent(Intent.ACTION_SEND).apply {
                             type = "application/json"
                             putExtra(Intent.EXTRA_STREAM, uri)
-                            putExtra(Intent.EXTRA_SUBJECT, "Nothing Modes mode: ${current.name}")
+                            putExtra(Intent.EXTRA_SUBJECT, "Nothing Modes automation: ${current.name}")
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         }
-                    val chooser = Intent.createChooser(share, "Save or share mode file")
+                    val chooser = Intent.createChooser(share, "Save or share automation file")
                     chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     context.startActivity(chooser)
                 }.onFailure {
@@ -399,6 +505,7 @@ fun AutomationDetailScreen(
     val shareResult by viewModel.shareResult.collectAsState()
     val recentEvents by viewModel.recentEvents.collectAsState()
     val missingGrants by viewModel.missingGrants.collectAsState()
+    val isActive by viewModel.isActive.collectAsState()
     val nextFireAt =
         viewModel.nextFireAt.collectAsState().value
             ?.takeIf { it > System.currentTimeMillis() }
@@ -414,18 +521,19 @@ fun AutomationDetailScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             NothingTopBar(
-                title = "MODE",
+                title = if (automation?.type == AutomationType.ROUTINE) "Routine" else "Mode",
                 onBack = onBack,
                 actions =
                     listOf(
-                        TopBarAction("Run", icon = Icons.Filled.PlayArrow, accent = true, onClick = { viewModel.runNow() }),
-                        TopBarAction("Edit", icon = Icons.Filled.Edit, onClick = onEdit),
-                        TopBarAction("Graph", icon = Icons.Filled.AccountTree, onClick = onGraph),
+                        TopBarAction("Run", icon = Icons.Outlined.PlayArrow, accent = true, onClick = { viewModel.runNow() }),
+                        TopBarAction("Edit", icon = Icons.Outlined.Edit, onClick = onEdit),
                     ),
                 overflowActions =
                     listOf(
+                        TopBarAction("Graph", icon = Icons.Filled.AccountTree, onClick = onGraph),
                         TopBarAction("Share", icon = Icons.Filled.Share, onClick = { viewModel.share() }),
                         TopBarAction("Copy", icon = Icons.Filled.ContentCopy, onClick = { viewModel.duplicate(onBack) }),
+                        TopBarAction("Home screen", icon = Icons.AutoMirrored.Filled.AddToHomeScreen, onClick = { viewModel.pinShortcut() }),
                         TopBarAction("Delete", icon = Icons.Filled.Delete, accent = true, onClick = { confirmDelete = true }),
                     ),
             )
@@ -439,7 +547,7 @@ fun AutomationDetailScreen(
                 verticalArrangement = Arrangement.Center,
             ) {
                 Text(
-                    "[ LOADING... ]",
+                    "Loading…",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -466,14 +574,15 @@ fun AutomationDetailScreen(
                 val pausedUntil = data.pausedUntilMillis?.takeIf { it > nowMillis }
                 val statusText =
                     when {
-                        !data.enabled -> "OFF"
-                        pausedUntil != null -> "PAUSED"
+                        !data.enabled -> "Off"
+                        isActive -> "Active"
+                        pausedUntil != null -> "Paused"
                         else ->
                             when (data.status) {
-                                AutomationStatus.ARMED -> "ON"
-                                AutomationStatus.DISABLED -> "OFF"
-                                AutomationStatus.PENDING_APPROVAL -> "PENDING REVIEW"
-                                AutomationStatus.NEEDS_REVIEW -> "NEEDS REVIEW"
+                                AutomationStatus.ARMED -> "On"
+                                AutomationStatus.DISABLED -> "Off"
+                                AutomationStatus.PENDING_APPROVAL -> "Pending review"
+                                AutomationStatus.NEEDS_REVIEW -> "Needs review"
                             }
                     }
                 val statusColor =
@@ -481,7 +590,7 @@ fun AutomationDetailScreen(
                         MaterialTheme.colorScheme.onSurfaceVariant
                     } else {
                         when (data.status) {
-                            AutomationStatus.ARMED -> MaterialTheme.colorScheme.primary
+                            AutomationStatus.ARMED -> if (isActive) NothingColors.accent else MaterialTheme.colorScheme.primary
                             AutomationStatus.DISABLED -> MaterialTheme.colorScheme.onSurfaceVariant
                             AutomationStatus.PENDING_APPROVAL -> NothingColors.accent
                             AutomationStatus.NEEDS_REVIEW -> NothingColors.accent
@@ -491,46 +600,119 @@ fun AutomationDetailScreen(
                 NothingCardLarge(
                     modifier = Modifier.padding(top = NothingSpacing.lg),
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        NothingIconCircle(size = 56f) {
-                            Text(
-                                text =
-                                    data.name
-                                        .firstOrNull()
-                                        ?.uppercaseChar()
-                                        ?.toString() ?: "?",
-                                style = MaterialTheme.typography.headlineSmall,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                fontFamily = NothingFonts.mono(),
+                    val picture = rememberModePicture(data.pictureUri, maxDim = 1080)
+                    val typeLabel = if (data.type == AutomationType.ROUTINE) "Routine" else "Mode"
+                    if (picture != null) {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(196.dp)
+                                    .clip(NothingShapes.card),
+                        ) {
+                            Image(
+                                bitmap = picture,
+                                contentDescription = null,
+                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
                             )
-                        }
-                        Spacer(modifier = Modifier.width(NothingSpacing.md))
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                text = data.name,
-                                style = MaterialTheme.typography.headlineSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontFamily = NothingFonts.sans(),
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .fillMaxSize()
+                                        .background(
+                                            Brush.verticalGradient(
+                                                0f to Color.Transparent,
+                                                0.45f to Color.Black.copy(alpha = 0.08f),
+                                                1f to Color.Black.copy(alpha = 0.74f),
+                                            ),
+                                        ),
                             )
-                            Spacer(modifier = Modifier.height(NothingSpacing.xs))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                NothingStatusDot(color = statusColor, size = 6f)
-                                Spacer(modifier = Modifier.width(NothingSpacing.sm))
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .align(Alignment.TopEnd)
+                                        .padding(NothingSpacing.md)
+                                        .clip(NothingShapes.pill)
+                                        .background(Color.Black.copy(alpha = 0.42f))
+                                        .padding(horizontal = 6.dp, vertical = 4.dp),
+                            ) {
+                                NothingToggle(
+                                    checked = data.enabled,
+                                    onCheckedChange = viewModel::setEnabled,
+                                    showLabels = false,
+                                )
+                            }
+                            Column(
+                                modifier =
+                                    Modifier
+                                        .align(Alignment.BottomStart)
+                                        .padding(NothingSpacing.lg),
+                            ) {
                                 Text(
-                                    text = "MODE · $statusText",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    text = data.name,
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    color = Color.White,
+                                    fontFamily = NothingFonts.sans(),
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                Spacer(modifier = Modifier.height(NothingSpacing.xs))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    NothingStatusDot(color = statusColor, size = 6f)
+                                    Spacer(modifier = Modifier.width(NothingSpacing.sm))
+                                    Text(
+                                        text = "$typeLabel · $statusText",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = Color.White.copy(alpha = 0.86f),
+                                        fontFamily = NothingFonts.mono(),
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            NothingIconCircle(size = 52f) {
+                                Text(
+                                    text =
+                                        data.name
+                                            .firstOrNull()
+                                            ?.uppercaseChar()
+                                            ?.toString() ?: "?",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     fontFamily = NothingFonts.mono(),
                                 )
                             }
+                            Spacer(modifier = Modifier.width(NothingSpacing.md))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    text = data.name,
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    fontFamily = NothingFonts.sans(),
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                Spacer(modifier = Modifier.height(NothingSpacing.xs))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    NothingStatusDot(color = statusColor, size = 6f)
+                                    Spacer(modifier = Modifier.width(NothingSpacing.sm))
+                                    Text(
+                                        text = "$typeLabel · $statusText",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        fontFamily = NothingFonts.mono(),
+                                    )
+                                }
+                            }
+                            NothingToggle(
+                                checked = data.enabled,
+                                onCheckedChange = viewModel::setEnabled,
+                                showLabels = false,
+                            )
                         }
-                        NothingToggle(
-                            checked = data.enabled,
-                            onCheckedChange = viewModel::setEnabled,
-                        )
                     }
 
                     if (!data.enabled) {
@@ -541,9 +723,9 @@ fun AutomationDetailScreen(
                             Text(
                                 text =
                                     if (data.status == AutomationStatus.NEEDS_REVIEW) {
-                                        "SETUP REQUIRED — this shared template had private values removed. Fill them in, then enable."
+                                        "Setup required — this shared template had private values removed. Fill them in, then enable."
                                     } else {
-                                        "DISABLED — open the editor to enable."
+                                        "Disabled — open the editor to enable."
                                     },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = NothingColors.accent,
@@ -559,7 +741,7 @@ fun AutomationDetailScreen(
                             Spacer(modifier = Modifier.width(NothingSpacing.sm))
                             Text(
                                 text =
-                                    "PAUSED — ${formatPauseRemaining(pausedUntil - nowMillis)} left · " +
+                                    "Paused — ${formatPauseRemaining(pausedUntil - nowMillis)} left · " +
                                         "automatic runs resume ${formatPauseEnd(pausedUntil)}.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = NothingColors.accent,
@@ -567,13 +749,9 @@ fun AutomationDetailScreen(
                                 modifier = Modifier.weight(1f),
                             )
                             Spacer(modifier = Modifier.width(NothingSpacing.sm))
-                            Text(
-                                text = "[ RESUME ]",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontFamily = NothingFonts.mono(),
-                                modifier =
-                                    Modifier.clickable { viewModel.resume() },
+                            NothingCompactPillButton(
+                                text = "Resume",
+                                onClick = { viewModel.resume() },
                             )
                         }
                         Spacer(modifier = Modifier.height(NothingSpacing.sm))
@@ -617,15 +795,30 @@ fun AutomationDetailScreen(
                                 modifier = Modifier.weight(1f),
                             )
                             Spacer(modifier = Modifier.width(NothingSpacing.sm))
-                            Text(
-                                text = "[ SKIP ]",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontFamily = NothingFonts.mono(),
-                                modifier =
-                                    Modifier.clickable { viewModel.skipNext() },
+                            NothingCompactPillButton(
+                                text = "Skip",
+                                onClick = { viewModel.skipNext() },
                             )
                         }
+                    }
+
+                    // In-app quick controls — the same actions as the optional
+                    // "Quick controls" notification, available without it.
+                    if (data.enabled && (isActive || pausedUntil == null)) {
+                        Spacer(modifier = Modifier.height(NothingSpacing.md))
+                        Text(
+                            text = "Quick controls",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(modifier = Modifier.height(NothingSpacing.xs))
+                        QuickControlsRow(
+                            isActive = isActive,
+                            canPause = pausedUntil == null,
+                            onEndNow = viewModel::endNow,
+                            onPause = viewModel::pauseRuns,
+                            onStop = viewModel::stop,
+                        )
                     }
                 }
 
@@ -658,8 +851,6 @@ fun AutomationDetailScreen(
                         },
                     )
 
-                    Spacer(modifier = Modifier.height(NothingSpacing.md))
-
                     NothingSectionHeader(text = "Only if")
                     val conditionRows = flattenConditions(data.conditions)
                     if (conditionRows.isEmpty()) {
@@ -675,7 +866,7 @@ fun AutomationDetailScreen(
                             NothingDivider()
                             NothingListRow(
                                 title = conditionDescription(condition, units),
-                                subtitle = "Must hold while the mode runs",
+                                subtitle = "Must hold while it runs",
                                 onClick = onEdit,
                                 leading = {
                                     NothingIconCircle(size = 40f) {
@@ -699,8 +890,6 @@ fun AutomationDetailScreen(
                             )
                         }
                     }
-
-                    Spacer(modifier = Modifier.height(NothingSpacing.md))
 
                     NothingSectionHeader(text = "Then")
                     if (data.actions.isEmpty()) {
@@ -761,10 +950,10 @@ fun AutomationDetailScreen(
                                         endAction != null ->
                                             actionDescription(endAction) to "While active: $modeValue"
                                         action.supportsRestore ->
-                                            "$featureName: reverts to previous value".uppercase() to
+                                            "$featureName: reverts to previous value" to
                                                 "While active: $modeValue"
                                         else ->
-                                            "$featureName: keeps the mode's value".uppercase() to
+                                            "$featureName: keeps the new value" to
                                                 "While active: $modeValue"
                                     }
                                 NothingDivider()
@@ -794,7 +983,7 @@ fun AutomationDetailScreen(
                                     NothingDivider()
                                     NothingListRow(
                                         title = actionDescription(endAction),
-                                        subtitle = "Runs when the mode ends",
+                                        subtitle = "Runs when it ends",
                                         onClick = onEdit,
                                         leading = {
                                             NothingIconCircle(size = 40f) {
@@ -824,22 +1013,22 @@ fun AutomationDetailScreen(
                     val problem: Boolean
                     when {
                         !data.enabled -> {
-                            verdict = "DISABLED"
+                            verdict = "Disabled"
                             verdictDetail = "It will not run until you enable it."
                             problem = true
                         }
                         pausedUntil != null -> {
-                            verdict = "PAUSED ${formatPauseEnd(pausedUntil).uppercase()}"
+                            verdict = "Paused ${formatPauseEnd(pausedUntil)}"
                             verdictDetail = "Automatic runs are skipped until then."
                             problem = true
                         }
                         missingGrants.isNotEmpty() -> {
-                            verdict = "MISSING GRANT"
-                            verdictDetail = "Required by this mode's trigger or actions."
+                            verdict = "Missing grant"
+                            verdictDetail = "Required by this automation's trigger or actions."
                             problem = true
                         }
                         blocker != null -> {
-                            verdict = "LAST RUN BLOCKED"
+                            verdict = "Last run blocked"
                             verdictDetail =
                                 auditKindLabel(blocker.kind) +
                                     (if (blocker.detail.isNotEmpty()) " — ${blocker.detail}" else "") +
@@ -847,12 +1036,12 @@ fun AutomationDetailScreen(
                             problem = true
                         }
                         recentEvents.isEmpty() -> {
-                            verdict = "NO TRIGGER SEEN"
+                            verdict = "No trigger seen"
                             verdictDetail = nextFireAt?.let { "Next scheduled run ${formatPauseEnd(it)}." }
                             problem = false
                         }
                         else -> {
-                            verdict = "NO BLOCKERS"
+                            verdict = "No blockers"
                             verdictDetail =
                                 "Last event: ${auditKindLabel(recentEvents.first().kind)} · " +
                                     units.formatTimestamp(recentEvents.first().timestamp)
@@ -896,20 +1085,16 @@ fun AutomationDetailScreen(
                             )
                         }
                         missingGrants.forEachIndexed { index, grant ->
-                            if (index == 0) NothingDivider()
+                            if (index == 0) {
+                                Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                                NothingDivider()
+                            }
                             NothingListRow(
                                 title = grant.label,
                                 titleColor = NothingColors.accent,
                                 subtitle = grant.detail,
                                 trailing = {
-                                    Text(
-                                        text = "[ FIX ]",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontFamily = NothingFonts.mono(),
-                                        modifier =
-                                            Modifier.clickable { grant.fix(context) },
-                                    )
+                                    NothingCompactPillButton(text = "Fix", onClick = { grant.fix(context) })
                                 },
                             )
                         }
@@ -949,20 +1134,16 @@ fun AutomationDetailScreen(
                                         units.formatTimestamp(entry.timestamp),
                                 trailing = {
                                     if (canReport) {
-                                        Text(
-                                            text = "[ REPORT ]",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            fontFamily = NothingFonts.mono(),
-                                            modifier =
-                                                Modifier.clickable {
-                                                    reportContext =
-                                                        auditReportContext(
-                                                            entry,
-                                                            data.name,
-                                                            units.formatTimestamp(entry.timestamp),
-                                                        )
-                                                },
+                                        NothingCompactPillButton(
+                                            text = "Report",
+                                            onClick = {
+                                                reportContext =
+                                                    auditReportContext(
+                                                        entry,
+                                                        data.name,
+                                                        units.formatTimestamp(entry.timestamp),
+                                                    )
+                                            },
                                         )
                                     }
                                 },
@@ -989,7 +1170,7 @@ fun AutomationDetailScreen(
                         Spacer(modifier = Modifier.width(NothingSpacing.md))
                         Column(Modifier.weight(1f)) {
                             Text(
-                                text = "Share this mode",
+                                text = "Share this automation",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
@@ -1041,7 +1222,7 @@ fun AutomationDetailScreen(
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
             icon = { Icon(Icons.Filled.Delete, contentDescription = null) },
-            title = { Text("Delete this mode?") },
+            title = { Text("Delete this automation?") },
             text = { Text(automation?.name.orEmpty()) },
         )
     }
@@ -1072,8 +1253,8 @@ internal fun modeDiagnosticContext(
     missingGrants: List<PermissionHealth>,
 ): String =
     listOf(
-        "Mode diagnostic report",
-        "Mode: ${automation.name}",
+        "Automation diagnostic report",
+        "Automation: ${automation.name}",
         "Automation id: ${automation.id.value}",
         "Enabled: ${automation.enabled}",
         "Verdict: $verdict",
@@ -1120,4 +1301,48 @@ private fun formatPauseEnd(untilMillis: Long): String {
     val now = java.time.ZonedDateTime.now(zone)
     val hm = java.time.format.DateTimeFormatter.ofPattern("HH:mm").format(time)
     return "at " + hm + if (time.toLocalDate() != now.toLocalDate()) " tomorrow" else ""
+}
+
+private const val SHORTCUT_ICON_PX = 192
+
+/** Two balanced columns; mono Nothing labels are too wide for one row. */
+@Composable
+private fun QuickControlsRow(
+    isActive: Boolean,
+    canPause: Boolean,
+    onEndNow: () -> Unit,
+    onPause: (Int?) -> Unit,
+    onStop: () -> Unit,
+) {
+    val controls: List<Triple<String, Boolean, () -> Unit>> =
+        buildList {
+            if (isActive) add(Triple("End now", true, onEndNow))
+            if (canPause) {
+                add(Triple("Pause 1h", false, { onPause(60) }))
+                add(Triple("Pause today", false, { onPause(null) }))
+            }
+            if (isActive) add(Triple("Stop", false, onStop))
+        }
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
+    ) {
+        controls.chunked(2).forEach { rowControls ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
+            ) {
+                rowControls.forEach { (text, active, action) ->
+                    NothingCompactPillButton(
+                        text = text,
+                        onClick = action,
+                        active = active,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                if (rowControls.size == 1) Spacer(modifier = Modifier.weight(1f))
+            }
+        }
+    }
 }

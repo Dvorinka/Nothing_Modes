@@ -376,6 +376,11 @@ class DebugActionReceiver : BroadcastReceiver() {
                 )
             "set_auto_sync" -> Action.SetAutoSync(on)
             "clear_notifications" -> Action.ClearNotifications
+            "periodic_cleanup" ->
+                Action.PeriodicCleanup(
+                    clearNotifications = on,
+                    reviewStorage = true,
+                )
             "set_aod" -> {
                 val aodMode =
                     runCatching {

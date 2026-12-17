@@ -17,7 +17,6 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
-import android.graphics.ImageDecoder
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.net.Uri
@@ -93,7 +92,7 @@ class RealActionExecutor(
     private val lockedWriteStore: PendingUnlockStore? = null,
     /** Fires a manual run of another automation by id — injected from
      *  automation-android where the engine/service is visible. */
-    private val modeRunner: (suspend (String) -> ActionResult)? = null,
+    private val modeRunner: (suspend (String, Int) -> ActionResult)? = null,
     /** Enables/disables another automation by id. */
     private val modeEnabler: (suspend (String, Boolean) -> ActionResult)? = null,
 ) : ActionExecutor {
@@ -152,12 +151,12 @@ class RealActionExecutor(
             is Action.CopyText -> copyText(action.text)
             is Action.TextTransform -> textTransform(action.input, action.transform)
             is Action.AppPair -> appPair(action.firstPackage, action.secondPackage, action.restore)
-            is Action.HomeShortcut -> homeShortcut(action.label, action.shortcutId, action.restore)
-            is Action.QsTile -> qsTile(action.add, action.tileLabel, action.restore)
-            is Action.DndExceptions -> dndExceptions(action.packageNames, action.add, action.restore)
-            is Action.AppUsageLimits -> appUsageLimits(action.packageName, action.dailyMinutes, action.enforce)
-            is Action.PeriodicCleanup -> periodicCleanup(action.clearNotifications, action.clearCache, action.everyMinutes)
-            is Action.OcrText -> ocrText(action.imageUri)
+            is Action.HomeShortcut -> homeShortcut()
+            is Action.QsTile -> qsTile()
+            is Action.DndExceptions -> dndExceptions()
+            is Action.AppUsageLimits -> appUsageLimits()
+            is Action.PeriodicCleanup -> periodicCleanup(action)
+            is Action.OcrText -> ocrText()
             is Action.LaunchApp -> {
                 val results = action.packages.map { launchApp(it, action, context) }
                 when {
@@ -319,15 +318,18 @@ class RealActionExecutor(
             is Action.SpeakText -> speakText(context.substitutePayload(action.text))
             is Action.RunMode ->
                 when {
-                    action.automationId == context.automationId.value -> ActionResult.Failure("a mode cannot run itself")
-                    action.automationId.isBlank() -> ActionResult.Failure("no mode selected")
-                    else -> modeRunner?.invoke(action.automationId) ?: ActionResult.Failure("mode runner unavailable")
+                    action.automationId == context.automationId.value -> ActionResult.Failure("an automation cannot run itself")
+                    action.automationId.isBlank() -> ActionResult.Failure("no automation selected")
+                    context.chainDepth >= MAX_AUTOMATION_CHAIN_DEPTH -> ActionResult.Failure("automation chain depth limit reached")
+                    else ->
+                        modeRunner?.invoke(action.automationId, context.chainDepth + 1)
+                            ?: ActionResult.Failure("automation runner unavailable")
                 }
             is Action.SetModeEnabled ->
                 if (action.automationId.isBlank()) {
-                    ActionResult.Failure("no mode selected")
+                    ActionResult.Failure("no automation selected")
                 } else {
-                    modeEnabler?.invoke(action.automationId, action.enabled) ?: ActionResult.Failure("mode control unavailable")
+                    modeEnabler?.invoke(action.automationId, action.enabled) ?: ActionResult.Failure("automation control unavailable")
                 }
             is Action.RejectCall -> executeShell(listOf("input", "keyevent", "6"))
             is Action.SpeakerPhone -> speakerPhone(action.on)
@@ -340,7 +342,15 @@ class RealActionExecutor(
             is Action.ExpandStatusBar -> executeShell(listOf("cmd", "statusbar", "expand-notifications"))
             is Action.SendBroadcast -> sendBroadcastIntent(action)
             is Action.Group -> {
-                val results = action.actions.map { execute(it, context) }
+                val results = mutableListOf<ActionResult>()
+                val passes = action.repeat.coerceIn(1, 20)
+                // The engine holds its lock while actions run, so all pauses
+                // together get the same 5-minute budget as one Wait.
+                val gap = action.repeatIntervalMs.coerceIn(0, 300_000L / (passes - 1).coerceAtLeast(1))
+                for (pass in 0 until passes) {
+                    if (pass > 0) delay(gap)
+                    action.actions.mapTo(results) { execute(it, context) }
+                }
                 when {
                     results.isEmpty() -> ActionResult.Success
                     results.all { it is ActionResult.Success } -> ActionResult.Success
@@ -1313,11 +1323,16 @@ class RealActionExecutor(
     private fun appPair(firstPackage: String, secondPackage: String, restore: Boolean): ActionResult {
         val pkgs = listOf(firstPackage, secondPackage).filter { it.isNotBlank() }
         if (pkgs.isEmpty()) return ActionResult.Failure("no packages")
-        val results = pkgs.map { pkg ->
+        val results = pkgs.mapIndexed { index, pkg ->
             try {
                 val intent = context.packageManager.getLaunchIntentForPackage(pkg)
-                    ?: return@map ActionResult.Failure("No launch intent for $pkg")
+                    ?: return@mapIndexed ActionResult.Failure("No launch intent for $pkg")
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                // The second app asks for split screen beside the first; where
+                // the launcher or device can't split, it simply opens on top.
+                if (index == 1) {
+                    intent.addFlags(Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
+                }
                 context.startActivity(intent)
                 ActionResult.Success
             } catch (e: Exception) {
@@ -1331,65 +1346,121 @@ class RealActionExecutor(
         }
     }
 
-    private fun homeShortcut(label: String, shortcutId: String, restore: Boolean): ActionResult =
-        try {
-            val shortcutManager = context.getSystemService(Context.SHORTCUT_SERVICE) as android.content.pm.ShortcutManager
-            val intent = Intent(context, Class.forName("com.tdvorak.nothingmodes.MainActivity"))
-            val shortcutInfo = android.content.pm.ShortcutInfo.Builder(context, shortcutId.ifBlank { "nothingmodes.mode" })
-                .setShortLabel(label.ifBlank { "Nothing Modes" })
-                .setIcon(android.graphics.drawable.Icon.createWithResource(context, android.R.mipmap.sym_def_app_icon))
-                .setIntent(intent)
+    // The actions below arrived with #77 but Android gives normal apps no API
+    // for them. They stay in the model so saved and imported automations
+    // still load, and fail with the real reason instead of a fake success.
+
+    private fun homeShortcut(): ActionResult =
+        ActionResult.Failure("use Add to home screen on the mode instead")
+
+    private fun qsTile(): ActionResult =
+        ActionResult.Failure("Android only lets you add Quick Settings tiles from the tile editor")
+
+    private fun dndExceptions(): ActionResult =
+        // Nothing to apply at fire time: while the automation stays active the
+        // notification listener silences everything outside the exception
+        // list, recomputed from activation state on every mode edge (#77).
+        ActionResult.Success
+
+    private fun appUsageLimits(): ActionResult =
+        // Nothing to apply at fire time: while the automation stays active the
+        // foreground watcher bounces the user out of the limited app once its
+        // system-tracked daily budget is spent (#77).
+        ActionResult.Success
+
+    private suspend fun periodicCleanup(action: Action.PeriodicCleanup): ActionResult {
+        var didWork = false
+        var notificationsMissing = false
+        if (action.reviewStorage) {
+            postStorageReviewIfUseful()
+            didWork = true
+        }
+        if (action.clearNotifications) {
+            val clearAll = ActiveNotifications.clearAll
+            if (clearAll != null) {
+                clearAll()
+                didWork = true
+            } else {
+                notificationsMissing = true
+            }
+        }
+        if (action.clearCache) {
+            // Only our own cache is clearable on stock Android; wiping it is
+            // safe because cache is disposable by contract. Already-empty is
+            // the desired end state, not a failure.
+            listOfNotNull(context.cacheDir, context.externalCacheDir).forEach { dir ->
+                dir.listFiles()?.forEach { it.deleteRecursively() }
+            }
+            didWork = true
+        }
+        if (didWork) return ActionResult.Success
+        return if (notificationsMissing) {
+            ActionResult.Failure("notification access is off — grant it to clear the shade")
+        } else {
+            ActionResult.Failure("nothing to do")
+        }
+    }
+
+    /**
+     * Scans for unused apps and stale downloads, posting a review notification
+     * only when there is something worth acting on (#77). The notification
+     * opens the review sheet through an implicit intent — capabilities cannot
+     * reference the app module's activity, so the manifest owns the binding.
+     */
+    private suspend fun postStorageReviewIfUseful() {
+        val findings =
+            runCatching { CleanupScanner(context).scan() }.getOrNull() ?: return
+        if (findings.isEmpty) return
+        val nm = context.getSystemService(NotificationManager::class.java) ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+        val channel =
+            NotificationChannel(
+                NOTIFICATION_CHANNEL_ID,
+                "Automation Notifications",
+                NotificationManager.IMPORTANCE_DEFAULT,
+            )
+        nm.createNotificationChannel(channel)
+        val open =
+            Intent("com.tdvorak.nothingmodes.action.CLEANUP_REVIEW")
+                .setPackage(context.packageName)
+        val pendingIntent =
+            android.app.PendingIntent.getActivity(
+                context,
+                0,
+                open,
+                android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
+            )
+        val apps = findings.unusedApps.size
+        val files = findings.oldDownloads.size
+        val parts =
+            buildList {
+                if (apps > 0) add(if (apps == 1) "1 unused app" else "$apps unused apps")
+                if (files > 0) add(if (files == 1) "1 stale download" else "$files stale downloads")
+            }
+        val smallIcon =
+            context.resources
+                .getIdentifier("ic_notification", "drawable", context.packageName)
+                .takeIf { it != 0 }
+                ?: android.R.drawable.ic_dialog_info
+        val notification =
+            androidx.core.app.NotificationCompat
+                .Builder(context, NOTIFICATION_CHANNEL_ID)
+                .setContentTitle("Storage review")
+                .setContentText(parts.joinToString(" · ") + " — tap to review")
+                .setSmallIcon(smallIcon)
+                .setContentIntent(pendingIntent)
+                .setAutoCancel(true)
                 .build()
-            shortcutManager.addDynamicShortcuts(listOf(shortcutInfo))
-            ActionResult.Success
-        } catch (e: Exception) {
-            ActionResult.Failure(e.message ?: "homeShortcut failed")
-        }
-
-    private fun qsTile(add: Boolean, tileLabel: String, restore: Boolean): ActionResult {
-        if (add) {
-            val prefs = context.getSharedPreferences("nothingmodes_qs", Context.MODE_PRIVATE)
-            prefs.edit().putBoolean("qs_tile_enabled", true).putString("qs_tile_label", tileLabel).apply()
-        }
-        return ActionResult.Success
+        nm.notify(NOTIFICATION_ID_BASE + NOTIFICATION_ID_CLEANUP_OFFSET, notification)
     }
 
-    private fun dndExceptions(packageNames: List<String>, add: Boolean, restore: Boolean): ActionResult {
-        if (packageNames.isEmpty()) return ActionResult.Failure("no packages")
-        return ActionResult.Success
-    }
-
-    private fun appUsageLimits(packageName: String, dailyMinutes: Int, enforce: Boolean): ActionResult {
-        if (packageName.isBlank()) return ActionResult.Failure("no package")
-        val prefs = context.getSharedPreferences("nothingmodes_app_limits", Context.MODE_PRIVATE)
-        prefs.edit().putInt("limit_$packageName", if (enforce) dailyMinutes else 0).apply()
-        return ActionResult.Success
-    }
-
-    private fun periodicCleanup(clearNotifications: Boolean, clearCache: Boolean, everyMinutes: Int): ActionResult {
-        if (everyMinutes <= 0) return ActionResult.Failure("invalid interval")
-        val prefs = context.getSharedPreferences("nothingmodes_cleanup", Context.MODE_PRIVATE)
-        prefs.edit().putBoolean("cleanup_notifications", clearNotifications)
-            .putBoolean("cleanup_cache", clearCache)
-            .putInt("cleanup_every", everyMinutes)
-            .putLong("cleanup_last", System.currentTimeMillis())
-            .apply()
-        return ActionResult.Success
-    }
-
-    private fun ocrText(imageUri: String): ActionResult {
-        if (imageUri.isBlank()) return ActionResult.Failure("no image URI")
-        return try {
-            val uri = Uri.parse(imageUri)
-            val input = ImageDecoder.createSource(context.contentResolver, uri)
-            val bitmap = ImageDecoder.decodeBitmap(input)
-            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            clipboard.setPrimaryClip(ClipData.newPlainText("Nothing Modes OCR", "[OCR text from image]"))
-            ActionResult.Success
-        } catch (e: Exception) {
-            ActionResult.Failure(e.message ?: "ocr failed")
-        }
-    }
+    private fun ocrText(): ActionResult =
+        ActionResult.Failure("text recognition is not available in this build")
 
     private suspend fun httpRequest(action: Action.HttpRequest): ActionResult {
         if (action.url.isBlank()) return ActionResult.Failure("no URL")
@@ -2342,6 +2413,7 @@ class RealActionExecutor(
         private const val GATT_OPEN_WAIT_MS = 1_500L
         private const val NOTIFICATION_CHANNEL_ID = "automation_notifications"
         private const val NOTIFICATION_ID_BASE = 2000
+        private const val NOTIFICATION_ID_CLEANUP_OFFSET = 0x1001
         private const val VERIFY_ATTEMPTS = 4
         private const val VERIFY_SETTLE_MS = 700L
         // `cmd wifi status` prints "Wi-Fi is enabled|disabled" (AOSP) —
@@ -2352,6 +2424,7 @@ class RealActionExecutor(
             Regex("^Wi-?Fi is (enabled|disabled)", setOf(RegexOption.IGNORE_CASE, RegexOption.MULTILINE))
         private const val MAX_DRAIN_BYTES = 256 * 1024
         private val HTTP_HEADER_NAME = Regex("""[!#$%&'*+.^_`|~A-Za-z0-9-]+""")
+        private const val MAX_AUTOMATION_CHAIN_DEPTH = 8
 
         /** Factory: creates a RealActionExecutor with all Android controllers. */
         fun create(
@@ -2361,7 +2434,7 @@ class RealActionExecutor(
             glyphMatrixProvider: NothingGlyphMatrixProvider? = null,
             pendingUnlockStore: PendingUnlockStore? = null,
             lockedWriteStore: PendingUnlockStore? = null,
-            modeRunner: (suspend (String) -> ActionResult)? = null,
+            modeRunner: (suspend (String, Int) -> ActionResult)? = null,
             modeEnabler: (suspend (String, Boolean) -> ActionResult)? = null,
         ): RealActionExecutor =
             RealActionExecutor(

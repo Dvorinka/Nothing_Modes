@@ -52,8 +52,14 @@ object ModeExplainer {
                 val parts = mutableListOf<String>()
                 if (trigger.pkg.isNotBlank()) parts.add("from ${trigger.pkg}")
                 if (trigger.sender?.isNotBlank() == true) parts.add("sender '${trigger.sender}'")
-                if (trigger.titleMatch?.isNotBlank() == true) parts.add("title contains '${trigger.titleMatch}'")
-                if (trigger.textMatch?.isNotBlank() == true) parts.add("text contains '${trigger.textMatch}'")
+                val verb =
+                    when (trigger.matchMode.name) {
+                        "EXACT" -> "is"
+                        "REGEX" -> "matches"
+                        else -> "contains"
+                    }
+                if (trigger.titleMatch?.isNotBlank() == true) parts.add("title $verb '${trigger.titleMatch}'")
+                if (trigger.textMatch?.isNotBlank() == true) parts.add("text $verb '${trigger.textMatch}'")
                 if (trigger.conversationId?.isNotBlank() == true) parts.add("conversation ${trigger.conversationId}")
                 if (trigger.isGroup == true) parts.add("group notification")
                 if (parts.isEmpty()) "a notification is posted" else "a notification is posted ${parts.joinToString(", ")}"
@@ -76,6 +82,7 @@ object ModeExplainer {
             }
             Trigger.Boot -> "the device finishes booting"
             Trigger.ScreenshotTaken -> "a new screenshot is saved"
+            is Trigger.NfcTag -> "its NFC tag is tapped"
             is Trigger.BatteryLevel -> {
                 val direction =
                     trigger.direction
@@ -301,7 +308,9 @@ object ModeExplainer {
             is Action.AppUsageLimits -> "${if (action.enforce) "set" else "clear"} usage limit ${action.dailyMinutes} min for ${action.packageName}"
             is Action.PeriodicCleanup -> "periodic cleanup every ${action.everyMinutes} min"
             is Action.OcrText -> "extract text via OCR from ${action.imageUri.take(30)}"
-            is Action.Group -> "group '${action.name}': " + action.actions.joinToString(", ") { explainAction(it) }
+            is Action.Group ->
+                "group '${action.name}'" + (if (action.repeat > 1) " run ${action.repeat} times" else "") + ": " +
+                    action.actions.joinToString(", ") { explainAction(it) }
         }
 
     private fun describePhoneEvent(event: PhoneEvent): String =

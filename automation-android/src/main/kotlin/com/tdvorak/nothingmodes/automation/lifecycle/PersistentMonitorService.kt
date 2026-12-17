@@ -64,6 +64,9 @@ class PersistentMonitorService : Service() {
     private var screenshotObserver: ScreenshotObserver? = null
     private var deviceStateMonitor: DeviceStateMonitor? = null
 
+    // Last mode-name set rendered into the ongoing notification.
+    private var lastPublishedModeNames: List<String> = emptyList()
+
     // Last observed BatteryManager.EXTRA_PLUGGED value; -1 = not yet seen.
     // Used to emit charger connect/disconnect transitions from the sticky
     // ACTION_BATTERY_CHANGED stream without double-firing.
@@ -129,6 +132,7 @@ class PersistentMonitorService : Service() {
             sensorStateMonitor = SensorStateMonitor(this, monitor)
         }
         watchShizukuStatus()
+        watchActiveModes()
         refreshIntentTriggers()
         Log.i(TAG, "Persistent monitor started")
     }
@@ -340,6 +344,7 @@ class PersistentMonitorService : Service() {
         // App-foreground polling via UsageStats (no-ops without Usage Access).
         // Besides app-opened triggers, this lets Ultra Dim get out of the way
         // of Play/permission/installer surfaces that reject obscured touches.
+        val appLimitEnforcer = AppLimitEnforcer(this)
         usageStatsMonitor =
             UsageStatsMonitor(
                 this,
@@ -352,6 +357,7 @@ class PersistentMonitorService : Service() {
                 onUsageAccessLost = {
                     UltraDimController.setSecureSurfaceHidden(this, false)
                 },
+                onForegroundPoll = { packageName -> appLimitEnforcer.onForegroundPoll(packageName) },
             ).also { it.start() }
 
         // Media session (playback / now-playing) monitoring.
@@ -634,7 +640,7 @@ class PersistentMonitorService : Service() {
         }
     }
 
-    private fun buildNotification(): android.app.Notification {
+    private fun buildNotification(activeNames: List<String> = emptyList()): android.app.Notification {
         val openApp =
             packageManager.getLaunchIntentForPackage(packageName)?.let { intent ->
                 android.app.PendingIntent.getActivity(
@@ -644,15 +650,39 @@ class PersistentMonitorService : Service() {
                     android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
                 )
             }
+        // Active modes ride the ongoing notification — the same surface Wear
+        // OS mirrors onto paired watches, the only standard wearable sync a
+        // plain Android app gets (#77).
+        val text =
+            when {
+                activeNames.isEmpty() -> "Watching your saved triggers"
+                activeNames.size == 1 -> "${activeNames.single()} active"
+                else -> "${activeNames.first()} + ${activeNames.size - 1} more active"
+            }
         return NotificationCompat
             .Builder(this, CHANNEL_ID)
             .setContentTitle("Nothing Modes")
-            .setContentText("Watching your saved triggers")
+            .setContentText(text)
             .setSmallIcon(R.drawable.ic_notification)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setOngoing(true)
             .apply { openApp?.let { setContentIntent(it) } }
             .build()
+    }
+
+    /** Follows active-mode names into the ongoing notification. */
+    private fun watchActiveModes() {
+        shizukuWatchScope.launch {
+            com.tdvorak.nothingmodes.engine.runtime.ActiveModeState.activeNames.collect { names ->
+                if (names != lastPublishedModeNames) {
+                    lastPublishedModeNames = names
+                    runCatching {
+                        val nm = getSystemService(android.app.NotificationManager::class.java)
+                        nm?.notify(NOTIFICATION_ID, buildNotification(names))
+                    }
+                }
+            }
+        }
     }
 
     companion object {

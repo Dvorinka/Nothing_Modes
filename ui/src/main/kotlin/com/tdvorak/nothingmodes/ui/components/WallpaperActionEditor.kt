@@ -3,40 +3,84 @@ package com.tdvorak.nothingmodes.ui.components
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.Canvas as AndroidCanvas
 import android.graphics.ImageDecoder
+import android.graphics.Paint
+import android.graphics.Rect
 import android.net.Uri
-import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.tdvorak.nothingmodes.engine.model.Action
-import com.tdvorak.nothingmodes.ui.theme.NothingEnumSelector
+import com.tdvorak.nothingmodes.ui.theme.NothingCompactPillButton
 import com.tdvorak.nothingmodes.ui.theme.NothingInput
+import com.tdvorak.nothingmodes.ui.theme.NothingLabel
 import com.tdvorak.nothingmodes.ui.theme.NothingPrimaryButton
+import com.tdvorak.nothingmodes.ui.theme.NothingSecondaryButton
+import com.tdvorak.nothingmodes.ui.theme.NothingShapes
 import com.tdvorak.nothingmodes.ui.theme.NothingSpacing
+import com.tdvorak.nothingmodes.ui.theme.NothingTopBar
+import com.tdvorak.nothingmodes.ui.util.WallpaperCropMath
+import com.tdvorak.nothingmodes.ui.util.WallpaperCropOffset
+import com.tdvorak.nothingmodes.ui.util.WallpaperCropRect
 import com.tdvorak.nothingmodes.ui.util.decodeSampledBitmap
+import java.io.File
+import java.util.UUID
+import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private const val WALLPAPER_DECODE_MAX_DIM = 3000
+private const val WALLPAPER_EXPORT_LONG_EDGE = 2400
 
 /**
- * Editor for [Action.SetWallpaper] that lets the user pick an image from the
- * system gallery/file picker, persists the read URI permission, and previews
- * the selected image. The URI can still be entered manually as a fallback.
+ * Editor for [Action.SetWallpaper]. Picked images are cropped interactively and
+ * copied into app storage, so applying the automation later needs no picker,
+ * gallery permission prompt, or system wallpaper activity.
  */
 @Composable
 fun WallpaperActionEditor(
@@ -46,24 +90,29 @@ fun WallpaperActionEditor(
 ) {
     val context = LocalContext.current
     var thumbnail by remember { mutableStateOf<Bitmap?>(null) }
+    var cropSource by remember { mutableStateOf<Uri?>(null) }
 
     val imagePicker =
         rememberLauncherForActivityResult(
             contract = ActivityResultContracts.GetContent(),
         ) { uri: Uri? ->
             if (uri == null) return@rememberLauncherForActivityResult
-            // Persist the grant so the executor can read the URI later.
+            // Persist the grant so the crop editor can read the original image
+            // even if the user leaves and reopens this action before saving.
             runCatching {
                 context.contentResolver.takePersistableUriPermission(
                     uri,
                     Intent.FLAG_GRANT_READ_URI_PERMISSION,
                 )
             }
-            onActionChange(action.copy(uri = uri.toString()))
+            cropSource = uri
         }
 
     LaunchedEffect(action.uri) {
-        thumbnail = loadWallpaperThumbnail(context, action.uri)
+        thumbnail =
+            withContext(Dispatchers.IO) {
+                loadWallpaperThumbnail(context, action.uri)
+            }
     }
 
     Column(modifier = modifier) {
@@ -74,7 +123,8 @@ fun WallpaperActionEditor(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .height(160.dp),
+                        .height(160.dp)
+                        .clip(NothingShapes.input),
                 contentScale = ContentScale.Crop,
             )
             Spacer(modifier = Modifier.height(NothingSpacing.sm))
@@ -88,25 +138,331 @@ fun WallpaperActionEditor(
         }
 
         NothingPrimaryButton(
-            text = if (action.uri.isBlank()) "Pick from gallery" else "Change image",
+            text = if (action.uri.isBlank()) "Pick and crop image" else "Replace image",
             onClick = { imagePicker.launch("image/*") },
             modifier = Modifier.fillMaxWidth(),
         )
+        if (action.uri.isNotBlank()) {
+            Spacer(modifier = Modifier.height(NothingSpacing.sm))
+            NothingSecondaryButton(
+                text = "Adjust crop",
+                onClick = { cropSource = Uri.parse(action.uri) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
-        NothingInput(
-            value = action.uri,
-            onValueChange = { onActionChange(action.copy(uri = it)) },
-            label = "Image URI (optional)",
-            modifier = Modifier.fillMaxWidth(),
-        )
+        val managedPrefix = Uri.fromFile(File(context.filesDir, "wallpapers")).toString()
+        if (action.uri.startsWith(managedPrefix)) {
+            Text(
+                text = "Cropped image saved in app storage.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            NothingInput(
+                value = action.uri,
+                onValueChange = { onActionChange(action.copy(uri = it)) },
+                label = "Image URI (advanced)",
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
-        NothingEnumSelector(
-            label = "Which",
+        WallpaperTargetSelector(
             value = action.which,
-            options = listOf("home", "lock"),
-            onSelect = { onActionChange(action.copy(which = it)) },
+            onValueChange = { onActionChange(action.copy(which = it)) },
         )
     }
+
+    cropSource?.let { source ->
+        WallpaperCropDialog(
+            source = source,
+            initialWhich = action.which,
+            onDismiss = { cropSource = null },
+            onCrop = { cropped, which ->
+                onActionChange(action.copy(uri = cropped.toString(), which = which))
+                cropSource = null
+            },
+        )
+    }
+}
+
+@Composable
+private fun WallpaperTargetSelector(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        NothingLabel(text = "Apply to")
+        Spacer(modifier = Modifier.height(NothingSpacing.xs))
+        Row(horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm)) {
+            listOf("home" to "Home", "lock" to "Lock", "both" to "Both").forEach { (option, label) ->
+                NothingCompactPillButton(
+                    text = label,
+                    onClick = { onValueChange(option) },
+                    active = value == option,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun WallpaperCropDialog(
+    source: Uri,
+    initialWhich: String,
+    onDismiss: () -> Unit,
+    onCrop: (Uri, String) -> Unit,
+) {
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
+    var bitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var loadFailed by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
+    var selectedWhich by remember { mutableStateOf(initialWhich) }
+    var zoom by remember { mutableFloatStateOf(1f) }
+    var offset by remember { mutableStateOf(Offset.Zero) }
+
+    LaunchedEffect(source) {
+        bitmap =
+            withContext(Dispatchers.IO) {
+                runCatching { decodeWallpaperBitmap(context, source, WALLPAPER_DECODE_MAX_DIM) }.getOrNull()
+            }
+        loadFailed = bitmap == null
+    }
+
+    val screenAspect =
+        if (configuration.screenHeightDp > 0) {
+            configuration.screenWidthDp.toFloat() / configuration.screenHeightDp.toFloat()
+        } else {
+            0.45f
+        }
+    val availableHeight = (configuration.screenHeightDp - 340).coerceAtLeast(240).dp
+    val maxFrameWidth = (configuration.screenWidthDp - 32).coerceAtLeast(160).dp
+    val frameWidthDp = minOf(maxFrameWidth, availableHeight * screenAspect)
+    val frameHeightDp = frameWidthDp / screenAspect
+    val frameWidthPx = with(density) { frameWidthDp.toPx() }
+    val frameHeightPx = with(density) { frameHeightDp.toPx() }
+
+    Dialog(
+        onDismissRequest = { if (!saving) onDismiss() },
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Surface(
+            color = MaterialTheme.colorScheme.background,
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .navigationBarsPadding(),
+            ) {
+                NothingTopBar(
+                    title = "Adjust wallpaper",
+                    onBack = { if (!saving) onDismiss() },
+                )
+                Column(modifier = Modifier.padding(horizontal = NothingSpacing.lg)) {
+                    Text(
+                        text = "Pinch to zoom and drag to frame the wallpaper.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(modifier = Modifier.height(NothingSpacing.xs))
+                    Text(
+                        text = "Only the crop is saved. The wallpaper changes when the automation runs.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .padding(vertical = NothingSpacing.md),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Surface(
+                        color = Color.Black,
+                        shape = NothingShapes.compact,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        modifier = Modifier.size(frameWidthDp, frameHeightDp),
+                    ) {
+                        when {
+                            bitmap != null -> {
+                                val imageBitmap = remember(bitmap) { bitmap!!.asImageBitmap() }
+                                Canvas(
+                                    modifier =
+                                        Modifier
+                                            .fillMaxSize()
+                                            .background(Color.Black)
+                                            .pointerInput(bitmap, frameWidthPx, frameHeightPx) {
+                                                detectTransformGestures { _, pan, gestureZoom, _ ->
+                                                    val nextZoom = (zoom * gestureZoom).coerceIn(1f, 5f)
+                                                    val clamped =
+                                                        WallpaperCropMath.clampedOffset(
+                                                            offset = WallpaperCropOffset(offset.x + pan.x, offset.y + pan.y),
+                                                            imageWidth = bitmap!!.width,
+                                                            imageHeight = bitmap!!.height,
+                                                            frameWidth = frameWidthPx,
+                                                            frameHeight = frameHeightPx,
+                                                            zoom = nextZoom,
+                                                        )
+                                                    zoom = nextZoom
+                                                    offset = Offset(clamped.x, clamped.y)
+                                                }
+                                            },
+                                ) {
+                                    val image = bitmap!!
+                                    val scale =
+                                        WallpaperCropMath.coverScale(
+                                            imageWidth = image.width,
+                                            imageHeight = image.height,
+                                            frameWidth = size.width,
+                                            frameHeight = size.height,
+                                        ) * zoom
+                                    val scaledWidth = image.width * scale
+                                    val scaledHeight = image.height * scale
+                                    val drawLeft = size.width / 2f + offset.x - scaledWidth / 2f
+                                    val drawTop = size.height / 2f + offset.y - scaledHeight / 2f
+                                    drawImage(
+                                        image = imageBitmap,
+                                        srcOffset = IntOffset.Zero,
+                                        srcSize = IntSize(image.width, image.height),
+                                        dstOffset = IntOffset(drawLeft.roundToInt(), drawTop.roundToInt()),
+                                        dstSize =
+                                            IntSize(
+                                                scaledWidth.roundToInt().coerceAtLeast(1),
+                                                scaledHeight.roundToInt().coerceAtLeast(1),
+                                            ),
+                                    )
+                                }
+                            }
+                            loadFailed -> {
+                                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    Text(
+                                        text = "Could not load this image",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            else -> {
+                                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    CircularProgressIndicator()
+                                }
+                            }
+                        }
+                    }
+                }
+
+                WallpaperTargetSelector(
+                    value = selectedWhich,
+                    onValueChange = { selectedWhich = it },
+                    modifier = Modifier.padding(horizontal = NothingSpacing.lg),
+                )
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = NothingSpacing.lg, vertical = NothingSpacing.md),
+                    horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
+                ) {
+                    NothingSecondaryButton(
+                        text = "Reset",
+                        onClick = {
+                            zoom = 1f
+                            offset = Offset.Zero
+                        },
+                        enabled = bitmap != null && !saving,
+                        modifier = Modifier.weight(1f),
+                    )
+                    NothingPrimaryButton(
+                        text = if (saving) "Saving…" else "Use crop",
+                        onClick = {
+                            val image = bitmap ?: return@NothingPrimaryButton
+                            val crop =
+                                WallpaperCropMath.visibleCrop(
+                                    imageWidth = image.width,
+                                    imageHeight = image.height,
+                                    frameWidth = frameWidthPx,
+                                    frameHeight = frameHeightPx,
+                                    zoom = zoom,
+                                    offset = WallpaperCropOffset(offset.x, offset.y),
+                                ) ?: return@NothingPrimaryButton
+                            saving = true
+                            scope.launch {
+                                val stored =
+                                    withContext(Dispatchers.IO) {
+                                        runCatching {
+                                            saveCroppedWallpaper(context, image, crop, screenAspect)
+                                        }.getOrNull()
+                                    }
+                                saving = false
+                                if (stored != null) {
+                                    onCrop(stored, selectedWhich)
+                                } else {
+                                    Toast.makeText(context, "Could not save crop", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        },
+                        enabled = bitmap != null && !saving,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun decodeWallpaperBitmap(
+    context: Context,
+    uri: Uri,
+    maxDim: Int,
+): Bitmap {
+    val source = ImageDecoder.createSource(context.contentResolver, uri)
+    return ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+        // Cropping reads pixels; ImageDecoder otherwise typically returns HARDWARE.
+        decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE)
+        val longEdge = maxOf(info.size.width, info.size.height)
+        if (longEdge > maxDim) {
+            val scale = maxDim.toFloat() / longEdge
+            decoder.setTargetSize(
+                (info.size.width * scale).toInt().coerceAtLeast(1),
+                (info.size.height * scale).toInt().coerceAtLeast(1),
+            )
+        }
+    }
+}
+
+private fun saveCroppedWallpaper(
+    context: Context,
+    source: Bitmap,
+    crop: WallpaperCropRect,
+    aspectRatio: Float,
+): Uri? {
+    val (outputWidth, outputHeight) = WallpaperCropMath.outputSize(aspectRatio, WALLPAPER_EXPORT_LONG_EDGE)
+    val output = Bitmap.createBitmap(outputWidth, outputHeight, Bitmap.Config.ARGB_8888)
+    AndroidCanvas(output).drawBitmap(
+        source,
+        Rect(crop.left, crop.top, crop.left + crop.width, crop.top + crop.height),
+        Rect(0, 0, outputWidth, outputHeight),
+        Paint(Paint.FILTER_BITMAP_FLAG),
+    )
+    val dir = File(context.filesDir, "wallpapers").apply { mkdirs() }
+    val file = File(dir, "${UUID.randomUUID()}.jpg")
+    val written = file.outputStream().use { output.compress(Bitmap.CompressFormat.JPEG, 92, it) }
+    output.recycle()
+    if (!written) {
+        file.delete()
+        return null
+    }
+    return Uri.fromFile(file)
 }
 
 private fun loadWallpaperThumbnail(
@@ -120,12 +476,7 @@ private fun loadWallpaperThumbnail(
         decodeSampledBitmap(context.contentResolver, uri, 1024)?.scaledToMax(512)
     }.getOrNull()
         ?: runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                val source = ImageDecoder.createSource(context.contentResolver, uri)
-                ImageDecoder.decodeBitmap(source).scaledToMax(512)
-            } else {
-                null
-            }
+            decodeWallpaperBitmap(context, uri, 1024).scaledToMax(512)
         }.getOrNull()
 }
 

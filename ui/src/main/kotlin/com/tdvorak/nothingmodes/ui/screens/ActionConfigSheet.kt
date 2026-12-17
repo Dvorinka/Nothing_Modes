@@ -223,7 +223,7 @@ fun ActionConfigContent(
             // Explicit revert (#77): snapshot-restore is the default; turning
             // this off leaves Bluetooth as-is when the mode/routine ends.
             BooleanRow(
-                label = "Revert when mode ends",
+                label = "Revert when it ends",
                 checked = a.restore,
                 onChange = { onActionChange(a.copy(restore = it)) },
             )
@@ -354,7 +354,7 @@ fun ActionConfigContent(
                 )
             }
             BooleanRow(
-                label = "Revert when mode ends",
+                label = "Revert when it ends",
                 checked = a.restore,
                 onChange = { onActionChange(a.copy(restore = it)) },
             )
@@ -902,8 +902,7 @@ fun ActionConfigContent(
         }
 
         is Action.RunMode -> {
-            ModeSelector(
-                manualOnly = true,
+            AutomationSelector(
                 currentId = a.automationId,
                 onSelect = { onActionChange(a.copy(automationId = it)) },
             )
@@ -911,8 +910,7 @@ fun ActionConfigContent(
 
         is Action.SetModeEnabled -> {
             Column {
-                ModeSelector(
-                    manualOnly = false,
+                AutomationSelector(
                     currentId = a.automationId,
                     onSelect = { onActionChange(a.copy(automationId = it)) },
                 )
@@ -965,6 +963,62 @@ fun ActionConfigContent(
             MultiAppPicker(
                 currentPackages = a.packages,
                 onChange = { onActionChange(a.copy(packages = it)) },
+            )
+        }
+
+        is Action.DndExceptions -> {
+            HelpText(
+                text = "While this automation is active, notifications from every app are silenced except the ones you pick here. Pick none to silence everything. Needs notification access.",
+            )
+            Spacer(modifier = Modifier.height(NothingSpacing.sm))
+            MultiAppPicker(
+                currentPackages = a.packageNames,
+                onChange = { onActionChange(a.copy(packageNames = it)) },
+            )
+        }
+
+        is Action.PeriodicCleanup -> {
+            HelpText(
+                text = "Runs when the automation fires — pair it with a repeating time trigger for weekly or monthly maintenance. Storage review scans for rarely used apps and stale downloads, then posts a review sheet when something is worth cleaning. Nothing is deleted without your confirmation.",
+            )
+            Spacer(modifier = Modifier.height(NothingSpacing.sm))
+            BooleanRow(
+                label = "Clear the notification shade",
+                checked = a.clearNotifications,
+                onChange = { onActionChange(a.copy(clearNotifications = it)) },
+            )
+            BooleanRow(
+                label = "Clear own cache",
+                checked = a.clearCache,
+                onChange = { onActionChange(a.copy(clearCache = it)) },
+            )
+            BooleanRow(
+                label = "Scan storage and surface the review sheet",
+                checked = a.reviewStorage,
+                onChange = { onActionChange(a.copy(reviewStorage = it)) },
+            )
+        }
+
+        is Action.AppUsageLimits -> {
+            HelpText(
+                text = "While this automation is active, opening the app after its daily budget is spent bounces you back home. The budget counts the whole day, including time before the mode started. Needs usage access; the home bounce needs the accessibility service, without it you get a warning instead.",
+            )
+            Spacer(modifier = Modifier.height(NothingSpacing.sm))
+            AppPicker(
+                currentPackage = a.packageName,
+                onPkgChange = { onActionChange(a.copy(packageName = it)) },
+            )
+            Spacer(modifier = Modifier.height(NothingSpacing.sm))
+            val budgetOptions = listOf(5, 15, 30, 60, 120)
+            NothingEnumSelector(
+                label = "Daily budget",
+                value = "${a.dailyMinutes} min",
+                options = budgetOptions.map { "$it min" },
+                onSelect = { label ->
+                    label.removeSuffix(" min").toIntOrNull()?.let {
+                        onActionChange(a.copy(dailyMinutes = it))
+                    }
+                },
             )
         }
 
@@ -1350,6 +1404,30 @@ fun ActionConfigContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = NothingFonts.mono(),
                 )
+                var times by remember(a.repeat) { mutableStateOf(a.repeat.toString()) }
+                NothingInput(
+                    value = times,
+                    onValueChange = {
+                        times = it
+                        it.toIntOrNull()?.let { n -> onActionChange(a.copy(repeat = n.coerceIn(1, 20))) }
+                    },
+                    label = "Run times (1-20)",
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (a.repeat > 1) {
+                    // All pauses share a 5-minute budget (the engine waits on them).
+                    val maxGap = 300L / (a.repeat - 1)
+                    var gapSecs by remember(a.repeatIntervalMs) { mutableStateOf((a.repeatIntervalMs / 1000).toString()) }
+                    NothingInput(
+                        value = gapSecs,
+                        onValueChange = {
+                            gapSecs = it
+                            it.toLongOrNull()?.let { s -> onActionChange(a.copy(repeatIntervalMs = s.coerceIn(0, maxGap) * 1000)) }
+                        },
+                        label = "Seconds between runs (max $maxGap)",
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
         }
 
@@ -1412,7 +1490,7 @@ fun ActionConfigContent(
                 )
             }
             BooleanRow(
-                label = "Revert when mode ends",
+                label = "Revert when it ends",
                 checked = a.restore,
                 onChange = { onActionChange(a.copy(restore = it)) },
             )
@@ -1453,7 +1531,7 @@ fun ActionConfigContent(
                 }
             }
             BooleanRow(
-                label = "Revert when mode ends",
+                label = "Revert when it ends",
                 checked = a.restore,
                 onChange = { onActionChange(a.copy(restore = it)) },
             )
@@ -1466,7 +1544,7 @@ fun ActionConfigContent(
                 onChange = { onActionChange(a.copy(on = it)) },
             )
             BooleanRow(
-                label = "Revert when mode ends",
+                label = "Revert when it ends",
                 checked = a.restore,
                 onChange = { onActionChange(a.copy(restore = it)) },
             )
@@ -1479,7 +1557,7 @@ fun ActionConfigContent(
                 onChange = { onActionChange(a.copy(on = it)) },
             )
             BooleanRow(
-                label = "Revert when mode ends",
+                label = "Revert when it ends",
                 checked = a.restore,
                 onChange = { onActionChange(a.copy(restore = it)) },
             )
@@ -1492,7 +1570,7 @@ fun ActionConfigContent(
                 onChange = { onActionChange(a.copy(on = it)) },
             )
             BooleanRow(
-                label = "Revert when mode ends",
+                label = "Revert when it ends",
                 checked = a.restore,
                 onChange = { onActionChange(a.copy(restore = it)) },
             )
@@ -1747,7 +1825,7 @@ private val blinkPresets =
         "Strobe" to 100,
     )
 
-private fun actionTitle(action: Action): String =
+internal fun actionTitle(action: Action): String =
     when (action) {
         is Action.SetWifi -> "Wi-Fi"
         is Action.SetBluetooth -> "Bluetooth"
@@ -1818,14 +1896,17 @@ private fun actionTitle(action: Action): String =
         is Action.ShellCommand -> "Shell command"
         is Action.ShowToast -> "Show toast"
         is Action.SpeakText -> "Speak text"
-        is Action.RunMode -> "Run mode"
-        is Action.SetModeEnabled -> "Enable mode"
+        is Action.RunMode -> "Run automation"
+        is Action.SetModeEnabled -> "Enable automation"
         is Action.RejectCall -> "Reject call"
         is Action.SpeakerPhone -> "Speakerphone"
         is Action.ForceStopApp -> "Force stop app"
         is Action.ExpandStatusBar -> "Expand status bar"
         is Action.SendBroadcast -> "Send broadcast"
         is Action.Group -> action.name
+        is Action.DndExceptions -> "Silence notifications"
+        is Action.PeriodicCleanup -> "Cleanup"
+        is Action.AppUsageLimits -> "App usage limit"
         else -> "Action"
     }
 
@@ -2186,45 +2267,42 @@ internal fun parseColorHex(text: String): Int? =
         Integer.parseInt(hex, 16) or 0xFF000000.toInt()
     }.getOrNull()
 
-/** Loads automations for the Run mode / Enable mode pickers. */
+/** Loads automations for the Run/Enable automation pickers. */
 @HiltViewModel
-class ModePickerViewModel
+class AutomationPickerViewModel
     @Inject
     constructor(
         store: com.tdvorak.nothingmodes.engine.runtime.AutomationStore,
     ) : androidx.lifecycle.ViewModel() {
-        data class ModeEntry(
+        data class AutomationEntry(
             val id: String,
             val name: String,
-            val manual: Boolean,
         )
 
-        val modes = kotlinx.coroutines.flow.MutableStateFlow<List<ModeEntry>>(emptyList())
+        val automations = kotlinx.coroutines.flow.MutableStateFlow<List<AutomationEntry>>(emptyList())
 
         init {
             viewModelScope.launch {
-                modes.value =
+                automations.value =
                     store.all().map {
-                        ModeEntry(it.id.value, it.name, it.trigger is Trigger.Manual)
+                        AutomationEntry(it.id.value, it.name)
                     }
             }
         }
     }
 
-/** Dropdown of saved modes; manualOnly restricts to manual-trigger targets. */
+/** Dropdown of saved modes and routines that an automation can start or control. */
 @Composable
-internal fun ModeSelector(
-    manualOnly: Boolean,
+internal fun AutomationSelector(
     currentId: String,
     onSelect: (String) -> Unit,
-    viewModel: ModePickerViewModel = hiltViewModel(),
+    viewModel: AutomationPickerViewModel = hiltViewModel(),
 ) {
-    val all by viewModel.modes.collectAsState()
-    val options = all.filter { !manualOnly || it.manual }
+    val options by viewModel.automations.collectAsState()
     val current = options.firstOrNull { it.id == currentId }
     NothingEnumSelector(
-        label = "Mode",
-        value = current?.name ?: "(pick a mode)",
+        label = "Automation",
+        value = current?.name ?: "(pick an automation)",
         options = options.map { it.name },
         onSelect = { sel -> options.firstOrNull { it.name == sel }?.let { onSelect(it.id) } },
     )

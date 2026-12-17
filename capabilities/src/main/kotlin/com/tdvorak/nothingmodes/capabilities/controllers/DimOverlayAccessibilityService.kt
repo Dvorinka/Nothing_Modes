@@ -15,6 +15,7 @@ import android.view.accessibility.AccessibilityEvent
 class DimOverlayAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         UltraDimController.attachTrustedHost(this)
+        AccessibilityHome.performer = { performGlobalAction(GLOBAL_ACTION_HOME) }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
@@ -23,11 +24,13 @@ class DimOverlayAccessibilityService : AccessibilityService() {
 
     override fun onUnbind(intent: Intent?): Boolean {
         UltraDimController.detachTrustedHost(this)
+        AccessibilityHome.performer = null
         return super.onUnbind(intent)
     }
 
     override fun onDestroy() {
         UltraDimController.detachTrustedHost(this)
+        AccessibilityHome.performer = null
         super.onDestroy()
     }
 }

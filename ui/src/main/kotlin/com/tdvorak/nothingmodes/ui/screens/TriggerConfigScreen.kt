@@ -82,9 +82,11 @@ import com.tdvorak.nothingmodes.engine.model.PhoneEvent
 import com.tdvorak.nothingmodes.engine.model.PickedCalendarEvent
 import com.tdvorak.nothingmodes.engine.model.ScreenState
 import com.tdvorak.nothingmodes.engine.model.SolarEvent
+import com.tdvorak.nothingmodes.engine.model.TextMatchMode
 import com.tdvorak.nothingmodes.engine.model.Transition
 import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.phone.PhoneNumberFormatter
+import com.tdvorak.nothingmodes.engine.runtime.TextMatcher
 import com.tdvorak.nothingmodes.ui.components.CatalogEntry
 import com.tdvorak.nothingmodes.ui.components.CatalogPickerContent
 import com.tdvorak.nothingmodes.ui.components.ContactNumberPickerButton
@@ -219,6 +221,9 @@ private fun deviceStateSpecs(): List<DeviceStateSpec> =
             info = "Fires when Always-on Display turns on or off."),
         DeviceStateSpec(DeviceStateKeys.DOZE_IDLE, "Device", Icons.Outlined.Bedtime, BOOL_VALUES,
             info = "Fires when Android enters or leaves deep Doze idle mode. Use it to react when background work is being deferred."),
+        DeviceStateSpec(DeviceStateKeys.EXTERNAL_DISPLAY, "Device", Icons.Outlined.Cast, BOOL_VALUES,
+            label = "External display / casting",
+            info = "Fires when a TV, monitor or screen-mirroring target connects or disconnects. Sending one video to a Chromecast does not count; mirroring the screen does."),
         DeviceStateSpec(DeviceStateKeys.THERMAL, "Device", Icons.Outlined.Thermostat, THERMAL_VALUES,
             info = "Android thermal severity level (0–6), reported by the system — not a temperature. " +
                 "0 none, 1 light, 2 moderate, 3 severe, 4 critical, 5 emergency, 6 shutdown."),
@@ -268,6 +273,7 @@ private fun triggerTypes(): List<TriggerType> =
         TriggerType("Manual", "Manual", Icons.Outlined.TouchApp, Trigger.Manual),
         TriggerType("Boot", "Device", Icons.Outlined.PowerSettingsNew, Trigger.Boot),
         TriggerType("Screenshot", "Device", Icons.Outlined.Devices, Trigger.ScreenshotTaken),
+        TriggerType("NFC tag", "Device", Icons.Outlined.Nfc, Trigger.NfcTag()),
         TriggerType("Screen", "Device", Icons.Outlined.Devices, Trigger.ScreenStateTrigger(ScreenState.ON)),
         TriggerType("Battery", "Battery", Icons.Outlined.BatteryFull, Trigger.BatteryLevel(20)),
         TriggerType("Charger", "Battery", Icons.Outlined.BatteryChargingFull, Trigger.ChargerConnected()),
@@ -288,7 +294,14 @@ private fun triggerTypes(): List<TriggerType> =
         TriggerType("Connectivity", "Connections", Icons.Outlined.Wifi, Trigger.Connectivity(ConnMedium.WIFI, ConnState.CONNECTED)),
         TriggerType("Wi-Fi", "Connections", Icons.Outlined.Wifi, Trigger.WifiConnected()),
         TriggerType("Bluetooth", "Connections", Icons.Outlined.Bluetooth, Trigger.BluetoothDevice(ConnState.CONNECTED)),
-        TriggerType("Geofence", "Location", Icons.Outlined.LocationOn, Trigger.Geofence(0.0, 0.0, 100.0, Transition.ENTER)),
+        TriggerType(
+            "Geofence",
+            "Location",
+            Icons.Outlined.LocationOn,
+            // New geofences end on the opposite edge: a "while I'm here" mode
+            // that never ends left Location and other settings on (#77).
+            Trigger.Geofence(0.0, 0.0, 100.0, Transition.ENTER, endMode = GeofenceEndMode.ON_EXIT),
+        ),
     ) +
         deviceStateSpecs().map { spec ->
             TriggerType(
@@ -770,6 +783,12 @@ private fun TriggerConfigContent(
                 onUpdate = onUpdate,
             )
 
+        is Trigger.NfcTag ->
+            NfcTagContent(
+                trigger = t,
+                onUpdate = onUpdate,
+            )
+
         is Trigger.PhoneState ->
             PhoneStateContent(
                 trigger = t,
@@ -1138,26 +1157,57 @@ private fun NotificationContent(
             text = "Trigger when an app posts a notification. The listener reads title and text so you can match by content. Notification listener access must be granted in system settings.",
         )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
-        AppPicker(
-            currentPackage = trigger.pkg,
-            onPkgChange = { onUpdate(trigger.copy(pkg = it)) },
+        var pickingApp by remember { mutableStateOf(false) }
+        val oneApp = pickingApp || trigger.pkg.isNotBlank()
+        NothingEnumSelector(
+            label = "From",
+            value = if (oneApp) "One app" else "Any app",
+            options = listOf("Any app", "One app"),
+            onSelect = {
+                pickingApp = it == "One app"
+                if (!pickingApp) onUpdate(trigger.copy(pkg = ""))
+            },
+            infoText = "Any app skips ongoing notifications (music, navigation, downloads) and this app's own.",
         )
+        if (oneApp) {
+            Spacer(modifier = Modifier.height(NothingSpacing.sm))
+            AppPicker(
+                currentPackage = trigger.pkg,
+                onPkgChange = { onUpdate(trigger.copy(pkg = it)) },
+            )
+        }
+        Spacer(modifier = Modifier.height(NothingSpacing.sm))
+        NothingEnumSelector(
+            label = "Match text by",
+            value = trigger.matchMode.name.enumLabel(),
+            options = TextMatchMode.entries.map { it.name.enumLabel() },
+            onSelect = { label -> onUpdate(trigger.copy(matchMode = TextMatchMode.entries.first { it.name.enumLabel() == label })) },
+            infoText = "Contains: the text appears anywhere. Exact: the whole text equals it. Regex: a regular expression, e.g. \\b\\d{6}\\b for a 6-digit code. All ignore case.",
+        )
+        val verb =
+            when (trigger.matchMode) {
+                TextMatchMode.CONTAINS -> "contains"
+                TextMatchMode.EXACT -> "is"
+                TextMatchMode.REGEX -> "matches"
+            }
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
         NothingInput(
             value = trigger.titleMatch ?: "",
             onValueChange = { onUpdate(trigger.copy(titleMatch = it.ifBlank { null })) },
-            label = "Title contains",
+            label = "Title $verb",
             placeholder = "e.g. New message",
-            infoText = "Only fires when the notification's title contains this text. Case-insensitive; leave empty to ignore the title.",
+            infoText = "Only fires when the notification's title $verb this. Leave empty to ignore the title.",
         )
+        RegexHint(trigger.matchMode, trigger.titleMatch)
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
         NothingInput(
             value = trigger.textMatch ?: "",
             onValueChange = { onUpdate(trigger.copy(textMatch = it.ifBlank { null })) },
-            label = "Text contains",
+            label = "Text $verb",
             placeholder = "e.g. arrived",
-            infoText = "Only fires when the notification's body text contains this text. Case-insensitive; leave empty to match any content.",
+            infoText = "Only fires when the notification's body text $verb this. Leave empty to match any content.",
         )
+        RegexHint(trigger.matchMode, trigger.textMatch)
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
         NothingInput(
             value = trigger.sender ?: "",
@@ -1203,6 +1253,16 @@ private fun NotificationContent(
         HelpText(
             text = "On: only fires for notifications from group conversations — chats with more than two participants (Android marks them as group conversations). Off: matches all notifications.",
         )
+    }
+}
+
+@Composable
+private fun RegexHint(
+    mode: TextMatchMode,
+    pattern: String?,
+) {
+    if (mode == TextMatchMode.REGEX && pattern != null && !TextMatcher.isValidRegex(pattern)) {
+        HelpText(text = "Not a valid pattern (or over 256 characters); it will never match.")
     }
 }
 
