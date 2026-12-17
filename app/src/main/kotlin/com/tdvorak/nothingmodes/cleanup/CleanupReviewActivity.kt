@@ -216,7 +216,13 @@ private fun UnusedAppRow(app: AppUsageFact) {
                 )
                 Text(
                     buildString {
-                        append("unused ${daysAgo(app.lastUsedMillis)}")
+                        append(
+                            if (app.lastUsedMillis <= 0L) {
+                                "never used"
+                            } else {
+                                "unused ${daysAgo(app.lastUsedMillis)}"
+                            },
+                        )
                         if (app.totalBytes > 0) {
                             append(" · ")
                             append(android.text.format.Formatter.formatShortFileSize(context, app.totalBytes))

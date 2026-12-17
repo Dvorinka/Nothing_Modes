@@ -32,13 +32,28 @@ import kotlinx.coroutines.withContext
 class CleanupScanner(private val context: Context) {
     /** True when Usage Access is granted — gates both unused-app and size data. */
     fun hasUsageAccess(): Boolean {
-        val usm = context.getSystemService(UsageStatsManager::class.java) ?: return false
-        val now = System.currentTimeMillis()
-        val stats =
-            runCatching {
-                usm.queryUsageStats(UsageStatsManager.INTERVAL_BEST, now - 60_000, now)
-            }.getOrNull()
-        return !stats.isNullOrEmpty()
+        // Asking the app-ops database, not the stats: an idle phone has zero
+        // usage events, and conflating "no events" with "no permission" hides
+        // the unused-app section exactly when it would be most useful.
+        val appOps =
+            context.getSystemService(Context.APP_OPS_SERVICE) as? android.app.AppOpsManager
+                ?: return false
+        val mode =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                appOps.unsafeCheckOpNoThrow(
+                    android.app.AppOpsManager.OPSTR_GET_USAGE_STATS,
+                    android.os.Process.myUid(),
+                    context.packageName,
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                appOps.checkOpNoThrow(
+                    android.app.AppOpsManager.OPSTR_GET_USAGE_STATS,
+                    android.os.Process.myUid(),
+                    context.packageName,
+                )
+            }
+        return mode == android.app.AppOpsManager.MODE_ALLOWED
     }
 
     suspend fun scan(): CleanupFindings =
@@ -46,6 +61,10 @@ class CleanupScanner(private val context: Context) {
             CleanupScan.evaluate(scanApps(), scanDownloads(), System.currentTimeMillis())
         }
 
+    // PACKAGE_USAGE_STATS is ops-granted, never runtime-requested — the ops
+    // check in hasUsageAccess() is the real gate, same pattern as
+    // AndroidStateProvider.
+    @android.annotation.SuppressLint("MissingPermission")
     private fun scanApps(): List<AppUsageFact> {
         val pm = context.packageManager
         val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
