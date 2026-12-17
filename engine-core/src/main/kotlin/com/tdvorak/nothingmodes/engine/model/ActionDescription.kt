@@ -185,4 +185,4 @@ fun actionDescription(action: Action): String =
             is Action.Group ->
                 "${action.name}: ${action.actions.size} actions" + if (action.repeat > 1) " ×${action.repeat}" else ""
         }
-    ).uppercase()
+    )

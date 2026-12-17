@@ -80,6 +80,7 @@ GOOGLE_PLAY_CREDENTIALS.md
 
 # Test artifacts
 .playwright-mcp/
+.cache/
 /android-*.png
 /library-*.png
 /submit.png

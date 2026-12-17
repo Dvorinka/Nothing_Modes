@@ -238,9 +238,7 @@ fun triggerDescription(
             is Trigger.ScreenStateTrigger -> "Screen ${trigger.state}"
             is Trigger.AppOpened -> "App opened: ${appLabel(trigger.pkg)}"
             is Trigger.AppClosed -> "App closed: ${appLabel(trigger.pkg)}"
-            is Trigger.Geofence ->
-                "Area · ${String.format("%.4f", trigger.lat)}, " +
-                    "${String.format("%.4f", trigger.lng)} · ${units.formatDistance(trigger.radiusM)}"
+            is Trigger.Geofence -> "Area within ${units.formatDistance(trigger.radiusM)}"
             is Trigger.Manual -> "Manual"
             is Trigger.BluetoothDevice -> "Bluetooth device ${trigger.state.name.enumLabel().lowercase()}${trigger.deviceName?.let { ": $it" } ?: ""}"
             is Trigger.WifiConnected -> "Wi-Fi connected${trigger.ssid?.let { ": $it" } ?: ""}"
@@ -266,7 +264,7 @@ fun triggerDescription(
             is Trigger.DeviceState ->
                 "${deviceStateLabel(trigger.key)} = ${deviceStateValueLabel(trigger.key, trigger.value)}"
         }
-    ).uppercase()
+    )
 
 /**
  * One-line requirement/behavior note shown at the top of the action config

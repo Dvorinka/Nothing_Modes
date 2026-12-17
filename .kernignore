@@ -6,6 +6,7 @@ landing/fdroid/repo/status/
 
 # Local build and tooling output.
 .gradle/
+.cache/
 .kotlin/
 build/
 **/build/
