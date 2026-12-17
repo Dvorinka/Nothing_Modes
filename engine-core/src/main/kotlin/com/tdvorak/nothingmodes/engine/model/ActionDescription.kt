@@ -189,7 +189,7 @@ fun actionDescription(action: Action): String =
                 } else {
                     "Silence notifications except: ${action.packageNames.joinToString(", ")}"
                 }
-            is Action.AppUsageLimits -> "App usage limit: ${action.packageName} ${action.dailyMinutes} min${if (!action.enforce) " (clear)" else ""}"
+            is Action.AppUsageLimits -> "Limit ${action.packageName} to ${action.dailyMinutes} min/day while active"
             is Action.PeriodicCleanup -> "Periodic cleanup: every ${action.everyMinutes} min${if (action.clearNotifications) " clear notifications" else ""}${if (action.clearCache) " clear cache" else ""}"
             is Action.OcrText -> "OCR text: ${action.imageUri.take(40)}"
             is Action.Group ->

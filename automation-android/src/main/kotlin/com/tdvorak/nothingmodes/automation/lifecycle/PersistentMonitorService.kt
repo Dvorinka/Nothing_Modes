@@ -340,6 +340,7 @@ class PersistentMonitorService : Service() {
         // App-foreground polling via UsageStats (no-ops without Usage Access).
         // Besides app-opened triggers, this lets Ultra Dim get out of the way
         // of Play/permission/installer surfaces that reject obscured touches.
+        val appLimitEnforcer = AppLimitEnforcer(this)
         usageStatsMonitor =
             UsageStatsMonitor(
                 this,
@@ -352,6 +353,7 @@ class PersistentMonitorService : Service() {
                 onUsageAccessLost = {
                     UltraDimController.setSecureSurfaceHidden(this, false)
                 },
+                onForegroundPoll = { packageName -> appLimitEnforcer.onForegroundPoll(packageName) },
             ).also { it.start() }
 
         // Media session (playback / now-playing) monitoring.

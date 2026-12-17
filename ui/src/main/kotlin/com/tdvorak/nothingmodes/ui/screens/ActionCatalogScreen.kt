@@ -176,6 +176,13 @@ fun ActionCatalogScreen(navController: NavController) {
                     Action.DndExceptions(),
                     desc = "While active, silence every notification except the apps you allow — per-mode focus filtering.",
                 ),
+                ActionItem(
+                    "App usage limit",
+                    "System",
+                    Icons.Outlined.HourglassEmpty,
+                    Action.AppUsageLimits(dailyMinutes = 30),
+                    desc = "While active, bounce out of the chosen app once its daily budget is spent — focus-mode app blocking.",
+                ),
                 ActionItem("Volume", "Sound", Icons.AutoMirrored.Outlined.VolumeUp, Action.SetVolume(mapOf(VolumeStream.MEDIA to 8))),
                 ActionItem("Vibrate", "Sound", Icons.Outlined.Vibration, Action.Vibrate(500)),
                 ActionItem("Ringer mode", "Sound", Icons.AutoMirrored.Outlined.VolumeUp, Action.SetRinger("normal")),

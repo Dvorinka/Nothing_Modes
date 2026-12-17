@@ -265,6 +265,11 @@ class AutomationService : Service() {
                     armed.filter { it.id.value in activeIds },
                 )
             com.tdvorak.nothingmodes.engine.runtime.NotificationSuppression.configure(requested, allowed)
+            com.tdvorak.nothingmodes.engine.runtime.AppLimits.configure(
+                com.tdvorak.nothingmodes.engine.runtime.limitPackages(
+                    armed.filter { it.id.value in activeIds },
+                ),
+            )
             armed
                 .filter { ModeControlMath.shouldRepostControls(it, activeIds, helper.effectiveRules(it)) }
                 .forEach { helper.postControls(it, ongoing = true) }

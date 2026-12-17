@@ -979,6 +979,29 @@ fun ActionConfigContent(
             )
         }
 
+        is Action.AppUsageLimits -> {
+            HelpText(
+                text = "While this automation is active, opening the app after its daily budget is spent bounces you back home. The budget counts the whole day, including time before the mode started. Needs usage access; the home bounce needs the accessibility service, without it you get a warning instead.",
+            )
+            Spacer(modifier = Modifier.height(NothingSpacing.sm))
+            AppPicker(
+                currentPackage = a.packageName,
+                onPkgChange = { onActionChange(a.copy(packageName = it)) },
+            )
+            Spacer(modifier = Modifier.height(NothingSpacing.sm))
+            val budgetOptions = listOf(5, 15, 30, 60, 120)
+            NothingEnumSelector(
+                label = "Daily budget",
+                value = "${a.dailyMinutes} min",
+                options = budgetOptions.map { "$it min" },
+                onSelect = { label ->
+                    label.removeSuffix(" min").toIntOrNull()?.let {
+                        onActionChange(a.copy(dailyMinutes = it))
+                    }
+                },
+            )
+        }
+
         is Action.ShowNotification -> {
             NothingInput(
                 value = a.title,
@@ -1862,6 +1885,7 @@ internal fun actionTitle(action: Action): String =
         is Action.SendBroadcast -> "Send broadcast"
         is Action.Group -> action.name
         is Action.DndExceptions -> "Silence notifications"
+        is Action.AppUsageLimits -> "App usage limit"
         else -> "Action"
     }
 

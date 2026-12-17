@@ -1360,7 +1360,10 @@ class RealActionExecutor(
         ActionResult.Success
 
     private fun appUsageLimits(): ActionResult =
-        ActionResult.Failure("Android does not let apps set app timers; use Digital Wellbeing")
+        // Nothing to apply at fire time: while the automation stays active the
+        // foreground watcher bounces the user out of the limited app once its
+        // system-tracked daily budget is spent (#77).
+        ActionResult.Success
 
     private fun periodicCleanup(action: Action.PeriodicCleanup): ActionResult {
         var didWork = false
