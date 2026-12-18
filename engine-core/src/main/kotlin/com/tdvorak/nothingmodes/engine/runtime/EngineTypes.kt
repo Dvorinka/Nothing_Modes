@@ -72,6 +72,8 @@ enum class AuditKind {
     RULE_NEEDS_REVIEW,
     /** One or more actions failed — `detail` carries the readable reasons. */
     ACTION_FAILED,
+    /** One or more per-action only-if gates prevented those actions. */
+    ACTION_SKIPPED,
     /** An action queued behind the keyguard was replayed after unlock. */
     ACTION_REPLAYED,
     /** A gated geofence end was postponed — position gate not satisfied. */
@@ -259,4 +261,6 @@ data class FireOutcome(
     /** True when a gated geofence end was postponed — the service should
      *  schedule the snooze re-check and surface the override notification. */
     val endDeferred: Boolean = false,
+    /** Number of snapshotted setting keys actually restored on this end. */
+    val restoredSettingCount: Int = 0,
 )

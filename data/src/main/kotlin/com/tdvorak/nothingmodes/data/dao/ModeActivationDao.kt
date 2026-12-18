@@ -17,6 +17,9 @@ interface ModeActivationDao {
     @Query("SELECT DISTINCT modeId FROM mode_activations WHERE status = 'ACTIVE'")
     suspend fun activeModeIds(): List<String>
 
+    @Query("SELECT * FROM mode_activations WHERE status = 'ACTIVE' ORDER BY activatedAtMillis DESC")
+    suspend fun activeRows(): List<ModeActivationEntity>
+
     @Query(
         "UPDATE mode_activations SET status = 'DEACTIVATED', deactivatedAtMillis = :atMillis WHERE modeId = :modeId AND status = 'ACTIVE'",
     )

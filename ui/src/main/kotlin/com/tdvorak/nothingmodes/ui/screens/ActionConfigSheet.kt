@@ -52,15 +52,19 @@ import com.tdvorak.nothingmodes.engine.model.ScreenOrientation
 import com.tdvorak.nothingmodes.engine.model.SettingsScreen
 import com.tdvorak.nothingmodes.engine.model.CapabilityRequirements
 import com.tdvorak.nothingmodes.engine.model.ClockSection
+import com.tdvorak.nothingmodes.engine.model.Condition
 import com.tdvorak.nothingmodes.engine.model.PrivacySensor
 import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.model.VolumeStream
 import com.tdvorak.nothingmodes.engine.model.actionDescription
+import com.tdvorak.nothingmodes.engine.model.conditionGate
 import com.tdvorak.nothingmodes.engine.model.displayName
 import com.tdvorak.nothingmodes.engine.model.isGlyphAction
 import com.tdvorak.nothingmodes.engine.model.refreshRatePresets
 import com.tdvorak.nothingmodes.engine.model.screenTimeoutPresets
+import com.tdvorak.nothingmodes.engine.model.ungatedSelf
 import com.tdvorak.nothingmodes.engine.model.vibratePresets
+import com.tdvorak.nothingmodes.engine.model.withConditionGate
 import com.tdvorak.nothingmodes.ui.components.BondedDevicePickerDialog
 import com.tdvorak.nothingmodes.ui.components.ContactNumberPickerButton
 import com.tdvorak.nothingmodes.ui.components.GlyphMatrixPreview
@@ -69,6 +73,7 @@ import com.tdvorak.nothingmodes.ui.components.PermissionGate
 import com.tdvorak.nothingmodes.ui.components.SpecialAccess
 import com.tdvorak.nothingmodes.ui.components.specialAccessDisclosure
 import com.tdvorak.nothingmodes.ui.components.combinedDisclosure
+import com.tdvorak.nothingmodes.ui.util.rememberUnits
 import com.tdvorak.nothingmodes.ui.components.RefreshRateSelector
 import com.tdvorak.nothingmodes.ui.components.WallpaperActionEditor
 import com.tdvorak.nothingmodes.ui.components.WriteSettingSelector
@@ -95,9 +100,19 @@ fun ActionConfigSheet(
     caps: DeviceCapabilities = DeviceCapabilities(),
     onOpenGlyphStudio: (() -> Unit)? = null,
     onOpenGlyphMuseum: (() -> Unit)? = null,
+    endAction: Boolean = false,
 ) {
-    var current by remember(action) { mutableStateOf(action) }
+    var current by remember(action) { mutableStateOf(action.ungatedSelf()) }
+    val initialGate = action.conditionGate
+    var gateConditions by remember(action) { mutableStateOf(gateConditionRows(initialGate)) }
+    var gateMode by remember(action) {
+        mutableStateOf(if (initialGate is Condition.Or) ConditionMode.ANY else ConditionMode.ALL)
+    }
+    var gateEditorIndex by remember { mutableStateOf<Int?>(null) }
+    var gateEditorCondition by remember { mutableStateOf<Condition?>(null) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    fun currentGate(): Condition? = combineGateConditions(gateConditions, gateMode)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -128,7 +143,8 @@ fun ActionConfigSheet(
             // Requirement note — tells the user upfront what this action needs.
             // When everything is already satisfied, show what it does instead
             // of a stale "Needs …" claim.
-            val required = CapabilityRequirements.derive(Trigger.Manual, listOf(current))
+            val gatedCurrent = current.withConditionGate(currentGate())
+            val required = CapabilityRequirements.derive(Trigger.Manual, listOf(gatedCurrent))
             val canRun = CapabilityResolver(caps).resolve("", required).canRun
             val subtitle =
                 if (canRun) {
@@ -182,15 +198,162 @@ fun ActionConfigSheet(
                 onActionChange = { current = it },
             )
 
+            Spacer(modifier = Modifier.height(NothingSpacing.md))
+            ActionGateEditor(
+                conditions = gateConditions,
+                endAction = endAction,
+                mode = gateMode,
+                onModeChange = { gateMode = it },
+                onAdd = { condition ->
+                    gateEditorIndex = null
+                    gateEditorCondition = condition
+                },
+                onEdit = { index ->
+                    gateEditorIndex = index
+                    gateEditorCondition = gateConditions.getOrNull(index)
+                },
+                onRemove = { index ->
+                    gateConditions = gateConditions.filterIndexed { i, _ -> i != index }
+                },
+            )
+            Spacer(modifier = Modifier.height(NothingSpacing.md))
+
             NothingBottomActionBar(
                 primaryText = "Done",
-                onPrimaryClick = { onDone(current) },
+                onPrimaryClick = { onDone(current.withConditionGate(currentGate())) },
                 secondaryText = "Cancel",
                 onSecondaryClick = onDismiss,
                 containerColor = MaterialTheme.colorScheme.surface,
             )
         }
     }
+
+    gateEditorCondition?.let { condition ->
+        ConditionConfigSheet(
+            condition = condition,
+            onDone = { updated ->
+                val index = gateEditorIndex
+                gateConditions =
+                    if (index != null && index < gateConditions.size) {
+                        gateConditions.toMutableList().also { it[index] = updated }
+                    } else {
+                        gateConditions + updated
+                    }
+                gateEditorIndex = null
+                gateEditorCondition = null
+            },
+            onDismiss = {
+                gateEditorIndex = null
+                gateEditorCondition = null
+            },
+        )
+    }
+}
+
+private fun gateConditionRows(condition: Condition?): List<Condition> =
+    when (condition) {
+        null -> emptyList()
+        is Condition.And -> condition.all
+        is Condition.Or -> condition.any
+        else -> listOf(condition)
+    }
+
+private fun combineGateConditions(
+    conditions: List<Condition>,
+    mode: ConditionMode,
+): Condition? =
+    when {
+        conditions.isEmpty() -> null
+        conditions.size == 1 -> conditions.single()
+        mode == ConditionMode.ANY -> Condition.Or(conditions)
+        else -> Condition.And(conditions)
+    }
+
+@Composable
+private fun ActionGateEditor(
+    conditions: List<Condition>,
+    endAction: Boolean,
+    mode: ConditionMode,
+    onModeChange: (ConditionMode) -> Unit,
+    onAdd: (Condition) -> Unit,
+    onEdit: (Int) -> Unit,
+    onRemove: (Int) -> Unit,
+) {
+    val units = rememberUnits()
+    val items = remember { conditionCatalogItems() }
+    val gateTimingText =
+        if (endAction) {
+            "Checked when this automation ends. If false, only this end action is skipped; the mode or routine still ends normally."
+        } else {
+            "Checked once when this automation starts. If false, only this action is skipped; the mode or routine still runs."
+        }
+
+    Text(
+        text = "ONLY IF",
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        fontFamily = NothingFonts.mono(),
+    )
+    Text(
+        text = gateTimingText,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        fontFamily = NothingFonts.mono(),
+        modifier = Modifier.padding(bottom = NothingSpacing.sm),
+    )
+
+    conditions.forEachIndexed { index, condition ->
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clickable { onEdit(index) }
+                    .padding(vertical = NothingSpacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = conditionDescription(condition, units),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontFamily = NothingFonts.mono(),
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = "[X]",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.error,
+                fontFamily = NothingFonts.mono(),
+                modifier =
+                    Modifier
+                        .clickable { onRemove(index) }
+                        .padding(start = NothingSpacing.sm),
+            )
+        }
+    }
+
+    if (conditions.size > 1) {
+        NothingEnumSelector(
+            label = "Requirements are met when",
+            value = if (mode == ConditionMode.ANY) "Any requirement is true" else "All requirements are true",
+            options = listOf("All requirements are true", "Any requirement is true"),
+            onSelect = { selected ->
+                onModeChange(if (selected == "Any requirement is true") ConditionMode.ANY else ConditionMode.ALL)
+            },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(modifier = Modifier.height(NothingSpacing.sm))
+    }
+
+    NothingEnumSelector(
+        label = if (conditions.isEmpty()) "Add requirement" else "Add another requirement",
+        value = "Choose a type",
+        options = items.map { it.label },
+        onSelect = { label ->
+            items.firstOrNull { it.label == label }?.let { onAdd(it.condition) }
+        },
+        modifier = Modifier.fillMaxWidth(),
+        infoText = "These requirements gate only this action. Use the automation-level ONLY IF section when the whole mode or routine should not run.",
+    )
 }
 
 @Composable
@@ -1903,6 +2066,7 @@ internal fun actionTitle(action: Action): String =
         is Action.ForceStopApp -> "Force stop app"
         is Action.ExpandStatusBar -> "Expand status bar"
         is Action.SendBroadcast -> "Send broadcast"
+        is Action.Conditional -> actionTitle(action.action)
         is Action.Group -> action.name
         is Action.DndExceptions -> "Silence notifications"
         is Action.PeriodicCleanup -> "Cleanup"

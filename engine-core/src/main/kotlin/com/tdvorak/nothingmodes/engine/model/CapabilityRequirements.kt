@@ -373,7 +373,6 @@ object CapabilityRequirements {
             is Action.ForceStopApp -> setOf(CapabilityIds.ACTION_FORCE_STOP_APP, CapabilityIds.SHIZUKU_REQUIRED)
             is Action.ExpandStatusBar -> setOf(CapabilityIds.ACTION_EXPAND_STATUS_BAR, CapabilityIds.SHIZUKU_REQUIRED)
             is Action.SendBroadcast -> setOf(CapabilityIds.ACTION_SEND_BROADCAST)
-            is Action.TextTransform -> setOf(CapabilityIds.ACTION_COPY_TEXT)
             is Action.AppPair -> setOf(CapabilityIds.ACTION_APP_PAIR)
             is Action.HomeShortcut -> setOf(CapabilityIds.ACTION_HOME_SHORTCUT)
             is Action.QsTile -> setOf(CapabilityIds.ACTION_QS_TILE)
@@ -381,6 +380,8 @@ object CapabilityRequirements {
             is Action.AppUsageLimits -> setOf(CapabilityIds.ACTION_APP_USAGE_LIMITS)
             is Action.PeriodicCleanup -> setOf(CapabilityIds.ACTION_PERIODIC_CLEANUP)
             is Action.OcrText -> setOf(CapabilityIds.ACTION_OCR_TEXT)
+            is Action.Conditional ->
+                actionCapabilities(action.action) + conditionCapabilities(action.condition)
             is Action.Group -> action.actions.flatMapTo(mutableSetOf()) { actionCapabilities(it) }
         }
 

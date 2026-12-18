@@ -64,6 +64,7 @@ import com.tdvorak.nothingmodes.engine.model.AutomationId
 import com.tdvorak.nothingmodes.engine.model.Condition
 import com.tdvorak.nothingmodes.engine.model.EngineJson
 import com.tdvorak.nothingmodes.engine.model.Trigger
+import com.tdvorak.nothingmodes.engine.model.ungatedSelf
 import com.tdvorak.nothingmodes.engine.model.actionDescription
 import com.tdvorak.nothingmodes.engine.runtime.AutomationStore
 import com.tdvorak.nothingmodes.engine.runtime.PrivacyScrubber
@@ -219,8 +220,8 @@ private fun buildGraph(
                 id = "act_$i",
                 lane = Lane.THEN,
                 row = i,
-                title = if (action is Action.Group) action.name.uppercase() else "THEN",
-                subtitle = actionDescription(action),
+                title = (action.ungatedSelf() as? Action.Group)?.name?.uppercase() ?: "THEN",
+                subtitle = actionDescriptionWithGate(action, units),
                 icon = iconForAction(action),
                 kind = NodeKind.ActionNode(i, end = false),
                 needsSetup = PrivacyScrubber.missingFields(action).isNotEmpty(),
@@ -236,7 +237,7 @@ private fun buildGraph(
                 lane = Lane.ON_END,
                 row = i,
                 title = "ON END",
-                subtitle = actionDescription(action),
+                subtitle = actionDescriptionWithGate(action, units),
                 icon = iconForAction(action),
                 kind = NodeKind.ActionNode(i, end = true),
                 needsSetup = PrivacyScrubber.missingFields(action).isNotEmpty(),
@@ -615,6 +616,7 @@ fun AutomationGraphScreen(
             },
             onDismiss = { editingAction = null },
             caps = caps,
+            endAction = kind.end,
         )
     }
 

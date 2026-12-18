@@ -9,7 +9,9 @@ import com.tdvorak.nothingmodes.engine.model.GateDirection
 import com.tdvorak.nothingmodes.engine.model.GeofenceEndMode
 import com.tdvorak.nothingmodes.engine.model.Transition
 import com.tdvorak.nothingmodes.engine.model.Trigger
+import com.tdvorak.nothingmodes.engine.model.actionDescription
 import com.tdvorak.nothingmodes.engine.model.affectedSettings
+import com.tdvorak.nothingmodes.engine.model.hasConditionGates
 import com.tdvorak.nothingmodes.engine.model.isGlyphAction
 import com.tdvorak.nothingmodes.engine.model.isLifecycle
 import com.tdvorak.nothingmodes.engine.model.isOneShot
@@ -90,8 +92,20 @@ class Engine(
         val batchNow = now()
         val outcomes = mutableListOf<FireOutcome>()
         val claimedSettings = mutableSetOf<String>()
+        var cachedDeviceState: DeviceState? = null
+
+        suspend fun deviceState(): DeviceState {
+            cachedDeviceState?.let { return it }
+            val state = runCatching { stateProvider.read() }.getOrDefault(DeviceState(now = batchNow))
+            cachedDeviceState = state
+            return state
+        }
 
         for (automation in candidates) {
+            // State is consistent within one automation's apply plan, but not
+            // across candidates: an earlier automation may have changed the
+            // device state a later automation's conditions must observe.
+            cachedDeviceState = null
             val executionId = executionIds.create(automation.id, envelope.id)
             val actionResults = mutableListOf<ActionResult>()
             val startedAtNano = System.nanoTime()
@@ -196,7 +210,7 @@ class Engine(
                 // fire bypasses it as well.
                 val bypassed = event is TriggerEvent.ManualFired && event.bypassConditions
                 if (automation.conditions != null && event !is TriggerEvent.ModeWindowEnd && !bypassed) {
-                    val state = runCatching { stateProvider.read() }.getOrDefault(DeviceState(now = batchNow))
+                    val state = deviceState()
                     when (evaluator.result(automation.conditions, state)) {
                         ConditionEvaluator.Result.MET -> Unit
                         ConditionEvaluator.Result.NOT_MET,
@@ -215,6 +229,23 @@ class Engine(
                     }
                 }
 
+                // Per-action ONLY IF gates are part of the apply plan: false or
+                // unavailable gates remove their branch before conflict detection,
+                // snapshot capture, and execution. An explicit "run anyway" manual
+                // fire bypasses them exactly like the automation-level gate.
+                val gatedSkips = mutableListOf<Action>()
+                val plannedActions =
+                    if (event is TriggerEvent.ModeWindowEnd || automation.actions.none { it.hasConditionGates }) {
+                        automation.actions.map { PlannedAction(it, it) }
+                    } else {
+                        planGatedActions(
+                            automation.actions,
+                            deviceState(),
+                            gatedSkips,
+                            bypassGates = bypassed,
+                        )
+                    }
+
                 // Priority conflict resolution: a higher-priority candidate that
                 // already fired and claimed a setting blocks lower-priority
                 // candidates that would overwrite the same setting.
@@ -222,7 +253,7 @@ class Engine(
                     if (event is TriggerEvent.ModeWindowEnd) {
                         emptySet()
                     } else {
-                        automation.actions.flatMap { it.affectedSettings }.toSet()
+                        plannedActions.mapNotNull { it.effective }.flatMap { it.affectedSettings }.toSet()
                     }
                 val overlap = affected intersect claimedSettings
                 if (overlap.isNotEmpty()) {
@@ -247,19 +278,21 @@ class Engine(
 
                 // Mode-end: restore snapshots and stop — the action list must
                 // NOT run again or it would instantly undo the restore.
+                var restoredSettingCount = 0
                 if (event is TriggerEvent.ModeWindowEnd && isWindowed) {
-                    endModeSideEffects(automation, batchNow)
+                    restoredSettingCount = endModeSideEffects(automation, batchNow).size
                 }
 
                 // Snapshot affected settings before executing any mode-like
                 // automation — windowed modes on start, edge modes on their
                 // activation edge.
                 if (modeLike && event !is TriggerEvent.ModeWindowEnd) {
-                    snapshotSettings(automation, batchNow)
+                    snapshotSettings(automation, plannedActions.mapNotNull { it.effective }, batchNow)
                 }
 
                 if (event !is TriggerEvent.ModeWindowEnd) {
-                    automation.actions.forEachIndexed { index, action ->
+                    plannedActions.forEachIndexed { index, planned ->
+                        val action = planned.effective
                         val context =
                             FireContext(
                                 eventId = envelope.id,
@@ -292,15 +325,21 @@ class Engine(
                                     },
                             )
                         val result =
-                            try {
-                                executor.execute(action, context)
-                            } catch (_: CancellationException) {
-                                throw CancellationException()
-                            } catch (_: Exception) {
-                                ActionResult.Failure("executor_exception")
+                            if (action == null) {
+                                ActionResult.Skipped
+                            } else {
+                                try {
+                                    executor.execute(action, context)
+                                } catch (_: CancellationException) {
+                                    throw CancellationException()
+                                } catch (_: Exception) {
+                                    ActionResult.Failure("executor_exception")
+                                }
                             }
                         actionResults += result
                     }
+
+                    auditSkipped(automation.id, batchNow, gatedSkips, envelope.id, executionId)
 
                     // Surface concrete per-action failure reasons — the audit
                     // trail feeds the execution log and the detail screen.
@@ -338,7 +377,8 @@ class Engine(
                             if (actionResults.all {
                                     it is ActionResult.Success ||
                                         it is ActionResult.NeedsUserAction ||
-                                        it is ActionResult.DeferredUntilUnlock
+                                        it is ActionResult.DeferredUntilUnlock ||
+                                        it is ActionResult.Skipped
                                 }
                             ) {
                                 ExecutionStatus.COMPLETED
@@ -353,7 +393,11 @@ class Engine(
                 val isModeDeactivation = event is TriggerEvent.ModeWindowEnd && modeLike
 
                 if (isModeActivation) {
-                    modeActivationSink.activate(automation.id, batchNow)
+                    modeActivationSink.activateWithActions(
+                        automation.id,
+                        batchNow,
+                        plannedActions.mapNotNull { it.effective },
+                    )
                     refreshNotificationSuppression()
                 } else if (isModeDeactivation) {
                     modeActivationSink.deactivate(automation.id, batchNow)
@@ -386,6 +430,7 @@ class Engine(
                         envelope.id,
                         executionId,
                         isDeactivation = isModeDeactivation,
+                        restoredSettingCount = restoredSettingCount,
                     )
             } catch (e: CancellationException) {
                 journal.finish(
@@ -445,16 +490,18 @@ class Engine(
 
     private suspend fun snapshotSettings(
         automation: Automation,
+        actions: List<Action>,
         batchNow: Long,
     ) {
-        // Don't overwrite existing snapshots — if the mode is already active,
-        // re-capturing would store the mode's own values and break restore.
-        if (snapshotStore.forAutomation(automation.id).isNotEmpty()) return
+        // Don't overwrite existing keys — if the mode is already active,
+        // re-capturing them would store the mode's own values and break restore.
+        // Keys newly introduced by a later conditional run are still captured.
+        val existingKeys = snapshotStore.forAutomation(automation.id).map { it.settingKey }.toSet()
         val keys =
-            automation.actions
+            actions
                 .filter { it.supportsRestore }
                 .flatMap { it.affectedSettings }
-                .toSet()
+                .toSet() - existingKeys
         for (key in keys) {
             val value = runCatching { settingReader.read(key) }.getOrNull() ?: continue
             snapshotStore.save(
@@ -488,11 +535,18 @@ class Engine(
                 ActiveModeState.publish(emptyList())
                 return
             }
+            val effectivePlans = modeActivationProvider.activeEffectiveActions()
             val activeAutomations =
                 store.armed().filter { it.id.value in activeIds }
-            val (requested, allowed) = exceptionPackages(activeAutomations)
+            val controlAutomations =
+                activeAutomations.map { automation ->
+                    effectivePlans[automation.id.value]
+                        ?.let { effective -> automation.copy(actions = effective) }
+                        ?: automation
+                }
+            val (requested, allowed) = exceptionPackages(controlAutomations)
             NotificationSuppression.configure(requested = requested, allowed = allowed)
-            AppLimits.configure(limitPackages(activeAutomations))
+            AppLimits.configure(limitPackages(controlAutomations))
             ActiveModeState.publish(activeAutomations.map { it.name })
         }
     }
@@ -505,12 +559,29 @@ class Engine(
     private suspend fun endModeSideEffects(
         automation: Automation,
         batchNow: Long,
-    ) {
-        val restoredKeys = restoreSnapshots(automation, batchNow)
+    ): Set<String> {
+        val endSkips = mutableListOf<Action>()
+        val endState =
+            if (automation.endActions.any { it.hasConditionGates }) {
+                runCatching { stateProvider.read() }.getOrDefault(DeviceState(now = batchNow))
+            } else {
+                null
+            }
+        val plannedEndActions =
+            if (endState == null) {
+                automation.endActions.map { PlannedAction(it, it) }
+            } else {
+                planGatedActions(automation.endActions, endState, endSkips)
+            }
+        val effectiveEndActions = plannedEndActions.mapNotNull { it.effective }
+        val endKeys = effectiveEndActions.flatMap { it.affectedSettings }.toSet()
+        val restoredKeys = restoreSnapshots(automation, batchNow, endKeys)
         val failures = mutableListOf<String>()
+        auditSkipped(automation.id, batchNow, endSkips, detailPrefix = "end: ")
         // Custom end values run AFTER snapshot restore so an explicit
         // "set volume to X" wins over "revert to previous" for that setting.
-        automation.endActions.forEachIndexed { index, action ->
+        plannedEndActions.forEachIndexed { index, planned ->
+            val action = planned.effective ?: return@forEachIndexed
             val result =
                 runSideEffect(
                     action,
@@ -522,7 +593,7 @@ class Engine(
                         priority = 100,
                     ),
                 )
-            result.failureLabel(action)?.let(failures::add)
+            result.failureLabel(planned.original)?.let(failures::add)
         }
         // Glyph output isn't a settings key — clear it explicitly so
         // text/matrix/stripes never linger after the mode ends.
@@ -554,8 +625,9 @@ class Engine(
         // or overrode (e.g. Car ends while School is active) — re-apply its
         // settings last so its activation isn't silently undone. Its own
         // deactivation is recorded by the caller after this returns.
-        val touchedKeys = restoredKeys + automation.endActions.flatMap { it.affectedSettings }
+        val touchedKeys = restoredKeys + endKeys
         reapplyActiveModes(touchedKeys, automation.id, batchNow)
+        return restoredKeys
     }
 
     /**
@@ -587,13 +659,25 @@ class Engine(
                 .filter { it.isLifecycle }
                 .sortedWith(compareByDescending<Automation> { it.priority }.thenBy { it.id.value })
         val failures = mutableListOf<String>()
+        val effectivePlans = modeActivationProvider.activeEffectiveActions()
         for (owner in owners) {
-            owner.actions
-                .filter {
-                    it.affectedSettings.isNotEmpty() &&
-                        (onlyKeys == null || it.affectedSettings.any { key -> key in onlyKeys })
+            // Re-apply is a safety replay of the activation that already ran,
+            // not a new condition evaluation. A gate false at fire time must
+            // stay false for that activation; a true gate remains replayable.
+            val planned =
+                (effectivePlans[owner.id.value] ?: owner.actions).map { PlannedAction(it, it) }
+            val toApply =
+                planned.filter { plannedAction ->
+                    val action = plannedAction.effective ?: return@filter false
+                    action.affectedSettings.isNotEmpty() &&
+                        (onlyKeys == null || action.affectedSettings.any { key -> key in onlyKeys })
                 }
-                .forEachIndexed { index, action ->
+            // Capture any key that could not be read at activation before the
+            // replay writes it, without overwriting values already snapshotted.
+            snapshotSettings(owner, toApply.mapNotNull { it.effective }, batchNow)
+            toApply
+                .forEachIndexed { index, plannedAction ->
+                    val action = plannedAction.effective ?: return@forEachIndexed
                     val context =
                         FireContext(
                             eventId = "reapply:${owner.id.value}",
@@ -602,7 +686,7 @@ class Engine(
                             actionIndex = index,
                             priority = owner.priority,
                         )
-                    runSideEffect(action, context).failureLabel(action)?.let(failures::add)
+                    runSideEffect(action, context).failureLabel(plannedAction.original)?.let(failures::add)
                 }
         }
         if (failures.isNotEmpty()) {
@@ -675,7 +759,7 @@ class Engine(
         executionId: String,
         batchNow: Long,
     ): FireOutcome {
-        endModeSideEffects(automation, batchNow)
+        val restoredKeys = endModeSideEffects(automation, batchNow)
         modeActivationSink.deactivate(automation.id, batchNow)
         journal.finish(
             ExecutionCompletion(
@@ -702,6 +786,7 @@ class Engine(
             envelopeId,
             executionId,
             isDeactivation = true,
+            restoredSettingCount = restoredKeys.size,
         )
     }
 
@@ -728,6 +813,7 @@ class Engine(
     private suspend fun restoreSnapshots(
         automation: Automation,
         batchNow: Long,
+        endKeys: Set<String>,
     ): Set<String> {
         val id = automation.id
         val snapshots = snapshotStore.forAutomation(id)
@@ -765,7 +851,6 @@ class Engine(
         // Only toggles Android can silently refuse are checked: values the
         // system moves on its own (adaptive brightness, volume keys) would
         // raise false alarms.
-        val endKeys = automation.endActions.flatMap { it.affectedSettings }.toSet()
         val expected =
             latestByKey.values
                 .filter { it.settingKey in VERIFIED_RESTORE_KEYS && it.settingKey in restoredKeys && it.settingKey !in endKeys }
@@ -815,6 +900,87 @@ class Engine(
         } catch (e: Exception) {
             ActionResult.Failure(e::class.simpleName ?: "executor_exception")
         }
+
+    private data class PlannedAction(
+        val original: Action,
+        val effective: Action?,
+    )
+
+    /**
+     * Removes false conditional branches before execution. The returned list
+     * stays aligned with the input by top-level index; a null effective action
+     * is the visible Skipped result instead of a missing result.
+     */
+    private fun planGatedActions(
+        actions: List<Action>,
+        state: DeviceState,
+        skipped: MutableList<Action>,
+        bypassGates: Boolean = false,
+    ): List<PlannedAction> =
+        actions.map { original ->
+            val planned = planGatedAction(original, state, skipped, bypassGates)
+            val effective =
+                if (planned is Action.Group && planned.actions.isEmpty() && actionLeafCount(original) > 0) {
+                    null
+                } else {
+                    planned
+                }
+            PlannedAction(original, effective)
+        }
+
+    private fun planGatedAction(
+        action: Action,
+        state: DeviceState,
+        skipped: MutableList<Action>,
+        bypassGates: Boolean,
+    ): Action? =
+        when (action) {
+            is Action.Conditional -> {
+                val met = bypassGates || evaluator.result(action.condition, state) == ConditionEvaluator.Result.MET
+                if (met) {
+                    planGatedAction(action.action, state, skipped, bypassGates)
+                } else {
+                    skipped += action
+                    null
+                }
+            }
+            is Action.Group ->
+                action.copy(
+                    actions = action.actions.mapNotNull { planGatedAction(it, state, skipped, bypassGates) },
+                )
+            else -> action
+        }
+
+    private fun actionLeafCount(action: Action): Int =
+        when (action) {
+            is Action.Conditional -> actionLeafCount(action.action).coerceAtLeast(1)
+            is Action.Group -> action.actions.sumOf { actionLeafCount(it) }
+            else -> 1
+        }
+
+    private suspend fun auditSkipped(
+        automationId: AutomationId,
+        atMillis: Long,
+        skipped: List<Action>,
+        eventId: String = "",
+        executionId: String? = null,
+        detailPrefix: String = "",
+    ) {
+        if (skipped.isEmpty()) return
+        audit.record(
+            AuditEvent(
+                automationId = automationId,
+                kind = AuditKind.ACTION_SKIPPED,
+                atMillis = atMillis,
+                detail =
+                    detailPrefix +
+                        skipped.take(3).joinToString("; ") { actionDescription(it) } +
+                        if (skipped.size > 3) "; +${skipped.size - 3} more" else "",
+                eventId = eventId,
+                executionId = executionId,
+            ),
+        )
+    }
 
     /**
      * Maps a snapshotted key back to a real action. Semantic keys (dnd_mode,

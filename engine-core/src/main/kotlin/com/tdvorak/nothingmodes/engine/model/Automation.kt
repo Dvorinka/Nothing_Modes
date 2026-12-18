@@ -18,11 +18,29 @@ enum class AutomationType { MODE, ROUTINE }
 
 const val AUTOMATION_SCHEMA_VERSION_V1 = 1
 
+/** Per-action only-if wrappers were introduced in schema v2. */
+const val AUTOMATION_SCHEMA_VERSION_V2 = 2
+
 object AutomationSchema {
-    val supportedVersions: Set<Int> = setOf(AUTOMATION_SCHEMA_VERSION_V1)
+    val supportedVersions: Set<Int> = setOf(AUTOMATION_SCHEMA_VERSION_V1, AUTOMATION_SCHEMA_VERSION_V2)
 
     fun isSupportedVersion(version: Int): Boolean = version in supportedVersions
 }
+
+/** Lowest automation schema able to represent these action trees losslessly. */
+fun requiredSchemaVersion(
+    actions: List<Action>,
+    endActions: List<Action> = emptyList(),
+): Int =
+    if ((actions + endActions).any { it.hasConditionGates }) {
+        AUTOMATION_SCHEMA_VERSION_V2
+    } else {
+        AUTOMATION_SCHEMA_VERSION_V1
+    }
+
+/** Lowest schema able to represent this automation losslessly. */
+val Automation.minimumSchemaVersion: Int
+    get() = requiredSchemaVersion(actions, endActions)
 
 @Serializable
 data class Automation(

@@ -103,6 +103,7 @@ object ActionTypeIds {
     const val EXPAND_STATUS_BAR = "expand_status_bar"
     const val SEND_BROADCAST = "send_broadcast"
     const val GROUP = "group"
+    const val CONDITIONAL = "conditional"
 }
 
 @Serializable
@@ -805,6 +806,22 @@ sealed interface Action {
         val packageName: String = "",
     ) : Action
 
+    /**
+     * Runs [action] only when [condition] holds for that apply pass.
+     *
+     * Start-action gates are evaluated once when the automation starts; end-action
+     * gates are evaluated when the mode ends. Re-apply replays the activation's
+     * stored fire-time plan rather than making a skipped branch run later.
+     * The engine unwraps this before execution so executors never bypass the
+     * gate. Skipped actions neither write settings nor capture restore snapshots.
+     */
+    @Serializable
+    @SerialName(ActionTypeIds.CONDITIONAL)
+    data class Conditional(
+        val condition: Condition,
+        val action: Action,
+    ) : Action
+
     /** A named group of actions that are run together and can be collapsed. */
     @Serializable
     @SerialName(ActionTypeIds.GROUP)
@@ -924,6 +941,7 @@ val Action.isGlyphAction: Boolean
             is Action.GlyphMusic,
             -> true
             is Action.GlyphTurnOff -> false
+            is Action.Conditional -> action.isGlyphAction
             is Action.Group -> actions.any { it.isGlyphAction }
             else -> false
         }
@@ -967,6 +985,7 @@ val Action.canRestore: Boolean
             is Action.SetOneHandedMode,
             is Action.SetNothingFeature,
             -> true
+            is Action.Conditional -> action.canRestore
             is Action.Group -> actions.any { it.canRestore }
             else -> false
         }
@@ -1008,6 +1027,7 @@ fun Action.withRestore(restore: Boolean): Action =
         is Action.SetDaltonizer -> copy(restore = restore)
         is Action.SetOneHandedMode -> copy(restore = restore)
         is Action.SetNothingFeature -> copy(restore = restore)
+        is Action.Conditional -> copy(action = action.withRestore(restore))
         is Action.Group -> copy(actions = actions.map { it.withRestore(restore) })
         else -> this
     }
@@ -1050,6 +1070,7 @@ val Action.supportsRestore: Boolean
             is Action.SetDaltonizer -> restore
             is Action.SetOneHandedMode -> restore
             is Action.SetNothingFeature -> restore
+            is Action.Conditional -> action.supportsRestore
             is Action.Group -> actions.any { it.supportsRestore }
             else -> false
         }
@@ -1094,6 +1115,31 @@ val Action.affectedSettings: Set<String>
             is Action.SetGlyphInterface -> setOf("led_effect_enable")
             is Action.SetNothingFeature -> setOf(feature)
             is Action.WriteSetting -> setOf(key)
+            is Action.Conditional -> action.affectedSettings
             is Action.Group -> actions.flatMap { it.affectedSettings }.toSet()
             else -> emptySet()
+        }
+
+/** The outermost only-if gate attached directly to this action, if any. */
+val Action.conditionGate: Condition?
+    get() = (this as? Action.Conditional)?.condition
+
+/** Returns this action with [condition] as its outermost gate; null removes it. */
+fun Action.withConditionGate(condition: Condition?): Action =
+    when {
+        condition == null -> (this as? Action.Conditional)?.action ?: this
+        this is Action.Conditional -> copy(condition = condition)
+        else -> Action.Conditional(condition, this)
+    }
+
+/** Removes the outer gate for display/editing; nested gates are preserved as data. */
+fun Action.ungatedSelf(): Action = (this as? Action.Conditional)?.action ?: this
+
+/** Whether this action or anything inside it carries an only-if gate. */
+val Action.hasConditionGates: Boolean
+    get() =
+        when (this) {
+            is Action.Conditional -> true
+            is Action.Group -> actions.any { it.hasConditionGates }
+            else -> false
         }

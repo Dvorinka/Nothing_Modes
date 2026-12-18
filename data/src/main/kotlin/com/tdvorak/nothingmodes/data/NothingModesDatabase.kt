@@ -38,7 +38,7 @@ import com.tdvorak.nothingmodes.data.entities.StateSnapshotEntity
         ModeActivationEntity::class,
         NotificationLogEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -86,13 +86,22 @@ abstract class NothingModesDatabase : RoomDatabase() {
                 }
             }
 
+        val MIGRATION_3_4: Migration =
+            object : Migration(3, 4) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL(
+                        "ALTER TABLE mode_activations ADD COLUMN effectiveActionsJson TEXT NOT NULL DEFAULT ''",
+                    )
+                }
+            }
+
         fun build(
             context: Context,
             name: String = "nothing_modes.db",
         ): NothingModesDatabase =
             Room
                 .databaseBuilder(context, NothingModesDatabase::class.java, name)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .fallbackToDestructiveMigrationOnDowngrade()
                 .build()
 

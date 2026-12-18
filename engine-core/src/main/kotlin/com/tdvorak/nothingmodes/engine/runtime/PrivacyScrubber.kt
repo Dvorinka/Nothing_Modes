@@ -232,6 +232,11 @@ object PrivacyScrubber {
                 if (action.imageUri.isNotBlank()) missing += "image URI"
                 action.copy(imageUri = "")
             }
+            is Action.Conditional ->
+                action.copy(
+                    condition = scrubCondition(action.condition, missing),
+                    action = scrubAction(action.action, missing),
+                )
             is Action.Group -> action.copy(actions = action.actions.map { scrubAction(it, missing) })
             else -> action
         }

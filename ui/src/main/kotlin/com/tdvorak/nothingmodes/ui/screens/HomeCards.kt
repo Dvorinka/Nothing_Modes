@@ -49,7 +49,6 @@ import com.tdvorak.nothingmodes.engine.model.Automation
 import com.tdvorak.nothingmodes.engine.model.AutomationType
 import com.tdvorak.nothingmodes.engine.model.Condition
 import com.tdvorak.nothingmodes.engine.model.Trigger
-import com.tdvorak.nothingmodes.engine.model.actionDescription
 import com.tdvorak.nothingmodes.engine.model.affectedSettings
 import com.tdvorak.nothingmodes.engine.model.isLifecycle
 import com.tdvorak.nothingmodes.engine.model.supportsRestore
@@ -64,6 +63,7 @@ import com.tdvorak.nothingmodes.ui.theme.NothingSpacing
 import com.tdvorak.nothingmodes.ui.theme.NothingStatusDot
 import com.tdvorak.nothingmodes.ui.theme.NothingToggle
 import com.tdvorak.nothingmodes.ui.theme.ThemeManager
+import com.tdvorak.nothingmodes.ui.util.DisplayUnits
 import com.tdvorak.nothingmodes.ui.util.rememberModePicture
 import com.tdvorak.nothingmodes.ui.util.rememberUnits
 
@@ -214,6 +214,7 @@ internal fun ActiveModeCard(
     modifier: Modifier = Modifier,
 ) {
     val classic = LocalUiStyle.current == ThemeManager.UiStyle.CLASSIC
+    val units = rememberUnits()
     val picture = rememberModePicture(automation.pictureUri, maxDim = 1080)
     val textColor =
         when {
@@ -279,7 +280,7 @@ internal fun ActiveModeCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                val shownActions = automation.actions.take(2).map { actionDescription(it) }
+                val shownActions = automation.actions.take(2).map { actionDescriptionWithGate(it, units) }
                 val hiddenCount = automation.actions.size - shownActions.size
                 val summary =
                     (shownActions + listOfNotNull(if (hiddenCount > 0) "+$hiddenCount more" else null))
@@ -364,7 +365,7 @@ private fun timelineStages(automation: Automation): List<TimelineStage> {
                 },
             )
     }
-    stages += TimelineStage("Then", automation.actions.toRows())
+    stages += TimelineStage("Then", automation.actions.toRows(units))
     if (automation.isLifecycle) {
         // An explicit end value for a setting replaces its revert.
         val endKeys = automation.endActions.flatMap { it.affectedSettings }.toSet()
@@ -372,7 +373,7 @@ private fun timelineStages(automation: Automation): List<TimelineStage> {
             automation.actions
                 .filter { it.supportsRestore && it.affectedSettings.none { key -> key in endKeys } }
                 .map { iconForAction(it) to "Restore: ${actionTitle(it)}" }
-        val rows = capTimelineRows(reverts + automation.endActions.toActionRows())
+        val rows = capTimelineRows(reverts + automation.endActions.toActionRows(units))
         if (rows.isNotEmpty()) {
             val label = if (automation.type == AutomationType.ROUTINE) "When routine ends" else "When mode ends"
             stages += TimelineStage(label, rows)
@@ -383,9 +384,11 @@ private fun timelineStages(automation: Automation): List<TimelineStage> {
 
 private const val MAX_ROWS = 4
 
-private fun List<Action>.toRows(): List<Pair<ImageVector, String>> = capTimelineRows(toActionRows())
+private fun List<Action>.toRows(units: DisplayUnits): List<Pair<ImageVector, String>> =
+    capTimelineRows(toActionRows(units))
 
-private fun List<Action>.toActionRows(): List<Pair<ImageVector, String>> = map { iconForAction(it) to actionDescription(it) }
+private fun List<Action>.toActionRows(units: DisplayUnits): List<Pair<ImageVector, String>> =
+    map { iconForAction(it) to actionDescriptionWithGate(it, units) }
 
 internal fun capTimelineRows(rows: List<Pair<ImageVector, String>>): List<Pair<ImageVector, String>> {
     if (rows.size <= MAX_ROWS) return rows

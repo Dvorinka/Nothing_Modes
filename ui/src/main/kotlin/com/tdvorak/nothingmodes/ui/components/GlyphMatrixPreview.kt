@@ -176,6 +176,7 @@ private fun matrixFrame(
         is Action.GlyphAnimate -> breatheFrame(phase)
         is Action.SetGlyph -> stripeFrame(action)
         is Action.GlyphTurnOff -> IntArray(GRID_PIXELS)
+        is Action.Conditional -> matrixFrame(action.action, phase)
         is Action.Group ->
             action.actions.firstOrNull { it.isGlyphAction }
                 ?.let { matrixFrame(it, phase) }

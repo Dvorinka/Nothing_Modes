@@ -44,6 +44,7 @@ import com.tdvorak.nothingmodes.capabilities.CapabilityResolver
 import com.tdvorak.nothingmodes.capabilities.DeviceCapabilities
 import com.tdvorak.nothingmodes.data.community.CommunityApi
 import com.tdvorak.nothingmodes.engine.canonicalJson
+import com.tdvorak.nothingmodes.engine.model.Action
 import com.tdvorak.nothingmodes.engine.model.Automation
 import com.tdvorak.nothingmodes.engine.model.AutomationId
 import com.tdvorak.nothingmodes.engine.model.AutomationStatus
@@ -52,7 +53,7 @@ import com.tdvorak.nothingmodes.engine.model.CapabilityRequirements
 import com.tdvorak.nothingmodes.engine.model.EngineJson
 import com.tdvorak.nothingmodes.engine.model.TemplateSummary
 import com.tdvorak.nothingmodes.engine.model.Trigger
-import com.tdvorak.nothingmodes.engine.model.actionDescription
+import com.tdvorak.nothingmodes.engine.model.ungatedSelf
 import com.tdvorak.nothingmodes.engine.runtime.AutomationStore
 import com.tdvorak.nothingmodes.engine.runtime.ExportBundle
 import com.tdvorak.nothingmodes.engine.runtime.ImportExportService
@@ -956,11 +957,14 @@ private fun TemplateInstallSheet(
                     fontFamily = NothingFonts.mono(),
                 )
                 automation.actions.forEach { action ->
-                    if (action is com.tdvorak.nothingmodes.engine.model.Action.Group) {
+                    val structuralAction = action.ungatedSelf()
+                    if (structuralAction is com.tdvorak.nothingmodes.engine.model.Action.Group) {
                         // List the group's children so users see what it does.
-                        action.actions.forEach { child ->
+                        structuralAction.actions.forEach { child ->
+                            val displayChild =
+                                if (action is Action.Conditional) Action.Conditional(action.condition, child) else child
                             Text(
-                                text = "  ▸ ${actionDescription(child)}",
+                                text = "  ▸ ${actionDescriptionWithGate(displayChild, units)}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontFamily = NothingFonts.mono(),
@@ -968,7 +972,7 @@ private fun TemplateInstallSheet(
                         }
                     } else {
                         Text(
-                            text = "  ▸ ${actionDescription(action)}",
+                            text = "  ▸ ${actionDescriptionWithGate(action, units)}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontFamily = NothingFonts.mono(),

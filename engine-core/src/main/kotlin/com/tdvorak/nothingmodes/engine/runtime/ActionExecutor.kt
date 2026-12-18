@@ -24,6 +24,9 @@ sealed interface ActionResult {
      * and will be re-executed the moment the user unlocks the device.
      */
     data object DeferredUntilUnlock : ActionResult
+
+    /** The action's own only-if gate was false or unavailable at apply time. */
+    data object Skipped : ActionResult
 }
 
 /**

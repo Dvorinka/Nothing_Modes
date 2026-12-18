@@ -5,6 +5,7 @@ import com.tdvorak.nothingmodes.data.entities.AutomationEntity
 import com.tdvorak.nothingmodes.engine.model.Automation
 import com.tdvorak.nothingmodes.engine.model.AutomationId
 import com.tdvorak.nothingmodes.engine.model.EngineJson
+import com.tdvorak.nothingmodes.engine.model.minimumSchemaVersion
 import com.tdvorak.nothingmodes.engine.runtime.AutomationStore
 
 class RoomAutomationStore(
@@ -27,16 +28,18 @@ class RoomAutomationStore(
 
 private fun AutomationEntity.toDomain(): Automation = EngineJson.json.decodeFromString(Automation.serializer(), json)
 
-private fun Automation.toEntity(): AutomationEntity =
-    AutomationEntity(
-        id = id.value,
-        name = name,
-        type = type,
-        status = status,
-        enabled = enabled,
-        priority = priority,
-        cooldownMs = cooldownMs,
-        schemaVersion = schemaVersion,
+private fun Automation.toEntity(): AutomationEntity {
+    val normalized = copy(schemaVersion = maxOf(schemaVersion, minimumSchemaVersion))
+    return AutomationEntity(
+        id = normalized.id.value,
+        name = normalized.name,
+        type = normalized.type,
+        status = normalized.status,
+        enabled = normalized.enabled,
+        priority = normalized.priority,
+        cooldownMs = normalized.cooldownMs,
+        schemaVersion = normalized.schemaVersion,
         lastFiredAt = null,
-        json = EngineJson.json.encodeToString(Automation.serializer(), this),
+        json = EngineJson.json.encodeToString(Automation.serializer(), normalized),
     )
+}

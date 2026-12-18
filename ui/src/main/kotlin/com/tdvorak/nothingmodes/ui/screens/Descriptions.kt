@@ -5,6 +5,7 @@ import com.tdvorak.nothingmodes.engine.model.ChargerSource
 import com.tdvorak.nothingmodes.engine.model.Condition
 import com.tdvorak.nothingmodes.engine.model.DeviceStateKeys
 import com.tdvorak.nothingmodes.engine.model.Trigger
+import com.tdvorak.nothingmodes.engine.model.actionDescription
 import com.tdvorak.nothingmodes.ui.util.DisplayUnits
 
 /** Flattens a stored condition tree into display rows: `And` unwraps to its
@@ -14,6 +15,29 @@ fun flattenConditions(condition: Condition?): List<Condition> =
         null -> emptyList()
         is Condition.And -> condition.all.flatMap { flattenConditions(it) }
         else -> listOf(condition)
+    }
+
+
+/** Action label including its per-action requirement in plain language. */
+fun actionDescriptionWithGate(
+    action: Action,
+    units: DisplayUnits,
+): String =
+    when (action) {
+        is Action.Conditional ->
+            "${actionDescriptionWithGate(action.action, units)} - only if ${gateConditionDescription(action.condition, units)}"
+        else -> actionDescription(action)
+    }
+
+private fun gateConditionDescription(
+    condition: Condition,
+    units: DisplayUnits,
+): String =
+    when (condition) {
+        is Condition.And -> condition.all.joinToString(" and ") { gateConditionDescription(it, units) }
+        is Condition.Or -> condition.any.joinToString(" or ") { gateConditionDescription(it, units) }
+        is Condition.Not -> "not ${gateConditionDescription(condition.cond, units)}"
+        else -> conditionDescription(condition, units)
     }
 
 fun cronToSummary(
@@ -396,6 +420,7 @@ fun actionRequirementHint(action: Action): String? =
         is Action.ForceStopApp -> "Force-stops an app. Needs Shizuku."
         is Action.ExpandStatusBar -> "Expands the notification shade. Needs Shizuku."
         is Action.SendBroadcast -> "Sends a broadcast intent — device-wide or to one app."
+        is Action.Conditional -> actionRequirementHint(action.action)
         else -> null
     }
 
@@ -481,6 +506,7 @@ fun actionFeatureDescription(action: Action): String? =
         is Action.ForceStopApp -> "Force-stops an app."
         is Action.ExpandStatusBar -> "Expands the notification shade."
         is Action.SendBroadcast -> "Sends a broadcast intent."
+        is Action.Conditional -> actionFeatureDescription(action.action)
         else -> null
     }
 

@@ -2,6 +2,7 @@ package com.tdvorak.nothingmodes.engine.runtime
 
 import com.tdvorak.nothingmodes.engine.model.Action
 import com.tdvorak.nothingmodes.engine.model.Automation
+import com.tdvorak.nothingmodes.engine.model.ungatedSelf
 
 /**
  * Active app-usage limits while modes run (#77).
@@ -50,6 +51,7 @@ private fun collectLimits(
             }
         }
         is Action.Group -> action.actions.forEach { collectLimits(it, out) }
+        is Action.Conditional -> collectLimits(action.ungatedSelf(), out)
         else -> Unit
     }
 }

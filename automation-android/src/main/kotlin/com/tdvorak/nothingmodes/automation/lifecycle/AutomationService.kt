@@ -1109,7 +1109,7 @@ class AutomationService : Service() {
                             isEnd || outcome.isDeactivation -> {
                                 clearGateState(outcome.automation.id)
                                 helper.cancelControls(outcome.automation.id)
-                                helper.postOnEnd(outcome.automation)
+                                helper.postOnEnd(outcome.automation, outcome.restoredSettingCount)
                             }
                             // Manual runs always confirm — the user tapped
                             // Run and expects to see what happened.
@@ -1127,7 +1127,8 @@ class AutomationService : Service() {
                                         outcome.results.any {
                                             it is ActionResult.Success ||
                                                 it is ActionResult.NeedsUserAction ||
-                                                it is ActionResult.DeferredUntilUnlock
+                                                it is ActionResult.DeferredUntilUnlock ||
+                                                (outcome.automation.isLifecycle && it is ActionResult.Skipped)
                                         }
                                     if (ran) {
                                         helper.postControls(

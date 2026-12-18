@@ -8,6 +8,7 @@ import com.tdvorak.nothingmodes.engine.model.CapabilityRequirements
 import com.tdvorak.nothingmodes.engine.model.CreatedBy
 import com.tdvorak.nothingmodes.engine.model.CreatorProfile
 import com.tdvorak.nothingmodes.engine.model.EngineJson
+import com.tdvorak.nothingmodes.engine.model.minimumSchemaVersion
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 
@@ -124,14 +125,17 @@ class ImportExportService(
             } else {
                 automations.map { it to emptyList() }
             }
-        val out = scrubbed.map { it.first }
+        val out =
+            scrubbed.map { (automation, _) ->
+                automation.copy(schemaVersion = maxOf(automation.schemaVersion, automation.minimumSchemaVersion))
+            }
         val setupRequirements =
             scrubbed
                 .filter { it.second.isNotEmpty() }
                 .associate { it.first.id.value to it.second }
         val bundle =
             ExportBundle(
-                schemaVersion = AutomationSchema.supportedVersions.max(),
+                schemaVersion = out.maxOfOrNull { it.schemaVersion } ?: AutomationSchema.supportedVersions.min(),
                 exportedAt = now(),
                 automations = out,
                 appVersion = appVersion,

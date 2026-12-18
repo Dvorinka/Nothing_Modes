@@ -2,6 +2,7 @@ package com.tdvorak.nothingmodes.engine.runtime
 
 import com.tdvorak.nothingmodes.engine.model.Action
 import com.tdvorak.nothingmodes.engine.model.Automation
+import com.tdvorak.nothingmodes.engine.model.ungatedSelf
 
 /**
  * Inverted per-mode notification exceptions (#77).
@@ -69,6 +70,7 @@ private fun collectExceptions(
             }
         }
         is Action.Group -> action.actions.forEach { collectExceptions(it, allowed, markRequested) }
+        is Action.Conditional -> collectExceptions(action.ungatedSelf(), allowed, markRequested)
         else -> Unit
     }
 }

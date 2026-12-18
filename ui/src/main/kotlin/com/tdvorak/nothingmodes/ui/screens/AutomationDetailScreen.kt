@@ -904,7 +904,7 @@ fun AutomationDetailScreen(
                         data.actions.forEach { action ->
                             NothingDivider()
                             NothingListRow(
-                                title = actionDescription(action),
+                                title = actionDescriptionWithGate(action, units),
                                 subtitle = actionFeatureDescription(action) ?: "Tap for details",
                                 onClick = { detailAction = action },
                                 leading = {
@@ -943,12 +943,12 @@ fun AutomationDetailScreen(
                                     data.endActions.firstOrNull {
                                         (it.affectedSettings intersect action.affectedSettings).isNotEmpty()
                                     }
-                                val modeValue = actionDescription(action)
+                                val modeValue = actionDescriptionWithGate(action, units)
                                 val featureName = modeValue.substringBefore(':')
                                 val (title, subtitle) =
                                     when {
                                         endAction != null ->
-                                            actionDescription(endAction) to "While active: $modeValue"
+                                            actionDescriptionWithGate(endAction, units) to "While active: $modeValue"
                                         action.supportsRestore ->
                                             "$featureName: reverts to previous value" to
                                                 "While active: $modeValue"
@@ -982,7 +982,7 @@ fun AutomationDetailScreen(
                                 if (!claimed) {
                                     NothingDivider()
                                     NothingListRow(
-                                        title = actionDescription(endAction),
+                                        title = actionDescriptionWithGate(endAction, units),
                                         subtitle = "Runs when it ends",
                                         onClick = onEdit,
                                         leading = {
@@ -1203,7 +1203,7 @@ fun AutomationDetailScreen(
 
     detailAction?.let { action ->
         com.tdvorak.nothingmodes.ui.components.InfoDialog(
-            title = actionDescription(action),
+            title = actionDescriptionWithGate(action, units),
             text = actionDetailText(action),
             onDismiss = { detailAction = null },
         )
