@@ -16,6 +16,7 @@
 - Glyph recognition now recognises retail Phone (4a) A069 as light-stripe hardware.
 - Stopping the screenshot observer now cancels its coroutine scope and quits the handler thread.
 - Picture URIs picked via the system document picker now request persistable read permission so they can be read after process restart, and OCR text extraction reports failure instead of crashing when the image cannot be decoded.
+- Locking and unlocking the phone no longer re-applies every active mode setting. Manual adjustments such as brightness now survive ordinary unlocks, while writes actually replayed after the keyguard still cannot overwrite an active mode.
 
 ## [0.19.31]
 
