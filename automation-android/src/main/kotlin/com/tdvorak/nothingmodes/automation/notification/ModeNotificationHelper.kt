@@ -21,7 +21,6 @@ import com.tdvorak.nothingmodes.engine.model.GateDirection
 import com.tdvorak.nothingmodes.engine.model.NotifyRule
 import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.model.actionDescription
-import com.tdvorak.nothingmodes.engine.model.supportsRestore
 import com.tdvorak.nothingmodes.engine.runtime.ActionResult
 import com.tdvorak.nothingmodes.engine.runtime.failureLabel
 
@@ -53,16 +52,17 @@ class ModeNotificationHelper(
         if (!canPost()) return
         if (!force && !effectiveRules(automation).contains(NotifyRule.OnTrigger)) return
 
+        val zipped = automation.actions.zip(results)
         val applied =
-            automation.actions
-                .zip(results)
+            zipped
                 .filter { (_, result) ->
                     result is ActionResult.Success ||
                         result is ActionResult.NeedsUserAction ||
                         result is ActionResult.DeferredUntilUnlock
                 }
                 .map { (action, _) -> actionDescription(action) }
-        val failed = results.size - applied.size
+        val skipped = results.count { it is ActionResult.Skipped }
+        val failed = results.size - applied.size - skipped
         if (failed > 0) {
             postFailure(automation, results)
             return
@@ -75,18 +75,22 @@ class ModeNotificationHelper(
                     append(applied.take(4).joinToString(" · "))
                     if (applied.size > 4) append(" +${applied.size - 4} more")
                 }
-                if (failed > 0) append(if (applied.isEmpty()) " — $failed failed" else ", $failed failed")
+                if (skipped > 0) {
+                    append(if (applied.isEmpty()) " — $skipped skipped" else ", $skipped skipped")
+                }
             }
         post(automation, "Mode ran", text)
     }
 
     /** Call when a windowed mode ends. */
-    fun postOnEnd(automation: Automation) {
+    fun postOnEnd(
+        automation: Automation,
+        restoredSettingCount: Int = 0,
+    ) {
         if (!canPost()) return
         if (!effectiveRules(automation).contains(NotifyRule.OnEnd)) return
 
-        val restored = automation.actions.count { it.supportsRestore }
-        val text = if (restored > 0) "mode ended — $restored settings restored" else "mode ended"
+        val text = if (restoredSettingCount > 0) "mode ended — $restoredSettingCount settings restored" else "mode ended"
         post(automation, "Mode ended", text)
     }
 

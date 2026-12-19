@@ -29,6 +29,7 @@ import com.tdvorak.nothingmodes.engine.model.ConnState
 import com.tdvorak.nothingmodes.engine.model.PhoneEvent
 import com.tdvorak.nothingmodes.engine.model.ScreenState
 import com.tdvorak.nothingmodes.engine.model.Trigger
+import com.tdvorak.nothingmodes.engine.model.affectedSettings
 import com.tdvorak.nothingmodes.engine.model.isOneShot
 import com.tdvorak.nothingmodes.engine.model.EngineJson
 import com.tdvorak.nothingmodes.engine.model.NotifyRule
@@ -441,14 +442,20 @@ class AutomationService : Service() {
         // Drains and the active-mode re-apply run sequentially in one job:
         // queued locked-writes/restores can be stale by unlock time (their
         // mode may have ended or been superseded while locked), so still-
-        // active modes re-apply their settings last and win.
+        // active modes re-apply settings touched by those writes last and win.
         trackJob(
-            scope.launch {
-                drainLockedWrites()
-                drainPendingAfterUnlock()
-                engineMutex.withLock { engine.reapplyActiveModes() }
-            },
+            scope.launch { processUnlockQueuesAndReapply() },
         )
+    }
+
+    internal suspend fun processUnlockQueuesAndReapply() {
+        // Only locked writes count: pending UI actions have not applied their
+        // setting yet, so they must not trigger enforcement over the user.
+        val replayedKeys = drainLockedWrites()
+        drainPendingAfterUnlock()
+        if (replayedKeys.isNotEmpty()) {
+            engineMutex.withLock { engine.reapplyActiveModes(onlyKeys = replayedKeys) }
+        }
     }
 
     /**
@@ -457,9 +464,12 @@ class AutomationService : Service() {
      * at keyguard dismissal). Replay the queued writes now — the drain lands
      * after the platform's reassert, so the mode's final state wins.
      */
-    private suspend fun drainLockedWrites() {
-        if (!lockedWriteStore.hasPending()) return
-        PendingUnlockDrain.run(lockedWriteStore, actionExecutor, auditSink)
+    private suspend fun drainLockedWrites(): Set<String> {
+        if (!lockedWriteStore.hasPending()) return emptySet()
+        return PendingUnlockDrain
+            .run(lockedWriteStore, actionExecutor, auditSink)
+            .flatMap { it.action.affectedSettings }
+            .toSet()
     }
 
     /**
@@ -1099,7 +1109,7 @@ class AutomationService : Service() {
                             isEnd || outcome.isDeactivation -> {
                                 clearGateState(outcome.automation.id)
                                 helper.cancelControls(outcome.automation.id)
-                                helper.postOnEnd(outcome.automation)
+                                helper.postOnEnd(outcome.automation, outcome.restoredSettingCount)
                             }
                             // Manual runs always confirm — the user tapped
                             // Run and expects to see what happened.
@@ -1117,7 +1127,8 @@ class AutomationService : Service() {
                                         outcome.results.any {
                                             it is ActionResult.Success ||
                                                 it is ActionResult.NeedsUserAction ||
-                                                it is ActionResult.DeferredUntilUnlock
+                                                it is ActionResult.DeferredUntilUnlock ||
+                                                (outcome.automation.isLifecycle && it is ActionResult.Skipped)
                                         }
                                     if (ran) {
                                         helper.postControls(

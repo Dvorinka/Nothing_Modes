@@ -56,6 +56,7 @@ internal fun auditKindLabel(kind: String): String =
     when (kind) {
         "FIRED" -> "Fired"
         "ACTION_FAILED" -> "Action failed"
+        "ACTION_SKIPPED" -> "Action skipped"
         "ACTION_REPLAYED" -> "Replayed after unlock"
         "MODE_ACTIVATED" -> "Automation started"
         "MODE_DEACTIVATED" -> "Automation ended"
@@ -76,6 +77,7 @@ internal fun auditKindExplanation(kind: String): String =
     when (kind) {
         "FIRED" -> "The trigger was seen and the automation started running its actions."
         "ACTION_FAILED" -> "The automation started, but this action did not complete. The detail is the controller's error; permissions, Shizuku, or a missing device capability are the usual causes."
+        "ACTION_SKIPPED" -> "The automation fired, but this action's own only-if requirement was false or unavailable when that apply pass started. The rest of the automation still ran."
         "ACTION_REPLAYED" -> "This action could not run while the phone was locked, so Nothing Modes completed it after unlock."
         "MODE_ACTIVATED" -> "The mode became active and its start actions were applied."
         "MODE_DEACTIVATED" -> "The mode ended. Restore and end actions were applied where configured."
@@ -103,6 +105,7 @@ internal val REPORTABLE_AUDIT_KINDS =
         "RULE_NEEDS_REVIEW",
         "ERROR",
         "ACTION_FAILED",
+        "ACTION_SKIPPED",
     )
 
 internal fun auditReportContext(
@@ -335,6 +338,7 @@ fun ExecutionLogScreen(
                                         "MODE_DEACTIVATED" -> MaterialTheme.colorScheme.onSurfaceVariant
                                         "SUPPRESSED_COOLDOWN" -> MaterialTheme.colorScheme.onSurfaceVariant
                                         "CONDITIONS_NOT_MET" -> MaterialTheme.colorScheme.onSurfaceVariant
+                                        "ACTION_SKIPPED" -> MaterialTheme.colorScheme.onSurfaceVariant
                                         "ERROR", "ACTION_FAILED" -> NothingColors.accent
                                         else -> MaterialTheme.colorScheme.onSurface
                                     }

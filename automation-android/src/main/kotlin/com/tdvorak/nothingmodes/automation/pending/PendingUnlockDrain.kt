@@ -15,13 +15,15 @@ import kotlinx.coroutines.CancellationException
 /** Replays queued UI actions after unlock — shared by the service's direct
  *  drain and the notification-tap broadcast. Also used for the locked-write
  *  queue: settings written under the keyguard are reverted by the platform
- *  at unlock, so they are replayed here to win the race. */
+ *  at unlock, so they are replayed here to win the race. Returns entries that
+ *  finished processing, excluding actions still deferred behind the keyguard. */
 object PendingUnlockDrain {
     suspend fun run(
         store: PendingUnlockStore,
         executor: ActionExecutor,
         audit: AuditSink = NoopAuditSink,
-    ) {
+    ): List<PendingUnlockStore.PendingAction> {
+        val replayed = mutableListOf<PendingUnlockStore.PendingAction>()
         store.drain().forEach { entry ->
             val ctx =
                 FireContext(
@@ -42,6 +44,7 @@ object PendingUnlockDrain {
             // If the keyguard is still up the executor re-queues the action;
             // that is still pending work, not a completed replay.
             if (result == ActionResult.DeferredUntilUnlock) return@forEach
+            replayed.add(entry)
             val failure = result.failureLabel(entry.action)
             runCatching {
                 audit.record(
@@ -61,5 +64,6 @@ object PendingUnlockDrain {
                 )
             }
         }
+        return replayed
     }
 }

@@ -410,17 +410,32 @@ class CustomBuilderViewModel
         fun ungroup(index: Int) {
             val actions = _state.value.actions.toMutableList()
             if (index < 0 || index >= actions.size) return
-            val group = actions[index] as? Action.Group ?: return
+            val children =
+                when (val action = actions[index]) {
+                    is Action.Group -> action.actions
+                    is Action.Conditional ->
+                        (action.action as? Action.Group)
+                            ?.actions
+                            ?.map { child -> Action.Conditional(action.condition, child) }
+                    else -> null
+                } ?: return
             actions.removeAt(index)
-            actions.addAll(index, group.actions)
+            actions.addAll(index, children)
             _state.value = _state.value.copy(actions = actions)
         }
 
         fun toggleGroupCollapsed(index: Int) {
             val actions = _state.value.actions.toMutableList()
             if (index < 0 || index >= actions.size) return
-            val group = actions[index] as? Action.Group ?: return
-            actions[index] = group.copy(collapsed = !group.collapsed)
+            actions[index] =
+                when (val action = actions[index]) {
+                    is Action.Group -> action.copy(collapsed = !action.collapsed)
+                    is Action.Conditional ->
+                        (action.action as? Action.Group)
+                            ?.let { group -> action.copy(action = group.copy(collapsed = !group.collapsed)) }
+                            ?: return
+                    else -> return
+                }
             _state.value = _state.value.copy(actions = actions)
         }
 

@@ -79,6 +79,7 @@ import com.tdvorak.nothingmodes.engine.model.hasStateLifecycle
 import com.tdvorak.nothingmodes.engine.model.isGlyphAction
 import com.tdvorak.nothingmodes.engine.model.affectedSettings
 import com.tdvorak.nothingmodes.engine.model.supportsRestore
+import com.tdvorak.nothingmodes.engine.model.ungatedSelf
 import com.tdvorak.nothingmodes.engine.model.withRestore
 import com.tdvorak.nothingmodes.ui.components.InfoFieldLabel
 import com.tdvorak.nothingmodes.ui.components.NotifyRulesEditor
@@ -722,7 +723,7 @@ fun CustomAutomationBuilderScreen(
                                 }
                             orphanEndActions.forEach { (endIndex, endAction) ->
                                 NothingListRow(
-                                    title = actionDescription(endAction),
+                                    title = actionDescriptionWithGate(endAction, units),
                                     subtitle = "Also runs when it ends",
                                     onClick = {
                                         editingEndActionIndex = endIndex
@@ -937,16 +938,18 @@ fun CustomAutomationBuilderScreen(
                 onOpenGlyphStudio = navController?.let { nav -> { nav.navigate("glyph_editor") } },
                 onOpenGlyphMuseum = navController?.let { nav -> { nav.navigate("glyph_museum") } },
                 onDone = { updated ->
-                    val parent =
-                        state.actions.getOrNull(editingActionIndex)
-                    if (editingChildIndex >= 0 && parent is Action.Group) {
-                        // Editing inside a group: rebuild the parent, keep siblings.
-                        val children = parent.actions.toMutableList()
+                    val parent = state.actions.getOrNull(editingActionIndex)
+                    val parentGroup = parent?.ungatedSelf() as? Action.Group
+                    if (editingChildIndex >= 0 && parent != null && parentGroup != null) {
+                        // Editing inside a group: rebuild the parent, keep siblings
+                        // and keep any gate wrapping the whole group.
+                        val children = parentGroup.actions.toMutableList()
                         if (editingChildIndex < children.size) {
                             children[editingChildIndex] = updated
+                            val updatedGroup = parentGroup.copy(actions = children)
                             viewModel.updateAction(
                                 editingActionIndex,
-                                parent.copy(actions = children),
+                                if (parent is Action.Conditional) parent.copy(action = updatedGroup) else updatedGroup,
                             )
                         }
                     } else if (editingActionIndex >= 0) {
@@ -972,6 +975,7 @@ fun CustomAutomationBuilderScreen(
                 caps = caps,
                 onOpenGlyphStudio = null,
                 onOpenGlyphMuseum = null,
+                endAction = true,
                 onDone = { updated ->
                     if (editingEndActionIndex >= 0 &&
                         editingEndActionIndex < state.endActions.size
@@ -1221,14 +1225,16 @@ private fun ReorderableListItemScope.ActionRow(
     onUngroup: () -> Unit = {},
     onToggleCollapsed: () -> Unit = {},
 ) {
-    if (action is Action.Group) {
+    val units = rememberUnits()
+    val displayGroup = action.ungatedSelf() as? Action.Group
+    if (displayGroup != null) {
         // jarvis: ceiling — children edit in place; nested reordering still via ungroup.
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
         ) {
             NothingListRow(
-                title = actionDescription(action),
+                title = actionDescriptionWithGate(action, units),
                 onClick = { onConfigure(action) },
                 leading = {
                     NothingIconCircle(size = 44f) {
@@ -1250,7 +1256,7 @@ private fun ReorderableListItemScope.ActionRow(
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
-                                text = if (action.collapsed) "▶" else "▼",
+                                text = if (displayGroup.collapsed) "▶" else "▼",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontFamily = NothingFonts.mono(),
@@ -1318,7 +1324,7 @@ private fun ReorderableListItemScope.ActionRow(
                     }
                 },
             )
-            if (!action.collapsed) {
+            if (!displayGroup.collapsed) {
                 NothingCard(
                     modifier = Modifier.padding(start = NothingSpacing.xl),
                 ) {
@@ -1326,9 +1332,9 @@ private fun ReorderableListItemScope.ActionRow(
                         modifier = Modifier.padding(NothingSpacing.sm),
                         verticalArrangement = Arrangement.spacedBy(NothingSpacing.xs),
                     ) {
-                        action.actions.forEachIndexed { childIndex, child ->
+                        displayGroup.actions.forEachIndexed { childIndex, child ->
                             NothingListRow(
-                                title = actionDescription(child),
+                                title = actionDescriptionWithGate(child, units),
                                 onClick = { onConfigureChild(childIndex, child) },
                                 trailing = {
                                     Text(
@@ -1347,7 +1353,7 @@ private fun ReorderableListItemScope.ActionRow(
     } else {
         val appIcon = rememberAppIconResolver()
         NothingListRow(
-            title = actionDescription(action),
+            title = actionDescriptionWithGate(action, units),
             onClick = { onConfigure(action) },
             leading = {
                 NothingIconCircle(size = 44f) {

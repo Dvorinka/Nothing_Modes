@@ -341,6 +341,11 @@ class RealActionExecutor(
                 }
             is Action.ExpandStatusBar -> executeShell(listOf("cmd", "statusbar", "expand-notifications"))
             is Action.SendBroadcast -> sendBroadcastIntent(action)
+            is Action.Conditional ->
+                // The engine evaluates and unwraps gates before dispatch. If a
+                // wrapper reaches the executor directly there is no trusted state
+                // here to evaluate it against, so fail closed rather than apply.
+                ActionResult.Skipped
             is Action.Group -> {
                 val results = mutableListOf<ActionResult>()
                 val passes = action.repeat.coerceIn(1, 20)

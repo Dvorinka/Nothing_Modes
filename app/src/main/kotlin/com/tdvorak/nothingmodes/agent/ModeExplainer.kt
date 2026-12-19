@@ -300,7 +300,6 @@ object ModeExplainer {
             is Action.SendBroadcast ->
                 "send broadcast '${action.action}'" +
                     if (action.packageName.isNotBlank()) " to ${action.packageName}" else ""
-            is Action.TextTransform -> "transform text '${action.input}' via ${action.transform.name.lowercase()}"
             is Action.AppPair -> "launch apps ${action.firstPackage} and ${action.secondPackage}"
             is Action.HomeShortcut -> "home shortcut '${action.label.ifBlank { "Untitled" }}'"
             is Action.QsTile -> "${if (action.add) "add" else "remove"} quick settings tile '${action.tileLabel.ifBlank { "Mode" }}'"
@@ -308,6 +307,8 @@ object ModeExplainer {
             is Action.AppUsageLimits -> "${if (action.enforce) "set" else "clear"} usage limit ${action.dailyMinutes} min for ${action.packageName}"
             is Action.PeriodicCleanup -> "periodic cleanup every ${action.everyMinutes} min"
             is Action.OcrText -> "extract text via OCR from ${action.imageUri.take(30)}"
+            is Action.Conditional ->
+                "${explainAction(action.action)} only if ${explainCondition(action.condition)}"
             is Action.Group ->
                 "group '${action.name}'" + (if (action.repeat > 1) " run ${action.repeat} times" else "") + ": " +
                     action.actions.joinToString(", ") { explainAction(it) }

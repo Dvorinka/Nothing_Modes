@@ -254,7 +254,6 @@ fun iconForAction(action: Action): ImageVector =
         is Action.ForceStopApp -> Icons.Outlined.Block
         is Action.ExpandStatusBar -> Icons.Outlined.UnfoldMore
         is Action.SendBroadcast -> Icons.Outlined.Send
-        is Action.TextTransform -> Icons.Outlined.FormatSize
         is Action.AppPair -> Icons.Outlined.Apps
         is Action.HomeShortcut -> Icons.Outlined.InstallMobile
         is Action.QsTile -> Icons.Outlined.Settings
@@ -262,6 +261,7 @@ fun iconForAction(action: Action): ImageVector =
         is Action.AppUsageLimits -> Icons.Outlined.Timer
         is Action.PeriodicCleanup -> Icons.Outlined.Schedule
         is Action.OcrText -> Icons.Outlined.FormatSize
+        is Action.Conditional -> iconForAction(action.action)
         is Action.Group -> Icons.Outlined.Bolt
         is Action.SetGlyph, is Action.SetGlyphMatrix, is Action.GlyphAnimate,
         is Action.GlyphProgress, is Action.GlyphText, is Action.GlyphScrollingText,
@@ -319,5 +319,6 @@ internal fun appPackageOf(item: Any): String? =
         is Action.LaunchApp -> item.packages.firstOrNull()
         is Action.OpenUrl -> item.packageName
         is Action.OpenSettingsScreen -> item.pkg
+        is Action.Conditional -> appPackageOf(item.action)
         else -> null
     }

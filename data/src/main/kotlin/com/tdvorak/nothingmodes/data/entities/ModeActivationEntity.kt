@@ -11,4 +11,6 @@ data class ModeActivationEntity(
     val activatedAtMillis: Long,
     val deactivatedAtMillis: Long? = null,
     val status: String, // ACTIVE, DEACTIVATED, EXPIRED
+    /** Serialized fire-time action plan; blank only for rows from before schema v4. */
+    val effectiveActionsJson: String = "",
 )
