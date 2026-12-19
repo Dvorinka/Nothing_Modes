@@ -1,0 +1,1 @@
+Per-action conditional (ONLY IF) gates for routines — e.g. sleep mode at home at 10pm skips actions when you're in the car / at a different location / Bluetooth not connected. Fire-time gate decisions are preserved across reapply, and manual runs bypass gates. — v0.19.33.
