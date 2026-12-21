@@ -30,8 +30,9 @@ mkdir -p "repo"
 cp "unsigned/${APK_NAME}" "repo/${APP_ID}_${VERSION_CODE}.apk"
 
 if [ ! -f keystore.p12 ]; then
-    echo "Creating F-Droid repo signing key..."
-    fdroid update --create-key
+    echo "Missing stable F-Droid repo signing key (keystore.p12)."
+    echo "Refusing to create a throwaway key: clients pin the repo certificate."
+    exit 1
 fi
 
 # apksigner lets fdroid verify modern APKs; fall back if it cannot be found.
