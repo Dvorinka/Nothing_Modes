@@ -122,7 +122,7 @@ fun permissionHealth(
                         .map { it.name },
                 fixLabel = "Allow exact alarms",
                 fix = { ctx ->
-                    runCatching { ctx.startActivity(appIntent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)) }
+                    openSystemSettings(ctx, appIntent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM))
                 },
             ),
             PermissionHealth(
@@ -132,7 +132,7 @@ fun permissionHealth(
                 affectedModes = affectedBy(WRITE_SETTINGS_IDS),
                 fixLabel = "Allow write settings",
                 fix = { ctx ->
-                    runCatching { ctx.startActivity(appIntent(Settings.ACTION_MANAGE_WRITE_SETTINGS)) }
+                    openSystemSettings(ctx, appIntent(Settings.ACTION_MANAGE_WRITE_SETTINGS))
                 },
             ),
             PermissionHealth(
@@ -142,9 +142,7 @@ fun permissionHealth(
                 affectedModes = affectedBy(setOf(CapabilityIds.ACTION_SET_DND)),
                 fixLabel = "Open DND settings",
                 fix = { ctx ->
-                    runCatching {
-                        ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
-                    }
+                    openSystemSettings(ctx, Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
                 },
             ),
             PermissionHealth(
@@ -154,9 +152,7 @@ fun permissionHealth(
                 affectedModes = enabled.map { it.name },
                 fixLabel = "Exclude app",
                 fix = { ctx ->
-                    runCatching {
-                        ctx.startActivity(appIntent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS))
-                    }
+                    openSystemSettings(ctx, appIntent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS))
                 },
             ),
             PermissionHealth(
@@ -193,7 +189,7 @@ fun permissionHealth(
                 affectedModes = affectedBy(USAGE_ACCESS_IDS),
                 fixLabel = "Grant usage access",
                 fix = { ctx ->
-                    runCatching { ctx.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
+                    openSystemSettings(ctx, Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
                 },
             ),
             PermissionHealth(
@@ -203,7 +199,7 @@ fun permissionHealth(
                 affectedModes = affectedBy(setOf(CapabilityIds.ACTION_SET_ULTRA_DIM)),
                 fixLabel = "Allow display over apps",
                 fix = { ctx ->
-                    runCatching { ctx.startActivity(appIntent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)) }
+                    openSystemSettings(ctx, appIntent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))
                 },
             ),
             PermissionHealth(
@@ -213,9 +209,7 @@ fun permissionHealth(
                 affectedModes = affectedBy(NOTIFICATION_LISTENER_IDS),
                 fixLabel = "Grant notification access",
                 fix = { ctx ->
-                    runCatching {
-                        ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-                    }
+                    openSystemSettings(ctx, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                 },
             ),
         )
@@ -231,7 +225,7 @@ fun permissionHealth(
                 affectedModes = affectedBy(setOf(CapabilityIds.ACTION_SET_ULTRA_DIM)),
                 fixLabel = "Enable service",
                 fix = { ctx ->
-                    runCatching { ctx.startActivity(UltraDimController.accessibilitySettingsIntent()) }
+                    openSystemSettings(ctx, UltraDimController.accessibilitySettingsIntent())
                 },
                 degradedOnly = true,
             )

@@ -41,6 +41,7 @@ import com.tdvorak.nothingmodes.capabilities.DeviceCapabilities
 import com.tdvorak.nothingmodes.data.crash.CrashReporting
 import com.tdvorak.nothingmodes.shizuku.ShizukuGateway
 import com.tdvorak.nothingmodes.shizuku.ShizukuGatewayStatus
+import com.tdvorak.nothingmodes.ui.util.openSystemSettings
 import com.tdvorak.nothingmodes.ui.theme.NothingCard
 import com.tdvorak.nothingmodes.ui.theme.NothingCardLarge
 import com.tdvorak.nothingmodes.ui.theme.NothingColors
@@ -364,7 +365,7 @@ fun OnboardingScreen(
                                     data = Uri.parse("package:${context.packageName}")
                                 }
                         }
-                    context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    openSystemSettings(context, intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 },
                 onDismiss = { setupPrompt = null },
             )

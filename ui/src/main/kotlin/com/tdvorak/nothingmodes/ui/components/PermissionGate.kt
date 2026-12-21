@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import com.tdvorak.nothingmodes.ui.util.openSystemSettings
 import com.tdvorak.nothingmodes.ui.theme.NothingCard
 import com.tdvorak.nothingmodes.ui.theme.NothingFonts
 import com.tdvorak.nothingmodes.ui.theme.NothingPillButton
@@ -118,7 +119,7 @@ fun PermissionGate(
                                     android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                                     android.net.Uri.fromParts("package", context.packageName, null),
                                 )
-                            context.startActivity(intent)
+                            openSystemSettings(context, intent)
                         },
                         modifier = Modifier.fillMaxWidth(),
                     )

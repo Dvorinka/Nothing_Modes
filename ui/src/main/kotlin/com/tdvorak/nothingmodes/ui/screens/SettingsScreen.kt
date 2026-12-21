@@ -71,6 +71,7 @@ import com.tdvorak.nothingmodes.ui.components.SpecialAccess
 import com.tdvorak.nothingmodes.ui.components.permissionDisclosure
 import com.tdvorak.nothingmodes.ui.components.specialAccessDisclosure
 import com.tdvorak.nothingmodes.ui.prefs.CreatorPreferences
+import com.tdvorak.nothingmodes.ui.util.openSystemSettings
 import com.tdvorak.nothingmodes.ui.util.UnitSystem
 import com.tdvorak.nothingmodes.ui.util.UnitsManager
 import com.tdvorak.nothingmodes.ui.theme.NothingCard
@@ -577,7 +578,8 @@ fun SettingsScreen(
                             onOpenSettings = {
                                 askSpecial(SpecialAccess.EXACT_ALARM, capabilities.hasExactAlarm) {
                                     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-                                        context.startActivity(
+                                        openSystemSettings(
+                                            context,
                                             Intent(AndroidSettings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
                                                 data = Uri.parse("package:${context.packageName}")
                                                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -1448,7 +1450,8 @@ private fun UpdateSection(
 }
 
 private fun openAppInfo(context: android.content.Context) {
-    context.startActivity(
+    openSystemSettings(
+        context,
         Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
             data = Uri.parse("package:${context.packageName}")
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

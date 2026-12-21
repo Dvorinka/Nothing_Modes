@@ -101,6 +101,7 @@ import com.tdvorak.nothingmodes.ui.components.SpecialAccess
 import com.tdvorak.nothingmodes.ui.components.permissionDisclosure
 import com.tdvorak.nothingmodes.ui.components.specialAccessDisclosure
 import com.tdvorak.nothingmodes.ui.components.PhoneNumberField
+import com.tdvorak.nothingmodes.ui.util.openSystemSettings
 import com.tdvorak.nothingmodes.ui.theme.Doto
 import com.tdvorak.nothingmodes.ui.theme.NothingCard
 import com.tdvorak.nothingmodes.ui.theme.NothingCardLarge
@@ -1830,7 +1831,8 @@ private fun BackgroundLocationGate(modifier: Modifier = Modifier) {
             onConfirm = {
                 showDisclosure = false
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    context.startActivity(
+                    openSystemSettings(
+                        context,
                         Intent(
                             Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                             Uri.fromParts("package", context.packageName, null),
@@ -2090,14 +2092,13 @@ private fun ExactAlarmWarning(caps: DeviceCapabilities) {
             body = copy.body,
             onConfirm = {
                 showDisclosure = false
-                runCatching {
-                    context.startActivity(
-                        Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
-                            data = Uri.parse("package:${context.packageName}")
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        },
-                    )
-                }
+                openSystemSettings(
+                    context,
+                    Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                        data = Uri.parse("package:${context.packageName}")
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    },
+                )
             },
             onDismiss = { showDisclosure = false },
         )
