@@ -77,6 +77,7 @@ private fun Action.wallpaperUris(): List<String> =
         is Action.SetWallpaper -> listOf(uri)
         is Action.OcrText -> if (imageUri.isNotBlank()) listOf(imageUri) else emptyList()
         is Action.Conditional -> action.wallpaperUris()
+        is Action.WithPolicy -> action.wallpaperUris()
         is Action.Group -> actions.flatMap { it.wallpaperUris() }
         else -> emptyList()
     }

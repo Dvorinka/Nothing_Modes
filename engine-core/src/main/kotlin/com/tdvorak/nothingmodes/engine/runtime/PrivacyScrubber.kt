@@ -237,6 +237,7 @@ object PrivacyScrubber {
                     condition = scrubCondition(action.condition, missing),
                     action = scrubAction(action.action, missing),
                 )
+            is Action.WithPolicy -> action.copy(action = scrubAction(action.action, missing))
             is Action.Group -> action.copy(actions = action.actions.map { scrubAction(it, missing) })
             else -> action
         }

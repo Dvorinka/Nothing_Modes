@@ -30,6 +30,13 @@ data class DeviceState(
     val now: Long = System.currentTimeMillis(),
 )
 
+/** Single evaluated condition leaf for diagnostics and failure reporting. */
+data class ConditionCheck(
+    val label: String,
+    val actual: String,
+    val result: ConditionEvaluator.Result,
+)
+
 /** Evaluates conditions against device state. */
 class ConditionEvaluator {
     enum class Result { MET, NOT_MET, STATE_UNAVAILABLE }
@@ -73,6 +80,8 @@ class ConditionEvaluator {
             is Condition.AtLocation -> evaluateAtLocation(condition, state)
             is Condition.EventActive -> evaluateEventActive(condition, state)
             is Condition.NotificationPresent -> evaluateNotificationPresent(condition, state)
+            is Condition.VariableCompare -> evaluateVariableCompare(condition, state)
+            is Condition.NetworkMetered -> evaluateBooleanValue(condition.metered, "network_metered", state)
             is Condition.And -> {
                 val results = condition.all.map { result(it, state) }
                 when {
@@ -413,6 +422,196 @@ class ConditionEvaluator {
                 cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) * sin(dLng / 2).let { it * it }
         return 2 * r * atan2(sqrt(a), sqrt(1 - a))
     }
+
+    private fun evaluateVariableCompare(
+        condition: Condition.VariableCompare,
+        state: DeviceState,
+    ): Result {
+        val raw = state.values["$VARIABLE_STATE_PREFIX${condition.name}"] ?: return Result.STATE_UNAVAILABLE
+        val actualNum = raw.toDoubleOrNull()
+        val expectedNum = condition.expected.toDoubleOrNull()
+        if (actualNum != null && expectedNum != null && condition.op != CmpOp.CONTAINS) {
+            return compareNumeric(condition.op, actualNum, expectedNum)
+        }
+        return when (condition.op) {
+            CmpOp.EQ -> if (raw.equals(condition.expected, ignoreCase = true)) Result.MET else Result.NOT_MET
+            CmpOp.NEQ -> if (!raw.equals(condition.expected, ignoreCase = true)) Result.MET else Result.NOT_MET
+            CmpOp.CONTAINS -> if (raw.contains(condition.expected, ignoreCase = true)) Result.MET else Result.NOT_MET
+            else -> Result.STATE_UNAVAILABLE
+        }
+    }
+
+    /** Flattens a condition tree into leaf diagnostics with observed device values. */
+    fun evaluateLeaves(
+        condition: Condition,
+        state: DeviceState,
+    ): List<ConditionCheck> =
+        when (condition) {
+            is Condition.And -> condition.all.flatMap { evaluateLeaves(it, state) }
+            is Condition.Or -> condition.any.flatMap { evaluateLeaves(it, state) }
+            is Condition.Not -> {
+                val res = result(condition, state)
+                val inner = evaluateLeaves(condition.cond, state)
+                val actual =
+                    if (inner.size == 1) {
+                        inner.single().actual
+                    } else {
+                        res.name.lowercase()
+                    }
+                listOf(
+                    ConditionCheck(
+                        label = "not (${conditionLabel(condition.cond)})",
+                        actual = actual,
+                        result = res,
+                    ),
+                )
+            }
+            else ->
+                listOf(
+                    ConditionCheck(
+                        label = conditionLabel(condition),
+                        actual = actualValue(condition, state),
+                        result = result(condition, state),
+                    ),
+                )
+        }
+
+    /** Human-readable summary of failing or unavailable leaves for audit logs. */
+    fun explainFailure(
+        condition: Condition,
+        state: DeviceState,
+    ): String {
+        val failing = evaluateLeaves(condition, state).filter { it.result != Result.MET }
+        if (failing.isEmpty()) return ""
+        return failing.take(3).joinToString("; ") { check ->
+            val tag = if (check.result == Result.STATE_UNAVAILABLE) "unavailable" else "got ${check.actual}"
+            "${check.label} ($tag)"
+        } + if (failing.size > 3) "; +${failing.size - 3} more" else ""
+    }
+
+    private fun conditionLabel(condition: Condition): String =
+        when (condition) {
+            is Condition.TimeWindow -> "time ${condition.startLocal}-${condition.endLocal}"
+            is Condition.DayOfWeekCondition -> "days ${condition.days.joinToString(",") { it.wireName }}"
+            is Condition.BatteryLevel -> "battery ${opSymbol(condition.op)} ${condition.level}%"
+            is Condition.Charging -> if (condition.isCharging) "charging" else "not charging"
+            is Condition.WifiConnected -> condition.ssid?.let { "wifi = $it" } ?: "wifi connected"
+            is Condition.BluetoothConnected -> condition.deviceName?.let { "bt = $it" } ?: "bt connected"
+            is Condition.ScreenStateCondition -> "screen ${condition.state.name.lowercase()}"
+            is Condition.CurrentModeActive -> "mode ${condition.modeId} active"
+            is Condition.AppInForeground -> "app ${condition.pkg}"
+            is Condition.DarkModeActive -> if (condition.active) "dark mode on" else "dark mode off"
+            is Condition.PowerSaving -> if (condition.on) "power saver on" else "power saver off"
+            is Condition.MediaPlaying -> if (condition.playing) "media playing" else "media stopped"
+            is Condition.OrientationIs -> "orientation ${condition.orientation.name.lowercase()}"
+            is Condition.RingerMode -> "ringer ${condition.mode}"
+            is Condition.AirplaneModeOn -> if (condition.on) "airplane on" else "airplane off"
+            is Condition.NfcEnabled -> if (condition.enabled) "nfc on" else "nfc off"
+            is Condition.LocationEnabled -> if (condition.enabled) "location on" else "location off"
+            is Condition.CallStateCondition -> "call ${condition.state.name.lowercase()}"
+            is Condition.AlarmRinging -> condition.titleMatch?.let { "alarm '$it'" } ?: "alarm ringing"
+            is Condition.ScreenTime -> "screen time ${opSymbol(condition.op)} ${condition.minutes}m"
+            is Condition.HeadphonesConnected -> if (condition.connected) "headphones on" else "headphones off"
+            is Condition.DataSaverOn -> if (condition.on) "data saver on" else "data saver off"
+            is Condition.AutoSyncOn -> if (condition.on) "auto sync on" else "auto sync off"
+            is Condition.AutoRotateOn -> if (condition.on) "auto rotate on" else "auto rotate off"
+            is Condition.VolumeLevel -> "${condition.stream.name.lowercase()} vol ${opSymbol(condition.op)} ${condition.level}"
+            is Condition.ScreenOffFor -> "screen off ${opSymbol(condition.op)} ${condition.minutes}m"
+            is Condition.ChargingSource -> "charger ${condition.source.name.lowercase()}"
+            is Condition.BatteryTemp -> "battery temp ${opSymbol(condition.op)} ${condition.celsius}C"
+            is Condition.ThermalLevel -> "thermal ${opSymbol(condition.op)} ${condition.level}"
+            is Condition.BooleanState -> "${condition.key} = ${condition.on}"
+            is Condition.NumericState -> "${condition.key} ${opSymbol(condition.op)} ${condition.value}"
+            is Condition.AtLocation -> "within ${condition.radiusM.toInt()}m"
+            is Condition.EventActive -> "event '${condition.titleMatch}'"
+            is Condition.NotificationPresent -> "notif ${condition.pkg}"
+            is Condition.VariableCompare -> "var ${condition.name} ${opSymbol(condition.op)} ${condition.expected}"
+            is Condition.NetworkMetered -> if (condition.metered) "network metered" else "network unmetered"
+            is Condition.And -> "all of ${condition.all.size}"
+            is Condition.Or -> "any of ${condition.any.size}"
+            is Condition.Not -> "not"
+        }
+
+    private fun actualValue(
+        condition: Condition,
+        state: DeviceState,
+    ): String =
+        when (condition) {
+            is Condition.TimeWindow -> {
+                val zone = runCatching { ZoneId.of(condition.tz) }.getOrNull()
+                if (zone == null) {
+                    "invalid tz"
+                } else {
+                    ZonedDateTime.ofInstant(java.time.Instant.ofEpochMilli(state.now), zone).toLocalTime()
+                        .format(DateTimeFormatter.ofPattern("HH:mm"))
+                }
+            }
+            is Condition.DayOfWeekCondition ->
+                ZonedDateTime.ofInstant(java.time.Instant.ofEpochMilli(state.now), ZoneId.systemDefault())
+                    .dayOfWeek.name.lowercase().take(3)
+            is Condition.BatteryLevel -> if (state.batteryLevel < 0) "unknown" else "${state.batteryLevel}%"
+            is Condition.Charging -> if (state.isCharging) "charging" else "discharging"
+            is Condition.WifiConnected -> if (!state.wifiConnected) "disconnected" else state.wifiSsid ?: "connected"
+            is Condition.BluetoothConnected -> if (!state.bluetoothConnected) "disconnected" else state.bluetoothDeviceName ?: "connected"
+            is Condition.ScreenStateCondition -> state.screenState.name.lowercase()
+            is Condition.CurrentModeActive -> if (condition.modeId in state.activeModeIds) "active" else "inactive"
+            is Condition.AppInForeground -> state.foregroundApp ?: "unknown"
+            is Condition.DarkModeActive -> state.values["dark_mode"] ?: "unknown"
+            is Condition.PowerSaving -> state.values["power_saving"] ?: "unknown"
+            is Condition.MediaPlaying -> state.values["media_playing"] ?: "unknown"
+            is Condition.OrientationIs -> state.values["orientation"] ?: "unknown"
+            is Condition.RingerMode -> state.values["ringer_mode"] ?: "unknown"
+            is Condition.AirplaneModeOn -> state.values["airplane_mode"] ?: "unknown"
+            is Condition.NfcEnabled -> state.values["nfc_enabled"] ?: "unknown"
+            is Condition.LocationEnabled -> state.values["location_enabled"] ?: "unknown"
+            is Condition.CallStateCondition -> state.values["call_state"] ?: "unknown"
+            is Condition.AlarmRinging -> state.values["alarm_ringing"] ?: "unknown"
+            is Condition.ScreenTime ->
+                state.values["screen_time_today_ms"]?.toLongOrNull()?.let { "${it / 60_000}m" } ?: "unknown"
+            is Condition.HeadphonesConnected -> state.values["headphones_connected"] ?: "unknown"
+            is Condition.DataSaverOn -> state.values["data_saver"] ?: "unknown"
+            is Condition.AutoSyncOn -> state.values["auto_sync"] ?: "unknown"
+            is Condition.AutoRotateOn -> state.values["auto_rotate"] ?: "unknown"
+            is Condition.VolumeLevel -> state.values["volume_${condition.stream.name.lowercase()}"] ?: "unknown"
+            is Condition.ScreenOffFor -> {
+                val offSince = state.values["screen_off_since_ms"]?.toLongOrNull()
+                when {
+                    state.screenState == ScreenState.ON -> "0m"
+                    offSince == null -> "unknown"
+                    else -> "${((state.now - offSince).coerceAtLeast(0) / 60_000)}m"
+                }
+            }
+            is Condition.ChargingSource -> state.values["charging_source"] ?: "unknown"
+            is Condition.BatteryTemp -> state.values["battery_temp_c"]?.let { "${it}C" } ?: "unknown"
+            is Condition.ThermalLevel -> state.values["thermal_status"] ?: "unknown"
+            is Condition.BooleanState -> state.values[condition.key] ?: "unknown"
+            is Condition.NumericState -> state.values[condition.key] ?: "unknown"
+            is Condition.AtLocation -> {
+                val lat = state.values[StateKeys.LAT]?.toDoubleOrNull()
+                val lng = state.values[StateKeys.LNG]?.toDoubleOrNull()
+                if (lat == null || lng == null) {
+                    "unknown"
+                } else {
+                    "${haversineMeters(lat, lng, condition.lat, condition.lng).toInt()}m away"
+                }
+            }
+            is Condition.EventActive -> state.values[StateKeys.ACTIVE_EVENTS]?.ifBlank { "none" } ?: "unknown"
+            is Condition.NotificationPresent -> state.values[StateKeys.ACTIVE_NOTIFICATIONS]?.ifBlank { "none" } ?: "unknown"
+            is Condition.VariableCompare -> state.values["$VARIABLE_STATE_PREFIX${condition.name}"] ?: "unset"
+            is Condition.NetworkMetered -> state.values["network_metered"] ?: "unknown"
+            is Condition.And, is Condition.Or, is Condition.Not -> result(condition, state).name.lowercase()
+        }
+
+    private fun opSymbol(op: CmpOp): String =
+        when (op) {
+            CmpOp.EQ -> "="
+            CmpOp.NEQ -> "!="
+            CmpOp.GT -> ">"
+            CmpOp.LT -> "<"
+            CmpOp.GTE -> ">="
+            CmpOp.LTE -> "<="
+            CmpOp.CONTAINS -> "contains"
+        }
 
     private fun evaluateAlarmRinging(
         condition: Condition.AlarmRinging,

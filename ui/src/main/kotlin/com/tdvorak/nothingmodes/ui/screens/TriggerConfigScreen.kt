@@ -288,6 +288,7 @@ private fun triggerTypes(): List<TriggerType> =
         TriggerType("Headphones", "Connections", Icons.Outlined.Headphones, Trigger.HeadphonesConnected()),
         TriggerType("Failed login", "Device", Icons.Outlined.Password, Trigger.FailedLogin),
         TriggerType("Shake", "Device", Icons.Outlined.Vibration, Trigger.Shake),
+        TriggerType("Alarm dismissed", "Time", Icons.Outlined.AlarmOff, Trigger.AlarmDismissed()),
         TriggerType("App opened", "Apps", Icons.Outlined.Apps, Trigger.AppOpened("")),
         TriggerType("App closed", "Apps", Icons.AutoMirrored.Outlined.Logout, Trigger.AppClosed("")),
         TriggerType("Notification", "Apps", Icons.Outlined.Notifications, Trigger.Notification("")),
@@ -696,6 +697,20 @@ private fun TriggerConfigContent(
                 AppPicker(
                     currentPackage = t.packageName ?: "",
                     onPkgChange = { onUpdate(t.copy(packageName = it.takeIf { pkg -> pkg.isNotBlank() })) },
+                )
+            }
+
+        is Trigger.AlarmDismissed ->
+            Column {
+                HelpText(
+                    text = "Fires when a clock alarm is dismissed. Leave the label blank to match any alarm.",
+                )
+                Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                NothingInput(
+                    value = t.labelMatch.orEmpty(),
+                    onValueChange = { onUpdate(t.copy(labelMatch = it.takeIf { s -> s.isNotBlank() })) },
+                    label = "Alarm label contains (optional)",
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
 

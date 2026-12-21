@@ -157,6 +157,12 @@ object ModeExplainer {
             is Trigger.IntentReceived -> "a broadcast with action '${trigger.action}' arrives"
             Trigger.FailedLogin -> "a lock-screen unlock attempt fails"
             Trigger.Shake -> "you shake the phone"
+            is Trigger.AlarmDismissed ->
+                if (trigger.labelMatch.isNullOrBlank()) {
+                    "an alarm is dismissed"
+                } else {
+                    "an alarm containing '${trigger.labelMatch}' is dismissed"
+                }
             is Trigger.DeviceState ->
                 if (trigger.value == DeviceStateKeys.ANY_VALUE) {
                     "device state '${trigger.key}' changes"
@@ -203,6 +209,8 @@ object ModeExplainer {
             is Condition.NotificationPresent ->
                 "${condition.pkg} has a visible notification" +
                     if (condition.titleMatch.isNotBlank()) " titled '${condition.titleMatch}'" else ""
+            is Condition.VariableCompare -> "variable '${condition.name}' ${condition.op.name.lowercase()} '${condition.expected}'"
+            is Condition.NetworkMetered -> if (condition.metered) "network is metered" else "network is unmetered"
             is Condition.And -> "all of: [${condition.all.joinToString(" AND ") { explainCondition(it) }}]"
             is Condition.Or -> "any of: [${condition.any.joinToString(" OR ") { explainCondition(it) }}]"
             is Condition.Not -> "not (${explainCondition(condition.cond)})"
@@ -307,6 +315,13 @@ object ModeExplainer {
             is Action.AppUsageLimits -> "${if (action.enforce) "set" else "clear"} usage limit ${action.dailyMinutes} min for ${action.packageName}"
             is Action.PeriodicCleanup -> "periodic cleanup every ${action.everyMinutes} min"
             is Action.OcrText -> "extract text via OCR from ${action.imageUri.take(30)}"
+            is Action.SetVariable -> "set variable '${action.name}' to '${action.value}'"
+            is Action.WithPolicy ->
+                explainAction(action.action) +
+                    buildList {
+                        if (action.delayMs > 0) add("after ${action.delayMs}ms")
+                        add("on error ${action.onError.name.lowercase()}")
+                    }.joinToString(", ", prefix = " (", postfix = ")")
             is Action.Conditional ->
                 "${explainAction(action.action)} only if ${explainCondition(action.condition)}"
             is Action.Group ->

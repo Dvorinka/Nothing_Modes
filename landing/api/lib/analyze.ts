@@ -53,36 +53,51 @@ const LIMITS = {
 
 // Action types that must never appear in published content.
 const REJECTED_ACTIONS = new Set([
-  'write_setting', // arbitrary system/secure/global writes — too powerful to share
+  'write_setting', // arbitrary system/secure/global writes - too powerful to share
+  'shell_command', // arbitrary shell execution inside Shizuku
 ]);
 
 // Action types allowed only with constraints (checked below).
 const KNOWN_ACTIONS = new Set([
-  'set_wifi', 'set_bluetooth', 'set_mobile_data', 'set_dnd', 'set_ringer',
+  'set_wifi', 'set_bluetooth', 'connect_bluetooth_device', 'disconnect_bluetooth_device',
+  'forget_bluetooth_device', 'set_mobile_data', 'set_dnd', 'set_ringer',
   'launch_app', 'open_url', 'show_notification', 'set_volume', 'set_flashlight',
   'set_dark_mode', 'open_settings_screen', 'vibrate', 'set_brightness',
-  'set_auto_brightness', 'set_extra_dim', 'set_screen_timeout',
-  'set_glyph', 'set_glyph_matrix', 'glyph_animate', 'glyph_progress',
+  'set_auto_brightness', 'set_extra_dim', 'set_ultra_dim', 'set_screen_timeout',
+  'set_wallpaper', 'set_glyph', 'set_glyph_matrix', 'glyph_animate', 'glyph_progress',
   'glyph_text', 'glyph_scrolling_text', 'glyph_preset', 'glyph_turnoff',
-  'glyph_icon', 'glyph_number', 'glyph_countdown', 'glyph_music',
-  'copy_text', 'wait', 'set_auto_rotate', 'set_battery_saver',
+  'glyph_icon', 'glyph_number', 'glyph_countdown', 'glyph_music', 'set_glyph_interface',
+  'copy_text', 'text_transform', 'wait', 'set_auto_rotate', 'set_battery_saver',
   'set_airplane_mode', 'set_data_saver', 'set_hotspot', 'set_nfc',
   'set_refresh_rate', 'set_screen_rotation', 'media_control', 'send_sms',
   'lock_screen', 'set_location_mode', 'set_auto_sync', 'clear_notifications',
-  'set_aod',
+  'set_aod', 'take_screenshot', 'set_stay_awake', 'set_font_scale',
+  'set_night_light', 'set_color_inversion', 'set_daltonizer', 'set_sensor_privacy',
+  'set_one_handed_mode', 'set_nothing_feature', 'set_alarm', 'set_timer',
+  'open_clock', 'http_request', 'show_toast', 'speak_text', 'run_mode',
+  'set_mode_enabled', 'reject_call', 'speakerphone', 'force_stop_app',
+  'expand_status_bar', 'send_broadcast', 'app_pair', 'home_shortcut', 'qs_tile',
+  'dnd_exceptions', 'app_usage_limits', 'periodic_cleanup', 'set_variable',
+  'with_policy', 'conditional', 'group',
 ]);
 
 const KNOWN_TRIGGERS = new Set([
-  'time', 'time_window', 'immediate', 'manual', 'notification', 'phone_state',
-  'connectivity', 'boot', 'battery_level', 'screen_state', 'app_opened',
-  'geofence', 'bt_device', 'wifi_connected', 'calendar_event',
-  'charger_connected', 'device_unlocked', 'device_locked',
+  'time', 'time_window', 'solar', 'immediate', 'manual', 'notification', 'phone_state',
+  'connectivity', 'boot', 'battery_level', 'screen_state', 'app_opened', 'app_closed',
+  'geofence', 'bt_device', 'wifi_connected', 'calendar_event', 'screenshot_taken',
+  'nfc_tag', 'charger_connected', 'device_unlocked', 'device_locked', 'torch_state',
+  'media_playback', 'media_track_changed', 'headphones_connected',
+  'app_installed_removed', 'intent_received', 'failed_login', 'shake',
+  'alarm_dismissed', 'device_state',
 ]);
 
 const SHIZUKU_ACTIONS = new Set([
-  'set_wifi', 'set_bluetooth', 'set_mobile_data', 'set_extra_dim',
-  'set_battery_saver', 'set_airplane_mode', 'set_data_saver', 'set_hotspot',
-  'set_nfc', 'set_auto_sync', 'set_aod', 'set_location_mode',
+  'set_wifi', 'set_bluetooth', 'disconnect_bluetooth_device', 'forget_bluetooth_device',
+  'set_mobile_data', 'set_extra_dim', 'set_battery_saver', 'set_airplane_mode',
+  'set_data_saver', 'set_hotspot', 'set_nfc', 'set_auto_sync', 'set_aod',
+  'set_location_mode', 'set_stay_awake', 'set_night_light', 'set_color_inversion',
+  'set_daltonizer', 'set_sensor_privacy', 'set_one_handed_mode', 'set_nothing_feature',
+  'set_glyph_interface', 'reject_call', 'force_stop_app', 'expand_status_bar',
 ]);
 
 const GLYPH_ACTIONS = new Set([
@@ -181,11 +196,35 @@ function checkAction(action: Record<string, unknown>, path: string, findings: Fi
         findings.push({ severity: 'block', code: 'url', detail: `${path}: only https:// URLs are allowed` });
       }
       break;
-    case 'launch_app':
-      if (!validPkg(action.pkg)) {
+    case 'launch_app': {
+      const pkgs = Array.isArray(action.packages)
+        ? action.packages
+        : (action.pkg !== undefined ? [action.pkg] : []);
+      if (pkgs.length === 0 || !pkgs.every((p) => validPkg(p))) {
         findings.push({ severity: 'block', code: 'pkg', detail: `${path}: invalid package name` });
       }
       break;
+    }
+    case 'conditional':
+    case 'with_policy': {
+      if (isRecord(action.action)) {
+        checkAction(action.action, `${path}.action`, findings, caps);
+      } else {
+        findings.push({ severity: 'block', code: 'shape', detail: `${path}: missing nested action` });
+      }
+      break;
+    }
+    case 'group': {
+      const nested = Array.isArray(action.actions) ? action.actions : [];
+      nested.forEach((child, k) => {
+        if (isRecord(child)) {
+          checkAction(child, `${path}.actions[${k}]`, findings, caps);
+        } else {
+          findings.push({ severity: 'block', code: 'shape', detail: `${path}.actions[${k}]: not an object` });
+        }
+      });
+      break;
+    }
     case 'send_sms': {
       const number = typeof action.number === 'string' ? action.number.trim() : '';
       if (looksLikePhoneNumber(number)) {

@@ -52,23 +52,52 @@ import javax.inject.Inject
 private const val LOG_PAGE_SIZE = 15
 
 /** User-facing label for an audit kind — raw enum names read as jargon. */
-internal fun auditKindLabel(kind: String): String =
-    when (kind) {
-        "FIRED" -> "Fired"
-        "ACTION_FAILED" -> "Action failed"
-        "ACTION_SKIPPED" -> "Action skipped"
-        "ACTION_REPLAYED" -> "Replayed after unlock"
-        "MODE_ACTIVATED" -> "Automation started"
-        "MODE_DEACTIVATED" -> "Automation ended"
-        "SUPPRESSED_COOLDOWN" -> "Skipped — cooldown"
-        "SUPPRESSED_CONFLICT" -> "Skipped — another automation holds a setting"
-        "SUPPRESSED_DUPLICATE" -> "Skipped — duplicate event"
-        "CONDITIONS_NOT_MET" -> "Conditions not met"
-        "BLOCKED_POLICY" -> "Blocked — policy"
-        "RULE_NEEDS_REVIEW" -> "Needs review"
-        "ERROR" -> "Error"
-        else -> kind.replace("_", " ").lowercase().replaceFirstChar { it.uppercase() }
+internal fun auditKindLabel(
+    kind: String,
+    detail: String = "",
+): String =
+    when {
+        kind == "SUPPRESSED_DUPLICATE" && detail == "already_active" -> "Already active - duplicate edge ignored"
+        else ->
+            when (kind) {
+                "FIRED" -> "Fired"
+                "ACTION_FAILED" -> "Action failed"
+                "ACTION_SKIPPED" -> "Action skipped"
+                "ACTION_REPLAYED" -> "Replayed after unlock"
+                "MODE_ACTIVATED" -> "Automation started"
+                "MODE_DEACTIVATED" -> "Automation ended"
+                "SUPPRESSED_COOLDOWN" -> "Skipped - cooldown"
+                "SUPPRESSED_CONFLICT" -> "Skipped - another automation holds a setting"
+                "SUPPRESSED_DUPLICATE" -> "Skipped - duplicate event"
+                "CONDITIONS_NOT_MET" -> "Conditions not met"
+                "BLOCKED_POLICY" -> "Blocked - policy"
+                "RULE_NEEDS_REVIEW" -> "Needs review"
+                "ERROR" -> "Error"
+                else -> kind.replace("_", " ").lowercase().replaceFirstChar { it.uppercase() }
+            }
     }
+
+internal fun isReportableAuditEvent(
+    kind: String,
+    detail: String = "",
+): Boolean = !(kind == "SUPPRESSED_DUPLICATE" && detail == "already_active") && kind in REPORTABLE_AUDIT_KINDS
+
+/** Computes execution log statistics, counting unlock replays as completed runs. */
+internal fun computeExecutionStats(entries: List<AuditEntry>): ExecutionStats {
+    val meaningful =
+        entries.filterNot { it.kind == "SUPPRESSED_DUPLICATE" && it.detail == "already_active" }
+    val total = meaningful.size
+    val fired = entries.count { it.kind == "FIRED" }
+    val activated = entries.count { it.kind == "MODE_ACTIVATED" }
+    val deactivated = entries.count { it.kind == "MODE_DEACTIVATED" }
+    val replayed = entries.count { it.kind == "ACTION_REPLAYED" }
+    val suppressed = entries.count { it.kind == "SUPPRESSED_COOLDOWN" }
+    val notMet = entries.count { it.kind == "CONDITIONS_NOT_MET" }
+    val errors = entries.count { it.kind == "ERROR" || it.kind == "ACTION_FAILED" }
+    val successful = fired + activated + deactivated + replayed
+    val rate = if (total > 0) (successful.toFloat() / total).coerceIn(0f, 1f) else 0f
+    return ExecutionStats(total, fired, activated, deactivated, suppressed, notMet, errors, rate)
+}
 
 
 /** Plain-language meaning behind a timeline row. Shown behind the row's info
@@ -115,7 +144,7 @@ internal fun auditReportContext(
 ): String =
     listOf(
         "Execution log report",
-        "Event: ${auditKindLabel(entry.kind)}",
+        "Event: ${auditKindLabel(entry.kind, entry.detail)}",
         "Mode: $automationName",
         "Automation id: ${entry.automationId}",
         "Time: $formattedTime",
@@ -185,18 +214,8 @@ class ExecutionLogViewModel
             }
         }
 
-        private fun computeStats(entries: List<AuditEntry>): ExecutionStats {
-            val total = entries.size
-            val fired = entries.count { it.kind == "FIRED" }
-            val activated = entries.count { it.kind == "MODE_ACTIVATED" }
-            val deactivated = entries.count { it.kind == "MODE_DEACTIVATED" }
-            val suppressed = entries.count { it.kind == "SUPPRESSED_COOLDOWN" }
-            val notMet = entries.count { it.kind == "CONDITIONS_NOT_MET" }
-            val errors = entries.count { it.kind == "ERROR" || it.kind == "ACTION_FAILED" }
-            val successful = fired + activated + deactivated
-            val rate = if (total > 0) successful.toFloat() / total else 0f
-            return ExecutionStats(total, fired, activated, deactivated, suppressed, notMet, errors, rate)
-        }
+        private fun computeStats(entries: List<AuditEntry>): ExecutionStats =
+            computeExecutionStats(entries)
     }
 
 @Composable
@@ -330,7 +349,7 @@ fun ExecutionLogScreen(
                         NothingCard {
                             pageEntries.forEachIndexed { index, entry ->
                                 val isError = entry.kind == "ERROR" || entry.kind == "ACTION_FAILED"
-                                val canReport = entry.kind in REPORTABLE_AUDIT_KINDS
+                                val canReport = isReportableAuditEvent(entry.kind, entry.detail)
                                 val kindColor =
                                     when (entry.kind) {
                                         "FIRED" -> MaterialTheme.colorScheme.primary
@@ -350,7 +369,7 @@ fun ExecutionLogScreen(
                                         ""
                                     }
                                 NothingListRow(
-                                    title = auditKindLabel(entry.kind),
+                                    title = auditKindLabel(entry.kind, entry.detail),
                                     titleColor = if (isError) NothingColors.accent else null,
                                     infoText = auditKindExplanation(entry.kind),
                                     subtitle =

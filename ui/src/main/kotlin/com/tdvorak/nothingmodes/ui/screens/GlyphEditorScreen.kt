@@ -75,7 +75,6 @@ import com.tdvorak.nothingmodes.nothing.GlyphFrameCodec
 import com.tdvorak.nothingmodes.nothing.GlyphRasterizer
 import com.tdvorak.nothingmodes.nothing.GlyphResult
 import com.tdvorak.nothingmodes.nothing.NothingGlyphMatrixProvider
-import com.tdvorak.nothingmodes.ui.theme.LocalUiStyle
 import com.tdvorak.nothingmodes.ui.theme.NothingCard
 import com.tdvorak.nothingmodes.ui.theme.NothingColors
 import com.tdvorak.nothingmodes.ui.theme.NothingDivider
@@ -271,7 +270,6 @@ fun GlyphEditorScreen(
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
-    val classic = LocalUiStyle.current == ThemeManager.UiStyle.CLASSIC
 
     var gridSize by remember { mutableStateOf(viewModel.matrixSize.takeIf { it > 0 } ?: 25) }
     var frames by remember { mutableStateOf(listOf(IntArray(gridSize * gridSize))) }
@@ -585,7 +583,7 @@ fun GlyphEditorScreen(
     ) {
         val arrow =
             if (section in expanded) {
-                if (classic) "v" else "V"
+                "v"
             } else {
                 ">"
             }
@@ -911,7 +909,7 @@ fun GlyphEditorScreen(
                             )
                         }
                         Text(
-                            text = if (classic) "This device has no Glyph Matrix. Designs are saved for other phones." else "THIS DEVICE HAS NO GLYPH MATRIX. DESIGNS ARE SAVED FOR OTHER PHONES.",
+                            text = "This device has no Glyph Matrix. Designs are saved for other phones.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
@@ -959,25 +957,21 @@ fun GlyphEditorScreen(
             ) {
                 Text(
                     text =
-                        if (classic) {
-                            "${GlyphFrameCodec.activeCount(
-                                currentFrame(),
-                                gridSize,
-                            )} / ${GlyphFrameCodec.ledCount(gridSize)} pixels active"
-                        } else {
-                            "${GlyphFrameCodec.activeCount(currentFrame(), gridSize)} / ${GlyphFrameCodec.ledCount(gridSize)} PIXELS ACTIVE"
-                        },
+                        "${GlyphFrameCodec.activeCount(
+                            currentFrame(),
+                            gridSize,
+                        )} / ${GlyphFrameCodec.ledCount(gridSize)} pixels active",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = NothingFonts.mono(),
                 )
                 Text(
-                    text = if (classic) targets.first { it.size == gridSize }.label else targets.first { it.size == gridSize }.label.uppercase(),
+                    text = targets.first { it.size == gridSize }.label,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = NothingFonts.mono(),
                 )
-                GlyphPill(label = if (classic) "Expand" else "EXPAND") { fullscreen = true }
+                GlyphPill(label = "Expand") { fullscreen = true }
             }
             Spacer(modifier = Modifier.height(NothingSpacing.md))
 
@@ -1065,13 +1059,13 @@ fun GlyphEditorScreen(
                                     horizontalArrangement = Arrangement.spacedBy(NothingSpacing.md),
                                 ) {
                                     RadioRow(
-                                        label = if (classic) "Drag to paint" else "DRAG TO PAINT",
+                                        label = "Drag to paint",
                                         selected = paintMode == PaintMode.PAINT,
                                         onClick = { paintMode = PaintMode.PAINT },
                                         modifier = Modifier.weight(1f),
                                     )
                                     RadioRow(
-                                        label = if (classic) "Select" else "SELECT",
+                                        label = "Select",
                                         selected = paintMode == PaintMode.SELECT,
                                         onClick = { paintMode = PaintMode.SELECT },
                                         modifier = Modifier.weight(1f),
@@ -1084,7 +1078,7 @@ fun GlyphEditorScreen(
                                     horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
                                 ) {
                                     Text(
-                                        text = if (classic) "Opacity" else "OPACITY",
+                                        text = "Opacity",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         fontFamily = NothingFonts.mono(),
@@ -1174,13 +1168,13 @@ fun GlyphEditorScreen(
                                 )
                                 Spacer(modifier = Modifier.height(NothingSpacing.sm))
                                 GlyphPill(
-                                    label = if (classic) "Raw data" else "RAW DATA",
+                                    label = "Raw data",
                                     modifier = Modifier.fillMaxWidth(),
                                     onClick = { importRawJson() },
                                 )
                                 Spacer(modifier = Modifier.height(NothingSpacing.sm))
                                 GlyphPill(
-                                    label = if (classic) "Open Glyph Museum" else "OPEN GLYPH MUSEUM",
+                                    label = "Open Glyph Museum",
                                     modifier = Modifier.fillMaxWidth(),
                                     onClick = { onOpenMuseum() },
                                 )
@@ -1194,7 +1188,7 @@ fun GlyphEditorScreen(
                     NothingInput(
                         value = name,
                         onValueChange = { name = it },
-                        label = if (classic) "Design name" else "DESIGN NAME",
+                        label = "Design name",
                         placeholder = "my_glyph",
                     )
                     Spacer(modifier = Modifier.height(NothingSpacing.sm))
@@ -1228,7 +1222,7 @@ fun GlyphEditorScreen(
                             Column(modifier = Modifier.fillMaxWidth()) {
                                 if (savedNames.isEmpty()) {
                                     Text(
-                                        text = if (classic) "No saved designs yet." else "NO SAVED DESIGNS YET.",
+                                        text = "No saved designs yet.",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         fontFamily = NothingFonts.mono(),
@@ -1298,7 +1292,7 @@ fun GlyphEditorScreen(
                                 verticalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
                             ) {
                                 GlyphPill(
-                                    label = if (classic) "Open Glyph Museum" else "OPEN GLYPH MUSEUM",
+                                    label = "Open Glyph Museum",
                                     modifier = Modifier.fillMaxWidth(),
                                     onClick = { onOpenMuseum() },
                                 )
@@ -1623,7 +1617,6 @@ private fun FrameChip(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    val classic = LocalUiStyle.current == ThemeManager.UiStyle.CLASSIC
     Box(
         modifier =
             Modifier
@@ -1688,7 +1681,6 @@ private fun GlyphPill(
     enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
-    val classic = LocalUiStyle.current == ThemeManager.UiStyle.CLASSIC
     val bg =
         if (enabled) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
     val fg =
@@ -1703,7 +1695,7 @@ private fun GlyphPill(
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = if (classic) label else label.uppercase(),
+            text = label.uppercase(),
             style = MaterialTheme.typography.labelSmall,
             color = fg,
             fontFamily = NothingFonts.mono(),

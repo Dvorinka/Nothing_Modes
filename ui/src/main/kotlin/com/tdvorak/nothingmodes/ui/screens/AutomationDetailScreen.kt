@@ -1007,7 +1007,7 @@ fun AutomationDetailScreen(
                 // The pause and disabled gates never write audit entries,
                 // so this card is the only place those skips surface.
                 run {
-                    val blocker = recentEvents.firstOrNull { it.kind in BLOCKING_AUDIT_KINDS }
+                    val blocker = recentEvents.firstOrNull { isReportableAuditEvent(it.kind, it.detail) }
                     val verdict: String
                     val verdictDetail: String?
                     val problem: Boolean
@@ -1030,9 +1030,9 @@ fun AutomationDetailScreen(
                         blocker != null -> {
                             verdict = "Last run blocked"
                             verdictDetail =
-                                auditKindLabel(blocker.kind) +
-                                    (if (blocker.detail.isNotEmpty()) " — ${blocker.detail}" else "") +
-                                    " · ${units.formatTimestamp(blocker.timestamp)}"
+                                auditKindLabel(blocker.kind, blocker.detail) +
+                                    (if (blocker.detail.isNotEmpty()) " - ${blocker.detail}" else "") +
+                                    " - ${units.formatTimestamp(blocker.timestamp)}"
                             problem = true
                         }
                         recentEvents.isEmpty() -> {
@@ -1043,7 +1043,7 @@ fun AutomationDetailScreen(
                         else -> {
                             verdict = "No blockers"
                             verdictDetail =
-                                "Last event: ${auditKindLabel(recentEvents.first().kind)} · " +
+                                "Last event: ${auditKindLabel(recentEvents.first().kind, recentEvents.first().detail)} - " +
                                     units.formatTimestamp(recentEvents.first().timestamp)
                             problem = false
                         }
@@ -1124,9 +1124,9 @@ fun AutomationDetailScreen(
                         recentEvents.forEachIndexed { index, entry ->
                             if (index > 0) NothingDivider()
                             val isFailure = entry.kind == "ACTION_FAILED" || entry.kind == "ERROR"
-                            val canReport = entry.kind in REPORTABLE_AUDIT_KINDS
+                            val canReport = isReportableAuditEvent(entry.kind, entry.detail)
                             NothingListRow(
-                                title = auditKindLabel(entry.kind),
+                                title = auditKindLabel(entry.kind, entry.detail),
                                 titleColor = if (isFailure) NothingColors.accent else null,
                                 infoText = auditKindExplanation(entry.kind),
                                 subtitle =

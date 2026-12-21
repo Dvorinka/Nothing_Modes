@@ -88,7 +88,6 @@ import com.tdvorak.nothingmodes.engine.runtime.ImportResult
 import com.tdvorak.nothingmodes.engine.runtime.ModeActivationProvider
 import com.tdvorak.nothingmodes.ui.R
 import com.tdvorak.nothingmodes.ui.theme.GeistSans
-import com.tdvorak.nothingmodes.ui.theme.LocalUiStyle
 import com.tdvorak.nothingmodes.ui.theme.NothingCard
 import com.tdvorak.nothingmodes.ui.theme.NothingColors
 import com.tdvorak.nothingmodes.ui.theme.NothingCompactPillButton
@@ -558,8 +557,6 @@ fun AutomationListScreen(
                 title =
                     if (inSelection) {
                         pluralStringResource(R.plurals.home_n_selected, selected.size, selected.size)
-                    } else if (LocalUiStyle.current == ThemeManager.UiStyle.CLASSIC) {
-                        "Nothing Modes"
                     } else {
                         "NOTHING MODES"
                     },
@@ -593,12 +590,9 @@ fun AutomationListScreen(
                     .fillMaxSize()
                     .padding(padding),
         ) {
-            // Dot-matrix texture is Nothing-only; classic uses a plain canvas.
-            if (LocalUiStyle.current == ThemeManager.UiStyle.NOTHING) {
-                NothingDotGrid(
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
+            NothingDotGrid(
+                modifier = Modifier.fillMaxSize(),
+            )
 
             if (loading) {
                 // Blank while the first load is in flight — prevents the

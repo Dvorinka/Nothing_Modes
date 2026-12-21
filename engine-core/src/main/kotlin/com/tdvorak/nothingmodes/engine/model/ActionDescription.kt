@@ -179,7 +179,6 @@ fun actionDescription(action: Action): String =
             is Action.ForceStopApp -> "Force stop: ${action.packageName}"
             is Action.ExpandStatusBar -> "Expand status bar"
             is Action.SendBroadcast -> "Broadcast: ${action.action.take(40)}"
-            is Action.TextTransform -> "Text transform: ${action.input.take(30)}"
             is Action.AppPair -> "Launch apps: ${action.firstPackage} + ${action.secondPackage}"
             is Action.HomeShortcut -> "Home shortcut: ${action.label.ifBlank { "Untitled" }}"
             is Action.QsTile -> "Quick settings tile: ${if (action.add) "add" else "remove"} ${action.tileLabel.ifBlank { "Mode" }}"
@@ -198,6 +197,16 @@ fun actionDescription(action: Action): String =
                 }.takeIf { it.isNotEmpty() }?.joinToString(", ", prefix = "Cleanup: ")
                     ?: "Cleanup: nothing selected"
             is Action.OcrText -> "OCR text: ${action.imageUri.take(40)}"
+            is Action.SetVariable -> "Set variable: ${action.name.ifBlank { "?" }} = ${action.value.take(24)}"
+            is Action.WithPolicy -> {
+                val base = actionDescription(action.action)
+                val extras =
+                    buildList {
+                        if (action.delayMs > 0) add("after ${formatDuration(action.delayMs)}")
+                        if (action.onError != ActionErrorPolicy.CONTINUE) add(action.onError.name.lowercase().replace('_', ' '))
+                    }
+                if (extras.isEmpty()) base else "$base (${extras.joinToString(", ")})"
+            }
             is Action.Conditional -> "${actionDescription(action.action)} (conditional)"
             is Action.Group ->
                 "${action.name}: ${action.actions.size} actions" + if (action.repeat > 1) " ×${action.repeat}" else ""

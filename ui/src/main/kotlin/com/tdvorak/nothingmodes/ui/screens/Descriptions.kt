@@ -223,6 +223,7 @@ fun triggerTypeDescription(trigger: Trigger): String =
         is Trigger.IntentReceived -> "When a broadcast intent with a matching action arrives"
         is Trigger.FailedLogin -> "When a lock-screen unlock attempt fails"
         is Trigger.Shake -> "When you shake the phone"
+        is Trigger.AlarmDismissed -> "When a clock alarm is dismissed"
         is Trigger.DeviceState -> "While ${deviceStateLabel(trigger.key).lowercase()} matches a state"
     }
 
@@ -285,6 +286,8 @@ fun triggerDescription(
             is Trigger.IntentReceived -> "Intent received: ${trigger.action.take(30)}"
             Trigger.FailedLogin -> "Failed unlock"
             Trigger.Shake -> "Shake"
+            is Trigger.AlarmDismissed ->
+                trigger.labelMatch?.takeIf { it.isNotBlank() }?.let { "Alarm dismissed: $it" } ?: "Alarm dismissed"
             is Trigger.DeviceState ->
                 "${deviceStateLabel(trigger.key)} = ${deviceStateValueLabel(trigger.key, trigger.value)}"
         }
@@ -420,6 +423,8 @@ fun actionRequirementHint(action: Action): String? =
         is Action.ForceStopApp -> "Force-stops an app. Needs Shizuku."
         is Action.ExpandStatusBar -> "Expands the notification shade. Needs Shizuku."
         is Action.SendBroadcast -> "Sends a broadcast intent — device-wide or to one app."
+        is Action.SetVariable -> "Saves a value to a persistent variable. Supports {tokens}."
+        is Action.WithPolicy -> actionRequirementHint(action.action)
         is Action.Conditional -> actionRequirementHint(action.action)
         else -> null
     }
@@ -506,6 +511,8 @@ fun actionFeatureDescription(action: Action): String? =
         is Action.ForceStopApp -> "Force-stops an app."
         is Action.ExpandStatusBar -> "Expands the notification shade."
         is Action.SendBroadcast -> "Sends a broadcast intent."
+        is Action.SetVariable -> "Stores a value in a variable for later conditions and messages."
+        is Action.WithPolicy -> actionFeatureDescription(action.action)
         is Action.Conditional -> actionFeatureDescription(action.action)
         else -> null
     }

@@ -298,6 +298,13 @@ fun ActionCatalogScreen(navController: NavController) {
                     desc = "Master switch for the Glyph interface — the LED light system on the back of Nothing phones. Off disables every Glyph feature device-wide. Needs Shizuku.",
                 ),
                 ActionItem("Write setting", "Advanced", Icons.Outlined.Settings, Action.WriteSetting(SettingNamespace.GLOBAL, "animator_duration_scale", "1.0")),
+                ActionItem(
+                    "Set variable",
+                    "Advanced",
+                    Icons.Outlined.DataObject,
+                    action = Action.SetVariable(name = "state", value = "on"),
+                    desc = "Save a value or {token} to a persistent variable for later conditions and messages.",
+                ),
             ).filter { it.action !is Action.LockScreen || FeatureFlags.enableLockScreen }
         }
 

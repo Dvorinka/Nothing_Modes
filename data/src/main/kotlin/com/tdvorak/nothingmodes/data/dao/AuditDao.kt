@@ -14,6 +14,9 @@ interface AuditDao {
     @Query("SELECT * FROM audit_log ORDER BY atMillis DESC LIMIT :limit")
     fun observeRecent(limit: Int = 200): Flow<List<AuditEntity>>
 
+    @Query("SELECT * FROM audit_log WHERE atMillis >= :sinceMillis ORDER BY atMillis DESC")
+    fun observeSince(sinceMillis: Long): Flow<List<AuditEntity>>
+
     @Query("SELECT * FROM audit_log WHERE automationId = :id ORDER BY atMillis DESC LIMIT :limit")
     suspend fun forAutomation(
         id: String,

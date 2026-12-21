@@ -29,6 +29,12 @@ sealed interface ActionResult {
     data object Skipped : ActionResult
 }
 
+fun ActionResult.isFailure(): Boolean =
+    this is ActionResult.Failure ||
+        this === ActionResult.PermissionRequired ||
+        this === ActionResult.ShizukuRequired ||
+        this === ActionResult.Unsupported
+
 /**
  * Human-readable reason an action didn't complete — used for audit entries,
  * notifications, and detail screens. Null for successful results.

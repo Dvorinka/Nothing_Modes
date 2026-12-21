@@ -204,6 +204,12 @@ sealed interface TriggerEvent {
         override val eventId: String,
     ) : TriggerEvent
 
+    /** A clock alarm was dismissed. */
+    data class AlarmDismissed(
+        override val eventId: String,
+        val label: String? = null,
+    ) : TriggerEvent
+
     /**
      * A named device-state value changed. Emitted by the monitor service for
      * settings toggles and radios that have no dedicated event type.

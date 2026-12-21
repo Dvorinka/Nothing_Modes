@@ -1740,6 +1740,8 @@ internal fun conditionDescription(
                 String.format("%.4f, %.4f", condition.lat, condition.lng)
         is Condition.EventActive -> "Calendar event contains \"${condition.titleMatch}\""
         is Condition.NotificationPresent -> "Notification from ${condition.pkg} contains \"${condition.titleMatch}\""
+        is Condition.VariableCompare -> "Variable ${condition.name} ${cmpSymbol(condition.op)} ${condition.expected}"
+        is Condition.NetworkMetered -> if (condition.metered) "Metered network" else "Unmetered network"
         is Condition.And -> "All of ${condition.all.size} conditions"
         is Condition.Or -> "Any of ${condition.any.size} conditions"
         is Condition.Not -> "Not"
@@ -1783,6 +1785,8 @@ internal fun conditionTypeDescription(condition: Condition): String =
         is Condition.AtLocation -> "Device is inside or outside an area"
         is Condition.EventActive -> "A calendar event is active"
         is Condition.NotificationPresent -> "A matching notification is posted"
+        is Condition.VariableCompare -> "Compare a saved variable against a value"
+        is Condition.NetworkMetered -> "Active network is metered or unmetered"
         is Condition.And -> "All conditions must hold"
         is Condition.Or -> "Any condition may hold"
         is Condition.Not -> "Condition must not hold"

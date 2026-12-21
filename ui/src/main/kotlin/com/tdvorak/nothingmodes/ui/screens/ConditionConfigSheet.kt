@@ -319,6 +319,41 @@ fun ConditionConfigSheet(
                         onChange = { current = it },
                     )
 
+                is Condition.VariableCompare ->
+                    Column {
+                        NothingInput(
+                            value = c.name,
+                            onValueChange = { current = c.copy(name = it) },
+                            label = "Variable name",
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                        NothingEnumSelector(
+                            label = "Operator",
+                            value = cmpOpLabel(c.op),
+                            options = CmpOp.entries.map { cmpOpLabel(it) },
+                            onSelect = { label ->
+                                CmpOp.entries.firstOrNull { cmpOpLabel(it) == label }?.let {
+                                    current = c.copy(op = it)
+                                }
+                            },
+                        )
+                        Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                        NothingInput(
+                            value = c.expected,
+                            onValueChange = { current = c.copy(expected = it) },
+                            label = "Expected value",
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+
+                is Condition.NetworkMetered ->
+                    BooleanConditionContent(
+                        label = "Active network is metered",
+                        checked = c.metered,
+                        onChange = { current = c.copy(metered = it) },
+                    )
+
                 is Condition.BooleanState ->
                     BooleanConditionContent(
                         label = booleanStateLabel(c.key),
@@ -394,6 +429,8 @@ private fun conditionTitle(condition: Condition): String =
         is Condition.AtLocation -> "At location"
         is Condition.EventActive -> "Calendar event active"
         is Condition.NotificationPresent -> "Notification present"
+        is Condition.VariableCompare -> "Variable check"
+        is Condition.NetworkMetered -> "Metered network"
         else -> "Condition"
     }
 

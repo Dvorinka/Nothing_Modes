@@ -1,6 +1,7 @@
 package com.tdvorak.nothingmodes.engine.runtime
 
 import com.tdvorak.nothingmodes.engine.model.Action
+import com.tdvorak.nothingmodes.engine.model.ActionErrorPolicy
 import com.tdvorak.nothingmodes.engine.model.AodMode
 import com.tdvorak.nothingmodes.engine.model.Automation
 import com.tdvorak.nothingmodes.engine.model.AutomationId
@@ -11,6 +12,7 @@ import com.tdvorak.nothingmodes.engine.model.Transition
 import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.model.actionDescription
 import com.tdvorak.nothingmodes.engine.model.affectedSettings
+import com.tdvorak.nothingmodes.engine.model.conditionGate
 import com.tdvorak.nothingmodes.engine.model.hasConditionGates
 import com.tdvorak.nothingmodes.engine.model.isGlyphAction
 import com.tdvorak.nothingmodes.engine.model.isLifecycle
@@ -142,12 +144,31 @@ class Engine(
                 }
 
                 if (!forcedRun && !matcher.matches(automation.trigger, event)) {
+                    // Explicit "Until" trigger ends an active lifecycle mode.
+                    val matchedEndTrigger =
+                        modeLike &&
+                            automation.endTrigger != null &&
+                            matcher.matches(automation.endTrigger, event) &&
+                            isLifecycleActive(automation)
                     // Inverse edge of a state-lifecycle trigger: the state the
                     // mode is bound to ended — restore and deactivate without
                     // re-running actions, cooldown, or condition gates.
-                    if (modeLike && matcher.isInverseEdge(automation.trigger, event) && isLifecycleActive(automation)) {
+                    if (matchedEndTrigger || (modeLike && matcher.isInverseEdge(automation.trigger, event) && isLifecycleActive(automation))) {
                         outcomes += gatedEndOrDefer(automation, envelope.id, executionId, batchNow)
                     }
+                    continue
+                }
+
+                // If an explicit endTrigger overlaps the start trigger while active,
+                // honor the stop edge before duplicate-edge suppression.
+                if (!forcedRun &&
+                    modeLike &&
+                    event !is TriggerEvent.ModeWindowEnd &&
+                    automation.endTrigger != null &&
+                    matcher.matches(automation.endTrigger, event) &&
+                    isLifecycleActive(automation)
+                ) {
+                    outcomes += gatedEndOrDefer(automation, envelope.id, executionId, batchNow)
                     continue
                 }
 
@@ -221,6 +242,7 @@ class Engine(
                                     automationId = automation.id,
                                     kind = AuditKind.CONDITIONS_NOT_MET,
                                     atMillis = batchNow,
+                                    detail = evaluator.explainFailure(automation.conditions, state),
                                     eventId = envelope.id,
                                 ),
                             )
@@ -290,8 +312,9 @@ class Engine(
                     snapshotSettings(automation, plannedActions.mapNotNull { it.effective }, batchNow)
                 }
 
+                var stoppedEarly = false
                 if (event !is TriggerEvent.ModeWindowEnd) {
-                    plannedActions.forEachIndexed { index, planned ->
+                    for ((index, planned) in plannedActions.withIndex()) {
                         val action = planned.effective
                         val context =
                             FireContext(
@@ -337,6 +360,10 @@ class Engine(
                                 }
                             }
                         actionResults += result
+                        if ((action as? Action.WithPolicy)?.onError == ActionErrorPolicy.STOP && result.isFailure()) {
+                            stoppedEarly = true
+                            break
+                        }
                     }
 
                     auditSkipped(automation.id, batchNow, gatedSkips, envelope.id, executionId)
@@ -347,6 +374,7 @@ class Engine(
                         automation.actions
                             .zip(actionResults)
                             .mapNotNull { (a, r) -> r.failureLabel(a) }
+                            .let { list -> if (stoppedEarly) list + "stopped on error" else list }
                     if (failures.isNotEmpty()) {
                         audit.record(
                             AuditEvent(
@@ -790,6 +818,50 @@ class Engine(
         )
     }
 
+    /** Side-effect-free simulation of conditions, per-action gates, restore keys, and conflicts. */
+    fun evaluateDiagnostics(
+        automation: Automation,
+        state: DeviceState,
+        allAutomations: List<Automation> = emptyList(),
+    ): AutomationDiagnostics {
+        val condChecks =
+            automation.conditions?.let { evaluator.evaluateLeaves(it, state) }.orEmpty()
+        val allMet =
+            automation.conditions?.let { evaluator.result(it, state) == ConditionEvaluator.Result.MET } ?: true
+        val actionChecks =
+            automation.actions.mapIndexed { index, action ->
+                val gate = action.conditionGate
+                if (gate != null && evaluator.result(gate, state) != ConditionEvaluator.Result.MET) {
+                    PlannedActionCheck(
+                        index = index,
+                        action = action,
+                        description = actionDescription(action),
+                        disposition = PlannedActionDisposition.SKIPPED_GATE,
+                        reason = evaluator.explainFailure(gate, state),
+                    )
+                } else {
+                    PlannedActionCheck(
+                        index = index,
+                        action = action,
+                        description = actionDescription(action),
+                        disposition = PlannedActionDisposition.APPLY,
+                    )
+                }
+            }
+        val activeActions = actionChecks.filter { it.disposition == PlannedActionDisposition.APPLY }.map { it.action }
+        val affected = activeActions.flatMap { it.affectedSettings }.toSet()
+        val restored = activeActions.filter { it.supportsRestore }.flatMap { it.affectedSettings }.toSet()
+        val conflicts = ConflictResolver.findConflicts(automation, allAutomations)
+        return AutomationDiagnostics(
+            conditions = condChecks,
+            allConditionsMet = allMet,
+            actions = actionChecks,
+            affectedKeys = affected,
+            restoredKeys = restored,
+            conflicts = conflicts,
+        )
+    }
+
     /**
      * Ends a mode outside the trigger path — delete, disable, import replace.
      * Restores snapshots, clears glyph output, deactivates. No-op when the
@@ -944,6 +1016,10 @@ class Engine(
                     null
                 }
             }
+            is Action.WithPolicy -> {
+                val inner = planGatedAction(action.action, state, skipped, bypassGates)
+                inner?.let { action.copy(action = it) }
+            }
             is Action.Group ->
                 action.copy(
                     actions = action.actions.mapNotNull { planGatedAction(it, state, skipped, bypassGates) },
@@ -954,6 +1030,7 @@ class Engine(
     private fun actionLeafCount(action: Action): Int =
         when (action) {
             is Action.Conditional -> actionLeafCount(action.action).coerceAtLeast(1)
+            is Action.WithPolicy -> actionLeafCount(action.action).coerceAtLeast(1)
             is Action.Group -> action.actions.sumOf { actionLeafCount(it) }
             else -> 1
         }

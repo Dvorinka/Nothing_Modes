@@ -38,6 +38,8 @@ import com.tdvorak.nothingmodes.engine.runtime.ActiveNotifications
 import com.tdvorak.nothingmodes.engine.runtime.DeviceState
 import com.tdvorak.nothingmodes.engine.runtime.ModeActivationProvider
 import com.tdvorak.nothingmodes.engine.runtime.StateProvider
+import com.tdvorak.nothingmodes.engine.runtime.VARIABLE_STATE_PREFIX
+import com.tdvorak.nothingmodes.engine.runtime.VariableStore
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.concurrent.CountDownLatch
@@ -58,6 +60,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 class AndroidStateProvider(
     private val context: Context,
     private val modeActivationProvider: ModeActivationProvider? = null,
+    private val variableStore: VariableStore? = null,
 ) : StateProvider {
     override suspend fun read(): DeviceState {
         val powerManager = context.getSystemService(PowerManager::class.java)
@@ -212,8 +215,17 @@ class AndroidStateProvider(
 
         readCallState()?.let { values["call_state"] = it }
 
+        readNetworkMetered()?.let { values["network_metered"] = it.toString() }
+        variableStore?.all()?.forEach { (k, v) -> values["$VARIABLE_STATE_PREFIX$k"] = v }
+
         return values
     }
+
+    private fun readNetworkMetered(): Boolean? =
+        runCatching {
+            val cm = context.getSystemService(ConnectivityManager::class.java) ?: return null
+            cm.isActiveNetworkMetered
+        }.getOrNull()
 
     // State readers for value-based conditions.
     // Missing permission is treated as unavailable (the value is omitted).

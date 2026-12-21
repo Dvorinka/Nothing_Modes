@@ -52,7 +52,6 @@ import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.model.affectedSettings
 import com.tdvorak.nothingmodes.engine.model.isLifecycle
 import com.tdvorak.nothingmodes.engine.model.supportsRestore
-import com.tdvorak.nothingmodes.ui.theme.LocalUiStyle
 import com.tdvorak.nothingmodes.ui.theme.NothingColors
 import com.tdvorak.nothingmodes.ui.theme.NothingCompactPillButton
 import com.tdvorak.nothingmodes.ui.theme.NothingDivider
@@ -84,7 +83,6 @@ fun PrimaryNavigationBar(
     onSelect: (PrimaryDestination) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val classic = LocalUiStyle.current == ThemeManager.UiStyle.CLASSIC
     Box(
         modifier =
             modifier
@@ -93,15 +91,9 @@ fun PrimaryNavigationBar(
                 .padding(horizontal = NothingSpacing.md, vertical = NothingSpacing.sm),
     ) {
         Surface(
-            color =
-                if (classic) {
-                    MaterialTheme.colorScheme.surfaceContainerHigh
-                } else {
-                    MaterialTheme.colorScheme.surface
-                },
-            shape = if (classic) RoundedCornerShape(28.dp) else NothingShapes.card,
+            color = MaterialTheme.colorScheme.surface,
+            shape = NothingShapes.pill,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            shadowElevation = if (classic) 3.dp else 0.dp,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Row(
@@ -156,10 +148,8 @@ private fun BarTab(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val classic = LocalUiStyle.current == ThemeManager.UiStyle.CLASSIC
     val color =
         if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
-    val iconTint = if (classic && selected) MaterialTheme.colorScheme.onPrimaryContainer else color
     Column(
         modifier =
             modifier
@@ -169,39 +159,34 @@ private fun BarTab(
         verticalArrangement = Arrangement.Center,
     ) {
         Box {
-            // Classic: Material 3 pill indicator behind the selected icon.
             Box(
                 contentAlignment = Alignment.Center,
                 modifier =
-                    if (classic) {
-                        Modifier
-                            .size(width = 60.dp, height = 32.dp)
-                            .background(
-                                if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-                                NothingShapes.pill,
-                            )
-                    } else {
-                        Modifier
-                    },
+                    Modifier
+                        .size(width = 52.dp, height = 32.dp)
+                        .background(
+                            if (selected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent,
+                            NothingShapes.pill,
+                        ),
             ) {
-                Icon(imageVector = icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(24.dp))
+                Icon(imageVector = icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
             }
             if (showDot) {
                 NothingRedDot(
-                    size = 7f,
+                    size = 6f,
                     modifier =
                         Modifier
                             .align(Alignment.TopEnd)
-                            .offset(x = if (classic) (-12).dp else 5.dp, y = if (classic) 2.dp else (-3).dp),
+                            .offset(x = (-10).dp, y = 2.dp),
                 )
             }
         }
-        Spacer(modifier = Modifier.height(NothingSpacing.xs))
+        Spacer(modifier = Modifier.height(NothingSpacing.xxs))
         Text(
             text = label,
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.labelSmall,
             color = color,
-            fontWeight = if (selected) FontWeight.SemiBold else null,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
         )
     }
 }
@@ -213,26 +198,16 @@ internal fun ActiveModeCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val classic = LocalUiStyle.current == ThemeManager.UiStyle.CLASSIC
     val units = rememberUnits()
     val picture = rememberModePicture(automation.pictureUri, maxDim = 1080)
     val textColor =
         when {
             picture != null -> Color.White
-            else -> MaterialTheme.colorScheme.onSurface
+            else -> MaterialTheme.colorScheme.inverseOnSurface
         }
     Surface(
-        color = MaterialTheme.colorScheme.surface,
-        shape = if (classic) NothingShapes.cardLarge else NothingShapes.card,
-        border =
-            BorderStroke(
-                1.dp,
-                if (classic) {
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
-                } else {
-                    MaterialTheme.colorScheme.outlineVariant
-                },
-            ),
+        color = if (picture != null) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.inverseSurface,
+        shape = NothingShapes.cardLarge,
         modifier =
             modifier
                 .fillMaxWidth()
@@ -266,14 +241,14 @@ internal fun ActiveModeCard(
                     Modifier
                         .align(Alignment.BottomStart)
                         .padding(
-                            start = if (classic) NothingSpacing.lg else NothingSpacing.md,
+                            start = NothingSpacing.lg,
                             end = 104.dp,
-                            bottom = if (classic) NothingSpacing.lg else NothingSpacing.md,
+                            bottom = NothingSpacing.lg,
                         ),
             ) {
                 Text(
                     text = automation.name.ifBlank { "Untitled" },
-                    style = if (classic) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.headlineSmall,
                     color = textColor,
                     fontFamily = NothingFonts.sans(),
                     fontWeight = FontWeight.SemiBold,
@@ -316,8 +291,8 @@ internal fun ActiveModeCard(
                     Modifier
                         .align(Alignment.BottomEnd)
                         .padding(
-                            end = if (classic) NothingSpacing.lg else NothingSpacing.md,
-                            bottom = if (classic) NothingSpacing.lg else NothingSpacing.md,
+                            end = NothingSpacing.md,
+                            bottom = NothingSpacing.md,
                         ),
             ) {
                 NothingStatusDot(color = NothingColors.accent, size = 8f)
@@ -476,23 +451,12 @@ internal fun RoutineTimelineCard(
 internal fun homeCardBorder(
     isActive: Boolean,
     isSelected: Boolean,
-): BorderStroke? {
-    val classic = LocalUiStyle.current == ThemeManager.UiStyle.CLASSIC
-    return when {
-        isSelected -> BorderStroke(2.dp, NothingColors.accent)
-        isActive ->
-            BorderStroke(
-                1.dp,
-                if (classic) {
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
-                } else {
-                    MaterialTheme.colorScheme.outline
-                },
-            )
-        classic -> null
-        else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+): BorderStroke? =
+    when {
+        isSelected -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+        isActive -> BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        else -> null
     }
-}
 
 @Composable
 private fun StageLabel(text: String) {

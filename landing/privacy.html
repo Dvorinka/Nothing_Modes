@@ -32,7 +32,7 @@
 <body>
 <main>
   <h1>Privacy Policy</h1>
-  <p class="sub">Nothing Modes — last updated 2026-09-23</p>
+  <p class="sub">Nothing Modes - last updated 2026-12-21</p>
 
   <p>Nothing Modes is an open-source automation manager for Android, with optional Nothing Phone Glyph integration.</p>
 
@@ -81,8 +81,7 @@
     <tr><td><code>POST_NOTIFICATIONS</code></td><td>Show automation notifications</td><td>Yes</td></tr>
     <tr><td><code>WRITE_SETTINGS</code></td><td>Change brightness, screen timeout, auto-rotate</td><td>Yes</td></tr>
     <tr><td><code>ACCESS_NOTIFICATION_POLICY</code></td><td>Enable Do Not Disturb</td><td>Yes</td></tr>
-    <tr><td><code>CAMERA</code></td><td>Toggle flashlight</td><td>Yes</td></tr>
-    <tr><td><code>VIBRATE</code></td><td>Vibration feedback</td><td>Yes</td></tr>
+    <tr><td><code>VIBRATE</code></td><td>Vibration feedback (flashlight uses <code>CameraManager.setTorchMode</code> without camera permission)</td><td>Yes</td></tr>
     <tr><td><code>WAKE_LOCK</code></td><td>Keep the device awake during automation execution</td><td>Yes</td></tr>
     <tr><td><code>&lt;queries&gt;</code> allowlist</td><td>Show the list of installed apps for the "Launch app" action</td><td>Yes</td></tr>
     <tr><td><code>REQUEST_INSTALL_PACKAGES</code></td><td>Install downloaded app updates (used only for GitHub builds)</td><td>Yes</td></tr>

@@ -947,6 +947,29 @@ fun ActionConfigContent(
             )
         }
 
+        is Action.SetVariable -> {
+            NothingInput(
+                value = a.name,
+                onValueChange = { onActionChange(a.copy(name = it)) },
+                label = "Variable name",
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(modifier = Modifier.height(NothingSpacing.sm))
+            NothingInput(
+                value = a.value,
+                onValueChange = { onActionChange(a.copy(value = it)) },
+                label = "Value (supports {tokens})",
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
+        is Action.WithPolicy -> {
+            ActionConfigContent(
+                action = a.action,
+                onActionChange = { updated -> onActionChange(a.copy(action = updated)) },
+            )
+        }
+
         is Action.TextTransform -> {
             NothingInput(
                 value = a.input,
@@ -2022,6 +2045,8 @@ internal fun actionTitle(action: Action): String =
         is Action.GlyphCountdown -> "Glyph countdown"
         is Action.GlyphMusic -> "Glyph music"
         is Action.CopyText -> "Copy text"
+        is Action.SetVariable -> "Set variable"
+        is Action.WithPolicy -> actionTitle(action.action)
         is Action.OpenUrl -> "Open URL"
         is Action.LaunchApp -> "Launch app"
         is Action.ShowNotification -> "Show notification"

@@ -525,6 +525,36 @@ fun ConditionConfigScreen(
                         )
                     }
 
+                    is Condition.VariableCompare -> {
+                        NothingInput(
+                            value = c.name,
+                            onValueChange = { condition = c.copy(name = it) },
+                            label = "Variable name",
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                        NothingEnumSelector(
+                            label = "Operator",
+                            value = c.op.name.enumLabel(),
+                            options = enumLabelList<CmpOp>(),
+                            onSelect = { op -> condition = c.copy(op = enumByLabel<CmpOp>(op)) },
+                        )
+                        Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                        NothingInput(
+                            value = c.expected,
+                            onValueChange = { condition = c.copy(expected = it) },
+                            label = "Expected value",
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+
+                    is Condition.NetworkMetered -> {
+                        NothingToggle(
+                            checked = c.metered,
+                            onCheckedChange = { condition = c.copy(metered = it) },
+                        )
+                    }
+
                     is Condition.ThermalLevel -> {
                         Text(
                             text = "Thermal level: 0 none · 1 light · 2 moderate · 3 severe · 4 critical · 5 emergency · 6 shutdown",

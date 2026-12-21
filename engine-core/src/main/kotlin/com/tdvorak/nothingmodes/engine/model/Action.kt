@@ -62,6 +62,8 @@ object ActionTypeIds {
     const val APP_USAGE_LIMITS = "app_usage_limits"
     const val PERIODIC_CLEANUP = "periodic_cleanup"
     const val OCR_TEXT = "ocr_text"
+    const val SET_VARIABLE = "set_variable"
+    const val WITH_POLICY = "with_policy"
     const val WAIT = "wait"
     const val WRITE_SETTING = "write_setting"
     const val SET_AUTO_ROTATE = "set_auto_rotate"
@@ -902,7 +904,27 @@ sealed interface Action {
     data class OcrText(
         val imageUri: String = "",
     ) : Action
+
+    /** Sets a user-defined automation variable (supports `{token}` expansion). */
+    @Serializable
+    @SerialName(ActionTypeIds.SET_VARIABLE)
+    data class SetVariable(
+        val name: String = "",
+        val value: String = "",
+    ) : Action
+
+    /** Wraps an action with an execution error policy and optional pre-delay. */
+    @Serializable
+    @SerialName(ActionTypeIds.WITH_POLICY)
+    data class WithPolicy(
+        val action: Action,
+        val onError: ActionErrorPolicy = ActionErrorPolicy.CONTINUE,
+        val delayMs: Long = 0L,
+    ) : Action
 }
+
+@Serializable
+enum class ActionErrorPolicy { CONTINUE, RETRY_ONCE, STOP }
 
 @Serializable
 enum class HttpMethod { GET, POST, PUT, DELETE }
@@ -942,6 +964,7 @@ val Action.isGlyphAction: Boolean
             -> true
             is Action.GlyphTurnOff -> false
             is Action.Conditional -> action.isGlyphAction
+            is Action.WithPolicy -> action.isGlyphAction
             is Action.Group -> actions.any { it.isGlyphAction }
             else -> false
         }
@@ -986,6 +1009,7 @@ val Action.canRestore: Boolean
             is Action.SetNothingFeature,
             -> true
             is Action.Conditional -> action.canRestore
+            is Action.WithPolicy -> action.canRestore
             is Action.Group -> actions.any { it.canRestore }
             else -> false
         }
@@ -1028,6 +1052,7 @@ fun Action.withRestore(restore: Boolean): Action =
         is Action.SetOneHandedMode -> copy(restore = restore)
         is Action.SetNothingFeature -> copy(restore = restore)
         is Action.Conditional -> copy(action = action.withRestore(restore))
+        is Action.WithPolicy -> copy(action = action.withRestore(restore))
         is Action.Group -> copy(actions = actions.map { it.withRestore(restore) })
         else -> this
     }
@@ -1071,6 +1096,7 @@ val Action.supportsRestore: Boolean
             is Action.SetOneHandedMode -> restore
             is Action.SetNothingFeature -> restore
             is Action.Conditional -> action.supportsRestore
+            is Action.WithPolicy -> action.supportsRestore
             is Action.Group -> actions.any { it.supportsRestore }
             else -> false
         }
@@ -1116,30 +1142,53 @@ val Action.affectedSettings: Set<String>
             is Action.SetNothingFeature -> setOf(feature)
             is Action.WriteSetting -> setOf(key)
             is Action.Conditional -> action.affectedSettings
+            is Action.WithPolicy -> action.affectedSettings
             is Action.Group -> actions.flatMap { it.affectedSettings }.toSet()
             else -> emptySet()
         }
 
 /** The outermost only-if gate attached directly to this action, if any. */
 val Action.conditionGate: Condition?
-    get() = (this as? Action.Conditional)?.condition
+    get() =
+        when (this) {
+            is Action.Conditional -> condition
+            is Action.WithPolicy -> action.conditionGate
+            else -> null
+        }
 
 /** Returns this action with [condition] as its outermost gate; null removes it. */
 fun Action.withConditionGate(condition: Condition?): Action =
     when {
+        this is Action.WithPolicy -> copy(action = action.withConditionGate(condition))
         condition == null -> (this as? Action.Conditional)?.action ?: this
         this is Action.Conditional -> copy(condition = condition)
         else -> Action.Conditional(condition, this)
     }
 
-/** Removes the outer gate for display/editing; nested gates are preserved as data. */
-fun Action.ungatedSelf(): Action = (this as? Action.Conditional)?.action ?: this
+/** Removes the outer gate and policy wrapper for display/editing; nested gates are preserved as data. */
+fun Action.ungatedSelf(): Action =
+    when (this) {
+        is Action.Conditional -> action.ungatedSelf()
+        is Action.WithPolicy -> action.ungatedSelf()
+        else -> this
+    }
 
 /** Whether this action or anything inside it carries an only-if gate. */
 val Action.hasConditionGates: Boolean
     get() =
         when (this) {
             is Action.Conditional -> true
+            is Action.WithPolicy -> action.hasConditionGates
             is Action.Group -> actions.any { it.hasConditionGates }
+            else -> false
+        }
+
+/** Whether this action or anything inside it requires schema v3. */
+val Action.usesV3Action: Boolean
+    get() =
+        when (this) {
+            is Action.SetVariable, is Action.WithPolicy -> true
+            is Action.Conditional -> action.usesV3Action
+            is Action.Group -> actions.any { it.usesV3Action }
             else -> false
         }
