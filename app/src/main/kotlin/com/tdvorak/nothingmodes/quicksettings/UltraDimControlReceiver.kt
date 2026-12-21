@@ -7,6 +7,7 @@ import com.tdvorak.nothingmodes.capabilities.controllers.UltraDimController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -28,6 +29,18 @@ class UltraDimControlReceiver : BroadcastReceiver() {
             ACTION_DIM_PAUSE -> UltraDimController.pauseFor(context, PAUSE_MS)
             ACTION_DIM_PAUSE_REDUCE -> UltraDimController.adjustPauseBy(context, -PAUSE_MS)
             ACTION_DIM_RESUME -> UltraDimController.resumePause(context)
+            ACTION_DIM_DISMISSED -> {
+                UltraDimNotifier.sync(context)
+                val pending = goAsync()
+                scope.launch {
+                    try {
+                        delay(DISMISSED_RETRY_MS)
+                        UltraDimNotifier.sync(context)
+                    } finally {
+                        pending.finish()
+                    }
+                }
+            }
             ACTION_DIM_ON -> {
                 // Re-arm at the level the still-active mode configured.
                 val pending = goAsync()
@@ -51,8 +64,10 @@ class UltraDimControlReceiver : BroadcastReceiver() {
         const val ACTION_DIM_PAUSE = "com.tdvorak.nothingmodes.ULTRA_DIM_PAUSE"
         const val ACTION_DIM_PAUSE_REDUCE = "com.tdvorak.nothingmodes.ULTRA_DIM_PAUSE_REDUCE"
         const val ACTION_DIM_RESUME = "com.tdvorak.nothingmodes.ULTRA_DIM_RESUME"
+        const val ACTION_DIM_DISMISSED = "com.tdvorak.nothingmodes.ULTRA_DIM_DISMISSED"
         private const val STEP = 10
         private const val PAUSE_MS = 5 * 60 * 1000L
+        private const val DISMISSED_RETRY_MS = 1_000L
         private const val DEFAULT_ON = 50
     }
 }

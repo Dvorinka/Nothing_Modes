@@ -1,0 +1,71 @@
+package com.tdvorak.nothingmodes.quicksettings
+
+import android.app.NotificationManager
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Looper
+import androidx.test.core.app.ApplicationProvider
+import com.tdvorak.nothingmodes.capabilities.controllers.UltraDimController
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class UltraDimNotifierTest {
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val notificationManager = context.getSystemService(NotificationManager::class.java)
+
+    @After
+    fun resetDimmer() {
+        UltraDimController.hide(context)
+        notificationManager.cancel(ULTRA_DIM_NOTIFICATION_ID)
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    @Test
+    fun `dismissing the active notification posts its replacement`() {
+        setPercent(60)
+        UltraDimNotifier.sync(context)
+        val posted = shadowOf(notificationManager).getNotification(ULTRA_DIM_NOTIFICATION_ID)
+        assertNotNull(posted)
+        assertNotNull(posted.deleteIntent)
+        val deleteIntent = shadowOf(posted.deleteIntent)
+        assertTrue(deleteIntent.isBroadcast)
+        assertEquals(UltraDimControlReceiver.ACTION_DIM_DISMISSED, deleteIntent.savedIntent.action)
+        assertEquals(UltraDimControlReceiver::class.java.name, deleteIntent.savedIntent.component?.className)
+
+        val receiver = UltraDimControlReceiver()
+        context.registerReceiver(
+            receiver,
+            IntentFilter(UltraDimControlReceiver.ACTION_DIM_DISMISSED),
+            Context.RECEIVER_NOT_EXPORTED,
+        )
+        try {
+            notificationManager.cancel(ULTRA_DIM_NOTIFICATION_ID)
+            context.sendBroadcast(Intent(UltraDimControlReceiver.ACTION_DIM_DISMISSED))
+            shadowOf(Looper.getMainLooper()).idle()
+
+            assertNotNull(shadowOf(notificationManager).getNotification(ULTRA_DIM_NOTIFICATION_ID))
+        } finally {
+            context.unregisterReceiver(receiver)
+        }
+    }
+
+    private fun setPercent(value: Int) {
+        val field = UltraDimController::class.java.getDeclaredField("percent")
+        field.isAccessible = true
+        field.setInt(UltraDimController, value)
+    }
+
+    private companion object {
+        const val ULTRA_DIM_NOTIFICATION_ID = 4100
+    }
+}
