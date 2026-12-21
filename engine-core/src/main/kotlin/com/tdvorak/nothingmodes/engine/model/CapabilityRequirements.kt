@@ -403,7 +403,7 @@ object CapabilityRequirements {
             is Condition.RingerMode -> setOf(CapabilityIds.STATE_READER_BUILTIN)
             is Condition.AirplaneModeOn -> setOf(CapabilityIds.STATE_READER_SETTING)
             is Condition.NfcEnabled -> setOf(CapabilityIds.STATE_READER_SETTING)
-            is Condition.LocationEnabled -> setOf(CapabilityIds.STATE_LOCATION)
+            is Condition.LocationEnabled -> setOf(CapabilityIds.STATE_READER_BUILTIN)
             is Condition.CallStateCondition -> setOf(CapabilityIds.TRIGGER_PHONE_CALL)
             is Condition.AlarmRinging -> setOf(CapabilityIds.STATE_READER_BUILTIN)
             is Condition.ScreenTime -> setOf(CapabilityIds.STATE_FOREGROUND_APP)

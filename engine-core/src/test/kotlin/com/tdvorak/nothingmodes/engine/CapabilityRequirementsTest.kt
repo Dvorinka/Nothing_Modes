@@ -127,10 +127,22 @@ class CapabilityRequirementsTest {
             CapabilityRequirements.derive(
                 Trigger.Geofence(lat = 0.0, lng = 0.0, radiusM = 10.0, transition = Transition.ENTER),
                 emptyList(),
-                Condition.LocationEnabled(enabled = true),
+                Condition.AtLocation(lat = 0.0, lng = 0.0, radiusM = 10.0),
             )
         assertTrue(CapabilityIds.TRIGGER_GEOFENCE in caps)
         assertTrue(CapabilityIds.STATE_LOCATION in caps)
+    }
+
+    @Test
+    fun `location enabled condition does not require a location permission`() {
+        val caps =
+            CapabilityRequirements.derive(
+                Trigger.Immediate,
+                emptyList(),
+                Condition.LocationEnabled(enabled = true),
+            )
+        assertTrue(CapabilityIds.STATE_READER_BUILTIN in caps)
+        assertFalse(CapabilityIds.STATE_LOCATION in caps)
     }
 
     @Test
