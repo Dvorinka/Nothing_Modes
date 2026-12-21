@@ -49,7 +49,8 @@ class AutomationNotificationListener : NotificationListenerService() {
 
     override fun onDestroy() {
         scope.cancel()
-        database?.close()
+        // The database is process-shared now; this service must not close the
+        // connection pool out from under AutomationService or the UI.
         database = null
         super.onDestroy()
     }

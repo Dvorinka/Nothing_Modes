@@ -95,15 +95,28 @@ abstract class NothingModesDatabase : RoomDatabase() {
                 }
             }
 
+        private val instances = mutableMapOf<String, NothingModesDatabase>()
+
+        /**
+         * Process-wide single connection pool per database file. Room does not
+         * serialize writers across separately built instances; the notification
+         * listener historically owned one while Hilt owned another, producing
+         * SQLITE_BUSY when automation writes overlapped notification-log writes.
+         */
         fun build(
             context: Context,
             name: String = "nothing_modes.db",
         ): NothingModesDatabase =
-            Room
-                .databaseBuilder(context, NothingModesDatabase::class.java, name)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
-                .fallbackToDestructiveMigrationOnDowngrade()
-                .build()
+            synchronized(instances) {
+                instances.getOrPut(name) {
+                    Room
+                        .databaseBuilder(context.applicationContext, NothingModesDatabase::class.java, name)
+                        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                        .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
+                        .fallbackToDestructiveMigrationOnDowngrade()
+                        .build()
+                }
+            }
 
         fun inMemory(context: Context): NothingModesDatabase =
             Room
