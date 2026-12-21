@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.19.34]
+
+### Fixed
+- Fixed the production `SQLiteDatabaseLockedException` crash loop. The automation engine, UI, and notification listener now share one Room connection pool in WAL mode instead of competing through independent database instances.
+- Exact-alarm and other special-access rows no longer crash on Android 11 or OEMs that removed the specific system-settings page; they fall back to the generic Settings home.
+- The monitoring services no longer crash when app notifications or their foreground-service channel are blocked. They skip foreground promotion and stop cleanly instead of being killed by Android.
+- Read Aloud/TTS actions can bind to the system speech engine on Android 11 and later after declaring the required package-visibility query.
+- Location on/off conditions no longer require precise location permission. They use Android's built-in location-services state as intended; only At Location conditions still need location access.
+
+## [0.19.33]
+
+### Added
+- Per-action conditional (ONLY IF) gates, with fire-time gate decisions preserved across re-applies and manual runs bypassing gates.
+
 ## [0.19.32]
 
 ### Added

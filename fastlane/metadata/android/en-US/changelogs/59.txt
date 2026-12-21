@@ -1,0 +1,1 @@
+Hotfix: fixes database-lock crash loops, exact-alarm settings crashes on Android 11/OEMs, foreground-monitor notification crashes, TTS package visibility on Android 11+, and incorrect location-permission gating for Location on/off conditions - v0.19.34.
