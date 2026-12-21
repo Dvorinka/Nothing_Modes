@@ -1,7 +1,5 @@
 package com.tdvorak.nothingmodes.automation.lifecycle
 
-import android.annotation.SuppressLint
-import android.app.ForegroundServiceStartNotAllowedException
 import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationChannel
@@ -104,9 +102,6 @@ class AutomationService : Service() {
 
     @Volatile private var lastStartId = 0
 
-    // ForegroundServiceStartNotAllowedException exists only on API 31+; the
-    // catch is inert below it — lint just can't see that.
-    @SuppressLint("NewApi")
     override fun onCreate() {
         // Deadline runs from startForegroundService(), and super.onCreate()
         // is Hilt injection on this thread. Promote first. Doing it after
@@ -114,30 +109,22 @@ class AutomationService : Service() {
         // ForegroundServiceDidNotStartInTimeException on a cold start.
         // onStartCommand re-asserts after maybeStop() drops foreground.
         createNotificationChannel()
-        try {
-            startForeground(NOTIFICATION_ID, buildNotification())
-        } catch (e: ForegroundServiceStartNotAllowedException) {
-            android.util.Log.w("AutomationService", "Foreground start not allowed at create; retry in onStartCommand", e)
+        if (!promoteToForeground()) {
+            android.util.Log.w("AutomationService", "Foreground promotion failed at create; retry in onStartCommand")
         }
         super.onCreate()
     }
 
-    // ForegroundServiceStartNotAllowedException exists only on API 31+; the
-    // catch is inert below it — lint just can't see that.
-    @SuppressLint("NewApi")
     override fun onStartCommand(
         intent: Intent?,
         flags: Int,
         startId: Int,
     ): Int {
-        try {
-            startForeground(NOTIFICATION_ID, buildNotification())
-        } catch (e: ForegroundServiceStartNotAllowedException) {
-            // The dispatch was accepted while eligible, but eligibility was
-            // revoked before the service came up. Stopping before the
-            // FGS-start deadline also avoids the did-not-start-in-time
-            // exception; the event is dropped.
-            android.util.Log.w("AutomationService", "Foreground start not allowed; dropping dispatch", e)
+        if (!promoteToForeground()) {
+            // Stopping before the FGS-start deadline avoids both the
+            // did-not-start-in-time exception and the remote bad-notification
+            // crash when the user has blocked this channel.
+            android.util.Log.w("AutomationService", "Foreground promotion failed; dropping dispatch")
             stopSelf(startId)
             return START_NOT_STICKY
         }
@@ -1179,6 +1166,9 @@ class AutomationService : Service() {
         scope.cancel()
         super.onDestroy()
     }
+
+    private fun promoteToForeground(): Boolean =
+        ForegroundServicePromoter.promoteSpecialUse(this, NOTIFICATION_ID, buildNotification(), CHANNEL_ID)
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
