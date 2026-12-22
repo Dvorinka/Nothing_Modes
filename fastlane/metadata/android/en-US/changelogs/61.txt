@@ -1,0 +1,1 @@
+Fixes background startup crashes that could freeze launch or make modes unreliable, corrects charging status while plugged in, makes Read Aloud report speech-engine errors promptly, and aligns Location status with the system switch - v0.20.1.
