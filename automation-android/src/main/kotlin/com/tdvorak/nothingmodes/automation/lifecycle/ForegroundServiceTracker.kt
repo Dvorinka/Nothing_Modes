@@ -20,6 +20,8 @@ internal object ForegroundServiceTracker {
     val isAnyForeground: Boolean
         get() = foregroundServices.isNotEmpty()
 
+    fun isForeground(className: String): Boolean = foregroundServices.contains(className)
+
     fun markForeground(service: Service) {
         foregroundServices.add(service.javaClass.name)
     }

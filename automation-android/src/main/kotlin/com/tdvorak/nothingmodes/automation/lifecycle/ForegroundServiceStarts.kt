@@ -16,9 +16,18 @@ import androidx.core.content.ContextCompat
  * Returns true when the platform accepted the start call, so callers that
  * persist side effects can gate them on real delivery.
  */
-fun Context.startForegroundServiceSafely(intent: Intent): Boolean =
-    runCatching { ContextCompat.startForegroundService(this, intent) }
+fun Context.startForegroundServiceSafely(intent: Intent): Boolean {
+    val targetClass = intent.component?.className
+    val alreadyForeground = targetClass?.let(ForegroundServiceTracker::isForeground) == true
+    return runCatching {
+        if (alreadyForeground) {
+            startService(intent)
+        } else {
+            ContextCompat.startForegroundService(this, intent)
+        }
+    }
         .onFailure { Log.w(TAG, "FGS start rejected for ${intent.action}", it) }
         .isSuccess
+}
 
 private const val TAG = "FgsStart"
