@@ -251,7 +251,11 @@ class CustomBuilderViewModel
             _pendingDraft.value = null
             runCatching { Json.decodeFromString<BuilderDraft>(draft.draftJson).toState() }
                 .getOrNull()
-                ?.let { _state.value = it }
+                ?.let {
+                    undoHistory.clear()
+                    _canUndo.value = false
+                    _state.value = it
+                }
         }
 
         /** Drop the saved draft without restoring it. */
@@ -312,6 +316,8 @@ class CustomBuilderViewModel
             viewModelScope.launch {
                 val automation = store.get(AutomationId(automationId)) ?: return@launch
                 _editingId.value = automationId
+                undoHistory.clear()
+                _canUndo.value = false
                 val condition = automation.conditions
                 val negatedOptions = (condition as? Condition.Not)?.cond as? Condition.Or
                 _state.value =
