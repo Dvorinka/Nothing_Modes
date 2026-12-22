@@ -14,8 +14,8 @@ import com.tdvorak.nothingmodes.automation.lifecycle.startForegroundServiceSafel
  * Alarms armed while the grant was denied go through setAndAllowWhileIdle and
  * carry an inexact window (observed up to +1h under Doze). Granting the
  * permission later does not re-arm them — they stay inexact until the next
- * store mutation or boot. Call [onAppAlive] from process start and activity
- * resume so the transition is caught whichever way the grant arrives.
+ * store mutation or boot. Call [onAppAlive] while the activity is visible
+ * so Android permits the service start.
  */
 object ExactAlarmSync {
     private const val PREFS = "exact_alarm_sync"
@@ -37,9 +37,7 @@ object ExactAlarmSync {
             return
         }
 
-        // Persist only after the service actually accepted the work — on a
-        // background-forbidden process start the launch is rejected, and
-        // retrying on the next alive-event is cheap.
+        // Retry on the next resume if Android rejected the start.
         val intent =
             Intent(context, AutomationService::class.java).apply {
                 action = AutomationService.ACTION_RESCHEDULE

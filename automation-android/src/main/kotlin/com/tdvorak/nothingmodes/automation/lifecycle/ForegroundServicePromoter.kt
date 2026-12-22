@@ -35,6 +35,7 @@ internal object ForegroundServicePromoter {
             } else {
                 service.startForeground(notificationId, notification)
             }
+            ForegroundServiceTracker.markForeground(service)
             true
         } catch (e: Exception) {
             Log.w(TAG, "${service.javaClass.simpleName}: foreground promotion failed", e)

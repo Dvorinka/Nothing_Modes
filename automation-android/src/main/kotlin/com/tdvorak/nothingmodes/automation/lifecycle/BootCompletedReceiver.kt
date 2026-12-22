@@ -3,10 +3,6 @@ package com.tdvorak.nothingmodes.automation.lifecycle
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import androidx.work.ExistingWorkPolicy
-import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.OutOfQuotaPolicy
-import androidx.work.WorkManager
 
 /**
  * Reschedules all armed automations after device reboot, and re-arms the
@@ -14,9 +10,12 @@ import androidx.work.WorkManager
  * epoch-based, so a zone switch otherwise leaves every automation firing at
  * the old zone's instant.
  *
- * Android 15: BOOT_COMPLETED can no longer start `specialUse` foreground
- * services directly — hop through an expedited WorkManager job, which is
- * exempt from the restriction, and let [BootWorker] perform the starts.
+ * BOOT_COMPLETED, MY_PACKAGE_REPLACED, TIME_CHANGED, and TIMEZONE_CHANGED
+ * receivers are explicit foreground-service-start exemptions. Android 15
+ * blocks only dataSync/camera/mediaPlayback/phoneCall/mediaProjection/
+ * microphone from boot; both services here are specialUse. Starting them in
+ * the receiver preserves that exemption - deferring to WorkManager runs the
+ * same start later without it.
  */
 class BootCompletedReceiver : BroadcastReceiver() {
     override fun onReceive(
@@ -35,20 +34,12 @@ class BootCompletedReceiver : BroadcastReceiver() {
                 else -> return
             }
 
-        // jarvis: if expedited quota is exhausted the job degrades to regular
-        // work and the FGS starts may be refused — services then come up on
-        // next app launch; revisit only if that proves common on Android 15.
-        val work =
-            OneTimeWorkRequestBuilder<BootWorker>()
-                .setInputData(
-                    androidx.work.workDataOf(
-                        BootWorker.KEY_SERVICE_ACTION to serviceAction,
-                    ),
-                )
-                .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
-                .build()
-        WorkManager
-            .getInstance(context)
-            .enqueueUniqueWork(BootWorker.WORK_NAME, ExistingWorkPolicy.REPLACE, work)
+        context.startForegroundServiceSafely(
+            Intent(context, AutomationService::class.java)
+                .setAction(serviceAction),
+        )
+        context.startForegroundServiceSafely(
+            Intent(context, PersistentMonitorService::class.java),
+        )
     }
 }

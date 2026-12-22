@@ -2,6 +2,7 @@ package com.tdvorak.nothingmodes.capabilities.controllers
 
 import android.content.Context
 import android.os.Build
+import android.speech.tts.TextToSpeech
 import androidx.test.core.app.ApplicationProvider
 import com.tdvorak.nothingmodes.engine.model.Action
 import com.tdvorak.nothingmodes.engine.model.AutomationId
@@ -12,6 +13,8 @@ import com.tdvorak.nothingmodes.engine.runtime.ActionResult
 import com.tdvorak.nothingmodes.engine.runtime.FireContext
 import com.tdvorak.nothingmodes.nothing.NothingGlyphMatrixProvider
 import com.tdvorak.nothingmodes.nothing.NothingGlyphProvider
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -20,6 +23,8 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowTextToSpeech
 
 @RunWith(RobolectricTestRunner::class)
 class RealActionExecutorGlyphTest {
@@ -115,6 +120,41 @@ class RealActionExecutorGlyphTest {
         runTest {
             val result = executor().execute(Action.CopyText("hello"), fireContext)
             assertEquals(ActionResult.Success, result)
+        }
+
+    @Test
+    fun `Read Aloud reports a modern speech engine error without waiting for timeout`() =
+        runTest {
+            val result = async(start = CoroutineStart.UNDISPATCHED) {
+                executor().execute(Action.SpeakText("Charging started"), fireContext)
+            }
+            val speech = shadowOf(ShadowTextToSpeech.getLastTextToSpeechInstance())
+            speech.onInitListener.onInit(TextToSpeech.SUCCESS)
+            testScheduler.runCurrent()
+            assertEquals("Charging started", speech.lastSpokenText)
+            val listener = speech.utteranceProgressListener
+            listener.onError("utterance", TextToSpeech.ERROR)
+            listener.onDone("utterance")
+            assertEquals(ActionResult.Failure("TTS error ${TextToSpeech.ERROR}"), result.await())
+            assertTrue(speech.isShutdown)
+        }
+
+    @Test
+    @Suppress("DEPRECATION")
+    fun `Read Aloud reports a legacy speech engine error without waiting for timeout`() =
+        runTest {
+            val result = async(start = CoroutineStart.UNDISPATCHED) {
+                executor().execute(Action.SpeakText("Charging started"), fireContext)
+            }
+            val speech = shadowOf(ShadowTextToSpeech.getLastTextToSpeechInstance())
+            speech.onInitListener.onInit(TextToSpeech.SUCCESS)
+            testScheduler.runCurrent()
+            assertEquals("Charging started", speech.lastSpokenText)
+            val listener = speech.utteranceProgressListener
+            listener.onError("utterance")
+            listener.onDone("utterance")
+            assertEquals(ActionResult.Failure("TTS error"), result.await())
+            assertTrue(speech.isShutdown)
         }
 
     @Test

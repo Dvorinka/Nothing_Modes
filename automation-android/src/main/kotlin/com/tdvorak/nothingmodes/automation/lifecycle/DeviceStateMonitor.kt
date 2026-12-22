@@ -16,7 +16,6 @@ import android.net.ConnectivityManager
 import android.net.wifi.WifiManager
 import android.nfc.NfcAdapter
 import android.nfc.NfcManager
-import android.os.BatteryManager
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
@@ -24,6 +23,8 @@ import android.os.PowerManager
 import android.provider.Settings
 import android.telephony.TelephonyManager
 import androidx.core.content.ContextCompat
+import com.tdvorak.nothingmodes.capabilities.controllers.batteryChargingState
+import com.tdvorak.nothingmodes.capabilities.controllers.readLocationEnabled
 import com.tdvorak.nothingmodes.engine.model.DeviceStateKeys
 
 /**
@@ -97,6 +98,10 @@ class DeviceStateMonitor(
         value: String,
     ) = emit(key, value)
 
+    internal fun onBatteryChanged(intent: Intent) {
+        intent.chargingStatus()?.let { emit(DeviceStateKeys.CHARGING_STATUS, it) }
+    }
+
     /** Emits an event only when the value differs from the last seen one. */
     private fun emit(
         key: String,
@@ -138,7 +143,7 @@ class DeviceStateMonitor(
     private fun readAll(): Map<String, String> {
         val out = mutableMapOf<String, String>()
         SETTINGS_KEYS.forEach { (key, reader) -> out[key] = reader(this) }
-        RUNTIME_KEYS.forEach { (key, reader) -> out[key] = reader(this) }
+        RUNTIME_KEYS.forEach { (key, reader) -> reader(this)?.let { out[key] = it } }
         return out
     }
 
@@ -205,21 +210,7 @@ class DeviceStateMonitor(
         )
     }
 
-    private fun readLocation(): String {
-        val lm = context.getSystemService(LocationManager::class.java) ?: return "false"
-        return bool(
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                lm.isLocationEnabled
-            } else {
-                @Suppress("DEPRECATION")
-                Settings.Secure.getInt(
-                    context.contentResolver,
-                    Settings.Secure.LOCATION_MODE,
-                    Settings.Secure.LOCATION_MODE_OFF,
-                ) != Settings.Secure.LOCATION_MODE_OFF
-            },
-        )
-    }
+    private fun readLocation(): String? = context.readLocationEnabled()?.toString()
 
     private fun readHotspot(): String {
         val wm = context.applicationContext.getSystemService(WifiManager::class.java) ?: return "false"
@@ -308,11 +299,11 @@ class DeviceStateMonitor(
         }
     }
 
-    private fun readChargingStatus(): String {
-        val intent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-        val plugged = intent?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0
-        return if (plugged != 0) "charging" else "discharging"
-    }
+    private fun readChargingStatus(): String? =
+        context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.chargingStatus()
+
+    private fun Intent.chargingStatus(): String? =
+        batteryChargingState()?.let { if (it) "charging" else "discharging" }
 
     private fun readOrientation(): String {
         return when (context.resources.configuration.orientation) {
@@ -544,7 +535,7 @@ class DeviceStateMonitor(
             )
 
         /** Runtime-API keys: device-state key -> reader. */
-        private val RUNTIME_KEYS: List<Pair<String, DeviceStateMonitor.() -> String>> =
+        private val RUNTIME_KEYS: List<Pair<String, DeviceStateMonitor.() -> String?>> =
             listOf(
                 DeviceStateKeys.DND_ACTIVE to { readDnd() },
                 DeviceStateKeys.RINGER_MODE to { readRingerMode() },

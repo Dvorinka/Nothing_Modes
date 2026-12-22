@@ -74,12 +74,7 @@ class AndroidStateProvider(
                 if (level >= 0 && scale > 0) (level * 100) / scale else -1
             } ?: -1
 
-        val isCharging =
-            batteryIntent?.let {
-                val status = it.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
-                status == BatteryManager.BATTERY_STATUS_CHARGING ||
-                    status == BatteryManager.BATTERY_STATUS_FULL
-            } ?: false
+        val isCharging = batteryIntent?.batteryChargingState() == true
 
         val (wifiConnected, wifiSsid) = readWifiState()
         val (btConnected, btName) = readBluetoothState()
@@ -149,7 +144,7 @@ class AndroidStateProvider(
 
         values["airplane_mode"] = readAirplaneMode().toString()
         values["nfc_enabled"] = readNfcEnabled().toString()
-        values["location_enabled"] = readLocationEnabled().toString()
+        context.readLocationEnabled()?.let { values["location_enabled"] = it.toString() }
 
         // Companion devices (CMF Watch, Ear, ...) ride bonded Bluetooth —
         // expose their names so conditions can match on them.
@@ -459,19 +454,6 @@ class AndroidStateProvider(
             val nfcManager = context.getSystemService(NfcManager::class.java)
             val adapter = nfcManager?.defaultAdapter
             adapter != null && adapter.isEnabled
-        } catch (e: SecurityException) {
-            false
-        }
-
-    private fun readLocationEnabled(): Boolean =
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                val locationManager = context.getSystemService(LocationManager::class.java)
-                locationManager?.isLocationEnabled ?: false
-            } else {
-                val mode = Settings.Secure.getInt(context.contentResolver, Settings.Secure.LOCATION_MODE, Settings.Secure.LOCATION_MODE_OFF)
-                mode != Settings.Secure.LOCATION_MODE_OFF
-            }
         } catch (e: SecurityException) {
             false
         }
