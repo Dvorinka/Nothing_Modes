@@ -443,6 +443,28 @@ fun ActionConfigScreen(
                         )
                     }
 
+                    is Action.SetVariable -> {
+                        NothingInput(
+                            value = a.name,
+                            onValueChange = { action = a.copy(name = it) },
+                            label = "Variable name",
+                        )
+                        Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                        NothingInput(
+                            value = a.value,
+                            onValueChange = { action = a.copy(value = it) },
+                            label = "Value (supports {tokens})",
+                        )
+                    }
+
+                    is Action.WithPolicy -> {
+                        Text(
+                            text = "Configured via step policy wrapper (${a.onError.name.lowercase()}, delay ${a.delayMs}ms).",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+
                     is Action.TextTransform -> {
                         NothingInput(
                             value = a.input,

@@ -1,24 +1,34 @@
 package com.tdvorak.nothingmodes.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.rememberSplineBasedDecay
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
@@ -34,22 +44,30 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -60,33 +78,56 @@ import com.tdvorak.nothingmodes.capabilities.CapabilitiesCache
 import com.tdvorak.nothingmodes.capabilities.DeviceCapabilities
 import com.tdvorak.nothingmodes.engine.model.Action
 import com.tdvorak.nothingmodes.engine.model.Automation
+import com.tdvorak.nothingmodes.engine.model.CmpOp
 import com.tdvorak.nothingmodes.engine.model.AutomationId
 import com.tdvorak.nothingmodes.engine.model.Condition
 import com.tdvorak.nothingmodes.engine.model.EngineJson
 import com.tdvorak.nothingmodes.engine.model.Trigger
+import com.tdvorak.nothingmodes.engine.model.affectedSettings
+import com.tdvorak.nothingmodes.engine.model.supportsRestore
+import com.tdvorak.nothingmodes.engine.model.conditionGate
 import com.tdvorak.nothingmodes.engine.model.ungatedSelf
-import com.tdvorak.nothingmodes.engine.model.actionDescription
+import com.tdvorak.nothingmodes.engine.runtime.AutomationDiagnostics
 import com.tdvorak.nothingmodes.engine.runtime.AutomationStore
+import com.tdvorak.nothingmodes.engine.runtime.DeviceState
+import com.tdvorak.nothingmodes.engine.runtime.Engine
+import com.tdvorak.nothingmodes.engine.runtime.PlannedActionDisposition
 import com.tdvorak.nothingmodes.engine.runtime.PrivacyScrubber
+import com.tdvorak.nothingmodes.engine.runtime.StateProvider
+import com.tdvorak.nothingmodes.ui.theme.NothingBadgeTone
+import com.tdvorak.nothingmodes.ui.theme.NothingCard
+import com.tdvorak.nothingmodes.ui.theme.NothingCardCompact
 import com.tdvorak.nothingmodes.ui.theme.NothingColors
+import com.tdvorak.nothingmodes.ui.theme.NothingCompactPillButton
+import com.tdvorak.nothingmodes.ui.theme.NothingEyebrow
+import com.tdvorak.nothingmodes.ui.theme.LocalNothingDark
+import com.tdvorak.nothingmodes.ui.theme.NothingFilterChip
 import com.tdvorak.nothingmodes.ui.theme.NothingFonts
+import com.tdvorak.nothingmodes.ui.theme.NothingMicroTag
+import com.tdvorak.nothingmodes.ui.theme.NothingShapes
+import com.tdvorak.nothingmodes.ui.theme.NothingStatusDot
 import com.tdvorak.nothingmodes.ui.theme.NothingTopBar
+import com.tdvorak.nothingmodes.ui.theme.TopBarAction
+import com.tdvorak.nothingmodes.ui.theme.nothingDotMatrixBg
+import com.tdvorak.nothingmodes.ui.R
 import com.tdvorak.nothingmodes.ui.util.BuilderResults
 import com.tdvorak.nothingmodes.ui.util.DisplayUnits
 import com.tdvorak.nothingmodes.ui.util.collectBuilderResult
 import com.tdvorak.nothingmodes.ui.util.rememberUnits
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
-import javax.inject.Inject
-import kotlin.math.roundToInt
 
 /**
  * Node-graph view of an automation: WHEN → ONLY IF → THEN → ON END lanes,
- * pannable and zoomable. Nodes are editable — tap opens the same config
+ * pannable and zoomable. Nodes are editable - tap opens the same config
  * sheets the builder uses; long-press deletes; "+" adds.
  */
 @HiltViewModel
@@ -94,19 +135,54 @@ class AutomationGraphViewModel
     @Inject
     constructor(
         private val store: AutomationStore,
+        private val stateProvider: StateProvider,
+        private val engine: Engine,
     ) : ViewModel() {
         private val _automation = MutableStateFlow<Automation?>(null)
         val automation = _automation.asStateFlow()
 
+        private val _diagnostics = MutableStateFlow<AutomationDiagnostics?>(null)
+        val diagnostics = _diagnostics.asStateFlow()
+
+        private val _liveScenario = MutableStateFlow(CircuitScenario(wifi = false, lowBattery = false, charging = false))
+        val liveScenario = _liveScenario.asStateFlow()
+
         fun load(id: String) {
-            viewModelScope.launch { _automation.value = store.get(AutomationId(id)) }
+            viewModelScope.launch {
+                _automation.value = store.get(AutomationId(id))
+                if (_automation.value != null) simulate()
+            }
         }
+
+        private var simulationJob: Job? = null
+
+        internal fun simulate(scenario: CircuitScenario = CircuitScenario()) {
+            val current = _automation.value ?: return
+            simulationJob?.cancel()
+            simulationJob = viewModelScope.launch {
+                runCatching {
+                    val state = withContext(Dispatchers.IO) { stateProvider.read() }
+                    _liveScenario.value =
+                        CircuitScenario(
+                            wifi = state.wifiConnected,
+                            lowBattery = state.batteryLevel in 0..29,
+                            charging = state.isCharging,
+                        )
+                    val all = withContext(Dispatchers.IO) { store.all() }
+                    engine.evaluateDiagnostics(current, scenario.applyTo(state, current), all)
+                }.onSuccess { _diagnostics.value = it }
+            }
+        }
+
 
         fun update(transform: (Automation) -> Automation) {
             val current = _automation.value ?: return
             val next = transform(current)
             _automation.value = next
-            viewModelScope.launch { store.save(next) }
+            viewModelScope.launch {
+                store.save(next)
+                simulate()
+            }
         }
     }
 
@@ -179,7 +255,7 @@ private fun buildGraph(
         )
     nodes += addNode("add_when", Lane.WHEN, 1)
 
-    // ONLY IF — flatten the condition tree; combinators get their own nodes.
+    // ONLY IF - flatten the condition tree; combinators get their own nodes.
     val condNodes = mutableListOf<Pair<List<Int>, Condition>>()
     automation.conditions?.let { flattenCondition(it, emptyList(), condNodes) }
     condNodes.forEachIndexed { i, (path, cond) ->
@@ -351,6 +427,7 @@ fun AutomationGraphScreen(
     onConfigureTrigger: (String) -> Unit = {},
     onAddCondition: () -> Unit = {},
     onAddAction: () -> Unit = {},
+    onEdit: () -> Unit = {},
     viewModel: AutomationGraphViewModel = hiltViewModel(),
 ) {
     LaunchedEffect(automationId) { viewModel.load(automationId) }
@@ -372,7 +449,7 @@ fun AutomationGraphScreen(
     var pendingDelete by remember { mutableStateOf<GNode?>(null) }
     var pendingEndActions by remember { mutableStateOf(false) }
 
-    // Results arriving back from config/catalog screens — same typed
+    // Results arriving back from config/catalog screens - same typed
     // contract the simple builder uses (see BuilderResults).
     val backStackEntry by navController?.currentBackStackEntryAsState()
         ?: remember { mutableStateOf<NavBackStackEntry?>(null) }
@@ -399,25 +476,53 @@ fun AutomationGraphScreen(
         }
     }
 
+    var showEditor by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = showEditor) { showEditor = false }
     val data = automation
+    val diagnostics by viewModel.diagnostics.collectAsState()
+    val liveScenario by viewModel.liveScenario.collectAsState()
     val graph = remember(data, units) { data?.let { buildGraph(it, units, appLabel) } }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             NothingTopBar(
-                title = "GRAPH",
-                onBack = onBack,
+                title = data?.let { "${it.name} Flow" } ?: "Flow",
+                centerTitle = true,
+                onBack = { if (showEditor) showEditor = false else onBack() },
+                actions = if (showEditor) {
+                    listOf(TopBarAction("Simulate") { viewModel.simulate() })
+                } else {
+                    listOf(TopBarAction("Edit", onClick = onEdit))
+                },
             )
         },
     ) { padding ->
         if (data == null || graph == null) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
                 Text(
-                    "[ LOADING... ]",
+                    "Loading...",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = NothingFonts.mono(),
+                )
+            }
+            return@Scaffold
+        }
+
+        if (!showEditor) {
+            Column(
+                Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(20.dp),
+            ) {
+                AutomationCircuit(
+                    automation = data,
+                    diagnostics = diagnostics,
+                    liveScenario = liveScenario,
+                    simulating = false,
+                    onSimulate = viewModel::simulate,
+                    onEdit = onEdit,
+                    onEditNodes = { showEditor = true },
+                    includeSimulationState = true,
                 )
             }
             return@Scaffold
@@ -456,7 +561,7 @@ fun AutomationGraphScreen(
                                     panDeltas.addLast(panDelta)
                                     if (panDeltas.size > 6) panDeltas.removeFirst()
                                 }
-                                // Released — fling: average the trailing per-frame
+                                // Released - fling: average the trailing per-frame
                                 // deltas into a px/s velocity and decay to rest.
                                 if (panDeltas.isNotEmpty()) {
                                     var vx = 0f
@@ -475,8 +580,8 @@ fun AutomationGraphScreen(
                         },
             ) {
                 // Content canvas in unscaled dp-space; graphicsLayer applies pan/zoom.
-                // Children are offset-positioned and draw beyond the box bounds —
-                // nothing clips them. (requiredSize centers oversized content —
+                // Children are offset-positioned and draw beyond the box bounds -
+                // nothing clips them. (requiredSize centers oversized content -
                 // don't use it here.)
                 Box(
                     modifier =
@@ -507,7 +612,7 @@ fun AutomationGraphScreen(
                         val color = if (edge.dashed) accentColor else lineColor
                         val crossLane = kotlin.math.abs(b.x - a.x) > NODE_W.value
                         if (crossLane) {
-                            // Bezier for lane-to-lane links — reads as a flow
+                            // Bezier for lane-to-lane links - reads as a flow
                             // rather than a hard diagonal.
                             val dx = kotlin.math.abs(end.x - start.x) / 2f
                             drawPath(
@@ -562,8 +667,29 @@ fun AutomationGraphScreen(
 
                 graph.nodes.forEach { node ->
                     val pos = nodePos[node.id] ?: return@forEach
+                    val simColor =
+                        diagnostics?.let { diag ->
+                            when (val k = node.kind) {
+                                is NodeKind.ActionNode -> {
+                                    if (!k.end) {
+                                        when (diag.actions.getOrNull(k.index)?.disposition) {
+                                            PlannedActionDisposition.APPLY -> NothingColors.success
+                                            PlannedActionDisposition.SKIPPED_GATE -> NothingColors.warning
+                                            null -> null
+                                        }
+                                    } else {
+                                        null
+                                    }
+                                }
+                                is NodeKind.ConditionNode -> {
+                                    if (diag.allConditionsMet) NothingColors.success else NothingColors.accent
+                                }
+                                else -> null
+                            }
+                        }
                     GraphNodeBox(
                         node = node,
+                        simStatusColor = simColor,
                         modifier = Modifier.offset(x = pos.x.dp, y = pos.y.dp),
                         onClick = {
                             when (val k = node.kind) {
@@ -666,33 +792,674 @@ fun AutomationGraphScreen(
     }
 }
 
+data class CircuitScenario(
+    val wifi: Boolean? = null,
+    val lowBattery: Boolean? = null,
+    val charging: Boolean? = null,
+) {
+    fun applyTo(state: DeviceState, automation: Automation): DeviceState {
+        val wifiSsid = sequenceOf(automation.conditions)
+            .plus(automation.actions.asSequence().map { it.conditionGate })
+            .flatMap { circuitConditions(it) }
+            .filterIsInstance<Condition.WifiConnected>()
+            .firstNotNullOfOrNull { it.ssid }
+        return state.copy(
+            wifiConnected = wifi ?: state.wifiConnected,
+            wifiSsid = when (wifi) {
+                false -> null
+                true -> wifiSsid ?: state.wifiSsid
+                null -> state.wifiSsid
+            },
+            batteryLevel = when (lowBattery) {
+                true -> 22
+                false -> 74
+                null -> state.batteryLevel
+            },
+            isCharging = charging ?: state.isCharging,
+        )
+    }
+}
+
+private fun circuitConditions(condition: Condition?): Sequence<Condition> =
+    when (condition) {
+        null -> emptySequence()
+        is Condition.And -> condition.all.asSequence().flatMap(::circuitConditions)
+        is Condition.Or -> condition.any.asSequence().flatMap(::circuitConditions)
+        is Condition.Not -> circuitConditions(condition.cond)
+        else -> sequenceOf(condition)
+    }
+
+
+private fun compareCircuitValue(
+    actual: Double,
+    op: CmpOp,
+    expected: Double,
+): Boolean =
+    when (op) {
+        CmpOp.EQ -> actual == expected
+        CmpOp.NEQ -> actual != expected
+        CmpOp.GT -> actual > expected
+        CmpOp.LT -> actual < expected
+        CmpOp.GTE -> actual >= expected
+        CmpOp.LTE -> actual <= expected
+        CmpOp.CONTAINS -> false
+    }
+
+/** Evaluates only the device-state leaves the circuit simulator can control. */
+internal fun circuitConditionPass(
+    condition: Condition?,
+    scenario: CircuitScenario,
+    live: CircuitScenario,
+): Boolean? {
+    if (condition == null) return null
+    val wifi = scenario.wifi ?: live.wifi
+    val batteryLevel =
+        when (scenario.lowBattery ?: live.lowBattery) {
+            true -> 22.0
+            false -> 74.0
+            null -> null
+        }
+    val charging = scenario.charging ?: live.charging
+    return when (condition) {
+        is Condition.WifiConnected -> wifi
+        is Condition.BatteryLevel -> batteryLevel?.let { compareCircuitValue(it, condition.op, condition.level.toDouble()) }
+        is Condition.Charging -> charging?.let { it == condition.isCharging }
+        is Condition.And -> {
+            val parts = condition.all.map { circuitConditionPass(it, scenario, live) }
+            when {
+                false in parts -> false
+                parts.isNotEmpty() && parts.all { it == true } -> true
+                else -> null
+            }
+        }
+        is Condition.Or -> {
+            val parts = condition.any.map { circuitConditionPass(it, scenario, live) }
+            when {
+                true in parts -> true
+                parts.isNotEmpty() && parts.all { it == false } -> false
+                else -> null
+            }
+        }
+        is Condition.Not -> circuitConditionPass(condition.cond, scenario, live)?.let { !it }
+        else -> null
+    }
+}
+
+
+private enum class CircuitToggleKind { WIFI, BATTERY, CHARGING }
+
+private fun circuitToggleKind(condition: Condition?): CircuitToggleKind? {
+    val leaves = circuitConditions(condition).toList()
+    return when {
+        leaves.any { it is Condition.WifiConnected } -> CircuitToggleKind.WIFI
+        leaves.any { it is Condition.BatteryLevel } -> CircuitToggleKind.BATTERY
+        leaves.any { it is Condition.Charging } -> CircuitToggleKind.CHARGING
+        else -> null
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun CircuitScenarioChips(
+    scenario: CircuitScenario,
+    live: CircuitScenario = CircuitScenario(wifi = false, lowBattery = false, charging = false),
+    onChange: (CircuitScenario) -> Unit,
+) {
+    fun effective(value: Boolean?, liveValue: Boolean?): Boolean = value ?: liveValue ?: false
+    val wifi = effective(scenario.wifi, live.wifi)
+    val lowBattery = effective(scenario.lowBattery, live.lowBattery)
+    val charging = effective(scenario.charging, live.charging)
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        NothingFilterChip(
+            text = if (wifi) "Home Wi-Fi: ON" else "Home Wi-Fi: OFF",
+            selected = false,
+            onClick = { onChange(scenario.copy(wifi = !wifi)) },
+            onCard = true,
+            tone = if (wifi) NothingBadgeTone.GREEN else NothingBadgeTone.RED,
+        )
+        NothingFilterChip(
+            text = if (lowBattery) "Battery < 30%: YES" else "Battery < 30%: NO",
+            selected = false,
+            onClick = { onChange(scenario.copy(lowBattery = !lowBattery)) },
+            onCard = true,
+            tone = if (lowBattery) NothingBadgeTone.AMBER else NothingBadgeTone.NEUTRAL,
+        )
+        NothingFilterChip(
+            text = if (charging) "Charging: YES" else "Charging: NO",
+            selected = false,
+            onClick = { onChange(scenario.copy(charging = !charging)) },
+            onCard = true,
+            tone = if (charging) NothingBadgeTone.GREEN else NothingBadgeTone.NEUTRAL,
+        )
+    }
+}
+
+internal fun plannedRestoreCount(actions: List<Action>): Int =
+    actions.filter { it.supportsRestore }.flatMap { it.affectedSettings }.toSet().size
+
+private enum class CircuitStage(val label: String) {
+    TRIGGER("Trigger"),
+    GATE("Only if"),
+    APPLY("Apply"),
+    BRANCH("Branch gate"),
+    RESTORE("Restore loop"),
+}
+
+internal fun conditionModeLabel(condition: Condition?): String =
+    when {
+        condition is Condition.Or -> "ANY"
+        condition is Condition.Not && condition.cond is Condition.Or -> "NONE"
+        else -> "ALL"
+    }
+
+private fun circuitConditionTitle(condition: Condition, units: DisplayUnits): String =
+    when (condition) {
+        is Condition.WifiConnected -> condition.ssid?.let { "$it Wi-Fi connected" } ?: conditionDescription(condition, units)
+        else -> conditionDescription(condition, units)
+    }
+
+/** Short type name used inside circuit nodes and the inspector. */
+internal fun circuitActionDisplayName(
+    action: Action,
+    units: DisplayUnits,
+): String =
+    when (val unwrapped = action.ungatedSelf()) {
+        is Action.SetDnd -> "DND"
+        is Action.SetBrightness -> "Brightness"
+        is Action.SetUltraDim -> "Ultra Dim"
+        is Action.SetBatterySaver -> "Battery Saver"
+        is Action.Group -> unwrapped.name.ifBlank { "Group" }
+        else -> actionDescriptionWithGate(unwrapped, units).substringBefore(':')
+    }
+
+/** Compact value-forward label used when several actions share one circuit tile. */
+internal fun circuitActionNodeLabel(
+    action: Action,
+    units: DisplayUnits,
+): String =
+    when (val unwrapped = action.ungatedSelf()) {
+        is Action.SetDnd -> "DND"
+        is Action.SetBrightness -> "${((unwrapped.level * 100 + 127) / 255).coerceIn(0, 100)}%"
+        is Action.SetUltraDim -> if (unwrapped.percent <= 0) "Dim off" else "Dim ${unwrapped.percent}%"
+        else -> circuitActionDisplayName(unwrapped, units)
+    }
+
+/** Showcase-style rail title: type first, values carried by diff and gate pills. */
+internal fun actionRailTitle(
+    action: Action,
+    units: DisplayUnits,
+): String =
+    when (val unwrapped = action.ungatedSelf()) {
+        is Action.SetDnd -> "Do Not Disturb"
+        is Action.SetBrightness -> "Brightness"
+        is Action.SetUltraDim -> "Ultra Dim"
+        is Action.SetBatterySaver -> "Battery Saver"
+        else -> actionDescriptionWithGate(unwrapped, units).substringBefore(':')
+    }
+
+@Composable
+internal fun AutomationCircuit(
+    automation: Automation,
+    diagnostics: AutomationDiagnostics?,
+    liveScenario: CircuitScenario,
+    simulating: Boolean,
+    onSimulate: (CircuitScenario) -> Unit,
+    onEdit: () -> Unit,
+    onEditNodes: () -> Unit,
+    includeSimulationState: Boolean = false,
+) {
+    val units = rememberUnits()
+    val appLabel = rememberAppLabelResolver()
+    val gatedActions = automation.actions.filter { it.conditionGate != null }
+    val gateOpen = diagnostics?.allConditionsMet
+    val willApply = diagnostics?.actions.orEmpty().count { it.disposition == PlannedActionDisposition.APPLY }
+    val willSkip = diagnostics?.actions.orEmpty().count { it.disposition == PlannedActionDisposition.SKIPPED_GATE }
+    val restoreCount = diagnostics?.restoredKeys?.size ?: plannedRestoreCount(automation.actions)
+    val trigger = triggerDescription(automation.trigger, units, appLabel)
+    val condition = automation.conditions?.let { conditionDescription(it, units) } ?: "Always"
+    val primaryActions = automation.actions.filter { it.conditionGate == null }
+    val applyTitle = when (primaryActions.size) {
+        0 -> "No unconditional steps"
+        1 -> actionDescriptionWithGate(primaryActions.first(), units)
+        else -> "${primaryActions.size} unconditional steps"
+    }
+    val branchTitle = when (gatedActions.size) {
+        0 -> "No gated steps"
+        1 -> circuitActionDisplayName(gatedActions.first().ungatedSelf(), units)
+        else -> "${gatedActions.size} gated steps"
+    }
+    val restoreTitle = "Restore $restoreCount ${if (restoreCount == 1) "setting" else "settings"}"
+    val restoreNodeTitle = "Read-back $restoreCount ${if (restoreCount == 1) "setting" else "settings"}"
+    val applyNodeTitle =
+        when (primaryActions.size) {
+            0 -> "No unconditional steps"
+            1 -> circuitActionNodeLabel(primaryActions.first(), units)
+            else -> primaryActions.joinToString(" + ") { circuitActionNodeLabel(it, units) }
+        }
+    val firstGate = gatedActions.firstNotNullOfOrNull { it.conditionGate }
+    val globalCondition = automation.conditions
+    val branchGateMicro =
+        firstGate?.let {
+            val description = conditionDescription(it, units).uppercase()
+            if (it is Condition.BatteryLevel) description.replace("BATTERY", "BAT") else description
+        }
+    var scenario by remember(automation.id.value) { mutableStateOf(CircuitScenario()) }
+    var showConflicts by remember { mutableStateOf(false) }
+    var stage by rememberSaveable(automation.id.value) {
+        mutableStateOf(if (gatedActions.isNotEmpty()) CircuitStage.BRANCH else CircuitStage.TRIGGER)
+    }
+    var flowStep by rememberSaveable(automation.id.value) { mutableIntStateOf(-1) }
+    var flowRunning by remember(automation.id.value) { mutableStateOf(false) }
+    var flowGeneration by remember(automation.id.value) { mutableIntStateOf(0) }
+    val gatePassVisual =
+        circuitConditionPass(globalCondition, scenario, liveScenario)
+            ?: diagnostics?.allConditionsMet
+            ?: true
+    val branchPassVisual = firstGate?.let { circuitConditionPass(it, scenario, liveScenario) }
+    val gateToggleKind = circuitToggleKind(globalCondition)
+    val branchToggleKind = circuitToggleKind(firstGate)
+    val simulationOn = flowStep >= 0
+    val triggerLit = simulationOn && flowStep >= 0
+    val conditionLit = simulationOn && flowStep >= 1
+    val applyLit = simulationOn && flowStep >= 2 && gatePassVisual
+    val branchLit = simulationOn && flowStep >= 3 && gatePassVisual && branchPassVisual != false
+    val branchSkipped = simulationOn && flowStep >= 3 && gatePassVisual && branchPassVisual == false
+    val restoreLit = simulationOn && flowStep >= 4 && gatePassVisual
+
+    fun resetFlowSimulation() {
+        flowRunning = false
+        flowStep = -1
+        flowGeneration += 1
+    }
+
+    fun startFlowSimulation() {
+        flowStep = 0
+        flowRunning = true
+        flowGeneration += 1
+        onSimulate(scenario)
+    }
+
+    LaunchedEffect(flowGeneration) {
+        if (!flowRunning) return@LaunchedEffect
+        repeat(5) {
+            delay(360)
+            flowStep += 1
+        }
+        flowRunning = false
+    }
+    val inspectorK = when (stage) {
+        CircuitStage.TRIGGER -> "TRIGGER NODE"
+        CircuitStage.GATE -> "CONDITION GATE (${conditionModeLabel(globalCondition)})"
+        CircuitStage.APPLY -> "ACTION 01-${primaryActions.size.coerceAtLeast(1).toString().padStart(2, '0')}"
+        CircuitStage.BRANCH -> "BRANCH GATE"
+        CircuitStage.RESTORE -> "LIFECYCLE RESTORE LOOP"
+    }
+    val inspectorTitle = when (stage) {
+        CircuitStage.TRIGGER -> trigger
+        CircuitStage.GATE -> globalCondition?.let { circuitConditionTitle(it, units) } ?: condition
+        CircuitStage.APPLY -> primaryActions.joinToString { circuitActionDisplayName(it, units) }.ifBlank { applyTitle }
+        CircuitStage.BRANCH -> firstGate?.let { "ONLY IF ${conditionDescription(it, units)}" } ?: branchTitle
+        CircuitStage.RESTORE -> "Read-back Verify ($restoreCount)"
+    }
+    val inspectorDesc = when (stage) {
+        CircuitStage.TRIGGER -> "Creates a pre-mode snapshot of $restoreCount Android Settings keys before execution."
+        CircuitStage.GATE -> "Click the LED or button below to flip the simulated state and watch the circuit re-route live."
+        CircuitStage.APPLY -> "Applies the unconditional pipeline in order, with restore metadata captured before writes."
+        CircuitStage.BRANCH -> "Evaluates per-action condition independently. Solid YES applies the branch; dashed NO skips cleanly."
+        CircuitStage.RESTORE -> "On window end, restores original values and checks Android Settings read-back for drift."
+    }
+
+    fun toggleCircuitState(kind: CircuitToggleKind) {
+        scenario =
+            when (kind) {
+                CircuitToggleKind.WIFI -> {
+                    val current = scenario.wifi ?: liveScenario.wifi ?: false
+                    scenario.copy(wifi = !current)
+                }
+                CircuitToggleKind.BATTERY -> {
+                    val current = scenario.lowBattery ?: liveScenario.lowBattery ?: false
+                    scenario.copy(lowBattery = !current)
+                }
+                CircuitToggleKind.CHARGING -> {
+                    val current = scenario.charging ?: liveScenario.charging ?: false
+                    scenario.copy(charging = !current)
+                }
+            }
+        resetFlowSimulation()
+        onSimulate(scenario)
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            NothingEyebrow("Tap LED nodes to test", Modifier.weight(1f), showRedDot = true)
+            NothingCompactPillButton(
+                text = if (flowRunning) "Running..." else "Simulate Flow",
+                onClick = { startFlowSimulation() },
+                active = true,
+                enabled = !flowRunning && !simulating,
+                icon = if (flowRunning) null else ImageVector.vectorResource(R.drawable.showcase_play),
+            )
+        }
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            shape = NothingShapes.card,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Box(Modifier.fillMaxWidth().nothingDotMatrixBg().padding(10.dp)) {
+            val idleWire = if (LocalNothingDark.current) Color.White.copy(alpha = 0.22f) else Color.Black.copy(alpha = 0.22f)
+            val liveWire = NothingColors.accent
+            val skipWire = NothingColors.warning
+            fun traceColor(active: Boolean, skipped: Boolean): Color =
+                when {
+                    skipped -> skipWire
+                    active -> liveWire
+                    else -> idleWire
+                }
+            val triggerWire = traceColor(triggerLit, skipped = false)
+            val gateWire = traceColor(conditionLit && gatePassVisual, conditionLit && !gatePassVisual)
+            val branchWire = traceColor(branchLit, branchSkipped)
+            val restoreWire = traceColor(restoreLit, skipped = false)
+
+            BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(330f / 336f)) {
+                val xScale = maxWidth.value / 330f
+                Canvas(Modifier.fillMaxSize()) {
+                    fun trace(points: List<Pair<Int, Int>>, color: Color, dashed: Boolean = false, width: Float = 2f, dashGap: Float = 4f) {
+                        val path = Path()
+                        points.forEachIndexed { index, (x, y) ->
+                            val xPx = (x * xScale).dp.toPx()
+                            val yPx = (y * xScale).dp.toPx()
+                            if (index == 0) path.moveTo(xPx, yPx) else path.lineTo(xPx, yPx)
+                        }
+                        drawPath(
+                            path, color,
+                            style = Stroke(
+                                width = width.dp.toPx(),
+                                pathEffect = if (dashed) PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), dashGap.dp.toPx())) else null,
+                            ),
+                        )
+                    }
+                    trace(listOf(110 to 54, 110 to 80), triggerWire)
+                    trace(listOf(110 to 132, 110 to 160), gateWire)
+                    if (gatedActions.isNotEmpty()) {
+                        trace(listOf(180 to 186, 206 to 186), branchWire)
+                        trace(listOf(262 to 214, 262 to 268, 212 to 268), branchWire, dashed = branchPassVisual == false, width = 1.8f, dashGap = 3f)
+                    }
+                    trace(listOf(110 to 214, 110 to 260), restoreWire)
+                    trace(listOf(40 to 286, 18 to 286, 18 to 28, 36 to 28), restoreWire, dashed = true, width = 1.4f)
+                }
+                CircuitNode(
+                    "TRIGGER", trigger, stage == CircuitStage.TRIGGER,
+                    signal = if (triggerLit) NothingColors.accent else NothingColors.success,
+                    borderColor = if (triggerLit) NothingColors.success else Color.Transparent,
+                    modifier = Modifier.offset((36 * xScale).dp, (8 * xScale).dp).size((148 * xScale).dp, (46 * xScale).dp),
+                ) { stage = CircuitStage.TRIGGER }
+                CircuitNode(
+                    "ONLY IF (${if (gatePassVisual) "TRUE" else "FALSE"})", condition, stage == CircuitStage.GATE,
+                    signal = if (gatePassVisual) NothingColors.success else NothingColors.accent,
+                    borderColor =
+                        when {
+                            conditionLit && gatePassVisual -> NothingColors.success
+                            conditionLit && !gatePassVisual -> NothingColors.warning
+                            else -> Color.Transparent
+                        },
+                    modifier = Modifier.offset((26 * xScale).dp, (80 * xScale).dp).size((168 * xScale).dp, (52 * xScale).dp),
+                ) {
+                    stage = CircuitStage.GATE
+                    gateToggleKind?.let { kind -> toggleCircuitState(kind) }
+                }
+                CircuitNode(
+                    "01-${primaryActions.size.coerceAtLeast(1).toString().padStart(2, '0')} APPLY", applyNodeTitle, stage == CircuitStage.APPLY,
+                    signal = restoreWire,
+                    borderColor = if (applyLit) NothingColors.success else Color.Transparent,
+                    subline =
+                        when {
+                            restoreCount > 0 && primaryActions.any { it.ungatedSelf() is Action.SetUltraDim } -> "SWIPE-REPOST / REVERT"
+                            restoreCount > 0 -> "REVERT / READ-BACK"
+                            else -> "ONE-WAY APPLY"
+                        },
+                    sublineColor = NothingColors.success,
+                    showDot = false,
+                    modifier = Modifier.offset((26 * xScale).dp, (160 * xScale).dp).size((154 * xScale).dp, (54 * xScale).dp),
+                ) { stage = CircuitStage.APPLY }
+                if (gatedActions.isNotEmpty()) {
+                    CircuitNode(
+                        if (branchPassVisual == false) "SKIP NO" else "YES BRANCH", branchTitle, stage == CircuitStage.BRANCH,
+                        signal = if (branchPassVisual == false) NothingColors.warning else NothingColors.success,
+                        borderColor =
+                            when {
+                                branchSkipped -> NothingColors.warning
+                                branchLit -> NothingColors.success
+                                else -> Color.Transparent
+                            },
+                        subline = branchGateMicro?.let { "IF $it" },
+                        titleSize = 10.5f,
+                        modifier = Modifier.offset((206 * xScale).dp, (156 * xScale).dp).size((114 * xScale).dp, (58 * xScale).dp),
+                    ) {
+                        stage = CircuitStage.BRANCH
+                        branchToggleKind?.let { kind -> toggleCircuitState(kind) }
+                    }
+                }
+                CircuitNode(
+                    "RESTORE LOOP", restoreNodeTitle, stage == CircuitStage.RESTORE,
+                    signal = NothingColors.success,
+                    borderColor = if (restoreLit) NothingColors.success else Color.Transparent,
+                    labelColor = NothingColors.success,
+                    showDot = false,
+                    modifier = Modifier.offset((40 * xScale).dp, (260 * xScale).dp).size((172 * xScale).dp, (52 * xScale).dp),
+                ) { stage = CircuitStage.RESTORE }
+            }
+            }
+        }
+        NothingCardCompact {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                NothingEyebrow(inspectorK)
+                val predictedApply =
+                    if (diagnostics != null) {
+                        willApply
+                    } else {
+                        primaryActions.size + if (branchPassVisual == false) 0 else gatedActions.size
+                    }
+                val predictedSkip =
+                    if (diagnostics != null) {
+                        willSkip
+                    } else {
+                        if (branchPassVisual == false) gatedActions.size else 0
+                    }
+                NothingMicroTag(if (predictedSkip == 0) "$predictedApply STEPS ACTIVE" else "$predictedApply ACTIVE / $predictedSkip SKIP")
+            }
+            Text(
+                inspectorTitle,
+                style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold),
+            )
+            Text(
+                inspectorDesc,
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.8.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                when (stage) {
+                    CircuitStage.GATE -> {
+                        if (gateToggleKind != null && globalCondition != null) {
+                            NothingCompactPillButton(
+                                "Toggle ${circuitConditionTitle(globalCondition, units).removeSuffix(" connected")}",
+                                onClick = { toggleCircuitState(gateToggleKind) },
+                                active = true,
+                            )
+                        } else {
+                            NothingCompactPillButton("Configure gate", onEditNodes, active = true)
+                        }
+                    }
+                    CircuitStage.BRANCH -> {
+                        if (branchToggleKind != null && firstGate != null) {
+                            NothingCompactPillButton(
+                                "Toggle ${conditionDescription(firstGate, units)}",
+                                onClick = { toggleCircuitState(branchToggleKind) },
+                                active = true,
+                            )
+                        } else {
+                            NothingCompactPillButton("Configure branch", onEditNodes, active = true)
+                        }
+                    }
+                    CircuitStage.TRIGGER -> NothingCompactPillButton("Edit trigger", onEditNodes, active = true)
+                    CircuitStage.APPLY -> NothingCompactPillButton("Configure step", onEditNodes, active = true)
+                    CircuitStage.RESTORE -> NothingCompactPillButton("View Conflicts", { showConflicts = true }, active = true)
+                }
+                NothingCompactPillButton("Open Builder", onEdit)
+            }
+        }
+        if (showConflicts) {
+            ConflictInspectorSheet(
+                automation = automation,
+                conflicts = diagnostics?.conflicts.orEmpty(),
+                onDismiss = { showConflicts = false },
+            )
+        }
+        if (includeSimulationState) {
+            NothingCardCompact {
+                NothingEyebrow("Simulation state")
+                Spacer(Modifier.height(6.dp))
+                val wifi = scenario.wifi ?: liveScenario.wifi ?: false
+                val lowBattery = scenario.lowBattery ?: liveScenario.lowBattery ?: false
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    NothingFilterChip(
+                        text = if (wifi) "Wi-Fi: Home" else "Wi-Fi: Away",
+                        selected = false,
+                        onClick = {
+                            scenario = scenario.copy(wifi = !wifi)
+                            resetFlowSimulation()
+                            onSimulate(scenario)
+                        },
+                        onCard = true,
+                        tone = if (wifi) NothingBadgeTone.GREEN else NothingBadgeTone.RED,
+                    )
+                    NothingFilterChip(
+                        text = if (lowBattery) "Battery: 22%" else "Battery: 74%",
+                        selected = false,
+                        onClick = {
+                            scenario = scenario.copy(lowBattery = !lowBattery)
+                            resetFlowSimulation()
+                            onSimulate(scenario)
+                        },
+                        onCard = true,
+                        tone = if (lowBattery) NothingBadgeTone.AMBER else NothingBadgeTone.NEUTRAL,
+                    )
+                }
+            }
+        }
+
+    }
+}
+
+@Composable
+private fun CircuitNode(
+    label: String,
+    title: String,
+    selected: Boolean,
+    signal: Color,
+    borderColor: Color,
+    modifier: Modifier,
+    subline: String? = null,
+    sublineColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    labelColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    titleSize: Float = 11f,
+    showDot: Boolean = true,
+    onClick: () -> Unit,
+) {
+    Surface(
+        modifier = modifier.clickable(onClick = onClick),
+        color = if (LocalNothingDark.current) Color(0xFF16161B) else MaterialTheme.colorScheme.surface,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+        border =
+            when {
+                selected -> BorderStroke(1.8.dp, MaterialTheme.colorScheme.onSurface)
+                borderColor != Color.Transparent -> BorderStroke(1.8.dp, borderColor)
+                else -> null
+            },
+    ) {
+        Column(
+            Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (showDot) NothingStatusDot(signal, size = 6.4f)
+                Text(
+                    label.uppercase(),
+                    style =
+                        MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 8.sp,
+                            lineHeight = 9.5.sp,
+                            platformStyle = PlatformTextStyle(includeFontPadding = false),
+                        ),
+                    color = labelColor,
+                    maxLines = 1,
+                )
+            }
+            Text(
+                title,
+                style =
+                    MaterialTheme.typography.bodySmall.copy(
+                        fontSize = titleSize.sp,
+                        lineHeight = (titleSize + 1.5f).sp,
+                        platformStyle = PlatformTextStyle(includeFontPadding = false),
+                    ),
+                fontWeight = FontWeight.SemiBold,
+                maxLines = if (subline == null) 2 else 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (subline != null) {
+                Text(
+                    subline.uppercase(),
+                    style =
+                        MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 7.5.sp,
+                            lineHeight = 9.sp,
+                            platformStyle = PlatformTextStyle(includeFontPadding = false),
+                        ),
+                    color = sublineColor,
+                    fontFamily = NothingFonts.mono(),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun GraphNodeBox(
     node: GNode,
     modifier: Modifier = Modifier,
+    simStatusColor: androidx.compose.ui.graphics.Color? = null,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
     val isAdd = node.kind is NodeKind.Add
     Surface(
-        shape = MaterialTheme.shapes.medium,
+        shape = NothingShapes.card,
         color =
             if (isAdd) {
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
             } else {
                 MaterialTheme.colorScheme.surface
             },
         border =
-            BorderStroke(
-                width = 1.dp,
-                color =
-                    when {
-                        node.needsSetup -> NothingColors.accent
-                        isAdd -> MaterialTheme.colorScheme.outlineVariant
-                        else -> MaterialTheme.colorScheme.outline
-                    },
-            ),
+            when {
+                simStatusColor != null -> BorderStroke(1.5.dp, simStatusColor)
+                node.needsSetup -> BorderStroke(1.dp, NothingColors.accent)
+                else -> null
+            },
         modifier =
             modifier
                 .size(NODE_W, NODE_H)

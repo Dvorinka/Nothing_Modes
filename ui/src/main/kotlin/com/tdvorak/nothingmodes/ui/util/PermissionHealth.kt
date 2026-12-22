@@ -89,6 +89,18 @@ fun permissionHealth(
             CapabilityRequirements.derive(it.trigger, it.actions, it.conditions, it.endActions)
         }
 
+    // Automations that need zero background monitoring (pure manual toast/vibrate etc.)
+    // should not flag Battery Optimization or Post Notifications as failing grants.
+    val backgroundAffectedModes =
+        enabled
+            .filterNot { it.trigger is Trigger.Manual && CapabilityIds.ACTION_SHOW_NOTIFICATION !in requiredByMode[it].orEmpty() }
+            .map { it.name }
+    val notificationAffectedModes =
+        enabled
+            .filter {
+                it.trigger !is Trigger.Manual || CapabilityIds.ACTION_SHOW_NOTIFICATION in requiredByMode[it].orEmpty()
+            }.map { it.name }
+
     fun affectedBy(ids: Set<String>): List<String> =
         requiredByMode.filter { (_, required) -> required.any { it in ids } }.keys.map { it.name }
 
@@ -149,7 +161,7 @@ fun permissionHealth(
                 label = "Battery optimization",
                 detail = "Exempting the app keeps alarms, receivers and monitors alive in the background.",
                 granted = isIgnoringBatteryOptimizations(context),
-                affectedModes = enabled.map { it.name },
+                affectedModes = backgroundAffectedModes,
                 fixLabel = "Exclude app",
                 fix = { ctx ->
                     openSystemSettings(ctx, appIntent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS))
@@ -159,7 +171,7 @@ fun permissionHealth(
                 label = "Post notifications",
                 detail = "Shows the keep-alive notification and output from Show notification actions.",
                 granted = caps.hasPostNotifications,
-                affectedModes = enabled.map { it.name },
+                affectedModes = notificationAffectedModes,
                 fixLabel = "Allow notifications",
                 fix = { ctx -> openAppPermissionPage(ctx, Manifest.permission.POST_NOTIFICATIONS) },
             ),

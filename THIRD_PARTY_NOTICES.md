@@ -58,7 +58,7 @@ Nothing Modes is licensed under **GPL-3.0**.
 
 ## Font
 
-Nothing OS uses "Geist" typography. Nothing Modes does NOT extract proprietary font files from Nothing APKs. A legally distributable alternative is used (e.g., Space Grotesk for headings, JetBrains Mono for technical labels), with appropriate fallback.
+Nothing Modes bundles Space Grotesk, Space Mono, and [Doto](https://fonts.google.com/specimen/Doto) for the interface. Doto is distributed under the SIL Open Font License 1.1. The license text is included in `ui/src/main/assets/doto_ofl.txt`.
 
 ## Icons
 

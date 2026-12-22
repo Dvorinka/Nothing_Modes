@@ -1,15 +1,40 @@
 package com.tdvorak.nothingmodes.nav
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import android.content.Context
+import com.tdvorak.nothingmodes.capabilities.CapabilitiesCache
+import com.tdvorak.nothingmodes.capabilities.controllers.UltraDimController
+import com.tdvorak.nothingmodes.ui.util.isFailing
+import com.tdvorak.nothingmodes.ui.util.permissionHealth
+import dagger.hilt.android.qualifiers.ApplicationContext
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.tdvorak.nothingmodes.ui.screens.QuickDeckSheet
+import com.tdvorak.nothingmodes.ui.screens.AutomationListViewModel
+import com.tdvorak.nothingmodes.quicksettings.ShowcaseCycleControls
+import com.tdvorak.nothingmodes.engine.model.AutomationType
+import com.tdvorak.nothingmodes.engine.runtime.AutomationStore
+import com.tdvorak.nothingmodes.engine.runtime.ModeActivationProvider
 import com.tdvorak.nothingmodes.ui.screens.ActionCatalogScreen
 import com.tdvorak.nothingmodes.ui.screens.ActionConfigScreen
 import com.tdvorak.nothingmodes.ui.screens.AutomationDetailScreen
@@ -23,22 +48,30 @@ import com.tdvorak.nothingmodes.ui.screens.GlyphEditorScreen
 import com.tdvorak.nothingmodes.ui.screens.GlyphPreviewScreen
 import com.tdvorak.nothingmodes.ui.screens.GuideScreen
 import com.tdvorak.nothingmodes.ui.screens.IntegratedBrowserScreen
+import com.tdvorak.nothingmodes.ui.screens.LiveModeFloatingPill
 import com.tdvorak.nothingmodes.ui.screens.NotificationLogScreen
 import com.tdvorak.nothingmodes.ui.screens.OnboardingScreen
 import com.tdvorak.nothingmodes.ui.screens.PermissionHealthScreen
 import com.tdvorak.nothingmodes.ui.screens.PrimaryDestination
 import com.tdvorak.nothingmodes.ui.screens.PrimaryNavigationBar
 import com.tdvorak.nothingmodes.ui.screens.SettingsScreen
+import com.tdvorak.nothingmodes.ui.screens.StudioHubScreen
 import com.tdvorak.nothingmodes.ui.screens.TemplateCatalogScreen
 import com.tdvorak.nothingmodes.ui.screens.TriggerConfigScreen
 import com.tdvorak.nothingmodes.ui.util.popBackStackOr
-import com.tdvorak.nothingmodes.engine.model.AutomationType
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import java.net.URLEncoder
+import javax.inject.Inject
 
 object Routes {
     const val ONBOARDING = "onboarding"
     const val GUIDE = "guide"
     const val AUTOMATION_LIST = "automations"
+    const val STUDIO = "studio"
     const val AUTOMATION_DETAIL = "automation/{id}"
     const val CREATE_AUTOMATION = "create?type={type}"
     const val EDIT_AUTOMATION = "edit/{id}"
@@ -79,26 +112,85 @@ object Routes {
 }
 
 
+@HiltViewModel
+class LiveDockViewModel
+    @Inject
+    constructor(
+        @ApplicationContext private val context: Context,
+        private val store: AutomationStore,
+        private val modeActivationProvider: ModeActivationProvider,
+    ) : ViewModel() {
+        private val _activeSummary = MutableStateFlow(0 to "")
+        val activeSummary: StateFlow<Pair<Int, String>> = _activeSummary.asStateFlow()
+
+        private val _hasMissingGrants = MutableStateFlow(false)
+        val hasMissingGrants: StateFlow<Boolean> = _hasMissingGrants.asStateFlow()
+
+        private val _dimPercent = MutableStateFlow(0)
+        val dimPercent: StateFlow<Int> = _dimPercent.asStateFlow()
+
+        fun refresh() {
+            viewModelScope.launch {
+                _dimPercent.value = UltraDimController.percent
+                val all = store.all()
+                val activeIds = modeActivationProvider.activeModeIds().toSet()
+                if (activeIds.isEmpty()) {
+                    _activeSummary.value = 0 to ""
+                } else {
+                    val first = all.firstOrNull { it.id.value in activeIds }?.name ?: "Mode active"
+                    _activeSummary.value = activeIds.size to first
+                }
+                _hasMissingGrants.value =
+                    runCatching {
+                        permissionHealth(context, CapabilitiesCache.refresh(context), all).any { it.isFailing }
+                    }.getOrDefault(false)
+            }
+        }
+    }
+
 @Composable
 private fun PrimaryBottomBar(
     selected: PrimaryDestination,
-    onHomeTab: (AutomationType) -> Unit,
+    onHome: () -> Unit,
+    onStudio: () -> Unit,
     onActivity: () -> Unit,
-    onSettings: () -> Unit,
+    onSystem: () -> Unit,
+    onOpenQuickDeck: () -> Unit = onHome,
+    liveViewModel: LiveDockViewModel = hiltViewModel(),
 ) {
-    PrimaryNavigationBar(
-        selected = selected,
-        modesActive = false,
-        routinesActive = false,
-        onSelect = { destination ->
-            when (destination) {
-                PrimaryDestination.MODES -> onHomeTab(AutomationType.MODE)
-                PrimaryDestination.ROUTINES -> onHomeTab(AutomationType.ROUTINE)
-                PrimaryDestination.ACTIVITY -> onActivity()
-                PrimaryDestination.SETTINGS -> onSettings()
-            }
-        },
-    )
+    val (activeCount, activeLabel) = liveViewModel.activeSummary.collectAsState().value
+    val hasMissingGrants by liveViewModel.hasMissingGrants.collectAsState()
+    val dimPercent by liveViewModel.dimPercent.collectAsState()
+    LaunchedEffect(selected) { liveViewModel.refresh() }
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (selected != PrimaryDestination.HOME && activeCount > 0) {
+            LiveModeFloatingPill(
+                activeCount = activeCount,
+                label = activeLabel,
+                dimPercent = dimPercent,
+                onClick = onOpenQuickDeck,
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+        }
+        PrimaryNavigationBar(
+            selected = selected,
+            modesActive = activeCount > 0,
+            routinesActive = false,
+            dimActive = dimPercent > 0,
+            hasMissingGrants = hasMissingGrants,
+            onSelect = { destination ->
+                when (destination) {
+                    PrimaryDestination.HOME -> onHome()
+                    PrimaryDestination.STUDIO -> onStudio()
+                    PrimaryDestination.ACTIVITY -> onActivity()
+                    PrimaryDestination.SYSTEM -> onSystem()
+                }
+            },
+        )
+    }
 }
 
 @Composable
@@ -126,6 +218,29 @@ fun NothingModesNavHost(navController: NavHostController = rememberNavController
         }
     }
 
+    var showQuickDeck by remember { mutableStateOf(false) }
+    fun openQuickDeck() {
+        showQuickDeck = true
+    }
+
+    if (showQuickDeck) {
+        val deckViewModel: AutomationListViewModel = hiltViewModel()
+        val automations by deckViewModel.items.collectAsState()
+        val activeIds by deckViewModel.activeIds.collectAsState()
+        LaunchedEffect(Unit) { deckViewModel.load() }
+        QuickDeckSheet(
+            automations = automations,
+            activeIds = activeIds,
+            onRunNow = { deckViewModel.runNow(it) },
+            onEndNow = { deckViewModel.endNow(it) },
+            onPause = { automation, minutes -> deckViewModel.pause(automation, minutes) },
+            onOpenDetail = { navController.navigate(Routes.automationDetail(it)) },
+            onOpenQuickSettings = { navController.navigate(Routes.QUICK_SETTINGS) },
+            onDismiss = { showQuickDeck = false },
+            cycleControls = { ShowcaseCycleControls() },
+        )
+    }
+
     NavHost(
         navController = navController,
         startDestination = startDestination,
@@ -151,6 +266,10 @@ fun NothingModesNavHost(navController: NavHostController = rememberNavController
                 onAutomationClick = { id -> navController.navigate(Routes.automationDetail(id)) },
                 onSettingsClick = { navigatePrimary(Routes.SETTINGS) },
                 onLogClick = { navigatePrimary(Routes.EXECUTION_LOG) },
+                onStudioClick = { navigatePrimary(Routes.STUDIO) },
+                onGraphClick = { id -> navController.navigate(Routes.automationGraph(id)) },
+                onQuickSettingsClick = { navController.navigate(Routes.QUICK_SETTINGS) },
+                cycleControls = { ShowcaseCycleControls() },
                 onCreateClick = { type -> navController.navigate(Routes.createAutomation(type)) },
                 onTemplatesClick = { navController.navigate(Routes.TEMPLATES) },
                 onGuideClick = { navController.navigate(Routes.GUIDE) },
@@ -159,6 +278,38 @@ fun NothingModesNavHost(navController: NavHostController = rememberNavController
                 onSavedMessageConsumed = { entry.savedStateHandle["mode_saved_msg"] = "" },
                 requestedTabFlow = entry.savedStateHandle.getStateFlow("home_tab", ""),
                 onRequestedTabConsumed = { entry.savedStateHandle["home_tab"] = "" },
+                requestedQuickDeckFlow = entry.savedStateHandle.getStateFlow("open_quick_deck", false),
+                onRequestedQuickDeckConsumed = { entry.savedStateHandle["open_quick_deck"] = false },
+            )
+        }
+
+        composable(Routes.STUDIO) {
+            StudioHubScreen(
+                onBack = { navController.popBackStackOr(Routes.AUTOMATION_LIST) },
+                onQuickSettings = { navController.navigate(Routes.QUICK_SETTINGS) },
+                onGlyphEditor = { frames ->
+                    navController.navigate(Routes.GLYPH_EDITOR)
+                    navController.currentBackStackEntry?.savedStateHandle?.set("studio_glyph_frames", frames)
+                },
+                onGlyphPreview = { navController.navigate(Routes.GLYPH_PREVIEW) },
+                onTemplates = { navController.navigate(Routes.TEMPLATES) },
+                onCommunityLibrary = { navController.navigate(Routes.COMMUNITY_LIBRARY) },
+                cycleControls = {
+                    ShowcaseCycleControls(
+                        showWidget = true,
+                        onOpenQuickSettings = { navController.navigate(Routes.QUICK_SETTINGS) },
+                    )
+                },
+                bottomBar = {
+                    PrimaryBottomBar(
+                        selected = PrimaryDestination.STUDIO,
+                        onHome = { navController.popBackStack(Routes.AUTOMATION_LIST, inclusive = false) },
+                        onStudio = {},
+                        onActivity = { navigatePrimary(Routes.EXECUTION_LOG) },
+                        onSystem = { navigatePrimary(Routes.SETTINGS) },
+                        onOpenQuickDeck = ::openQuickDeck,
+                    )
+                },
             )
         }
 
@@ -184,6 +335,7 @@ fun NothingModesNavHost(navController: NavHostController = rememberNavController
                 automationId = id,
                 onBack = { navController.popBackStackOr(Routes.AUTOMATION_LIST) },
                 navController = navController,
+                onEdit = { navController.navigate(Routes.builderEdit(id)) },
                 onConfigureTrigger = { json ->
                     navController.navigate(Routes.triggerConfig(json))
                 },
@@ -357,12 +509,19 @@ fun NothingModesNavHost(navController: NavHostController = rememberNavController
         composable(Routes.EXECUTION_LOG) {
             ExecutionLogScreen(
                 onBack = { navController.popBackStackOr(Routes.AUTOMATION_LIST) },
+                onCreateRoutineFromNotification = {
+                    navController.navigate(Routes.createAutomation(AutomationType.ROUTINE))
+                },
+                onOpenFullNotificationLog = { navController.navigate(Routes.NOTIFICATION_LOG) },
+                onOpenAutomation = { navController.navigate(Routes.automationDetail(it)) },
                 bottomBar = {
                     PrimaryBottomBar(
                         selected = PrimaryDestination.ACTIVITY,
-                        onHomeTab = ::navigateHomeTab,
+                        onHome = { navController.popBackStack(Routes.AUTOMATION_LIST, inclusive = false) },
+                        onStudio = { navigatePrimary(Routes.STUDIO) },
                         onActivity = {},
-                        onSettings = { navigatePrimary(Routes.SETTINGS) },
+                        onSystem = { navigatePrimary(Routes.SETTINGS) },
+                        onOpenQuickDeck = ::openQuickDeck,
                     )
                 },
             )
@@ -380,8 +539,10 @@ fun NothingModesNavHost(navController: NavHostController = rememberNavController
                 onOpenLibrary = { navController.navigate(Routes.COMMUNITY_LIBRARY) },
             )
         }
-        composable(Routes.GLYPH_EDITOR) {
+        composable(Routes.GLYPH_EDITOR) { entry ->
+            val initialDesign by entry.savedStateHandle.getStateFlow<String?>("studio_glyph_frames", null).collectAsState()
             GlyphEditorScreen(
+                initialDesign = initialDesign,
                 onBack = { navController.popBackStackOr(Routes.AUTOMATION_LIST) },
                 onOpenMuseum = { navController.navigate(Routes.GLYPH_MUSEUM) },
             )
@@ -406,10 +567,12 @@ fun NothingModesNavHost(navController: NavHostController = rememberNavController
                 onBack = { navController.popBackStackOr(Routes.AUTOMATION_LIST) },
                 bottomBar = {
                     PrimaryBottomBar(
-                        selected = PrimaryDestination.SETTINGS,
-                        onHomeTab = ::navigateHomeTab,
+                        selected = PrimaryDestination.SYSTEM,
+                        onHome = { navController.popBackStack(Routes.AUTOMATION_LIST, inclusive = false) },
+                        onStudio = { navigatePrimary(Routes.STUDIO) },
                         onActivity = { navigatePrimary(Routes.EXECUTION_LOG) },
-                        onSettings = {},
+                        onSystem = {},
+                        onOpenQuickDeck = ::openQuickDeck,
                     )
                 },
                 onOnboarding = { navController.navigate(Routes.ONBOARDING) },

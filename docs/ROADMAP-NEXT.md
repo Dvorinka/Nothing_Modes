@@ -1,132 +1,113 @@
-# Nothing Modes — Open Work
+# Nothing Modes - Roadmap & Open Work
 
-> Cleaned 2026-09-10 — everything shipped was removed; history lives in git.
-> Latest release: **0.17.0** (vc22) — Play alpha, GitHub, self-hosted F-Droid.
-> Device under test: **Nothing Phone (3) — A024 "Metroid", Android 16 (SDK 36)**.
+> Refreshed 2026-12-22 for **v0.20.0** (`vc60`) release prep on `feat/action-conditions`.
+> Previous production release: **v0.19.34** (`vc59`) - Google Play production
+> (completed, >105 installs), GitHub Releases, and self-hosted F-Droid.
+> Reference device: **Nothing Phone (3) - A024, Android 16/17, Nothing OS 4.1/5.0**.
 
 ---
 
-## 1. Execution verification — the remaining test gap
+## P0 - Immediate Stability, UX Clarity & Release Hygiene (target: `v0.20.0`)
 
-The configuration side is swept (all 20 triggers / 34 conditions / 51 actions
-open real sheets, wired, capability-gated). What's not yet proven end-to-end:
+Grounded directly in live Neon feedback (26 user reports) and crash reports (106 total, 0 in `0.19.34` at 16:40 UTC):
 
-- [ ] **Fire real events, watch the audit log** — create one mode per major
-  trigger class (charger, screen on/off, time window, notification, BT device,
-  Wi-Fi SSID, geofence, calendar, phone call), let them fire naturally on the
-  device, confirm the Execution Log shows correct latency + action results.
-- [ ] **Shizuku action matrix** — `ShizukuActionMatrixTest` covers the batch;
-  run it once more against the final build and record results.
-- [ ] **Audio visualizer routes** — `GlyphMusic` over wired headphones,
-  Bluetooth, and speaker: confirm `AudioPlaybackCapture` via MediaProjection
-  wins over `Visualizer(0)`, and simulation only kicks in as last fallback.
-  Verify each route reports the right capture source in the UI.
-- [ ] **Windowed restore on device** — set a 2-min window flipping DND +
-  brightness, confirm snapshot/restore lands both ways.
-- [ ] **Geofence enter/exit on real movement** — place a small fence at home,
-  walk in/out, confirm both transitions fire.
-- [ ] **Notification-present condition** — post a test notification, confirm
-  the condition gates the mode correctly.
+- [x] **Calm `already_active` and precise condition diagnostics** (`engine-core`, `ui`) -
+  Shipped in `feat/action-conditions`: renders neutrally (`Already active - duplicate edge ignored`) and surfaces exact failing condition leaves.
+- [x] **Action-first Permission Health flow** (`ui`) -
+  `Grant now` / `fixLabel` is the primary full-width CTA and `Report` is the secondary ghost button; zero-permission `Try it now` does not show false `MISSING GRANT` alerts.
+- [x] **Sync community static analyzer allowlist** (`landing/api/lib/analyze.ts`) -
+  Synced in `25ca55d` while keeping `write_setting` and `shell_command` strictly rejected.
+- [x] **Sync stale `landing/` website copy, compatibility table, screenshots, and privacy policy** -
+  Updated stats, 4b table, privacy policy (`25ca55d`), removed obsolete Classic toggle/`classic-*.png` assets, and refreshed `landing/shots/*.png` + `art/screenshots/*.png` from `v0.20.0` Pure Nothing captures.
+- [x] **Land uncommitted Ultra Dim repost fix & consolidate branches** -
+  Committed in `70c39ed`; F-Droid signing stability fix (`1661639`) applied for `v0.20.0`. Final merge onto `main` awaits release PR.
+- [ ] **Automate F-Droid repo hosting (remove manual Runway mirror step)** -
+  Serve `landing/fdroid/repo` from one automated pipeline target so `fdroid.yml`
+  requires zero manual `rsync` or `docker exec` syncs after releases.
+- [x] **Expand `data` Room migration & concurrency tests** -
+  Added `DatabaseMigrationTest` (`1 -> 4`) and `DatabaseConcurrencyTest` (shared WAL pool).
+- [ ] **Resolve remaining Issue #77 stubs honestly** -
+  `AlarmDismissed` trigger is wired and tested. `Action.OcrText` still returns `"text recognition is not available in this build"` and remains excluded from release catalogs; real-hardware NFC tag tap and live incoming regex notification matching still need Nothing Phone (3) verification.
+- [ ] **Continue `v0.20.0` stability watch** -
+  Monitor Neon `crash_reports` after rollout to confirm `SQLiteDatabaseLockedException` and FGS crashes stay at zero across both `play` and `github` flavors.
 
-## 2. Classic theme re-walk
+---
 
-- [ ] The CLASSIC style was rebuilt mid-sweep; re-walk every screen in
-  classic (catalog, builder, settings, glyph sheets, maps) on a non-Nothing
-  surface to catch any residual Nothing-styled leakage or contrast issues.
+## P1 - High-Leverage Automation Power (Close Gap vs MacroDroid/Automate Without Flowchart Bloat)
 
-## 3. Builder interaction check
+- [x] **Lightweight typed variables & token substitution** -
+  Shipped `VariableStore`, `SharedPrefsVariableStore`, `TemplateSubstitutor`, `Action.SetVariable`, `Condition.VariableCompare`, and backup/restore inclusion in `ImportExportService`.
+- [x] **Dry-run / rule simulator ("Test why it fires")** -
+  Shipped `Engine.evaluateDiagnostics()` with live Flow and Detail simulators.
+- [x] **Per-action error policy (`continue_on_error` / retry) & "Until" end-trigger** -
+  Shipped Schema v3 `Action.WithPolicy` (`CONTINUE`/`STOP`/`RETRY_ONCE` + `delayMs`) and `endTrigger` (broadcast/monitor-driven triggers). Scheduled `Time`/`Solar`/`Geofence` `endTrigger` support remains deferred.
+- [x] **Conflict & priority inspector** -
+  Shipped `ConflictResolver` + `ConflictInspectorSheet` across Detail, Flow, and Builder.
+- [x] **`WriteSetting` key catalog & type validation** -
+  Shipped `WriteSettingPolicy` curated catalog and validation.
 
-- [ ] **IF row + discard-dialog tap** — `adb input tap` couldn't activate the
-  builder's trigger row or the DISCARD button in one pass; likely a coordinate
-  issue, but confirm by hand (or scrcpy) that both respond to real taps.
+---
 
-## 4. Play Console — manual only, cannot be automated
+## P2 - Nothing Hardware & Platform Differentiators
 
-- [ ] **Foreground Service permissions declaration** (BLOCKING releases) —
-  App content → FGS declaration: the first `gplay release` for 0.17.0
-  uploaded vc22 to the internal track but the edit can't commit until this
-  is done. One-time per permission type; also needed before CI auto-publish
-  can complete.
-- [ ] Content rating questionnaire (if not already complete)
-- [ ] Data safety form (if not already complete) — answer is "no data
-  collected" except voluntary community submissions
-- [ ] Health apps declaration — "not a health app"
-- [ ] Ads declaration — "no ads"
-- [ ] Final "Send for review" click on Publishing overview
-- [ ] **Geo-blocking note**: closed-track country limits are fine; at
-  production rollout either enable all EU member states or none.
+- [x] **Visual light-stripe zone editor (Glyph Studio expansion)** -
+  Shipped in `StudioHubScreen` alongside the 13x13 Glyph animator and full `GlyphEditorScreen`.
+- [ ] **Live dynamic Glyph Matrix templates** -
+  Bind active mode status, countdown progress, battery ring, or now-playing visualizer
+  directly to mode lifecycle events when Nothing Modes owns the Glyph Toy slot.
+- [x] **DeskClock `SET_TIMER` probe** (note: `sensor_privacy` readback still open) -
+  Shipped `ClockCapabilityProbe`; `service call sensor_privacy` readback verification remains open.
+- [x] **Passphrase-protected encrypted backup export** -
+  Shipped `EncryptedBackupCodec` (PBKDF2WithHmacSHA256 + AES-256-GCM) covering both automations and user variables.
 
-## 5. New actions — shipped 2026-09-18
+---
 
-Nine actions added end-to-end (model, serialization, capability gating,
-executor, catalog, config sheets, icons, descriptions, mode explainer,
-windowed-mode restore via `affectedSettings` snapshots):
+## P3 - Global Reach, Distribution & Ecosystem
 
-| Action | Path | Device-verified |
-|---|---|---|
-| Font scale (85–130%) | `Settings.System.FONT_SCALE` — public `WRITE_SETTINGS`, Play-safe | `font_scale=1.3` landed |
-| Night light + warmth | `settings put secure night_display_*` via Shizuku; night-display panel fallback | `night_display_color_temperature=3500` landed |
-| Color inversion | `accessibility_display_inversion_enabled` via Shizuku; accessibility panel fallback | landed |
-| Daltonizer (color correction) | `accessibility_display_daltonizer_enabled` via Shizuku; accessibility panel fallback | `=1` landed |
-| Sensor privacy (mic/camera) | `cmd sensor_privacy` via Shizuku; privacy panel fallback | camera block verified via camera-app dialog |
-| One-handed mode | `one_handed_mode_enabled` via Shizuku; display panel fallback | `=1` landed |
-| Set alarm | `AlarmClock.ACTION_SET_ALARM` (install-grant `SET_ALARM`) | "nm test" 07:30 appeared in DeskClock |
-| Set timer | `AlarmClock.ACTION_SET_TIMER` | ⚠ see limitation |
-| Open clock (alarms/timers) | `ACTION_SHOW_ALARMS` / `ACTION_SHOW_TIMERS` | opens correct tab |
+- [ ] **Internationalization (i18n)** -
+  Extract hardcoded Compose strings into `strings.xml` and ship initial translations:
+  **Czech**, **Hindi** (India is the largest Play install market), **German**, and
+  **Spanish**, backed by a contributor translation workflow.
+- [ ] **APK size optimization for IzzyOnDroid (< 30 MB target)** -
+  Audit the ~57 MB APK: consolidate overlapping map dependencies (`osmdroid` and
+  `maplibre` are both declared in `gradle/libs.versions.toml`) and trim
+  `material-icons-extended` via explicit vector icons and R8 shrinking.
+- [ ] **QR code & HTTPS App Link sharing** -
+  Allow sharing and importing community/local modes via QR codes and verified deep links
+  routed straight into the `ImportExportService` preview.
+- [ ] **Locale / Tasker plugin host & Wear OS companion tile** -
+  Optional third-party Android plugin interoperability and Wear OS quick-toggle tiles
+  building on existing `ActiveModeState` mirroring.
+- [ ] **Automated emulator release smoke harness** -
+  Run repeatable release APK/AAB smoke tests on the KERN `hp-win11` AVD lane before
+  production rollout (install, `Try it now`, mode lifecycle restore, import preview,
+  permission-blocked FGS safety).
 
-### Device quirks recorded
+---
 
-- **`cmd` under Shizuku exits 255** with empty stderr even when the command
-  *applied* — `sensor_privacy` is invoked via `sh -c` first, then bare-name,
-  then legacy int id. Android 16 takes sensor **names**
-  (`microphone`/`camera`); older builds take ints (`1`/`2`).
-- **Google DeskClock ignores `ACTION_SET_TIMER` extras** on NP3 — the intent
-  reaches `HandleSetApiCalls` (verified in logcat, identical via `adb am`) but
-  opens an empty timer-setup sheet. Alarm intents work correctly. Same
-  limitation will apply wherever the OEM clock drops timer extras.
-- **`manual_automation_id` service starts are silently dropped** when the app
-  isn't in FGS/foreground state — expected BAL behavior, not a bug; fires from
-  real triggers and the UI are unaffected.
+## Recorded Device Quirks (Still Active)
 
-### Not shipped (still open)
+- **`cmd` under Shizuku exits 255** with empty stderr on Nothing Phone (3) / Android 16
+  even when the mutation applied. Prefer `settings put`, `am`/`pm`, or direct binder
+  calls; always verify state via polled read-back rather than trusting exit code 0.
+- **Google DeskClock ignores `ACTION_SET_TIMER` extras** on Nothing Phone (3) (opens an
+  empty timer sheet). `ACTION_SET_ALARM`, `ACTION_SHOW_ALARMS`, and `ACTION_SHOW_TIMERS`
+  work as expected.
+- **`manual_automation_id` service starts are dropped** when the app is not in foreground
+  or FGS state (expected Background Activity Launch restriction).
+- **Nothing OS 5.0 shell drift:** `svc data` exits 0 without toggling; use `cmd phone data`
+  plus `mIsDataEnabled` read-back. Live refresh-rate ceiling moved to `system.peak_refresh_rate`
+  float (`120.1`). `svc nfc` remains killed on Nothing OS even under shell UID 2000.
+- **Exclusive Glyph Toy slot:** Nothing OS hands the Matrix to one selected toy at a time
+  with no public switching API; Glyph actions report honest ownership status instead of
+  faking output.
 
-| Action | Path | Status |
-|---|---|---|
-| Battery share / reverse charging | Nothing OS internal | unknown |
-| Quick Share / Nearby Share | system intent | launch-only |
-| Nothing quick actions (Essential Recorder, Focus, Live Caption, Now Playing, Glyph Timer) | app intents only | catalog as launch actions where a stable intent exists |
+---
 
-## 6. Deferred ideas
+## Intentionally Not Planned
 
-- [ ] `RUN_ACTION` end policy — arbitrary follow-up action when a mode ends
-  (currently: restore/keep only).
-- [ ] IzzyOnDroid listing — needs APK under ~30 MB (currently ~57 MB).
-- [ ] Second-trigger "until" semantics — a mode that ends when another
-  trigger fires, not just a time window.
-- [ ] **Sensor-privacy readback** — `cmd sensor_privacy` applies the toggle but
-  exits 255 under Shizuku, and no readable state exists (`dumpsys` is sparse,
-  no settings key). Verification today is functional (open camera, look for
-  the block dialog). A state probe — e.g. `service call sensor_privacy` or
-  polling the privacy chip — would let the executor confirm the write and
-  report honest success/failure.
-- [ ] **`cmd` under Shizuku is unreliable** — `settings`/`am`/`pm` scripts run
-  fine, but `cmd` exits 255 with empty stderr (observed on NP3/Android 16,
-  even when the mutation applied). Any future action needing `cmd <service>`
-  should prefer a `settings put` key, an `am`/`pm` equivalent, or a direct
-  binder call — and treat `cmd` as last resort behind a `sh -c` wrap.
-- [ ] **Clock-app capability probe** — DeskClock on NP3 silently drops
-  `SET_TIMER` extras while honoring `SET_ALARM`. A first-run probe (resolve
-  the handler, note the package) could warn in the config sheet when the
-  default clock is known-bad for timers, or offer "install/open a compatible
-  clock" guidance.
-- [x] **Pending-unlock history + retry diagnostics** — replayed actions now
-  leave `ACTION_REPLAYED` audit entries; failures keep concrete failure labels.
-- [ ] **Restore coverage for privileged settings** — windowed modes snapshot
-  `affectedSettings` keys, but secure keys written via Shizuku may be
-  reconciled by the OS between snapshot and restore (observed: Nothing OS
-  flipped some toggles back). Worth a device pass on each new setting to see
-  which actually stay restored.
-- [ ] **Automation smoke-test script** — half the device session was spent on
-  `run-as` DB patching and flaky `startservice` timing. A small debug-only
-  broadcast receiver ("fire automation X now") would make on-device
-  verification repeatable instead of hand-rolled each session.
+- **Per-app volume** - no public Android API; stream volume + conditions is the ceiling.
+- **Call recording** - illegal in many jurisdictions and blocked on modern Android.
+- **Mandatory cloud execution / remote control** - app stays local-first and privacy-first.
+- **General accessibility screen-reading / click bot** - unacceptable security surface and
+  incompatible with Google Play policy.

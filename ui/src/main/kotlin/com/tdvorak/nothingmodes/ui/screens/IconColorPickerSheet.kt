@@ -1,5 +1,6 @@
 package com.tdvorak.nothingmodes.ui.screens
 
+import com.tdvorak.nothingmodes.ui.theme.SpaceGrotesk
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -42,7 +43,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import com.tdvorak.nothingmodes.ui.theme.GeistSans
 import com.tdvorak.nothingmodes.ui.theme.NothingColors
 import com.tdvorak.nothingmodes.ui.theme.NothingDragHandle
 import com.tdvorak.nothingmodes.ui.theme.NothingFonts
@@ -191,7 +191,24 @@ private val iconOptions =
         IconEntry("wine", Icons.Outlined.WineBar, listOf("wine", "bar", "drink", "alcohol")),
     )
 
-fun iconForName(name: String): ImageVector = iconOptions.find { it.name == name }?.icon ?: Icons.Outlined.Star
+private val iconAliases =
+    mapOf(
+        "moon" to Icons.Outlined.DarkMode,
+        "headphones" to Icons.Outlined.Headphones,
+        "earbuds" to Icons.Outlined.Headphones,
+        "buds" to Icons.Outlined.Headphones,
+        "school" to Icons.Outlined.School,
+        "desk" to Icons.Outlined.School,
+        "study" to Icons.Outlined.School,
+        "zap" to Icons.Outlined.Bolt,
+        "lightning" to Icons.Outlined.Bolt,
+        "shield" to Icons.Outlined.Shield,
+        "dim" to Icons.Outlined.Brightness2,
+        "ultradim" to Icons.Outlined.Brightness2,
+    )
+
+fun iconForName(name: String): ImageVector =
+    iconOptions.find { it.name == name }?.icon ?: iconAliases[name] ?: Icons.Outlined.Star
 
 private val emojiToIconName =
     mapOf(
@@ -304,7 +321,7 @@ fun IconColorPickerSheet(
                 text = "Choose icon",
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
-                fontFamily = GeistSans,
+                fontFamily = SpaceGrotesk,
             )
 
             Spacer(modifier = Modifier.height(NothingSpacing.lg))

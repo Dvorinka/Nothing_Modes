@@ -223,6 +223,7 @@ fun triggerTypeDescription(trigger: Trigger): String =
         is Trigger.IntentReceived -> "When a broadcast intent with a matching action arrives"
         is Trigger.FailedLogin -> "When a lock-screen unlock attempt fails"
         is Trigger.Shake -> "When you shake the phone"
+        is Trigger.AlarmDismissed -> "When a clock alarm is dismissed"
         is Trigger.DeviceState -> "While ${deviceStateLabel(trigger.key).lowercase()} matches a state"
     }
 
@@ -240,7 +241,7 @@ fun triggerDescription(
                     ?: "Time-based"
             }
             is Trigger.TimeWindow ->
-                "${units.formatLocalTime(trigger.startLocal)}–${units.formatLocalTime(trigger.endLocal)}"
+                "${units.formatLocalTime(trigger.startLocal)}-${units.formatLocalTime(trigger.endLocal)}"
             is Trigger.Solar -> {
                 val base = if (trigger.event == com.tdvorak.nothingmodes.engine.model.SolarEvent.SUNRISE) "Sunrise" else "Sunset"
                 val offset =
@@ -285,6 +286,8 @@ fun triggerDescription(
             is Trigger.IntentReceived -> "Intent received: ${trigger.action.take(30)}"
             Trigger.FailedLogin -> "Failed unlock"
             Trigger.Shake -> "Shake"
+            is Trigger.AlarmDismissed ->
+                trigger.labelMatch?.takeIf { it.isNotBlank() }?.let { "Alarm dismissed: $it" } ?: "Alarm dismissed"
             is Trigger.DeviceState ->
                 "${deviceStateLabel(trigger.key)} = ${deviceStateValueLabel(trigger.key, trigger.value)}"
         }
@@ -319,7 +322,7 @@ fun actionRequirementHint(action: Action): String? =
             "Turns Bluetooth on, then keeps paging the chosen paired device until it connects or the time limit runs out. BLE devices connect directly; classic profiles (headphones, some watches) need Shizuku."
 
         is Action.DisconnectBluetoothDevice ->
-            "Disconnects the chosen paired device while keeping Bluetooth on. Needs Shizuku — Android gives normal apps no way to disconnect devices."
+            "Disconnects the chosen paired device while keeping Bluetooth on. Needs Shizuku - Android gives normal apps no way to disconnect devices."
 
         is Action.ForgetBluetoothDevice ->
             "Forgets (unpairs) the chosen device. Needs Shizuku; the phone drops it immediately and re-pairing has to happen by hand."
@@ -393,7 +396,7 @@ fun actionRequirementHint(action: Action): String? =
         is Action.SetDnd -> "Needs Do-Not-Disturb access (Settings → Permissions)."
         is Action.ShowNotification -> "Needs the notification permission."
         is Action.SendSms -> "Needs the SMS permission."
-        is Action.LockScreen -> "Needs device admin — enable it in Settings. Toggle override to try anyway."
+        is Action.LockScreen -> "Needs device admin - enable it in Settings. Toggle override to try anyway."
         is Action.WriteSetting -> "Advanced. Secure and global keys need Shizuku."
         is Action.TakeScreenshot -> "Detected: may not work on this device. Toggle override to try anyway."
         is Action.SetFlashlight -> "Toggles the camera flashlight."
@@ -409,8 +412,8 @@ fun actionRequirementHint(action: Action): String? =
         is Action.Vibrate -> "Vibrates the phone for the selected duration."
         is Action.MediaControl -> "Sends a media playback command."
         is Action.ClearNotifications -> "Clears all status bar notifications."
-        is Action.HttpRequest -> "Fires a background HTTP request — for webhooks, Home Assistant, IFTTT."
-        is Action.ShellCommand -> "Runs a shell command inside Shizuku — the escape hatch for system-only operations."
+        is Action.HttpRequest -> "Fires a background HTTP request - for webhooks, Home Assistant, IFTTT."
+        is Action.ShellCommand -> "Runs a shell command inside Shizuku - the escape hatch for system-only operations."
         is Action.ShowToast -> "Shows a short toast message. Supports %title, %text, %sender, %package placeholders."
         is Action.SpeakText -> "Speaks text aloud through text-to-speech. Supports %title, %text, %sender, %package placeholders."
         is Action.RunMode -> "Runs another mode or routine now, even if it normally waits for a trigger."
@@ -419,7 +422,9 @@ fun actionRequirementHint(action: Action): String? =
         is Action.SpeakerPhone -> "Routes call audio to the loudspeaker."
         is Action.ForceStopApp -> "Force-stops an app. Needs Shizuku."
         is Action.ExpandStatusBar -> "Expands the notification shade. Needs Shizuku."
-        is Action.SendBroadcast -> "Sends a broadcast intent — device-wide or to one app."
+        is Action.SendBroadcast -> "Sends a broadcast intent - device-wide or to one app."
+        is Action.SetVariable -> "Saves a value to a persistent variable. Supports {tokens}."
+        is Action.WithPolicy -> actionRequirementHint(action.action)
         is Action.Conditional -> actionRequirementHint(action.action)
         else -> null
     }
@@ -506,6 +511,8 @@ fun actionFeatureDescription(action: Action): String? =
         is Action.ForceStopApp -> "Force-stops an app."
         is Action.ExpandStatusBar -> "Expands the notification shade."
         is Action.SendBroadcast -> "Sends a broadcast intent."
+        is Action.SetVariable -> "Stores a value in a variable for later conditions and messages."
+        is Action.WithPolicy -> actionFeatureDescription(action.action)
         is Action.Conditional -> actionFeatureDescription(action.action)
         else -> null
     }

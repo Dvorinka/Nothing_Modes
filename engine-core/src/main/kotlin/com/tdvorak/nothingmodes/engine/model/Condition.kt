@@ -274,6 +274,22 @@ sealed interface Condition {
         val titleMatch: String,
     ) : Condition
 
+    /** Compares a user-defined variable (`values["var_<name>"]`) against [expected]. */
+    @Serializable
+    @SerialName("variable_compare")
+    data class VariableCompare(
+        val name: String,
+        val op: CmpOp = CmpOp.EQ,
+        val expected: String = "",
+    ) : Condition
+
+    /** Active network is metered or unmetered. Reads values["network_metered"]. */
+    @Serializable
+    @SerialName("network_metered")
+    data class NetworkMetered(
+        val metered: Boolean = true,
+    ) : Condition
+
     @Serializable
     @SerialName("and")
     data class And(

@@ -21,8 +21,16 @@ const val AUTOMATION_SCHEMA_VERSION_V1 = 1
 /** Per-action only-if wrappers were introduced in schema v2. */
 const val AUTOMATION_SCHEMA_VERSION_V2 = 2
 
+/** Tags, endTrigger, SetVariable, and WithPolicy were introduced in schema v3. */
+const val AUTOMATION_SCHEMA_VERSION_V3 = 3
+
 object AutomationSchema {
-    val supportedVersions: Set<Int> = setOf(AUTOMATION_SCHEMA_VERSION_V1, AUTOMATION_SCHEMA_VERSION_V2)
+    val supportedVersions: Set<Int> =
+        setOf(
+            AUTOMATION_SCHEMA_VERSION_V1,
+            AUTOMATION_SCHEMA_VERSION_V2,
+            AUTOMATION_SCHEMA_VERSION_V3,
+        )
 
     fun isSupportedVersion(version: Int): Boolean = version in supportedVersions
 }
@@ -31,16 +39,21 @@ object AutomationSchema {
 fun requiredSchemaVersion(
     actions: List<Action>,
     endActions: List<Action> = emptyList(),
-): Int =
-    if ((actions + endActions).any { it.hasConditionGates }) {
-        AUTOMATION_SCHEMA_VERSION_V2
-    } else {
-        AUTOMATION_SCHEMA_VERSION_V1
+    tags: List<String> = emptyList(),
+    endTrigger: Trigger? = null,
+): Int {
+    val allActions = actions + endActions
+    return when {
+        tags.isNotEmpty() || endTrigger != null || allActions.any { it.usesV3Action } ->
+            AUTOMATION_SCHEMA_VERSION_V3
+        allActions.any { it.hasConditionGates } -> AUTOMATION_SCHEMA_VERSION_V2
+        else -> AUTOMATION_SCHEMA_VERSION_V1
     }
+}
 
 /** Lowest schema able to represent this automation losslessly. */
 val Automation.minimumSchemaVersion: Int
-    get() = requiredSchemaVersion(actions, endActions)
+    get() = requiredSchemaVersion(actions, endActions, tags, endTrigger)
 
 @Serializable
 data class Automation(
@@ -80,6 +93,15 @@ data class Automation(
      *  future; explicit manual runs and window ends are not. */
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val pausedUntilMillis: Long? = null,
+    /** Optional organization tags for filtering on Home. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val tags: List<String> = emptyList(),
+    /** Last recorded run epoch-millis (optional cache for UI sorting/telemetry). */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val lastRunAtMillis: Long? = null,
+    /** Explicit "Until" trigger that ends a lifecycle mode when matched. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val endTrigger: Trigger? = null,
 )
 
 /**

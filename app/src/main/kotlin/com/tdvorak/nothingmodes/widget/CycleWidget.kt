@@ -25,10 +25,10 @@ import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.padding
+import androidx.glance.color.ColorProvider
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider
 import com.tdvorak.nothingmodes.capabilities.controllers.UltraDimController
 import com.tdvorak.nothingmodes.quicksettings.cycle.CycleActions
 import com.tdvorak.nothingmodes.quicksettings.cycle.CycleEngine
@@ -76,7 +76,7 @@ class CycleWidget : GlanceAppWidget() {
                         hint =
                             if (action == CycleActions.ultraDim && UltraDimController.isTimedPauseActive) {
                                 val minutes = ((UltraDimController.pauseRemainingMillis() + 59_999L) / 60_000L).coerceAtLeast(1L)
-                                "paused · ${minutes}m left"
+                                "paused - ${minutes}m left"
                             } else {
                                 next?.let { "next: ${action.describe(context, it)}" }
                             }
@@ -108,10 +108,10 @@ private fun CycleWidgetContent(
     appWidgetId: Int,
     launchIntent: Intent?,
 ) {
-    val surface = ColorProvider(Color(0xFF0D0D0D))
-    val onSurface = ColorProvider(Color(0xFFEAEAEA))
-    val onSurfaceVariant = ColorProvider(Color(0xFF7E7E7E))
-    val accent = ColorProvider(Color(0xFFD71921))
+    val surface = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF111114))
+    val onSurface = ColorProvider(day = Color(0xFF111113), night = Color(0xFFF5F5F7))
+    val onSurfaceVariant = ColorProvider(day = Color(0xFF5A5A60), night = Color(0xFF8E8E95))
+    val accent = ColorProvider(day = Color(0xFFD71921), night = Color(0xFFD71921))
     val context = androidx.glance.LocalContext.current
 
     // Unconfigured or permission-blocked widgets open the app instead of
@@ -153,7 +153,7 @@ private fun CycleWidgetContent(
                 style = TextStyle(color = onSurfaceVariant, fontSize = 11.sp),
             )
             Text(
-                text = main ?: if (action == null) "Tap to set up" else "—",
+                text = main ?: if (action == null) "Tap to set up" else "-",
                 style =
                     TextStyle(
                         color = if (main != null) accent else onSurface,

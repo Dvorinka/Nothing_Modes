@@ -335,6 +335,13 @@ sealed interface Trigger {
     @SerialName("shake")
     data object Shake : Trigger
 
+    /** A ringing alarm was dismissed or snoozed. Optional case-insensitive [labelMatch]. */
+    @Serializable
+    @SerialName("alarm_dismissed")
+    data class AlarmDismissed(
+        val labelMatch: String? = null,
+    ) : Trigger
+
     /**
      * Generic device-state edge: fires when the named state key transitions
      * TO [value]. `"*"` matches any change. Keys come from

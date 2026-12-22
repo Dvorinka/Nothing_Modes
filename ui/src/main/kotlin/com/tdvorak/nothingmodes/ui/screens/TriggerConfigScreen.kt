@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -37,10 +38,12 @@ import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -106,7 +109,9 @@ import com.tdvorak.nothingmodes.ui.theme.Doto
 import com.tdvorak.nothingmodes.ui.theme.NothingCard
 import com.tdvorak.nothingmodes.ui.theme.NothingCardLarge
 import com.tdvorak.nothingmodes.ui.theme.NothingConfigCard
+import com.tdvorak.nothingmodes.ui.theme.NothingCircleIconButton
 import com.tdvorak.nothingmodes.ui.theme.NothingColors
+import com.tdvorak.nothingmodes.ui.theme.NothingDragHandle
 import com.tdvorak.nothingmodes.ui.theme.NothingEnumSelector
 import com.tdvorak.nothingmodes.ui.theme.NothingFonts
 import com.tdvorak.nothingmodes.ui.theme.NothingInput
@@ -288,6 +293,7 @@ private fun triggerTypes(): List<TriggerType> =
         TriggerType("Headphones", "Connections", Icons.Outlined.Headphones, Trigger.HeadphonesConnected()),
         TriggerType("Failed login", "Device", Icons.Outlined.Password, Trigger.FailedLogin),
         TriggerType("Shake", "Device", Icons.Outlined.Vibration, Trigger.Shake),
+        TriggerType("Alarm dismissed", "Time", Icons.Outlined.AlarmOff, Trigger.AlarmDismissed()),
         TriggerType("App opened", "Apps", Icons.Outlined.Apps, Trigger.AppOpened("")),
         TriggerType("App closed", "Apps", Icons.AutoMirrored.Outlined.Logout, Trigger.AppClosed("")),
         TriggerType("Notification", "Apps", Icons.Outlined.Notifications, Trigger.Notification("")),
@@ -455,7 +461,7 @@ fun TriggerConfigScreen(
             }
 
             if (showTypePicker) {
-                TriggerTypePickerDialog(
+                TriggerTypePickerSheet(
                     selected = trigger,
                     onSelect = { updateTrigger(it) },
                     onDismiss = { showTypePicker = false },
@@ -467,16 +473,18 @@ fun TriggerConfigScreen(
 }
 
 /** Short label for the currently selected trigger type. */
-private fun triggerTypeLabel(
+internal fun triggerTypeLabel(
     trigger: Trigger,
     units: DisplayUnits,
-): String =
-    triggerTypes().firstOrNull { it.trigger::class == trigger::class }?.label
+): String {
+    if (trigger is Trigger.TimeWindow) return "Time window"
+    return triggerTypes().firstOrNull { it.trigger::class == trigger::class }?.label
         ?: triggerDescription(trigger, units)
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TriggerTypePickerDialog(
+internal fun TriggerTypePickerSheet(
     selected: Trigger,
     onSelect: (Trigger) -> Unit,
     onDismiss: () -> Unit,
@@ -511,50 +519,47 @@ private fun TriggerTypePickerDialog(
             }
         }
 
-    androidx.compose.ui.window.Dialog(
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        properties =
-            androidx.compose.ui.window.DialogProperties(
-                usePlatformDefaultWidth = false,
-            ),
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+        shape = NothingShapes.dialog,
+        containerColor = MaterialTheme.colorScheme.surface,
+        scrimColor = NothingColors.sheetScrim,
+        dragHandle = { NothingDragHandle() },
     ) {
-        Surface(
-            color = MaterialTheme.colorScheme.background,
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .navigationBarsPadding()
-                        .imePadding(),
+        Column(Modifier.fillMaxHeight(0.82f).navigationBarsPadding().imePadding()) {
+            Row(
+                Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                NothingTopBar(
-                    title = stringResource(R.string.picker_add_trigger),
-                    onBack = onDismiss,
+                Text(
+                    "Choose trigger",
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp),
                 )
-
-                CatalogPickerContent(
-                    entries = catalogEntries,
-                    onSelect = { entry ->
-                        val type = types.firstOrNull { it.label == entry.label } ?: return@CatalogPickerContent
-                        val required = CapabilityRequirements.derive(type.trigger, emptyList())
-                        if (resolver.resolve(type.label, required).canRun) {
-                            onSelect(type.trigger)
-                            onDismiss()
-                        } else {
-                            pendingType = type
-                        }
-                    },
-                    searchPlaceholder = stringResource(R.string.picker_find_trigger),
-                    categoryOrder = listOf("Schedule", "Battery", "Device", "Glyph", "Apps", "Connections", "Location", "Manual"),
-                    isSelected = { entry ->
-                        types.firstOrNull { it.label == entry.label }?.let { matchesRow(it, selected) } == true
-                    },
-                    horizontalPadding = NothingSpacing.md,
-                    bottomPadding = NothingSpacing.xxl,
-                )
+                NothingCircleIconButton(Icons.Outlined.Close, "Close", onDismiss, subtle = true, sizeDp = 30f)
             }
+            CatalogPickerContent(
+                entries = catalogEntries,
+                onSelect = { entry ->
+                    val type = types.firstOrNull { it.label == entry.label } ?: return@CatalogPickerContent
+                    val required = CapabilityRequirements.derive(type.trigger, emptyList())
+                    if (resolver.resolve(type.label, required).canRun) {
+                        onSelect(type.trigger)
+                        onDismiss()
+                    } else {
+                        pendingType = type
+                    }
+                },
+                searchPlaceholder = stringResource(R.string.picker_find_trigger),
+                categoryOrder = listOf("Schedule", "Battery", "Device", "Glyph", "Apps", "Connections", "Location", "Manual"),
+                isSelected = { entry ->
+                    types.firstOrNull { it.label == entry.label }?.let { matchesRow(it, selected) } == true
+                },
+                horizontalPadding = NothingSpacing.md,
+                bottomPadding = NothingSpacing.xxl,
+            )
         }
     }
 
@@ -696,6 +701,20 @@ private fun TriggerConfigContent(
                 AppPicker(
                     currentPackage = t.packageName ?: "",
                     onPkgChange = { onUpdate(t.copy(packageName = it.takeIf { pkg -> pkg.isNotBlank() })) },
+                )
+            }
+
+        is Trigger.AlarmDismissed ->
+            Column {
+                HelpText(
+                    text = "Fires when a clock alarm is dismissed. Leave the label blank to match any alarm.",
+                )
+                Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                NothingInput(
+                    value = t.labelMatch.orEmpty(),
+                    onValueChange = { onUpdate(t.copy(labelMatch = it.takeIf { s -> s.isNotBlank() })) },
+                    label = "Alarm label contains (optional)",
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
 

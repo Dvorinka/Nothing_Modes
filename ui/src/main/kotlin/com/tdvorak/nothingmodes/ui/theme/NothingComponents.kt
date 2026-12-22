@@ -1,5 +1,7 @@
 package com.tdvorak.nothingmodes.ui.theme
 
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -12,18 +14,21 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -31,22 +36,22 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBackIos
 import androidx.compose.material.icons.automirrored.outlined.ArrowForwardIos
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.material3.Card
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -65,15 +70,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
+import com.tdvorak.nothingmodes.ui.R
+import kotlin.math.roundToInt
 
-// LocalUiStyle and ThemeManager are in the same package (com.tdvorak.nothingmodes.ui.theme).
+// Pure Nothing 3.0 shared primitives (zero Classic fallback).
 
 /**
  * Nothing Design System reusable components.
@@ -92,29 +102,20 @@ import androidx.compose.ui.zIndex
 fun NothingCard(
     modifier: Modifier = Modifier,
     borderless: Boolean = false,
+    dotGrid: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val classic = LocalUiStyle.current == ThemeManager.UiStyle.CLASSIC
-    Card(
-        colors =
-            CardDefaults.cardColors(
-                containerColor =
-                    MaterialTheme.colorScheme.surface,
-            ),
-        elevation = CardDefaults.cardElevation(0.dp),
-        shape = if (classic) RoundedCornerShape(20.dp) else NothingShapes.card,
-        border =
-            if (borderless || classic) {
-                null
-            } else {
-                BorderStroke(
-                    1.dp,
-                    MaterialTheme.colorScheme.outlineVariant,
-                )
-            },
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        shape = NothingShapes.card,
         modifier = modifier.fillMaxWidth(),
     ) {
-        Column(modifier = Modifier.padding(NothingSpacing.lg)) {
+        Column(
+            modifier =
+                Modifier
+                    .then(if (dotGrid) Modifier.nothingDotMatrixBg() else Modifier)
+                    .padding(18.dp),
+        ) {
             content()
         }
     }
@@ -125,14 +126,12 @@ fun NothingCardLarge(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    val classic = LocalUiStyle.current == ThemeManager.UiStyle.CLASSIC
     Surface(
         color = MaterialTheme.colorScheme.surface,
-        shape = if (classic) RoundedCornerShape(28.dp) else NothingShapes.cardLarge,
-        border = if (classic) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shape = NothingShapes.cardLarge,
         modifier = modifier.fillMaxWidth(),
     ) {
-        Column(modifier = Modifier.padding(if (classic) NothingSpacing.cardPadding else NothingSpacing.lg)) {
+        Column(modifier = Modifier.padding(NothingSpacing.cardPadding)) {
             content()
         }
     }
@@ -148,11 +147,9 @@ fun NothingConfigCard(
     header: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val classic = LocalUiStyle.current == ThemeManager.UiStyle.CLASSIC
     Surface(
         color = MaterialTheme.colorScheme.surface,
-        shape = if (classic) RoundedCornerShape(28.dp) else NothingShapes.cardLarge,
-        border = if (classic) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shape = NothingShapes.cardLarge,
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -161,11 +158,11 @@ fun NothingConfigCard(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .padding(NothingSpacing.lg),
+                            .padding(NothingSpacing.cardPadding),
                     content = header,
                 )
                 NothingDivider(
-                    modifier = Modifier.padding(horizontal = NothingSpacing.lg),
+                    modifier = Modifier.padding(horizontal = NothingSpacing.cardPadding),
                 )
             }
             Column(
@@ -174,7 +171,7 @@ fun NothingConfigCard(
                         .weight(1f)
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
-                        .padding(NothingSpacing.lg),
+                        .padding(NothingSpacing.cardPadding),
                 content = content,
             )
         }
@@ -227,12 +224,11 @@ fun NothingSectionHeader(
     text: String,
     modifier: Modifier = Modifier,
 ) {
-    val classic = LocalUiStyle.current == ThemeManager.UiStyle.CLASSIC
     Text(
-        text = text,
-        style = if (classic) MaterialTheme.typography.titleSmall else MaterialTheme.typography.labelMedium,
+        text = text.uppercase(),
+        style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        letterSpacing = if (classic) 0.2.sp else 0.7.sp,
+        letterSpacing = 0.8.sp,
         modifier =
             modifier.padding(
                 top = NothingSpacing.md,
@@ -249,12 +245,11 @@ fun NothingLabel(
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
-    val classic = LocalUiStyle.current == ThemeManager.UiStyle.CLASSIC
     Text(
         text = text,
         style = MaterialTheme.typography.labelSmall,
         color = color,
-        letterSpacing = if (classic) 0.4.sp else 0.7.sp,
+        letterSpacing = 0.7.sp,
         modifier = modifier,
     )
 }
@@ -292,7 +287,7 @@ fun NothingInfoRow(
 @Composable
 fun NothingDivider(modifier: Modifier = Modifier) {
     HorizontalDivider(
-        color = MaterialTheme.colorScheme.outlineVariant,
+        color = NothingColors.line,
         thickness = 1.dp,
         modifier = modifier,
     )
@@ -303,15 +298,16 @@ fun NothingDivider(modifier: Modifier = Modifier) {
 @Composable
 fun NothingRedDot(
     modifier: Modifier = Modifier,
-    size: Float = 4f,
+    size: Float = 5f,
 ) {
-    val accent = NothingColors.accent
-    Canvas(modifier = modifier.size(size.dp)) {
-        drawCircle(
-            color = accent,
-            radius = (size / 2).dp.toPx(),
-        )
-    }
+    // 1:1 with showcase .reddot: 5x5px square with 1dp radius in #D71921.
+    Box(
+        modifier =
+            modifier
+                .size(size.dp)
+                .clip(RoundedCornerShape(1.dp))
+                .background(NothingColors.accent),
+    )
 }
 
 // ── Dot Row Indicator ────────────────────────────────────────────────────────
@@ -409,8 +405,6 @@ fun NothingDotGrid(
     spacing: Float = 16f,
     alpha: Float = 0.12f,
 ) {
-    // The dot grid is a Nothing signature — classic mode renders a clean canvas.
-    if (LocalUiStyle.current == ThemeManager.UiStyle.CLASSIC) return
     val baseColor = MaterialTheme.colorScheme.outline
     val dotColor = baseColor.copy(alpha = alpha.coerceIn(0.10f, 0.20f))
     Canvas(modifier = modifier) {
@@ -442,26 +436,23 @@ fun NothingToggle(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    showLabels: Boolean = true,
+    showLabels: Boolean = false,
 ) {
-    if (LocalUiStyle.current == ThemeManager.UiStyle.CLASSIC) {
-        androidx.compose.material3.Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            modifier = modifier,
-        )
-        return
-    }
+    // Pure Nothing 3.0 monochrome hardware switch (.sw: 40x23dp, 3dp inset, 17dp thumb, zero text).
     val thumbOffset by animateFloatAsState(
         targetValue = if (checked) 1f else 0f,
-        animationSpec = tween(200),
+        animationSpec = tween(150),
         label = "toggle",
     )
 
-    val trackWidth = if (showLabels) 64.dp else 44.dp
-    val trackHeight = 24.dp
-    val thumbSize = 18.dp
+    val trackWidth = 40.dp
+    val trackHeight = 23.dp
+    val thumbSize = 17.dp
     val thumbPadding = 3.dp
+    val trackColor =
+        if (checked) MaterialTheme.colorScheme.primary else NothingColors.switchOffTrack
+    val thumbColor =
+        if (checked) MaterialTheme.colorScheme.onPrimary else NothingColors.switchOffThumb
 
     Box(
         modifier =
@@ -469,30 +460,17 @@ fun NothingToggle(
                 .width(trackWidth)
                 .height(trackHeight)
                 .clip(CircleShape)
-                .background(
-                    if (checked) {
-                        NothingColors.accent
-                    } else {
-                        MaterialTheme.colorScheme.outline
-                    },
-                ).clickable { onCheckedChange(!checked) },
+                .background(trackColor)
+                .toggleable(checked, role = Role.Switch, onValueChange = onCheckedChange),
         contentAlignment = Alignment.CenterStart,
     ) {
-        if (showLabels) {
-            Text(
-                text = if (checked) "ON" else "OFF",
-                modifier = Modifier.padding(horizontal = 8.dp).align(if (checked) Alignment.CenterStart else Alignment.CenterEnd),
-                style = MaterialTheme.typography.labelSmall,
-                color = if (checked) Color.White.copy(alpha = 0.92f) else MaterialTheme.colorScheme.onSurface,
-            )
-        }
         Box(
             modifier =
                 Modifier
                     .padding(start = thumbPadding + ((trackWidth - thumbSize - thumbPadding * 2) * thumbOffset))
                     .size(thumbSize)
                     .clip(CircleShape)
-                    .background(Color.White),
+                    .background(thumbColor),
         )
     }
 }
@@ -506,17 +484,14 @@ fun NothingSegmentedControl(
     onSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val classic = LocalUiStyle.current == ThemeManager.UiStyle.CLASSIC
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
                 .clip(NothingShapes.pill)
-                .border(
-                    1.dp,
-                    MaterialTheme.colorScheme.outline,
-                    NothingShapes.pill,
-                ),
+                .background(MaterialTheme.colorScheme.surface)
+                .padding(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         segments.forEachIndexed { index, label ->
             val isSelected = index == selectedIndex
@@ -525,8 +500,9 @@ fun NothingSegmentedControl(
                 modifier =
                     Modifier
                         .weight(1f)
-                        .height(44.dp)
-                        .background(if (isSelected) NothingColors.accent else Color.Transparent)
+                        .height(38.dp)
+                        .clip(NothingShapes.pill)
+                        .background(if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
                         .clickable { onSelected(index) },
             ) {
                 Text(
@@ -534,10 +510,11 @@ fun NothingSegmentedControl(
                     style = MaterialTheme.typography.labelSmall,
                     color =
                         if (isSelected) {
-                            if (classic) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onTertiary
+                            MaterialTheme.colorScheme.onPrimary
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
                         },
+                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                     textAlign = TextAlign.Center,
                 )
             }
@@ -553,29 +530,40 @@ fun NothingPrimaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    icon: ImageVector? = null,
 ) {
-    val classic = LocalUiStyle.current == ThemeManager.UiStyle.CLASSIC
     Surface(
         color = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
         shape = NothingShapes.pill,
         modifier =
             modifier
-                .defaultMinSize(minWidth = 80.dp)
-                .height(48.dp)
+                .height(36.dp)
                 .clickable(enabled = enabled, onClick = onClick),
     ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelLarge,
-            color = if (enabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            softWrap = false,
-            modifier =
-                Modifier
-                    .wrapContentSize(Alignment.Center)
-                    .padding(horizontal = 24.dp),
-        )
+        Box(contentAlignment = Alignment.Center) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.padding(horizontal = 14.dp),
+            ) {
+                if (icon != null) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = if (enabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(14.dp),
+                    )
+                }
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
+                    color = if (enabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
+        }
     }
 }
 
@@ -601,43 +589,50 @@ fun NothingCompactPillButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     active: Boolean = false,
+    danger: Boolean = false,
+    horizontalPadding: Dp = 12.dp,
+    icon: ImageVector? = null,
 ) {
-    val classic = LocalUiStyle.current == ThemeManager.UiStyle.CLASSIC
     val filled = active && enabled
     val content =
         when {
             !enabled -> MaterialTheme.colorScheme.onSurfaceVariant
-            filled -> if (classic) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onTertiary
-            classic -> MaterialTheme.colorScheme.onSecondaryContainer
-            else -> MaterialTheme.colorScheme.onSurfaceVariant
+            filled -> MaterialTheme.colorScheme.onPrimary
+            danger -> NothingColors.accent
+            else -> MaterialTheme.colorScheme.onSurface
         }
     Surface(
         color =
             when {
-                filled -> NothingColors.accent
-                classic -> MaterialTheme.colorScheme.secondaryContainer
-                else -> Color.Transparent
+                filled -> MaterialTheme.colorScheme.primary
+                danger -> NothingColors.accentSubtle
+                else -> MaterialTheme.colorScheme.surfaceVariant
             },
         shape = NothingShapes.pill,
-        border =
-            if (filled || classic) {
-                null
-            } else {
-                BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-            },
         modifier =
             modifier
-                .defaultMinSize(minWidth = 64.dp)
-                .height(32.dp)
                 .clickable(enabled = enabled, onClick = onClick),
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Text(
-                text = text,
-                style = MaterialTheme.typography.labelSmall,
-                color = content,
-                modifier = Modifier.padding(horizontal = 12.dp),
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.padding(horizontal = horizontalPadding, vertical = 7.dp),
+            ) {
+                if (icon != null) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = content,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold),
+                    color = content,
+                )
+            }
         }
     }
 }
@@ -648,27 +643,38 @@ fun NothingSecondaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    icon: ImageVector? = null,
 ) {
-    val classic = LocalUiStyle.current == ThemeManager.UiStyle.CLASSIC
     Surface(
-        color = Color.Transparent,
+        color = MaterialTheme.colorScheme.surfaceVariant,
         shape = NothingShapes.pill,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         modifier =
             modifier
-                .height(48.dp)
+                .height(36.dp)
                 .clickable(enabled = enabled, onClick = onClick),
     ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelLarge,
-            color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
-            textAlign = TextAlign.Center,
-            modifier =
-                Modifier
-                    .wrapContentSize(Alignment.Center)
-                    .padding(horizontal = 24.dp),
-        )
+        Box(contentAlignment = Alignment.Center) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.padding(horizontal = 14.dp),
+            ) {
+                if (icon != null) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
+                        modifier = Modifier.size(14.dp),
+                    )
+                }
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
+                    color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
     }
 }
 
@@ -678,14 +684,13 @@ fun NothingGhostButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val classic = LocalUiStyle.current == ThemeManager.UiStyle.CLASSIC
     TextButton(
         onClick = onClick,
         modifier = modifier,
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
@@ -697,25 +702,23 @@ fun NothingDestructiveButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val classic = LocalUiStyle.current == ThemeManager.UiStyle.CLASSIC
     Surface(
-        color = Color.Transparent,
+        color = NothingColors.accentSubtle,
         shape = NothingShapes.pill,
-        border = BorderStroke(1.dp, NothingColors.accent),
         modifier =
             modifier
-                .height(48.dp)
+                .height(36.dp)
                 .clickable(onClick = onClick),
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
             color = NothingColors.accent,
             textAlign = TextAlign.Center,
             modifier =
                 Modifier
                     .wrapContentSize(Alignment.Center)
-                    .padding(horizontal = 24.dp),
+                    .padding(horizontal = 14.dp),
         )
     }
 }
@@ -729,12 +732,11 @@ fun NothingTag(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
 ) {
-    val classic = LocalUiStyle.current == ThemeManager.UiStyle.CLASSIC
     val clickable = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
     Surface(
         color =
             if (active) {
-                NothingColors.accent
+                MaterialTheme.colorScheme.primary
             } else {
                 MaterialTheme.colorScheme.surfaceVariant
             },
@@ -743,17 +745,17 @@ fun NothingTag(
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium),
             color =
-                when {
-                    active && classic -> MaterialTheme.colorScheme.onPrimary
-                    active -> MaterialTheme.colorScheme.onTertiary
-                    else -> MaterialTheme.colorScheme.onSurface
+                if (active) {
+                    MaterialTheme.colorScheme.onPrimary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
                 },
             maxLines = 1,
             softWrap = false,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
         )
     }
 }
@@ -774,6 +776,33 @@ fun NothingStatusDot(
     }
 }
 
+/** Pulsing live status dot matching showcase .dot.red.pulse (1900ms, 1.0 -> 0.35 alpha). */
+@Composable
+fun NothingPulsingDot(
+    color: Color,
+    modifier: Modifier = Modifier,
+    size: Float = 6f,
+    pulse: Boolean = true,
+) {
+    val alpha =
+        if (pulse) {
+            val transition = rememberInfiniteTransition(label = "live-dot")
+            transition.animateFloat(
+                initialValue = 1f,
+                targetValue = 0.35f,
+                animationSpec =
+                    infiniteRepeatable(
+                        animation = tween(durationMillis = 950, easing = FastOutSlowInEasing),
+                        repeatMode = RepeatMode.Reverse,
+                    ),
+                label = "live-dot-alpha",
+            ).value
+        } else {
+            1f
+        }
+    NothingStatusDot(color = color.copy(alpha = color.alpha * alpha), modifier = modifier, size = size)
+}
+
 // ── Empty State ──────────────────────────────────────────────────────────────
 
 @Composable
@@ -781,34 +810,52 @@ fun NothingEmptyState(
     title: String,
     description: String,
     modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
     action: @Composable (() -> Unit)? = null,
 ) {
-    Column(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(horizontal = NothingSpacing.xl, vertical = NothingSpacing.xxxl),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(NothingSpacing.md),
+    NothingCard(
+        dotGrid = true,
+        modifier = modifier.fillMaxWidth(),
     ) {
         Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp, vertical = 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
+            if (icon != null) {
+                NothingIconCircle(size = 48f) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineSmall.copy(fontSize = 21.sp, lineHeight = 25.sp),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                )
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 17.4.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.widthIn(max = 260.dp),
+                )
+            }
+            action?.invoke()
         }
-        action?.invoke()
     }
 }
 
@@ -818,6 +865,10 @@ data class TopBarAction(
     val label: String,
     val icon: ImageVector? = null,
     val accent: Boolean = false,
+    val enabled: Boolean = true,
+    val solid: Boolean = false,
+    val showDot: Boolean = false,
+    val inlineIcon: Boolean = false,
     val onClick: () -> Unit,
 )
 
@@ -831,202 +882,255 @@ fun NothingTopBar(
     actions: List<TopBarAction> = emptyList(),
     overflowActions: List<TopBarAction> = emptyList(),
     showLeadingDot: Boolean = false,
+    centerTitle: Boolean = false,
+    trailing: @Composable () -> Unit = {},
 ) {
-    val classic = LocalUiStyle.current == ThemeManager.UiStyle.CLASSIC
-    val dividerColor = MaterialTheme.colorScheme.outlineVariant
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                // CLASSIC: inset before height — the bar is 72 dp of content
-                // (inside-height insets ate the row and clipped the title).
-                // NOTHING: original order — the 88 dp row deliberately loses
-                // status-bar space for its tighter look.
-                .then(
-                    if (classic) {
-                        Modifier.windowInsetsPadding(WindowInsets.statusBars).height(72.dp)
-                    } else {
-                        Modifier.height(88.dp).windowInsetsPadding(WindowInsets.statusBars)
-                    },
-                )
-                .background(MaterialTheme.colorScheme.background)
-                .then(
-                    if (classic) {
-                        Modifier
-                    } else {
-                        Modifier.drawBehind {
-                            val y = size.height - 1.dp.toPx() / 2
-                            drawLine(dividerColor, Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
-                        }
-                    },
-                )
-                .padding(horizontal = if (classic) NothingSpacing.xs else NothingSpacing.lg)
-                .zIndex(1f),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // Left side: back, dot, title
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (onBack != null) {
-                if (classic) {
-                    // Material 3: plain icon button, no chrome.
-                    androidx.compose.material3.IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.ArrowBackIos,
+    Column(modifier.background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.statusBars)) {
+        Box(Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (onBack != null) {
+                        NothingCircleIconButton(
+                            icon = ImageVector.vectorResource(R.drawable.showcase_back),
                             contentDescription = "Back",
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(22.dp),
+                            onClick = onBack,
+                            sizeDp = 36f,
+                            subtle = true,
+                            iconSizeDp = 18f,
                         )
                     }
-                } else {
-                    Box(
-                        modifier =
-                            Modifier
-                                .size(44.dp)
-                                .clip(CircleShape)
-                                .clickable(onClick = onBack),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.ArrowBackIos,
-                            contentDescription = "Back",
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(22.dp),
+                    if (showLeadingDot) NothingRedDot(size = 5f)
+                    if (title.isNotEmpty() && !centerTitle) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp),
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    Spacer(modifier = Modifier.width(NothingSpacing.sm))
                 }
+                NothingHeaderActions(actions, overflowActions, compact = false)
+                trailing()
             }
-
-            // Optional leading red dot
-            if (showLeadingDot && !classic) {
-                NothingRedDot(size = 8f)
-                Spacer(modifier = Modifier.width(NothingSpacing.sm))
+            if (centerTitle) {
+                Text(
+                    text = title,
+                    modifier = Modifier.align(Alignment.Center).padding(horizontal = 90.dp),
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp),
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
+        }
+        HorizontalDivider(thickness = 1.dp, color = NothingColors.line)
+    }
+}
 
-            // CLASSIC with no back button (home) had the title flush against
-            // the xs padding — keep the normal margin other screens show.
-            if (classic && onBack == null) {
-                Spacer(modifier = Modifier.width(NothingSpacing.md))
-            }
+@Composable
+fun NothingEditorialHeader(
+    actions: List<TopBarAction> = emptyList(),
+    overflowActions: List<TopBarAction> = emptyList(),
+    overflowAlert: Boolean = false,
+    trailing: @Composable () -> Unit = {},
+    content: @Composable () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.background)
+            .windowInsetsPadding(WindowInsets.statusBars)
+            .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        Box(Modifier.weight(1f)) { content() }
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            NothingHeaderActions(actions, overflowActions, compact = true, overflowAlert = overflowAlert)
+            trailing()
+        }
+    }
+}
 
-            // Title — dot-matrix only on root Nothing screens, plain sans elsewhere.
+@Composable
+fun NothingEditorialTab(
+    label: String,
+    selected: Boolean = true,
+    count: Int? = null,
+    compact: Boolean = false,
+    onClick: (() -> Unit)? = null,
+) {
+    Row(
+        modifier = if (onClick == null) Modifier else Modifier.selectable(selected, role = Role.Tab, onClick = onClick),
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        val size = if (compact) 16.sp else 22.sp
+        Text(
+            text = label,
+            style = MaterialTheme.typography.headlineSmall.copy(
+                fontSize = size,
+                lineHeight = size * 1.05f,
+                letterSpacing = size * -0.03f,
+            ),
+            color = if (selected) MaterialTheme.colorScheme.onBackground else NothingColors.muted,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            modifier = Modifier.alignByBaseline(),
+        )
+        if (count != null) {
             Text(
-                text = title,
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontFamily = if (!classic && onBack == null) Doto else NothingFonts.sans(),
-                letterSpacing = 0.sp,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis,
+                text = count.toString(),
+                fontFamily = NothingFonts.mono(),
+                fontSize = 9.sp,
+                color = if (selected) MaterialTheme.colorScheme.onSurfaceVariant else NothingColors.muted,
+                modifier = Modifier.alignByBaseline(),
             )
         }
+    }
+}
 
-        // Right side: plain monoline icons; text actions keep their pill chrome.
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            actions.forEach { action ->
-                val hasIcon = action.icon != null
-                val shape = if (hasIcon) CircleShape else NothingShapes.pill
-                Box(
-                    modifier =
-                        Modifier
-                            .padding(start = NothingSpacing.xs)
-                            .then(
-                                if (hasIcon) {
-                                    Modifier.size(40.dp)
-                                } else {
-                                    Modifier.defaultMinSize(minWidth = 40.dp).height(40.dp)
-                                },
-                            )
-                            .clip(shape)
-                            .then(
-                                if (classic || hasIcon) {
-                                    Modifier
-                                } else {
-                                    Modifier
-                                        .border(1.dp, MaterialTheme.colorScheme.outline, shape)
-                                        .background(MaterialTheme.colorScheme.surface)
-                                },
-                            )
-                            .clickable(onClick = action.onClick),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (action.icon != null) {
-                        Icon(
-                            imageVector = action.icon,
-                            contentDescription = action.label,
-                            tint = if (action.accent) NothingColors.accent else MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    } else {
-                        Text(
-                            text = action.label,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontFamily = NothingFonts.mono(),
-                            maxLines = 1,
-                            softWrap = false,
-                            modifier = Modifier.padding(horizontal = NothingSpacing.md),
-                        )
-                    }
-                }
+@Composable
+internal fun NothingPopover(
+    expanded: Boolean,
+    onDismiss: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismiss,
+        modifier = Modifier.widthIn(min = 212.dp, max = 268.dp),
+        containerColor = NothingColors.popoverBg,
+        shape = NothingShapes.cardCompact,
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
+        border = BorderStroke(1.dp, NothingColors.lineStrong),
+    ) {
+        Column(
+            Modifier.padding(horizontal = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            content = content,
+        )
+    }
+}
+
+@Composable
+internal fun NothingPopoverLabel(text: String) {
+    Text(
+        text = text.uppercase(),
+        fontFamily = NothingFonts.mono(),
+        fontSize = 8.sp,
+        lineHeight = 10.sp,
+        letterSpacing = 0.72.sp,
+        color = NothingColors.muted,
+        modifier = Modifier.padding(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 4.dp),
+    )
+}
+
+@Composable
+internal fun NothingPopoverItem(
+    label: String,
+    onClick: () -> Unit,
+    icon: ImageVector? = null,
+    checked: Boolean = false,
+    danger: Boolean = false,
+    enabled: Boolean = true,
+    trailingIcon: ImageVector? = null,
+) {
+    val ink = when {
+        !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+        danger -> NothingColors.accent
+        else -> MaterialTheme.colorScheme.onSurface
+    }
+    Row(
+        Modifier.fillMaxWidth().clip(NothingShapes.compact)
+            .background(if (checked) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 9.dp),
+        horizontalArrangement = Arrangement.spacedBy(9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        icon?.let { Icon(it, contentDescription = null, tint = ink, modifier = Modifier.size(15.dp)) }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.titleSmall.copy(fontSize = 12.sp, lineHeight = 16.sp),
+            fontWeight = if (checked) FontWeight.SemiBold else FontWeight.Medium,
+            color = ink,
+            modifier = Modifier.weight(1f),
+        )
+        when {
+            checked -> Icon(Icons.Outlined.Check, contentDescription = "Selected", modifier = Modifier.size(14.dp))
+            trailingIcon != null -> Icon(trailingIcon, contentDescription = null, tint = ink, modifier = Modifier.size(15.dp))
+        }
+    }
+}
+
+@Composable
+private fun NothingHeaderActions(
+    actions: List<TopBarAction>,
+    overflowActions: List<TopBarAction>,
+    compact: Boolean,
+    overflowAlert: Boolean = false,
+) {
+    val size = if (compact) 30f else 36f
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        actions.forEach { action ->
+            if (action.icon != null && !action.inlineIcon) {
+                NothingCircleIconButton(
+                    icon = action.icon,
+                    contentDescription = action.label,
+                    onClick = action.onClick,
+                    sizeDp = size,
+                    subtle = !compact,
+                    active = action.solid,
+                    alertDot = action.showDot,
+                    enabled = action.enabled,
+                    tint = if (action.accent) NothingColors.accent else null,
+                )
+            } else {
+                NothingCompactPillButton(
+                    text = action.label,
+                    onClick = action.onClick,
+                    active = action.solid,
+                    enabled = action.enabled,
+                    icon = action.icon.takeIf { action.inlineIcon },
+                )
             }
-
-            // Secondary actions collapse into a "..." menu — keeps the bar
-            // from crowding the title or clipping icons off-screen.
-            if (overflowActions.isNotEmpty()) {
-                var overflowOpen by remember { mutableStateOf(false) }
-                Box {
-                    Box(
-                        modifier =
-                            Modifier
-                                .padding(start = NothingSpacing.xs)
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .clickable { overflowOpen = true },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.MoreVert,
-                            contentDescription = "More",
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(20.dp),
+        }
+        if (overflowActions.isNotEmpty()) {
+            var open by remember { mutableStateOf(false) }
+            Box {
+                NothingCircleIconButton(
+                    icon = ImageVector.vectorResource(R.drawable.showcase_more),
+                    contentDescription = "More options",
+                    onClick = { open = true },
+                    sizeDp = size,
+                    subtle = !compact,
+                    alertDot = overflowAlert,
+                )
+                NothingPopover(open, { open = false }) {
+                    overflowActions.forEach { action ->
+                        NothingPopoverItem(
+                            label = action.label,
+                            onClick = {
+                                open = false
+                                action.onClick()
+                            },
+                            icon = action.icon,
+                            danger = action.accent,
+                            enabled = action.enabled,
                         )
-                    }
-                    DropdownMenu(
-                        expanded = overflowOpen,
-                        onDismissRequest = { overflowOpen = false },
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                    ) {
-                        overflowActions.forEach { action ->
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = action.label,
-                                        fontFamily = NothingFonts.sans(),
-                                    )
-                                },
-                                leadingIcon = {
-                                    if (action.icon != null) {
-                                        Icon(
-                                            imageVector = action.icon,
-                                            contentDescription = null,
-                                            tint =
-                                                if (action.accent) NothingColors.accent
-                                                else MaterialTheme.colorScheme.onSurface,
-                                            modifier = Modifier.size(18.dp),
-                                        )
-                                    }
-                                },
-                                onClick = {
-                                    overflowOpen = false
-                                    action.onClick()
-                                },
-                            )
-                        }
                     }
                 }
             }
@@ -1045,7 +1149,6 @@ fun NothingCircleButton(
     enabled: Boolean = true,
     color: Color = MaterialTheme.colorScheme.primary,
 ) {
-    val classic = LocalUiStyle.current == ThemeManager.UiStyle.CLASSIC
     Column(
         modifier = modifier.width(56.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1092,6 +1195,7 @@ fun NothingInput(
     infoText: String? = null,
     keyboardOptions: androidx.compose.foundation.text.KeyboardOptions = androidx.compose.foundation.text.KeyboardOptions.Default,
     keyboardActions: androidx.compose.foundation.text.KeyboardActions = androidx.compose.foundation.text.KeyboardActions.Default,
+    visualTransformation: androidx.compose.ui.text.input.VisualTransformation = androidx.compose.ui.text.input.VisualTransformation.None,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         if (infoText != null) {
@@ -1119,6 +1223,7 @@ fun NothingInput(
             singleLine = singleLine,
             keyboardOptions = keyboardOptions,
             keyboardActions = keyboardActions,
+            visualTransformation = visualTransformation,
             textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = NothingFonts.mono()),
             colors =
                 OutlinedTextFieldDefaults.colors(
@@ -1145,7 +1250,6 @@ fun NothingEnumSelector(
     modifier: Modifier = Modifier,
     infoText: String? = null,
 ) {
-    val classic = LocalUiStyle.current == ThemeManager.UiStyle.CLASSIC
     var expanded by remember { mutableStateOf(false) }
 
     Column(modifier = modifier.fillMaxWidth()) {
@@ -1189,26 +1293,17 @@ fun NothingEnumSelector(
                     color = MaterialTheme.colorScheme.onSurface,
                     fontFamily = NothingFonts.mono(),
                 )
-                if (classic) {
-                    Icon(
-                        imageVector =
-                            if (expanded) {
-                                Icons.Outlined.ExpandLess
-                            } else {
-                                Icons.Outlined.ExpandMore
-                            },
-                        contentDescription = if (expanded) "Close" else "Open",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp),
-                    )
-                } else {
-                    Text(
-                        text = if (expanded) "[CLOSE]" else "[OPEN]",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontFamily = NothingFonts.mono(),
-                    )
-                }
+                Icon(
+                    imageVector =
+                        if (expanded) {
+                            Icons.Outlined.ExpandLess
+                        } else {
+                            Icons.Outlined.ExpandMore
+                        },
+                    contentDescription = if (expanded) "Close" else "Open",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
             }
         }
 
@@ -1291,21 +1386,39 @@ fun NothingSegmentedBar(
 
 // ── Icon Chip (rounded square, 48 dp, surfaceVariant fill) ───────────────────
 
+enum class NothingPodTone { DEFAULT, INVERTED, RED, GREEN, AMBER }
+
+enum class NothingBadgeTone { NEUTRAL, GREEN, AMBER, RED }
+
 @Composable
 fun NothingIconCircle(
     modifier: Modifier = Modifier,
-    size: Float = 48f,
+    size: Float = 38f,
     accent: Boolean = false,
+    tone: NothingPodTone? = null,
     backgroundColor: Color? = null,
     content: @Composable () -> Unit,
 ) {
-    NothingIconChip(
-        modifier = modifier,
-        size = size,
-        accent = accent,
-        backgroundColor = backgroundColor,
-        content = content,
-    )
+    val resolvedTone = tone ?: if (accent) NothingPodTone.RED else NothingPodTone.DEFAULT
+    val bg =
+        backgroundColor
+            ?: when (resolvedTone) {
+                NothingPodTone.DEFAULT -> MaterialTheme.colorScheme.surfaceVariant
+                NothingPodTone.INVERTED -> NothingColors.invPill
+                NothingPodTone.RED -> NothingColors.accentSubtle
+                NothingPodTone.GREEN -> NothingColors.successSubtle
+                NothingPodTone.AMBER -> NothingColors.warningSubtle
+            }
+    Box(
+        modifier =
+            modifier
+                .size(size.dp)
+                .clip(CircleShape)
+                .background(bg),
+        contentAlignment = Alignment.Center,
+    ) {
+        content()
+    }
 }
 
 @Composable
@@ -1316,29 +1429,13 @@ fun NothingIconChip(
     backgroundColor: Color? = null,
     content: @Composable () -> Unit,
 ) {
-    Box(
-        modifier =
-            modifier
-                .size(size.dp)
-                .clip(NothingShapes.iconChip)
-                .background(
-                    backgroundColor
-                        ?: if (accent) {
-                            NothingColors.accent.copy(alpha = 0.16f)
-                        } else {
-                            MaterialTheme.colorScheme.surfaceVariant
-                        },
-                ).then(
-                    if (accent) {
-                        Modifier.border(1.dp, NothingColors.accent, NothingShapes.iconChip)
-                    } else {
-                        Modifier
-                    },
-                ),
-        contentAlignment = Alignment.Center,
-    ) {
-        content()
-    }
+    NothingIconCircle(
+        modifier = modifier,
+        size = size,
+        accent = accent,
+        backgroundColor = backgroundColor,
+        content = content,
+    )
 }
 
 @Composable
@@ -1347,11 +1444,9 @@ fun NothingRequirementBadge(
     modifier: Modifier = Modifier,
     color: Color = NothingColors.accent,
 ) {
-    val classic = LocalUiStyle.current == ThemeManager.UiStyle.CLASSIC
     Surface(
-        color = color.copy(alpha = 0.12f),
+        color = color.copy(alpha = 0.14f),
         shape = NothingShapes.pill,
-        border = BorderStroke(1.dp, color.copy(alpha = 0.5f)),
         modifier = modifier,
     ) {
         Text(
@@ -1389,27 +1484,22 @@ fun NothingListRow(
     Row(
         modifier =
             rowModifier
-                .padding(vertical = NothingSpacing.md),
+                .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(NothingSpacing.md),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (leading != null) {
-            Box(
-                modifier = Modifier.size(48.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                leading()
-            }
+            leading()
         }
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(NothingSpacing.xs),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             if (infoText != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, lineHeight = 17.5.sp, fontWeight = FontWeight.Medium),
                         color =
                             titleColor
                                 ?: if (selected) {
@@ -1446,7 +1536,7 @@ fun NothingListRow(
             } else {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, lineHeight = 17.5.sp, fontWeight = FontWeight.Medium),
                     color =
                         titleColor
                             ?: if (selected) {
@@ -1462,7 +1552,7 @@ fun NothingListRow(
             if (subtitle.isNotEmpty()) {
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 15.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -1491,7 +1581,6 @@ fun NothingSelectionTopBar(
     onCancel: () -> Unit = {},
     actions: List<TopBarAction> = emptyList(),
 ) {
-    val classic = LocalUiStyle.current == ThemeManager.UiStyle.CLASSIC
     Row(
         modifier =
             modifier
@@ -1598,40 +1687,20 @@ fun NothingAddCircle(
     modifier: Modifier = Modifier,
     size: Float = 56f,
 ) {
-    if (LocalUiStyle.current == ThemeManager.UiStyle.CLASSIC) {
-        // Material 3 FAB: rounded squircle, primary container.
-        Box(
-            modifier =
-                modifier
-                    .size(size.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(MaterialTheme.colorScheme.primaryContainer)
-                    .clickable(onClick = onClick),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = Icons.Filled.Add,
-                contentDescription = "Add",
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(28.dp),
-            )
-        }
-        return
-    }
     Box(
         modifier =
             modifier
                 .size(size.dp)
                 .clip(CircleShape)
-                .background(NothingColors.accent)
+                .background(MaterialTheme.colorScheme.primary)
                 .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = Icons.Filled.Add,
             contentDescription = "Add",
-            tint = Color.White,
-            modifier = Modifier.size(28.dp),
+            tint = MaterialTheme.colorScheme.onPrimary,
+            modifier = Modifier.size(26.dp),
         )
     }
 }
@@ -1644,11 +1713,11 @@ fun NothingDragHandle(modifier: Modifier = Modifier) {
         modifier =
             modifier
                 .padding(vertical = NothingSpacing.sm)
-                .size(36.dp, 4.dp)
+                .size(38.dp, 4.dp)
                 .clip(
                     androidx.compose.foundation.shape
                         .RoundedCornerShape(2.dp),
-                ).background(MaterialTheme.colorScheme.outline),
+                ).background(NothingColors.muted.copy(alpha = 0.5f)),
     )
 }
 
@@ -1746,6 +1815,665 @@ fun NothingBottomActionBar(
                     modifier = Modifier.weight(1f),
                 )
             }
+        }
+    }
+}
+
+// Pure Nothing 3.0 hardware motifs shared across Home, Quick Deck, Studio, and Settings.
+
+/** Subtle 14dp radial dot-matrix background matching showcase .dot-bg. */
+@Composable
+fun Modifier.nothingDotMatrixBg(
+    spacingDp: Float = 14f,
+    radiusDp: Float = 1f,
+): Modifier {
+    val dotColor = NothingColors.dotGrid
+    return this.drawBehind {
+        val step = spacingDp.dp.toPx()
+        val r = radiusDp.dp.toPx()
+        var y = step / 2f
+        while (y < size.height) {
+            var x = step / 2f
+            while (x < size.width) {
+                drawCircle(color = dotColor, radius = r, center = Offset(x, y))
+                x += step
+            }
+            y += step
+        }
+    }
+}
+
+/** Uppercase Space Mono eyebrow with optional 5x5 .reddot square marker. */
+@Composable
+fun NothingEyebrow(
+    text: String,
+    modifier: Modifier = Modifier,
+    showRedDot: Boolean = false,
+    color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        if (showRedDot) {
+            NothingRedDot(size = 5f)
+        }
+        Text(
+            text = text.uppercase(),
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 0.72.sp),
+            color = color,
+            fontFamily = NothingFonts.mono(),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** Rounded-6dp micro status/capability badge matching showcase .micro-tag. */
+@Composable
+fun NothingMicroTag(
+    text: String,
+    modifier: Modifier = Modifier,
+    tone: NothingBadgeTone = NothingBadgeTone.NEUTRAL,
+) {
+    val (bg, fg) =
+        when (tone) {
+            NothingBadgeTone.NEUTRAL -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
+            NothingBadgeTone.GREEN -> NothingColors.successSubtle to NothingColors.success
+            NothingBadgeTone.AMBER -> NothingColors.warningSubtle to NothingColors.warning
+            NothingBadgeTone.RED -> NothingColors.accentSubtle to NothingColors.accent
+        }
+    Surface(
+        color = bg,
+        shape = NothingShapes.microTag,
+        modifier = modifier,
+    ) {
+        Text(
+            text = text.uppercase(),
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, letterSpacing = 0.48.sp),
+            color = fg,
+            fontFamily = NothingFonts.mono(),
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+        )
+    }
+}
+
+/** Pill diff readout matching showcase .diff-pill. */
+@Composable
+fun NothingDiffPill(
+    text: String,
+    modifier: Modifier = Modifier,
+    tone: NothingBadgeTone = NothingBadgeTone.NEUTRAL,
+) {
+    val (bg, fg) =
+        when (tone) {
+            NothingBadgeTone.NEUTRAL -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
+            NothingBadgeTone.GREEN -> NothingColors.successSubtle to NothingColors.success
+            NothingBadgeTone.AMBER -> NothingColors.warningSubtle to NothingColors.warning
+            NothingBadgeTone.RED -> NothingColors.accentSubtle to NothingColors.accent
+        }
+    Surface(
+        color = bg,
+        shape = NothingShapes.pill,
+        modifier = modifier,
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+            color = fg,
+            fontFamily = NothingFonts.mono(),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+        )
+    }
+}
+
+/** Borderless matte pill search input matching showcase .search-pill. */
+@Composable
+fun NothingSearchPill(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        shape = NothingShapes.pill,
+        modifier = modifier.fillMaxWidth().height(38.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(
+                imageVector = ImageVector.vectorResource(R.drawable.showcase_search),
+                contentDescription = null,
+                tint = NothingColors.muted,
+                modifier = Modifier.size(16.dp),
+            )
+            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                if (value.isEmpty()) {
+                    Text(
+                        text = placeholder,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = NothingColors.muted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                BasicTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    singleLine = true,
+                    textStyle =
+                        MaterialTheme.typography.bodyMedium.copy(
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontFamily = SpaceGrotesk,
+                        ),
+                    cursorBrush = SolidColor(NothingColors.accent),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            if (value.isNotEmpty()) {
+                Box(
+                    modifier =
+                        Modifier
+                            .size(24.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .clickable { onValueChange("") },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = ImageVector.vectorResource(R.drawable.showcase_close),
+                        contentDescription = "Clear search",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(14.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Circular header/action icon button matching showcase .circle-btn. */
+@Composable
+fun NothingCircleIconButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    sizeDp: Float = 36f,
+    active: Boolean = false,
+    subtle: Boolean = false,
+    inverted: Boolean = false,
+    alertDot: Boolean = false,
+    badgeCount: Int = 0,
+    enabled: Boolean = true,
+    tint: Color? = null,
+    iconSizeDp: Float? = null,
+) {
+    val bg =
+        when {
+            active -> MaterialTheme.colorScheme.primary
+            inverted -> NothingColors.invPill
+            subtle -> MaterialTheme.colorScheme.surfaceVariant
+            else -> MaterialTheme.colorScheme.surface
+        }
+    val fg =
+        when {
+            !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+            tint != null -> tint
+            active -> MaterialTheme.colorScheme.onPrimary
+            inverted -> MaterialTheme.colorScheme.inverseOnSurface
+            else -> MaterialTheme.colorScheme.onSurface
+        }
+    Box(modifier = modifier) {
+        Box(
+            modifier =
+                Modifier
+                    .size(sizeDp.dp)
+                    .clip(CircleShape)
+                    .background(bg)
+                    .clickable(enabled = enabled, onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = fg,
+                modifier = Modifier.size((iconSizeDp ?: minOf(16f, sizeDp * 0.62f)).dp),
+            )
+        }
+        if (badgeCount > 0) {
+            Box(
+                modifier =
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 2.dp, y = (-2).dp)
+                        .defaultMinSize(minWidth = 14.dp)
+                        .height(14.dp)
+                        .clip(CircleShape)
+                        .background(NothingColors.accent)
+                        .padding(horizontal = 3.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = badgeCount.toString(),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
+                    color = Color.White,
+                    fontFamily = NothingFonts.mono(),
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        } else if (alertDot) {
+            Box(
+                modifier =
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = (-4).dp, y = 4.dp)
+                        .size(6.dp)
+                        .clip(CircleShape)
+                        .background(NothingColors.accent)
+                        .border(1.5.dp, MaterialTheme.colorScheme.background, CircleShape),
+            )
+        }
+    }
+}
+
+/** Compact 20dp-radius matte card matching showcase .tile.compact. */
+@Composable
+fun NothingCardCompact(
+    modifier: Modifier = Modifier,
+    dotGrid: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        shape = NothingShapes.cardCompact,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier =
+                Modifier
+                    .then(if (dotGrid) Modifier.nothingDotMatrixBg() else Modifier)
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+            content = content,
+        )
+    }
+}
+
+/** Vertical signal-rail item matching showcase .rail-item. */
+@Composable
+fun NothingSignalRailItem(
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    iconTone: NothingPodTone = NothingPodTone.DEFAULT,
+    lineLit: Boolean = false,
+    isLast: Boolean = false,
+    onCardClick: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val lineColor = if (lineLit) NothingColors.success else NothingColors.lineStrong
+    val iconTint =
+        when (iconTone) {
+            NothingPodTone.DEFAULT -> MaterialTheme.colorScheme.onSurface
+            NothingPodTone.INVERTED -> MaterialTheme.colorScheme.inverseOnSurface
+            NothingPodTone.RED -> NothingColors.accent
+            NothingPodTone.GREEN -> NothingColors.success
+            NothingPodTone.AMBER -> NothingColors.warning
+        }
+    Row(
+        modifier = modifier.fillMaxWidth().drawBehind {
+            if (!isLast) {
+                val x = 16.dp.toPx()
+                drawLine(lineColor, Offset(x, 36.dp.toPx()), Offset(x, size.height + 4.dp.toPx()), strokeWidth = 1.dp.toPx())
+            }
+        },
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        NothingIconCircle(size = 32f, tone = iconTone) {
+            Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(18.dp))
+        }
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            shape = NothingShapes.railCard,
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .padding(bottom = if (isLast) 0.dp else 12.dp)
+                    .then(if (onCardClick != null) Modifier.clickable(onClick = onCardClick) else Modifier),
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                content = content,
+            )
+        }
+    }
+}
+
+/** Shared Ultra Dim calibrated hardware ruler card matching showcase renderDimRuler(). */
+@Composable
+fun UltraDimRulerCard(
+    dimPercent: Int,
+    dimPaused: Boolean,
+    onDimChange: (Int) -> Unit,
+    onPause5m: () -> Unit,
+    onPause15m: () -> Unit,
+    onResume: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val clamped = dimPercent.coerceIn(0, 75)
+    NothingCard(dotGrid = true, modifier = modifier) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            Text(
+                text = if (clamped == 0) "OFF" else "$clamped%",
+                style = MaterialTheme.typography.displayMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontFamily = NothingFonts.doto(),
+            )
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                NothingEyebrow(
+                    text =
+                        when {
+                            clamped == 0 -> "IDLE"
+                            dimPaused -> "PAUSED"
+                            else -> "ULTRA DIM"
+                        },
+                    showRedDot = clamped > 0 && !dimPaused,
+                    color = if (dimPaused) NothingColors.warning else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                NothingMicroTag(text = "SWIPE-REPOST ON", tone = NothingBadgeTone.GREEN)
+            }
+        }
+        Spacer(modifier = Modifier.height(14.dp))
+        NothingDimRuler(percent = clamped, onPercentChange = onDimChange)
+        Spacer(modifier = Modifier.height(12.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            listOf(0, 25, 50, 75).forEach { step ->
+                val selected = clamped == step
+                Surface(
+                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                    shape = NothingShapes.pill,
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .height(32.dp)
+                            .clickable { onDimChange(step) },
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = if (step == 0) "Off" else "$step%",
+                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = SpaceGrotesk, fontSize = 11.sp),
+                            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+        NothingDivider()
+        Spacer(modifier = Modifier.height(10.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "Auto-repost keeps shade controls alive.",
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 14.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(end = 8.dp),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (dimPaused) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        shape = NothingShapes.pill,
+                        modifier = Modifier.clickable(onClick = onResume),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.PlayArrow,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(13.dp),
+                            )
+                            Text(
+                                text = "Resume",
+                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = SpaceGrotesk, fontSize = 11.sp),
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                    }
+                } else {
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        shape = NothingShapes.pill,
+                        modifier = Modifier.clickable(onClick = onPause5m),
+                    ) {
+                        Text(
+                            text = "+5m",
+                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = SpaceGrotesk, fontSize = 11.sp),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                        )
+                    }
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        shape = NothingShapes.pill,
+                        modifier = Modifier.clickable(onClick = onPause15m),
+                    ) {
+                        Text(
+                            text = "+15m",
+                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = SpaceGrotesk, fontSize = 11.sp),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Circular LED dot progress bar with optional crimson leading edge. */
+@Composable
+fun NothingLedBar(
+    total: Int,
+    filled: Int,
+    modifier: Modifier = Modifier,
+    inverted: Boolean = false,
+    activeColor: Color = NothingColors.accent,
+    dotSizeDp: Float = 6f,
+    spreadAcross: Boolean = false,
+) {
+    val safeTotal = total.coerceAtLeast(1)
+    val safeFilled = filled.coerceIn(0, safeTotal)
+    val litColor = if (inverted) MaterialTheme.colorScheme.inverseOnSurface else MaterialTheme.colorScheme.onSurface
+    val unlitColor =
+        if (inverted) {
+            NothingColors.invDotOff
+        } else {
+            MaterialTheme.colorScheme.outlineVariant
+        }
+    Row(
+        modifier = if (spreadAcross) modifier.fillMaxWidth() else modifier,
+        horizontalArrangement = if (spreadAcross) Arrangement.SpaceBetween else Arrangement.spacedBy(5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        for (i in 0 until safeTotal) {
+            val isHead = i == safeFilled - 1 && safeFilled > 0
+            val color =
+                when {
+                    isHead -> activeColor
+                    i < safeFilled -> litColor
+                    else -> unlitColor
+                }
+            Box(
+                modifier =
+                    Modifier
+                        .size((if (isHead) dotSizeDp + 1f else dotSizeDp).dp)
+                        .clip(CircleShape)
+                        .background(color),
+            )
+        }
+    }
+}
+
+/** Calibrated 21-tick dimmer ruler (0..100% in 5% steps) with crimson needle dot. */
+@Composable
+fun NothingDimRuler(
+    percent: Int,
+    onPercentChange: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val clamped = percent.coerceIn(0, 75)
+    val activeStep = (clamped * 20f / 75f).roundToInt().coerceIn(0, 20)
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().height(44.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            for (step in 0..20) {
+                val value = (step * 75f / 20f).roundToInt()
+                val major = step % 5 == 0
+                val isCurrent = step == activeStep
+                val isLit = step < activeStep && clamped > 0
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Bottom,
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clickable { onPercentChange(value) },
+                ) {
+                    if (isCurrent) {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .size(6.dp)
+                                    .clip(CircleShape)
+                                    .background(NothingColors.accent),
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                    }
+                    Box(
+                        modifier =
+                            Modifier
+                                .width(if (isCurrent) 2.5.dp else 1.5.dp)
+                                .height(
+                                    when {
+                                        isCurrent -> 28.dp
+                                        major -> 22.dp
+                                        else -> 11.dp
+                                    },
+                                ).clip(NothingShapes.pill)
+                                .background(
+                                    when {
+                                        isCurrent -> NothingColors.accent
+                                        isLit -> MaterialTheme.colorScheme.onSurface
+                                        major -> MaterialTheme.colorScheme.onSurfaceVariant
+                                        else -> NothingColors.muted
+                                    },
+                                ),
+                    )
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            listOf("0", "25", "50", "75").forEach { label ->
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                    color = NothingColors.muted,
+                    fontFamily = NothingFonts.mono(),
+                )
+            }
+        }
+    }
+}
+
+/** Calm monochrome/semantic filter pill matching showcase .fchip. */
+@Composable
+fun NothingFilterChip(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    onCard: Boolean = false,
+    tone: NothingBadgeTone = NothingBadgeTone.NEUTRAL,
+    compact: Boolean = false,
+) {
+    val bg =
+        when {
+            selected && tone == NothingBadgeTone.NEUTRAL -> MaterialTheme.colorScheme.primary
+            tone == NothingBadgeTone.GREEN -> NothingColors.successSubtle
+            tone == NothingBadgeTone.AMBER -> NothingColors.warningSubtle
+            tone == NothingBadgeTone.RED -> NothingColors.accentSubtle
+            onCard -> MaterialTheme.colorScheme.surfaceVariant
+            else -> MaterialTheme.colorScheme.surface
+        }
+    val fg =
+        when {
+            selected && tone == NothingBadgeTone.NEUTRAL -> MaterialTheme.colorScheme.onPrimary
+            tone == NothingBadgeTone.GREEN -> NothingColors.success
+            tone == NothingBadgeTone.AMBER -> NothingColors.warning
+            tone == NothingBadgeTone.RED -> NothingColors.accent
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+        }
+    Surface(
+        color = bg,
+        shape = NothingShapes.pill,
+        modifier =
+            modifier
+                .defaultMinSize(minHeight = if (compact) 22.dp else 28.dp)
+                .selectable(selected, role = Role.Tab, onClick = onClick),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.padding(horizontal = if (compact) 8.dp else 12.dp, vertical = if (compact) 4.dp else 5.dp),
+        ) {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = if (compact) 9.sp else 11.sp, lineHeight = 14.sp, fontFamily = SpaceGrotesk),
+                color = fg,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                maxLines = 1,
+                softWrap = false,
+            )
         }
     }
 }

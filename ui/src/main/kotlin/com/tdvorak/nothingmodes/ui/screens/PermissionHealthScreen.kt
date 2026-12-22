@@ -36,10 +36,12 @@ import com.tdvorak.nothingmodes.capabilities.CapabilitiesCache
 import com.tdvorak.nothingmodes.engine.runtime.AutomationStore
 import com.tdvorak.nothingmodes.ui.theme.NothingCard
 import com.tdvorak.nothingmodes.ui.theme.NothingColors
-import com.tdvorak.nothingmodes.ui.theme.NothingCompactPillButton
 import com.tdvorak.nothingmodes.ui.theme.NothingDivider
 import com.tdvorak.nothingmodes.ui.theme.NothingFonts
+import com.tdvorak.nothingmodes.ui.theme.NothingGhostButton
 import com.tdvorak.nothingmodes.ui.theme.NothingLabel
+import com.tdvorak.nothingmodes.ui.theme.NothingLedBar
+import com.tdvorak.nothingmodes.ui.theme.NothingPillButton
 import com.tdvorak.nothingmodes.ui.theme.NothingSpacing
 import com.tdvorak.nothingmodes.ui.theme.NothingStatusDot
 import com.tdvorak.nothingmodes.ui.theme.NothingTopBar
@@ -90,7 +92,7 @@ fun PermissionHealthScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     var reportRow by remember { mutableStateOf<PermissionHealth?>(null) }
 
-    // Grants are toggled in system settings — re-check on resume.
+    // Grants are toggled in system settings - re-check on resume.
     DisposableEffect(lifecycleOwner) {
         val observer =
             LifecycleEventObserver { _, event ->
@@ -133,6 +135,48 @@ fun PermissionHealthScreen(
                     ),
                 verticalArrangement = Arrangement.spacedBy(NothingSpacing.md),
             ) {
+                item(key = "summary") {
+                    val grantedCount = rows.count { it.granted }
+                    val failingCount = rows.count { !it.granted && !it.degradedOnly }
+                    val ledCount = 7
+                    val litDots =
+                        if (rows.isEmpty()) {
+                            0
+                        } else {
+                            ((grantedCount.toFloat() / rows.size) * ledCount).toInt().coerceIn(0, ledCount)
+                        }
+                    NothingCard {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column {
+                                Text(
+                                    text = "$grantedCount / ${rows.size} granted",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                Text(
+                                    text =
+                                        if (failingCount == 0) {
+                                            "All required permissions ready"
+                                        } else {
+                                            "$failingCount required permission(s) missing"
+                                        },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            NothingLedBar(
+                                total = ledCount,
+                                filled = litDots,
+                                activeColor = if (failingCount > 0) NothingColors.accent else MaterialTheme.colorScheme.onSurface,
+                                dotSizeDp = 7f,
+                            )
+                        }
+                    }
+                }
                 items(rows, key = { it.label }) { row ->
                     HealthRow(
                         row = row,
@@ -216,12 +260,17 @@ private fun HealthRow(
 
         if (!row.granted) {
             Spacer(modifier = Modifier.height(NothingSpacing.md))
-            Row(horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm)) {
-                NothingCompactPillButton(
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                NothingPillButton(
                     text = row.fixLabel,
                     onClick = onFix,
+                    modifier = Modifier.weight(1f),
                 )
-                NothingCompactPillButton(
+                NothingGhostButton(
                     text = "Report",
                     onClick = onReport,
                 )

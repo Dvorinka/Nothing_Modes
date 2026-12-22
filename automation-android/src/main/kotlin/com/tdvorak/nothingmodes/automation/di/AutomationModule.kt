@@ -17,6 +17,7 @@ import com.tdvorak.nothingmodes.engine.runtime.SettingReader
 import com.tdvorak.nothingmodes.engine.runtime.StableExecutionIdFactory
 import com.tdvorak.nothingmodes.engine.runtime.StateProvider
 import com.tdvorak.nothingmodes.engine.runtime.StateSnapshotStore
+import com.tdvorak.nothingmodes.engine.runtime.VariableStore
 import com.tdvorak.nothingmodes.nothing.NothingGlyphMatrixProvider
 import com.tdvorak.nothingmodes.nothing.NothingGlyphProvider
 import com.tdvorak.nothingmodes.shizuku.PrivilegedShellFactory
@@ -110,6 +111,14 @@ object AutomationModule {
 
     @Provides
     @Singleton
+    fun provideVariableStore(
+        @ApplicationContext context: Context,
+    ): VariableStore =
+        com.tdvorak.nothingmodes.capabilities
+            .SharedPrefsVariableStore(context)
+
+    @Provides
+    @Singleton
     fun provideActionExecutor(
         @ApplicationContext context: Context,
         shellFactory: PrivilegedShellFactory,
@@ -118,6 +127,8 @@ object AutomationModule {
         pendingUnlockStore: com.tdvorak.nothingmodes.capabilities.PendingUnlockStore,
         @javax.inject.Named("locked_writes") lockedWriteStore: com.tdvorak.nothingmodes.capabilities.PendingUnlockStore,
         store: AutomationStore,
+        variableStore: VariableStore,
+        stateProvider: StateProvider,
     ): ActionExecutor =
         RealActionExecutor.create(
             context = context,
@@ -154,6 +165,8 @@ object AutomationModule {
                     com.tdvorak.nothingmodes.engine.runtime.ActionResult.Success
                 }
             },
+            variableStore = variableStore,
+            stateProvider = stateProvider,
         )
 
     @Provides
@@ -173,9 +186,10 @@ object AutomationModule {
     fun provideStateProvider(
         @ApplicationContext context: Context,
         modeActivationProvider: com.tdvorak.nothingmodes.engine.runtime.ModeActivationProvider,
+        variableStore: VariableStore,
     ): StateProvider =
         com.tdvorak.nothingmodes.capabilities.controllers
-            .AndroidStateProvider(context, modeActivationProvider)
+            .AndroidStateProvider(context, modeActivationProvider, variableStore)
 
     @Provides
     @Singleton

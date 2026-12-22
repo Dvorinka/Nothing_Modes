@@ -10,6 +10,8 @@ import androidx.compose.material.icons.outlined.RemoveCircleOutline
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.AirplanemodeActive
 import androidx.compose.material.icons.outlined.Alarm
+import androidx.compose.material.icons.outlined.AlarmOff
+import androidx.compose.material.icons.outlined.DataObject
 import androidx.compose.material.icons.outlined.AccessTime
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.BatteryChargingFull
@@ -139,6 +141,7 @@ fun iconForTrigger(trigger: Trigger): ImageVector =
         is Trigger.IntentReceived -> Icons.Outlined.Podcasts
         is Trigger.FailedLogin -> Icons.Outlined.Password
         is Trigger.Shake -> Icons.Outlined.Vibration
+        is Trigger.AlarmDismissed -> Icons.Outlined.AlarmOff
         is Trigger.DeviceState -> iconForDeviceStateKey(trigger.key)
     }
 
@@ -176,6 +179,8 @@ fun iconForCondition(condition: Condition): ImageVector =
         is Condition.AtLocation -> Icons.Outlined.LocationOn
         is Condition.EventActive -> Icons.Outlined.Event
         is Condition.NotificationPresent -> Icons.Outlined.NotificationsActive
+        is Condition.VariableCompare -> Icons.Outlined.DataObject
+        is Condition.NetworkMetered -> Icons.Outlined.DataSaverOn
         is Condition.BooleanState ->
             BOOLEAN_STATE_ITEMS.firstOrNull { it.key == condition.key }?.icon
                 ?: Icons.Outlined.ToggleOn
@@ -261,6 +266,8 @@ fun iconForAction(action: Action): ImageVector =
         is Action.AppUsageLimits -> Icons.Outlined.Timer
         is Action.PeriodicCleanup -> Icons.Outlined.Schedule
         is Action.OcrText -> Icons.Outlined.FormatSize
+        is Action.SetVariable -> Icons.Outlined.DataObject
+        is Action.WithPolicy -> iconForAction(action.action)
         is Action.Conditional -> iconForAction(action.action)
         is Action.Group -> Icons.Outlined.Bolt
         is Action.SetGlyph, is Action.SetGlyphMatrix, is Action.GlyphAnimate,

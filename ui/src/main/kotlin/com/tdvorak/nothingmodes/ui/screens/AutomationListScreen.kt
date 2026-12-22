@@ -1,5 +1,13 @@
 package com.tdvorak.nothingmodes.ui.screens
 
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.SharingStarted
+import com.tdvorak.nothingmodes.ui.theme.NothingPopoverItem
+import com.tdvorak.nothingmodes.ui.theme.NothingPopover
+import com.tdvorak.nothingmodes.ui.theme.NothingPopoverLabel
+import com.tdvorak.nothingmodes.data.NothingModesDatabase
+import androidx.activity.compose.BackHandler
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -10,6 +18,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,9 +29,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.tdvorak.nothingmodes.capabilities.controllers.UltraDimController
+import com.tdvorak.nothingmodes.ui.theme.NothingBadgeTone
+import com.tdvorak.nothingmodes.ui.theme.NothingMicroTag
+import com.tdvorak.nothingmodes.ui.theme.SpaceGrotesk
+import java.util.Locale
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -33,6 +51,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.*
 import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -51,16 +70,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -80,34 +102,32 @@ import com.tdvorak.nothingmodes.engine.model.AutomationId
 import com.tdvorak.nothingmodes.engine.model.AutomationStatus
 import com.tdvorak.nothingmodes.engine.model.AutomationType
 import com.tdvorak.nothingmodes.engine.model.CapabilityLabels
-import com.tdvorak.nothingmodes.engine.model.Condition
 import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.runtime.AutomationStore
 import com.tdvorak.nothingmodes.engine.runtime.ImportExportService
 import com.tdvorak.nothingmodes.engine.runtime.ImportResult
 import com.tdvorak.nothingmodes.engine.runtime.ModeActivationProvider
 import com.tdvorak.nothingmodes.ui.R
-import com.tdvorak.nothingmodes.ui.theme.GeistSans
-import com.tdvorak.nothingmodes.ui.theme.LocalUiStyle
-import com.tdvorak.nothingmodes.ui.theme.NothingCard
+import com.tdvorak.nothingmodes.ui.theme.NothingCircleIconButton
 import com.tdvorak.nothingmodes.ui.theme.NothingColors
 import com.tdvorak.nothingmodes.ui.theme.NothingCompactPillButton
-import com.tdvorak.nothingmodes.ui.theme.NothingDotGrid
+import com.tdvorak.nothingmodes.ui.theme.NothingDivider
 import com.tdvorak.nothingmodes.ui.theme.NothingDragHandle
+import com.tdvorak.nothingmodes.ui.theme.NothingEditorialHeader
+import com.tdvorak.nothingmodes.ui.theme.NothingEditorialTab
 import com.tdvorak.nothingmodes.ui.theme.NothingEmptyState
+import com.tdvorak.nothingmodes.ui.theme.NothingEyebrow
+import com.tdvorak.nothingmodes.ui.theme.NothingFilterChip
 import com.tdvorak.nothingmodes.ui.theme.NothingFonts
 import com.tdvorak.nothingmodes.ui.theme.NothingGhostButton
 import com.tdvorak.nothingmodes.ui.theme.NothingIconCircle
 import com.tdvorak.nothingmodes.ui.theme.NothingLabel
 import com.tdvorak.nothingmodes.ui.theme.NothingListRow
 import com.tdvorak.nothingmodes.ui.theme.NothingPrimaryButton
-import com.tdvorak.nothingmodes.ui.theme.NothingScreenHero
+import com.tdvorak.nothingmodes.ui.theme.NothingSearchPill
 import com.tdvorak.nothingmodes.ui.theme.NothingShapes
 import com.tdvorak.nothingmodes.ui.theme.NothingSpacing
-import com.tdvorak.nothingmodes.ui.theme.NothingStatusDot
 import com.tdvorak.nothingmodes.ui.theme.NothingToggle
-import com.tdvorak.nothingmodes.ui.theme.NothingTopBar
-import com.tdvorak.nothingmodes.ui.theme.ThemeManager
 import com.tdvorak.nothingmodes.ui.theme.TopBarAction
 import com.tdvorak.nothingmodes.ui.util.isFailing
 import com.tdvorak.nothingmodes.ui.util.permissionHealth
@@ -132,6 +152,7 @@ class AutomationListViewModel
         private val store: AutomationStore,
         private val modeActivationProvider: ModeActivationProvider,
         private val scheduledTimeAlarmDao: ScheduledTimeAlarmDao,
+        db: NothingModesDatabase,
     ) : ViewModel() {
         private val _items = MutableStateFlow<List<Automation>>(emptyList())
         val items: StateFlow<List<Automation>> = _items.asStateFlow()
@@ -157,8 +178,16 @@ class AutomationListViewModel
         private val _importWarnings = MutableStateFlow<List<String>>(emptyList())
         val importWarnings: StateFlow<List<String>> = _importWarnings.asStateFlow()
 
+        val recentLatency = db.auditDao().observeRecent(500).map { entries ->
+            entries.asSequence().filter { it.latencyMillis > 0 }
+                .distinctBy { it.automationId }.associate { it.automationId to it.latencyMillis }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
         private val _healthAlerts = MutableStateFlow(0)
         val healthAlerts: StateFlow<Int> = _healthAlerts.asStateFlow()
+
+        private val _healthSummary = MutableStateFlow(0 to 0)
+        val healthSummary: StateFlow<Pair<Int, Int>> = _healthSummary.asStateFlow()
 
         private val importExportService =
             ImportExportService(
@@ -185,9 +214,9 @@ class AutomationListViewModel
                                 val next = scheduledTimeAlarmDao.getNextStart(automation.id.value)
                                 next?.let { automation.id.value to it.wakeAtMillis }
                             }.toMap()
-                    _healthAlerts.value =
-                        permissionHealth(context, CapabilitiesCache.refresh(context), all)
-                            .count { it.isFailing }
+                    val healthRows = permissionHealth(context, CapabilitiesCache.refresh(context), all)
+                    _healthAlerts.value = healthRows.count { it.isFailing }
+                    _healthSummary.value = healthRows.count { it.granted } to healthRows.size
                 } finally {
                     _loading.value = false
                 }
@@ -207,7 +236,7 @@ class AutomationListViewModel
             _items.value.find { it.id == id }?.let { runNow(it) }
         }
 
-        /** End an active mode now — same path as the controls-notification button. */
+        /** End an active mode now - same path as the controls-notification button. */
         fun endNow(automation: Automation) {
             val intent =
                 Intent(context, AutomationService::class.java).apply {
@@ -215,6 +244,40 @@ class AutomationListViewModel
                     putExtra(AutomationService.EXTRA_MANUAL_ID, automation.id.value)
                 }
             context.startForegroundServiceSafely(intent)
+            viewModelScope.launch {
+                delay(400)
+                load()
+            }
+        }
+
+        /** Pause automatic fires for [minutes], or rest of today when null. */
+        fun pause(
+            automation: Automation,
+            minutes: Int?,
+        ) {
+            val intent =
+                Intent(context, AutomationService::class.java).apply {
+                    action = AutomationService.ACTION_MODE_PAUSE
+                    putExtra(AutomationService.EXTRA_MANUAL_ID, automation.id.value)
+                    putExtra(AutomationService.EXTRA_PAUSE_INPUT, minutes?.toString().orEmpty())
+                }
+            context.startForegroundServiceSafely(intent)
+            viewModelScope.launch {
+                delay(300)
+                load()
+            }
+        }
+
+        fun resume(automation: Automation) {
+            val intent = Intent(context, AutomationService::class.java).apply {
+                action = AutomationService.ACTION_MODE_RESUME
+                putExtra(AutomationService.EXTRA_MANUAL_ID, automation.id.value)
+            }
+            context.startForegroundServiceSafely(intent)
+            viewModelScope.launch {
+                delay(300)
+                load()
+            }
         }
 
         fun toggleEnabled(automation: Automation) {
@@ -320,7 +383,7 @@ class AutomationListViewModel
             viewModelScope.launch {
                 val ids = _selected.value.toList()
                 if (ids.isEmpty()) return@launch
-                // File export = local backup — keep every field.
+                // File export = local backup - keep every field.
                 val result = withContext(Dispatchers.IO) { importExportService.exportBackup(ids) }
                 _exportReady.value = result.json
                 _selected.value = emptySet()
@@ -368,13 +431,13 @@ class AutomationListViewModel
                 val capWarnings =
                     preview.requiredCapabilities
                         .mapNotNull { CapabilityLabels.describe(it).ifBlank { null } }
-                // Scrubbed private fields need the importer's own values —
+                // Scrubbed private fields need the importer's own values -
                 // name them so the template isn't silently non-functional.
                 val setupWarnings =
                     preview.setupRequirements.values
                         .flatten()
                         .distinct()
-                        .map { "$it — fill it in or the automation won't work" }
+                        .map { "$it - fill it in or the automation won't work" }
                 _importWarnings.value = (capWarnings + setupWarnings).distinct()
                 _importResult.value = importExportService.import(json)
                 load()
@@ -400,11 +463,19 @@ class AutomationListViewModel
         }
     }
 
+private enum class HomeSort(val label: String) {
+    ACTIVE("Active first"), PRIORITY("Priority"), FASTEST("Fastest run"), NAME("Name A-Z"),
+}
+
 @Composable
 fun AutomationListScreen(
     onAutomationClick: (String) -> Unit,
     onSettingsClick: () -> Unit,
     onLogClick: () -> Unit,
+    onStudioClick: () -> Unit = {},
+    onGraphClick: (String) -> Unit = onAutomationClick,
+    onQuickSettingsClick: () -> Unit = {},
+    cycleControls: @Composable () -> Unit = {},
     onCreateClick: (AutomationType) -> Unit = {},
     onTemplatesClick: () -> Unit = {},
     onGuideClick: () -> Unit = {},
@@ -413,6 +484,8 @@ fun AutomationListScreen(
     onSavedMessageConsumed: () -> Unit = {},
     requestedTabFlow: StateFlow<String>? = null,
     onRequestedTabConsumed: () -> Unit = {},
+    requestedQuickDeckFlow: StateFlow<Boolean>? = null,
+    onRequestedQuickDeckConsumed: () -> Unit = {},
     viewModel: AutomationListViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -426,20 +499,77 @@ fun AutomationListScreen(
     val importResult by viewModel.importResult.collectAsState()
     val importWarnings by viewModel.importWarnings.collectAsState()
     val healthAlerts by viewModel.healthAlerts.collectAsState()
-    val inSelection = selected.isNotEmpty()
+    val healthSummary by viewModel.healthSummary.collectAsState()
+    val latencies by viewModel.recentLatency.collectAsState()
+    val units = rememberUnits()
+    val appLabel = rememberAppLabelResolver()
+    var bulkMode by rememberSaveable { mutableStateOf(false) }
+    val inSelection = bulkMode || selected.isNotEmpty()
+    BackHandler(enabled = inSelection) {
+        bulkMode = false
+        viewModel.clearSelection()
+    }
 
-    // Samsung-style split (#77): Modes are persistent state profiles,
-    // Routines are event-driven rules. The type is chosen at creation and
-    // lives on the shared automation model; this only splits the list view.
-    // Saveable: opening a routine and coming back must land on Routines again.
-    var selectedTab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(AutomationType.MODE) }
-    val visibleItems = items.filter { it.type == selectedTab }
-    val gridItems =
-        if (selectedTab == AutomationType.MODE && !inSelection) {
-            visibleItems.filterNot { activeIds.contains(it.id.value) }
-        } else {
-            visibleItems
+    var selectedTab by rememberSaveable { mutableStateOf(AutomationType.MODE) }
+    var searchExpanded by rememberSaveable { mutableStateOf(false) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var activeFilter by rememberSaveable { mutableStateOf("All") }
+    var listLayout by rememberSaveable { mutableStateOf(false) }
+    var sortMode by rememberSaveable { mutableStateOf(HomeSort.ACTIVE) }
+    var showQuickDeck by remember { mutableStateOf(false) }
+    var pinnedIds by remember { mutableStateOf(QuickDeckPrefs.getPinned(context)) }
+    val nowMs = System.currentTimeMillis()
+    val userTags = remember(items) { items.flatMap { it.tags }.distinct().sorted() }
+    val filterOptions =
+        remember(userTags) {
+            listOf("All", "Active", "Armed", "Paused", "Needs Setup", "Scheduled", "Hardware", "Manual") + userTags.map { "#$it" }
         }
+
+    val typedItems = items.filter { it.type == selectedTab }
+    val filteredItems =
+        remember(typedItems, searchQuery, activeFilter, activeIds, sortMode, nowMs, latencies, units, appLabel) {
+            typedItems
+                .filter { auto ->
+                    val q = searchQuery.trim()
+                    val matchQuery =
+                        q.isEmpty() ||
+                            auto.name.contains(q, ignoreCase = true) ||
+                            auto.tags.any { it.contains(q, ignoreCase = true) } ||
+                            triggerDescription(auto.trigger, units, appLabel).contains(q, ignoreCase = true) ||
+                            auto.actions.any { actionDescriptionWithGate(it, units).contains(q, ignoreCase = true) }
+                    val isActive = auto.id.value in activeIds
+                    val isPaused = (auto.pausedUntilMillis ?: 0L) > nowMs
+                    val matchFilter =
+                        when {
+                            activeFilter == "All" -> true
+                            activeFilter == "Active" -> isActive
+                            activeFilter == "Armed" -> auto.enabled
+                            activeFilter == "Paused" -> isPaused
+                            activeFilter == "Manual" -> auto.trigger is Trigger.Manual
+                            activeFilter == "Scheduled" -> isScheduledTrigger(auto.trigger)
+                            activeFilter == "Hardware" -> isHardwareTrigger(auto.trigger)
+                            activeFilter == "Needs Setup" ->
+                                auto.status == AutomationStatus.NEEDS_REVIEW || auto.status == AutomationStatus.PENDING_APPROVAL
+                            activeFilter.startsWith("#") -> activeFilter.removePrefix("#") in auto.tags
+                            else -> true
+                        }
+                    matchQuery && matchFilter
+                }.let { list ->
+                    when (sortMode) {
+                        HomeSort.NAME -> list.sortedBy { it.name.lowercase() }
+                        HomeSort.ACTIVE -> list.sortedWith(compareByDescending<Automation> { it.id.value in activeIds }.thenByDescending { it.enabled })
+                        HomeSort.FASTEST -> list.sortedBy { latencies[it.id.value] ?: Long.MAX_VALUE }
+                        HomeSort.PRIORITY -> list.sortedByDescending { it.priority }
+                    }
+                }
+        }
+    val activeHere =
+        if (selectedTab == AutomationType.MODE && !inSelection && activeFilter in setOf("All", "Active", "Armed", "Paused")) {
+            filteredItems.filter { it.id.value in activeIds }
+        } else {
+            emptyList()
+        }
+    val gridItems = filteredItems - activeHere.toSet()
     val activeOverrides = items.filter { activeIds.contains(it.id.value) }
     var showActiveOverrides by remember { mutableStateOf(false) }
     var showCreateChooser by remember { mutableStateOf(false) }
@@ -470,7 +600,7 @@ fun AutomationListScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    // Save confirmation arrives here from the builder — navigation back is
+    // Save confirmation arrives here from the builder - navigation back is
     // instant, this snackbar is shown on the destination instead of blocking it.
     val savedMessage by (savedMessageFlow ?: remember { MutableStateFlow("") }).collectAsState()
     LaunchedEffect(savedMessage) {
@@ -492,8 +622,17 @@ fun AutomationListScreen(
             }
         if (requestedType != null) {
             selectedTab = requestedType
+            activeFilter = "All"
             viewModel.clearSelection()
             onRequestedTabConsumed()
+        }
+    }
+
+    val requestedQuickDeck by (requestedQuickDeckFlow ?: remember { MutableStateFlow(false) }).collectAsState()
+    LaunchedEffect(requestedQuickDeck) {
+        if (requestedQuickDeck) {
+            showQuickDeck = true
+            onRequestedQuickDeckConsumed()
         }
     }
 
@@ -512,79 +651,129 @@ fun AutomationListScreen(
         )
     }
 
+    if (showQuickDeck) {
+        QuickDeckSheet(
+            automations = items,
+            activeIds = activeIds,
+            onRunNow = { auto ->
+                viewModel.runNow(auto)
+                scope.launch { snackbarHostState.showSnackbar("Running: ${auto.name.take(40)}") }
+            },
+            onEndNow = { viewModel.endNow(it) },
+            onPause = { auto, mins -> viewModel.pause(auto, mins) },
+            onOpenDetail = onAutomationClick,
+            onOpenQuickSettings = onQuickSettingsClick,
+            cycleControls = cycleControls,
+            onDismiss = {
+                showQuickDeck = false
+                pinnedIds = QuickDeckPrefs.getPinned(context)
+                viewModel.load()
+            },
+        )
+    }
+
     if (showCreateChooser) {
         CreateAutomationSheet(
             onCreate = { type ->
                 showCreateChooser = false
                 onCreateClick(type)
             },
+            onTemplates = {
+                showCreateChooser = false
+                onTemplatesClick()
+            },
             onDismiss = { showCreateChooser = false },
         )
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        bottomBar = {
-            if (!inSelection) {
-                PrimaryNavigationBar(
-                    selected =
-                        if (selectedTab == AutomationType.MODE) {
-                            PrimaryDestination.MODES
-                        } else {
-                            PrimaryDestination.ROUTINES
-                        },
-                    modesActive = activeOverrides.any { it.type == AutomationType.MODE },
-                    routinesActive = activeOverrides.any { it.type == AutomationType.ROUTINE },
-                    onSelect = { destination ->
-                        when (destination) {
-                            PrimaryDestination.MODES -> {
-                                selectedTab = AutomationType.MODE
-                                viewModel.clearSelection()
-                            }
-                            PrimaryDestination.ROUTINES -> {
-                                selectedTab = AutomationType.ROUTINE
-                                viewModel.clearSelection()
-                            }
-                            PrimaryDestination.ACTIVITY -> onLogClick()
-                            PrimaryDestination.SETTINGS -> onSettingsClick()
-                        }
-                    },
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            snackbarHost = {
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier.padding(bottom = if (inSelection) 144.dp else 88.dp),
                 )
+            },
+            topBar = {
+            NothingEditorialHeader(
+                actions = listOf(
+                    TopBarAction("Search", ImageVector.vectorResource(R.drawable.showcase_search), solid = searchExpanded) {
+                        searchExpanded = !searchExpanded
+                        if (!searchExpanded) searchQuery = ""
+                    },
+                    TopBarAction("Quick Deck", ImageVector.vectorResource(R.drawable.showcase_deck), showDot = activeOverrides.isNotEmpty()) {
+                        showQuickDeck = true
+                    },
+                    TopBarAction("Create", ImageVector.vectorResource(R.drawable.showcase_plus)) { showCreateChooser = true },
+                ),
+                trailing = {
+                    if (inSelection) {
+                        var bulkMenu by remember { mutableStateOf(false) }
+                        Box {
+                            NothingCircleIconButton(
+                                ImageVector.vectorResource(R.drawable.showcase_more),
+                                "Selection options",
+                                { bulkMenu = true },
+                            )
+                            NothingPopover(bulkMenu, { bulkMenu = false }) {
+                                NothingPopoverItem("Select all", {
+                                    bulkMenu = false
+                                    viewModel.selectAll(gridItems.map { it.id })
+                                })
+                                if (selected.isNotEmpty()) {
+                                    NothingPopoverItem("Run", {
+                                        bulkMenu = false
+                                        bulkMode = false
+                                        viewModel.runSelected()
+                                    })
+                                    NothingPopoverItem("Share", {
+                                        bulkMenu = false
+                                        bulkMode = false
+                                        viewModel.shareSelected()
+                                    })
+                                    NothingPopoverItem("Export", {
+                                        bulkMenu = false
+                                        bulkMode = false
+                                        viewModel.exportSelected()
+                                        exportLauncher.launch("nothing-modes-export.json")
+                                    })
+                                }
+                            }
+                        }
+                    } else {
+                        HomeOrganizeMenu(
+                            listLayout = listLayout,
+                            sort = sortMode,
+                            healthAlerts = healthAlerts,
+                            healthSummary = healthSummary,
+                            onLayout = { listLayout = it },
+                            onSort = { sortMode = it },
+                            onSelectMultiple = { bulkMode = true },
+                            onHealth = onHealthClick,
+                            onActive = { showActiveOverrides = true },
+                            onTemplates = onTemplatesClick,
+                            onImport = { importLauncher.launch(arrayOf("application/json")) },
+                        )
+                    }
+                },
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    NothingEyebrow("Nothing Modes", showRedDot = true)
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        listOf(AutomationType.MODE to "Modes", AutomationType.ROUTINE to "Routines").forEach { (tab, label) ->
+                            NothingEditorialTab(label, selectedTab == tab, items.count { it.type == tab }) {
+                                selectedTab = tab
+                                activeFilter = "All"
+                                viewModel.clearSelection()
+                            }
+                        }
+                    }
+                }
             }
-        },
-        topBar = {
-            NothingTopBar(
-                title =
-                    if (inSelection) {
-                        pluralStringResource(R.plurals.home_n_selected, selected.size, selected.size)
-                    } else if (LocalUiStyle.current == ThemeManager.UiStyle.CLASSIC) {
-                        "Nothing Modes"
-                    } else {
-                        "NOTHING MODES"
-                    },
-                actions =
-                    if (inSelection) {
-                        listOf(TopBarAction("Close") { viewModel.clearSelection() })
-                    } else {
-                        listOf(
-                            TopBarAction("Add", icon = Icons.Outlined.Add, onClick = { showCreateChooser = true }),
-                        )
-                    },
-                overflowActions =
-                    if (inSelection) {
-                        emptyList()
-                    } else {
-                        listOf(
-                            TopBarAction("Templates", icon = Icons.Outlined.DashboardCustomize, onClick = onTemplatesClick),
-                            TopBarAction(
-                                "Import",
-                                icon = Icons.Outlined.FileDownload,
-                                onClick = { importLauncher.launch(arrayOf("application/json")) },
-                            ),
-                        )
-                    },
-            )
         },
     ) { padding ->
         Box(
@@ -593,15 +782,8 @@ fun AutomationListScreen(
                     .fillMaxSize()
                     .padding(padding),
         ) {
-            // Dot-matrix texture is Nothing-only; classic uses a plain canvas.
-            if (LocalUiStyle.current == ThemeManager.UiStyle.NOTHING) {
-                NothingDotGrid(
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
-
             if (loading) {
-                // Blank while the first load is in flight — prevents the
+                // Blank while the first load is in flight - prevents the
                 // "Modes" hero flashing before the empty state appears.
                 Box(modifier = Modifier.fillMaxSize())
             } else if (items.isEmpty()) {
@@ -609,29 +791,29 @@ fun AutomationListScreen(
                     modifier =
                         Modifier
                             .fillMaxSize()
-                            .padding(horizontal = NothingSpacing.md),
+                            .padding(horizontal = 20.dp)
+                            .padding(bottom = 104.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
                     NothingEmptyState(
                         title = stringResource(R.string.home_empty),
                         description = stringResource(R.string.home_empty_hint),
+                        icon = ImageVector.vectorResource(R.drawable.showcase_layers),
                         action = {
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 NothingPrimaryButton(
                                     text = stringResource(R.string.create_mode_or_routine),
                                     onClick = { showCreateChooser = true },
+                                    icon = ImageVector.vectorResource(R.drawable.showcase_plus),
                                 )
-                                NothingGhostButton(
-                                    text = "Import from backup",
-                                    onClick = { importLauncher.launch(arrayOf("application/json")) },
-                                )
-                                NothingGhostButton(
-                                    text = "Browse templates",
-                                    onClick = onTemplatesClick,
-                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    NothingCompactPillButton("Templates", onTemplatesClick)
+                                    NothingCompactPillButton("Import", { importLauncher.launch(arrayOf("application/json")) })
+                                }
                                 NothingGhostButton(
                                     text = "How it works",
                                     onClick = onGuideClick,
@@ -641,207 +823,160 @@ fun AutomationListScreen(
                     )
                     importResult?.let { result ->
                         Spacer(modifier = Modifier.height(NothingSpacing.sm))
-                        Text(
-                            text = "Imported: ${result.imported}  Skipped: ${result.skipped}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontFamily = NothingFonts.mono(),
-                        )
-                        result.errors.forEach { error ->
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
                             Text(
-                                text = "[ ERROR: $error ]",
+                                text = "Imported: ${result.imported} - Skipped: ${result.skipped}",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = NothingColors.accent,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 fontFamily = NothingFonts.mono(),
                             )
-                        }
-                        importWarnings.forEach { warning ->
-                            Text(
-                                text = "[ REQUIRES: $warning ]",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontFamily = NothingFonts.mono(),
+                            result.errors.forEach { error ->
+                                NothingMicroTag(error, tone = NothingBadgeTone.RED)
+                            }
+                            importWarnings.forEach { warning ->
+                                NothingMicroTag(warning, tone = NothingBadgeTone.AMBER)
+                            }
+                            NothingGhostButton(
+                                text = "Dismiss",
+                                onClick = { viewModel.clearImportResult() },
                             )
                         }
-                        NothingGhostButton(
-                            text = "Dismiss",
-                            onClick = { viewModel.clearImportResult() },
-                        )
                     }
                 }
             } else {
                 LazyVerticalGrid(
-                    columns = GridCells.Fixed(2),
+                    columns = GridCells.Fixed(if (listLayout || selectedTab == AutomationType.ROUTINE) 1 else 2),
                     modifier = Modifier.fillMaxSize(),
                     contentPadding =
                         PaddingValues(
-                            start = NothingSpacing.md,
-                            end = NothingSpacing.md,
-                            top = NothingSpacing.xs,
-                            bottom = NothingSpacing.xxl,
+                            start = 20.dp,
+                            end = 20.dp,
+                            top = 12.dp,
+                            bottom = if (inSelection) 156.dp else 112.dp,
                         ),
-                    verticalArrangement = Arrangement.spacedBy(NothingSpacing.md),
-                    horizontalArrangement = Arrangement.spacedBy(NothingSpacing.md),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    item(span = { GridItemSpan(maxLineSpan) }) {
-                        Column(modifier = Modifier.padding(bottom = NothingSpacing.sm)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                NothingScreenHero(
-                                    title = if (selectedTab == AutomationType.MODE) "Modes" else "Routines",
-                                    caption =
-                                        "${visibleItems.size} " +
-                                            if (selectedTab == AutomationType.MODE) {
-                                                if (visibleItems.size == 1) "mode" else "modes"
-                                            } else {
-                                                if (visibleItems.size == 1) "routine" else "routines"
-                                            },
-                                    modifier = Modifier.weight(1f),
+                    if (!inSelection) {
+                        if (searchExpanded) {
+                            item(span = { GridItemSpan(maxLineSpan) }) {
+                                NothingSearchPill(
+                                    value = searchQuery,
+                                    onValueChange = { searchQuery = it },
+                                    placeholder = if (selectedTab == AutomationType.MODE) "Search modes or tags" else "Search routines or tags",
+                                    modifier = Modifier.padding(bottom = 6.dp),
                                 )
-                                // Everything currently changed by a running mode or
-                                // routine, with End now (#77).
-                                if (activeOverrides.isNotEmpty()) {
-                                    val activeModes = activeOverrides.count { it.type == AutomationType.MODE }
-                                    val activeRoutines = activeOverrides.size - activeModes
-                                    val activeText =
-                                        when {
-                                            activeRoutines == 0 ->
-                                                if (activeModes == 1) "1 mode active" else "$activeModes modes active"
-                                            activeModes == 0 ->
-                                                if (activeRoutines == 1) "1 routine active" else "$activeRoutines routines active"
-                                            else ->
-                                                if (activeOverrides.size == 1) "1 active" else "${activeOverrides.size} active"
-                                        }
-                                    NothingCompactPillButton(
-                                        text = activeText,
-                                        onClick = { showActiveOverrides = true },
-                                    )
-                                }
-                            }
-                            if (!inSelection) {
-                                Spacer(modifier = Modifier.height(NothingSpacing.xs))
-                                Text(
-                                    text =
-                                        if (selectedTab == AutomationType.MODE) {
-                                            "Ongoing device states you turn on, pause, or end."
-                                        } else {
-                                            "Automatic reactions to events, with cleanup when they end."
-                                        },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(NothingSpacing.md))
-                            val activeHere =
-                                if (selectedTab == AutomationType.MODE) {
-                                    visibleItems.filter { activeIds.contains(it.id.value) }
-                                } else {
-                                    emptyList()
-                                }
-                            if (activeHere.isNotEmpty() && !inSelection) {
-                                // A running mode takes the top of the Modes tab.
-                                Column(verticalArrangement = Arrangement.spacedBy(NothingSpacing.md)) {
-                                    activeHere.forEach { automation ->
-                                        ActiveModeCard(
-                                            automation = automation,
-                                            onClick = { onAutomationClick(automation.id.value) },
-                                        )
-                                    }
-                                }
                             }
                         }
-                    }
-
-                    if (healthAlerts > 0 && !inSelection) {
-                        item(span = { GridItemSpan(maxLineSpan) }) {
-                            NothingCard(
-                                modifier = Modifier.clickable(onClick = onHealthClick),
-                            ) {
+                        if (selectedTab == AutomationType.MODE || searchQuery.isNotBlank()) {
+                            item(span = { GridItemSpan(maxLineSpan) }) {
                                 Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp).horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 ) {
-                                    NothingStatusDot(color = NothingColors.accent, size = 8f)
-                                    Column(
-                                        modifier =
-                                            Modifier
-                                                .weight(1f)
-                                                .padding(start = NothingSpacing.sm),
-                                    ) {
-                                        NothingLabel(
-                                            text =
-                                                if (healthAlerts == 1) {
-                                                    "1 grant needs attention"
-                                                } else {
-                                                    "$healthAlerts grants need attention"
-                                                },
-                                            color = NothingColors.accent,
-                                        )
-                                        Spacer(modifier = Modifier.height(NothingSpacing.xs))
-                                        Text(
-                                            text = "Some automations won't run reliably.",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
+                                    filterOptions.forEach { option ->
+                                        NothingFilterChip(option, activeFilter == option, { activeFilter = option })
                                     }
-                                    NothingCompactPillButton(
-                                        text = "Review",
-                                        onClick = onHealthClick,
+                                }
+                            }
+                        }
+                        if (selectedTab == AutomationType.ROUTINE) {
+                            item(span = { GridItemSpan(maxLineSpan) }) {
+                                NothingEyebrow("${filteredItems.size} event reactions", modifier = Modifier.padding(bottom = 2.dp))
+                            }
+                        }
+                        activeHere.forEach { automation ->
+                            item(key = "active-${automation.id.value}", span = { GridItemSpan(maxLineSpan) }) {
+                                ActiveModeCard(
+                                    automation = automation,
+                                    onClick = { onAutomationClick(automation.id.value) },
+                                    onEndNow = { viewModel.endNow(automation) },
+                                    onPause = { mins -> viewModel.pause(automation, mins) },
+                                    onResume = { viewModel.resume(automation) },
+                                    onFlow = { onGraphClick(automation.id.value) },
+                                    modifier = Modifier.padding(bottom = 6.dp),
+                                )
+                            }
+                        }
+                        if (selectedTab == AutomationType.MODE && activeHere.isEmpty() && activeFilter == "All" && searchQuery.isBlank()) {
+                            val nextUp =
+                                gridItems
+                                    .filter { it.enabled }
+                                    .mapNotNull { automation ->
+                                        nextFires[automation.id.value]
+                                            ?.takeIf { it > System.currentTimeMillis() }
+                                            ?.let { automation to it }
+                                    }.minByOrNull { it.second }
+                            if (nextUp != null) {
+                                item(key = "next-up-${nextUp.first.id.value}", span = { GridItemSpan(maxLineSpan) }) {
+                                    NextUpCard(
+                                        automation = nextUp.first,
+                                        nextFireAt = nextUp.second,
+                                        onClick = { onAutomationClick(nextUp.first.id.value) },
+                                        onRun = { viewModel.runNow(nextUp.first) },
+                                        modifier = Modifier.padding(bottom = 6.dp),
                                     )
                                 }
                             }
                         }
                     }
 
-                    if (inSelection) {
+                    if (filteredItems.isEmpty()) {
                         item(span = { GridItemSpan(maxLineSpan) }) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(
-                                    text = "Select all",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    fontFamily = NothingFonts.mono(),
-                                    letterSpacing = 1.0.sp,
-                                    modifier =
-                                        Modifier
-                                            .clickable(onClick = { viewModel.selectAll(gridItems.map { it.id }) })
-                                            .padding(vertical = NothingSpacing.sm),
-                                )
-                                Spacer(modifier = Modifier.weight(1f))
-                                Text(
-                                    text = "${selected.size} / ${gridItems.size}",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    fontFamily = NothingFonts.mono(),
-                                    letterSpacing = 1.0.sp,
-                                )
-                            }
-                        }
-                    }
-
-                    if (visibleItems.isEmpty()) {
-                        item(span = { GridItemSpan(maxLineSpan) }) {
-                            Text(
-                                text =
-                                    if (selectedTab == AutomationType.MODE) {
-                                        "No modes yet. Use Add to create a device profile that stays active until it ends or you turn it off."
-                                    } else {
-                                        "No routines yet. Use Add to automate a reaction to an event, with cleanup when it ends."
+                            val filtering = searchQuery.isNotBlank() || activeFilter != "All"
+                            NothingEmptyState(
+                                title =
+                                    when {
+                                        filtering && selectedTab == AutomationType.MODE -> "No modes match"
+                                        filtering -> "No routines match"
+                                        selectedTab == AutomationType.MODE -> "No modes yet"
+                                        else -> "No routines yet"
                                     },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.fillMaxWidth(),
+                                description =
+                                    when {
+                                        filtering -> "Clear active filters to show all items."
+                                        selectedTab == AutomationType.MODE -> "Create a persistent device profile with automatic restore."
+                                        else -> "Automate instant reactions to events with clean restore when they end."
+                                    },
+                                icon =
+                                    ImageVector.vectorResource(
+                                        when {
+                                            filtering -> R.drawable.showcase_search
+                                            selectedTab == AutomationType.MODE -> R.drawable.showcase_layers
+                                            else -> R.drawable.showcase_bolt
+                                        },
+                                    ),
+                                action = {
+                                    if (filtering) {
+                                        NothingCompactPillButton(
+                                            text = "Reset filters",
+                                            active = true,
+                                            onClick = {
+                                                searchQuery = ""
+                                                activeFilter = "All"
+                                            },
+                                        )
+                                    } else {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            NothingCompactPillButton(
+                                                text = if (selectedTab == AutomationType.MODE) "New mode" else "New routine",
+                                                active = true,
+                                                icon = ImageVector.vectorResource(R.drawable.showcase_plus),
+                                                onClick = { onCreateClick(selectedTab) },
+                                            )
+                                            NothingCompactPillButton("Templates", onTemplatesClick)
+                                        }
+                                    }
+                                },
                             )
                         }
                     }
 
                     if (selectedTab == AutomationType.ROUTINE) {
-                        items(visibleItems, key = { it.id.value }, span = { GridItemSpan(maxLineSpan) }) { automation ->
+                        items(filteredItems, key = { it.id.value }, span = { GridItemSpan(maxLineSpan) }) { automation ->
                             RoutineTimelineCard(
                                 automation = automation,
                                 isActive = activeIds.contains(automation.id.value),
@@ -859,6 +994,14 @@ fun AutomationListScreen(
                                         )
                                     }
                                 },
+                                onFlow = { onGraphClick(automation.id.value) },
+                                onDuplicate = { viewModel.duplicate(automation) },
+                                onDelete = { viewModel.delete(automation) },
+                                isPinned = automation.id.value in pinnedIds,
+                                onTogglePin = {
+                                    QuickDeckPrefs.togglePin(context, automation.id.value)
+                                    pinnedIds = QuickDeckPrefs.getPinned(context)
+                                },
                             )
                         }
                     }
@@ -873,16 +1016,24 @@ fun AutomationListScreen(
                             isFiringSoon = !isActive && isFiringSoon(automation, nextFireAt, System.currentTimeMillis()),
                             nextFireAt = nextFireAt,
                             inSelectionMode = inSelection,
+                            isListLayout = listLayout,
+                            isPinned = automation.id.value in pinnedIds,
                             onClick = { onAutomationClick(automation.id.value) },
                             onToggleSelection = { viewModel.toggleSelected(automation.id) },
                             onToggleEnabled = { viewModel.toggleEnabled(automation) },
+                            onFlow = { onGraphClick(automation.id.value) },
+                            onDuplicate = { viewModel.duplicate(automation) },
+                            onDelete = { viewModel.delete(automation) },
+                            onTogglePin = {
+                                QuickDeckPrefs.togglePin(context, automation.id.value)
+                                pinnedIds = QuickDeckPrefs.getPinned(context)
+                            },
                             onRun = {
-                                viewModel.runNow(automation)
-                                scope.launch {
-                                    snackbarHostState.showSnackbar(
-                                        "Running: ${automation.name.take(40)}",
-                                        withDismissAction = true,
-                                    )
+                                if (isActive) {
+                                    viewModel.endNow(automation)
+                                } else {
+                                    viewModel.runNow(automation)
+                                    scope.launch { snackbarHostState.showSnackbar("Running: ${automation.name.take(40)}") }
                                 }
                             },
                         )
@@ -890,31 +1041,121 @@ fun AutomationListScreen(
                 }
             }
 
-            if (inSelection) {
-                MultiSelectBottomBar(
-                    onEnable = { viewModel.enableSelected(true) },
-                    onDisable = { viewModel.enableSelected(false) },
-                    onShare = viewModel::shareSelected,
-                    onExport = {
-                        viewModel.exportSelected()
-                        exportLauncher.launch("nothing-modes-export.json")
-                    },
-                    onDelete = viewModel::deleteSelected,
-                    onRun = {
-                        viewModel.runSelected()
-                        scope.launch {
-                            snackbarHostState.showSnackbar(
-                                "Running ${selected.size} ${if (selected.size == 1) "automation" else "automations"}",
-                                withDismissAction = true,
+        }
+    }
+    Column(modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+        if (inSelection) {
+            MultiSelectBottomBar(
+                count = selected.size,
+                onEnable = {
+                    bulkMode = false
+                    viewModel.enableSelected(true)
+                },
+                onDisable = {
+                    bulkMode = false
+                    viewModel.enableSelected(false)
+                },
+                onDelete = {
+                    bulkMode = false
+                    viewModel.deleteSelected()
+                },
+                onDone = {
+                    bulkMode = false
+                    viewModel.clearSelection()
+                },
+            )
+        }
+        PrimaryNavigationBar(
+            selected = PrimaryDestination.HOME,
+            modesActive = activeOverrides.any { it.type == AutomationType.MODE },
+            routinesActive = activeOverrides.any { it.type == AutomationType.ROUTINE },
+            dimActive = UltraDimController.percent > 0,
+            hasMissingGrants = healthAlerts > 0,
+            onSelect = { destination ->
+                when (destination) {
+                    PrimaryDestination.HOME -> Unit
+                    PrimaryDestination.STUDIO -> onStudioClick()
+                    PrimaryDestination.ACTIVITY -> onLogClick()
+                    PrimaryDestination.SYSTEM -> onSettingsClick()
+                }
+            },
+        )
+    }
+    }
+}
+
+@Composable
+private fun HomeOrganizeMenu(
+    listLayout: Boolean,
+    sort: HomeSort,
+    healthAlerts: Int,
+    healthSummary: Pair<Int, Int>,
+    onLayout: (Boolean) -> Unit,
+    onSort: (HomeSort) -> Unit,
+    onSelectMultiple: () -> Unit,
+    onHealth: () -> Unit,
+    onActive: () -> Unit,
+    onTemplates: () -> Unit,
+    onImport: () -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+
+    fun select(action: () -> Unit) {
+        open = false
+        action()
+    }
+
+    Box {
+        NothingCircleIconButton(
+            icon = ImageVector.vectorResource(R.drawable.showcase_more),
+            contentDescription = "Organize menu",
+            onClick = { open = true },
+            sizeDp = 30f,
+            alertDot = healthAlerts > 0,
+        )
+        NothingPopover(open, { open = false }) {
+            NothingPopoverLabel("Layout")
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                listOf("Grid" to false, "List" to true).forEach { (label, isList) ->
+                    val active = listLayout == isList
+                    Surface(
+                        color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.weight(1f).clickable { select { onLayout(isList) } },
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, fontFamily = SpaceGrotesk),
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                    },
-                    modifier =
-                        Modifier
-                            .align(Alignment.BottomCenter)
-                            .navigationBarsPadding(),
-                )
+                    }
+                }
             }
+            NothingDivider()
+            NothingPopoverLabel("Sort by")
+            HomeSort.entries.forEach { option ->
+                NothingPopoverItem(option.label, { select { onSort(option) } }, checked = sort == option)
+            }
+            NothingDivider()
+            NothingPopoverItem("Bulk select", { select(onSelectMultiple) }, ImageVector.vectorResource(R.drawable.showcase_check_circle))
+            val (granted, total) = healthSummary
+            NothingPopoverItem(
+                if (total > 0) "Health ($granted/$total)" else if (healthAlerts == 0) "Permission health" else "Health ($healthAlerts to fix)",
+                { select(onHealth) },
+                ImageVector.vectorResource(R.drawable.showcase_shield),
+            )
+            NothingPopoverItem("Import JSON", { select(onImport) }, ImageVector.vectorResource(R.drawable.showcase_archive))
+            NothingPopoverItem("Active automations", { select(onActive) })
+            NothingPopoverItem("Templates", { select(onTemplates) })
         }
     }
 }
@@ -923,61 +1164,61 @@ fun AutomationListScreen(
 @Composable
 private fun CreateAutomationSheet(
     onCreate: (AutomationType) -> Unit,
+    onTemplates: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        shape = NothingShapes.sheet,
+        shape = NothingShapes.dialog,
+        modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
         containerColor = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
         tonalElevation = 0.dp,
+        scrimColor = NothingColors.sheetScrim,
         dragHandle = { NothingDragHandle() },
     ) {
         Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(NothingSpacing.md)
-                    .padding(bottom = NothingSpacing.xl),
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 18.dp, end = 18.dp, bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            NothingLabel(text = stringResource(R.string.create_title))
-            Spacer(modifier = Modifier.height(NothingSpacing.xs))
-            Text(
-                text = stringResource(R.string.create_subtitle),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(modifier = Modifier.height(NothingSpacing.sm))
-            NothingListRow(
-                title = stringResource(R.string.create_mode_title),
-                subtitle = stringResource(R.string.create_mode_subtitle),
-                onClick = { onCreate(AutomationType.MODE) },
-                leading = {
-                    NothingIconCircle {
-                        Icon(Icons.Outlined.Layers, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
-                    }
-                },
-            )
-            NothingListRow(
-                title = stringResource(R.string.create_routine_title),
-                subtitle = stringResource(R.string.create_routine_subtitle),
-                onClick = { onCreate(AutomationType.ROUTINE) },
-                leading = {
-                    NothingIconCircle {
-                        Icon(Icons.Outlined.Route, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
-                    }
-                },
-            )
-            Spacer(modifier = Modifier.height(NothingSpacing.xs))
-            Text(
-                text = stringResource(R.string.create_shared_engine),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontFamily = NothingFonts.mono(),
-            )
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Create new", style = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp), fontWeight = FontWeight.SemiBold)
+                NothingCircleIconButton(ImageVector.vectorResource(R.drawable.showcase_close), "Close", onDismiss, subtle = true)
+            }
+            listOf(
+                Triple(AutomationType.MODE, R.string.create_mode_title, R.string.create_mode_subtitle),
+                Triple(AutomationType.ROUTINE, R.string.create_routine_title, R.string.create_routine_subtitle),
+            ).forEach { (type, title, subtitle) ->
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    shape = NothingShapes.cardCompact,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    NothingListRow(
+                        title = stringResource(title),
+                        subtitle = stringResource(subtitle),
+                        onClick = { onCreate(type) },
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                        leading = {
+                            NothingIconCircle(size = 38f) {
+                                Icon(
+                                    if (type == AutomationType.MODE) ImageVector.vectorResource(R.drawable.showcase_layers)
+                                    else ImageVector.vectorResource(R.drawable.showcase_bolt),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        },
+                    )
+                }
+            }
+            NothingCompactPillButton("Browse Templates", onTemplates, Modifier.fillMaxWidth())
         }
     }
 }
@@ -1065,203 +1306,181 @@ private fun ModeTile(
     isFiringSoon: Boolean,
     nextFireAt: Long?,
     inSelectionMode: Boolean,
+    isListLayout: Boolean = false,
+    isPinned: Boolean = false,
     onClick: () -> Unit,
     onToggleSelection: () -> Unit,
     onToggleEnabled: () -> Unit,
+    onFlow: () -> Unit = {},
+    onDuplicate: () -> Unit = {},
+    onDelete: () -> Unit = {},
+    onTogglePin: () -> Unit = {},
     onRun: () -> Unit = {},
 ) {
-    var justRan by remember { mutableStateOf(false) }
-    LaunchedEffect(justRan) {
-        if (justRan) {
-            delay(3_000)
-            justRan = false
+    var menuOpen by remember { mutableStateOf(false) }
+    val units = rememberUnits()
+    val appLabel = rememberAppLabelResolver()
+    val picture = rememberModePicture(automation.pictureUri, maxDim = 160)
+    val trigger = triggerDescription(automation.trigger, units, appLabel)
+    val paused = (automation.pausedUntilMillis ?: 0L) > System.currentTimeMillis()
+    val needsSetup = automation.status == AutomationStatus.NEEDS_REVIEW || automation.status == AutomationStatus.PENDING_APPROVAL
+    val status = when {
+        isActive -> "Active"
+        paused -> "Paused"
+        needsSetup -> "Needs setup"
+        isFiringSoon && nextFireAt != null -> "Starts ${units.formatTimestamp(nextFireAt)}"
+        else -> "${automation.actions.size} act - P${automation.priority}"
+    }
+    val name = automation.name.ifBlank { "Untitled" }
+
+    val icon: @Composable () -> Unit = {
+        NothingIconCircle(size = 32f) {
+            if (picture == null) {
+                val vector = if (automation.icon.isNotBlank()) iconForName(automation.icon) else iconForTrigger(automation.trigger)
+                Icon(vector, contentDescription = null, modifier = Modifier.size(18.dp))
+            } else {
+                Image(
+                    bitmap = picture,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(32.dp).clip(CircleShape),
+                )
+            }
         }
     }
-    val appLabel = rememberAppLabelResolver()
-    val units = rememberUnits()
-    val iconTextColor = MaterialTheme.colorScheme.onSurface
+
+    val run: @Composable () -> Unit = {
+        NothingCircleIconButton(
+            icon = ImageVector.vectorResource(if (isActive) R.drawable.showcase_stop else R.drawable.showcase_play),
+            contentDescription = if (isActive) "End and restore $name" else "Start $name",
+            onClick = onRun,
+            sizeDp = 30f,
+            subtle = true,
+            iconSizeDp = 14f,
+        )
+    }
+
+    val controls: @Composable () -> Unit = {
+        if (inSelectionMode) {
+            SelectionIndicator(isSelected = isSelected)
+        } else {
+            if (automation.trigger !is Trigger.Manual) {
+                NothingToggle(checked = automation.enabled, onCheckedChange = { onToggleEnabled() })
+            }
+            Box {
+                Icon(
+                    imageVector = ImageVector.vectorResource(R.drawable.showcase_more),
+                    contentDescription = "More options for $name",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp).clip(CircleShape).clickable { menuOpen = true }.padding(4.dp),
+                )
+                NothingPopover(menuOpen, { menuOpen = false }) {
+                    fun choose(handler: () -> Unit) {
+                        menuOpen = false
+                        handler()
+                    }
+                    NothingPopoverLabel(name)
+                    NothingPopoverItem(
+                        if (isActive) "End & restore" else "Start now",
+                        { choose(onRun) },
+                        ImageVector.vectorResource(if (isActive) R.drawable.showcase_stop else R.drawable.showcase_play),
+                    )
+                    NothingPopoverItem("Open overview", { choose(onClick) }, ImageVector.vectorResource(R.drawable.showcase_layers))
+                    NothingPopoverItem("Visual flow", { choose(onFlow) }, ImageVector.vectorResource(R.drawable.showcase_flow))
+                    NothingPopoverItem(
+                        if (isPinned) "Unpin deck" else "Pin to deck",
+                        { choose(onTogglePin) },
+                        ImageVector.vectorResource(R.drawable.showcase_deck),
+                    )
+                    NothingPopoverItem("Duplicate", { choose(onDuplicate) }, ImageVector.vectorResource(R.drawable.showcase_copy))
+                    NothingDivider()
+                    NothingPopoverItem("Delete", { choose(onDelete) }, ImageVector.vectorResource(R.drawable.showcase_trash), danger = true)
+                }
+            }
+        }
+    }
+
+    val title: @Composable () -> Unit = {
+        Text(
+            text = name,
+            style =
+                if (isListLayout) {
+                    MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, lineHeight = 17.5.sp, fontWeight = FontWeight.Medium)
+                } else {
+                    MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp, lineHeight = 18.4.sp, letterSpacing = (-0.32).sp, fontWeight = FontWeight.SemiBold)
+                },
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = if (isListLayout) "$trigger - $status" else trigger,
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 14.9.sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 
     Surface(
         color = MaterialTheme.colorScheme.surface,
-        shape = NothingShapes.card,
-        border = homeCardBorder(isActive = isActive || isFiringSoon, isSelected = isSelected),
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .combinedClickable(
-                    onClick = { if (inSelectionMode) onToggleSelection() else onClick() },
-                    onLongClick = onToggleSelection,
-                ),
+        shape = if (isListLayout) NothingShapes.cardCompact else NothingShapes.card,
+        border = if (isSelected) BorderStroke(1.5.dp, MaterialTheme.colorScheme.onSurface) else null,
+        modifier = Modifier.fillMaxWidth()
+            .alpha(if (!automation.enabled && !isSelected && !isActive) 0.62f else 1f)
+            .combinedClickable(
+                onClick = { if (inSelectionMode) onToggleSelection() else onClick() },
+                onLongClick = onToggleSelection,
+            ),
     ) {
-        Column(modifier = Modifier.padding(NothingSpacing.md)) {
+        if (isListLayout) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val picture = rememberModePicture(automation.pictureUri, maxDim = 160)
-                NothingIconCircle(size = 44f, accent = isActive) {
-                    if (picture != null) {
-                        Image(
-                            bitmap = picture,
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.size(44.dp).clip(NothingShapes.iconChip),
-                        )
-                    } else if (automation.icon.isNotBlank()) {
-                        Icon(
-                            imageVector = iconForName(automation.icon),
-                            contentDescription = null,
-                            tint = iconTextColor,
-                            modifier = Modifier.size(24.dp),
-                        )
-                    } else {
-                        Text(
-                            text =
-                                automation.name
-                                    .firstOrNull()
-                                    ?.uppercaseChar()
-                                    ?.toString() ?: "?",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = iconTextColor,
-                            fontFamily = GeistSans,
-                        )
+                icon()
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) { title() }
+                if (!inSelectionMode) run()
+                controls()
+            }
+        } else {
+            Column(
+                Modifier.height(156.dp).padding(15.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    icon()
+                    Spacer(Modifier.weight(1f))
+                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        controls()
                     }
                 }
-
-                Spacer(modifier = Modifier.weight(1f))
-
-                if (inSelectionMode) {
-                    SelectionIndicator(isSelected = isSelected)
-                } else if (automation.trigger is Trigger.Manual) {
-                    NothingCompactPillButton(
-                        text = "Run",
-                        onClick = {
-                            justRan = true
-                            onRun()
-                        },
-                        enabled = true,
-                        active = isActive || justRan,
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) { title() }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = status.uppercase(),
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 0.27.sp),
+                        color = if (needsSetup) NothingColors.warning else NothingColors.muted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
                     )
-                } else {
-                    NothingToggle(
-                        checked = automation.enabled,
-                        onCheckedChange = { onToggleEnabled() },
-                        showLabels = false,
-                    )
+                    if (!inSelectionMode) run()
                 }
-            }
-
-            Spacer(modifier = Modifier.height(NothingSpacing.md))
-
-            Text(
-                text = automation.name,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-
-            val pausedUntil =
-                automation.pausedUntilMillis?.takeIf { it > System.currentTimeMillis() }
-            // The tab already says these are modes; the line only carries live state.
-            val status =
-                when {
-                    isActive && pausedUntil != null -> {
-                        val minutes =
-                            ((pausedUntil - System.currentTimeMillis() + 59_999L) / 60_000L)
-                                .coerceAtLeast(1L)
-                        "Active · Paused ${minutes}m"
-                    }
-                    isActive -> "Active"
-                    pausedUntil != null -> {
-                        val minutes =
-                            ((pausedUntil - System.currentTimeMillis() + 59_999L) / 60_000L)
-                                .coerceAtLeast(1L)
-                        "Paused ${minutes}m"
-                    }
-                    isFiringSoon && nextFireAt != null -> {
-                        val minutes =
-                            ((nextFireAt - System.currentTimeMillis()) / 60_000)
-                                .toInt()
-                                .coerceAtLeast(1)
-                        "In $minutes min"
-                    }
-                    else -> null
-                }
-            if (status != null) {
-                NothingLabel(
-                    text = status,
-                    color =
-                        if (isActive || isFiringSoon) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            NothingColors.accent
-                        },
-                    modifier = Modifier.padding(top = NothingSpacing.xs),
-                )
-            }
-
-            if (automation.status == AutomationStatus.PENDING_APPROVAL) {
-                NothingLabel(
-                    text = "Pending Approval",
-                    color = NothingColors.accent,
-                    modifier = Modifier.padding(top = NothingSpacing.xs),
-                )
-            }
-
-            if (automation.status == AutomationStatus.NEEDS_REVIEW) {
-                NothingLabel(
-                    text = "Needs setup",
-                    color = NothingColors.accent,
-                    modifier = Modifier.padding(top = NothingSpacing.xs),
-                )
-            }
-
-            Spacer(modifier = Modifier.height(NothingSpacing.sm))
-
-            Text(
-                text = triggerDescription(automation.trigger, units, appLabel),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text =
-                    pluralStringResource(
-                        R.plurals.home_n_actions,
-                        automation.actions.size,
-                        automation.actions.size,
-                    ),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            val onlyIf = flattenConditions(automation.conditions)
-            if (onlyIf.isNotEmpty()) {
-                Text(
-                    text =
-                        "Only if " +
-                            onlyIf.joinToString(" · ") { condition ->
-                                // jarvis: the mode list is the first thing a reviewer screenshots.
-                                if (condition is Condition.AtLocation) {
-                                    "Within ${units.formatDistance(condition.radiusM)} of a saved place"
-                                } else {
-                                    conditionDescription(condition, units)
-                                }
-                            },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
             }
         }
     }
 }
 
 private const val FIRING_SOON_THRESHOLD_MS = 30 * 60 * 1000L
+
+private fun isScheduledTrigger(trigger: Trigger): Boolean =
+    trigger is Trigger.Time || trigger is Trigger.TimeWindow || trigger is Trigger.Solar || trigger is Trigger.CalendarEvent
+
+private fun isHardwareTrigger(trigger: Trigger): Boolean =
+    trigger is Trigger.BluetoothDevice || trigger is Trigger.ChargerConnected ||
+        trigger is Trigger.HeadphonesConnected || trigger is Trigger.NfcTag || trigger is Trigger.Shake ||
+        trigger is Trigger.BatteryLevel || trigger is Trigger.TorchState
 
 private fun isFiringSoon(
     automation: Automation,
@@ -1275,20 +1494,23 @@ private fun isFiringSoon(
 
 @Composable
 internal fun SelectionIndicator(isSelected: Boolean) {
-    if (isSelected) {
-        Text(
-            text = "●",
-            style = MaterialTheme.typography.titleMedium,
-            color = NothingColors.accent,
-        )
-    } else {
-        Box(
-            modifier =
-                Modifier
-                    .size(20.dp)
-                    .clip(CircleShape)
-                    .border(1.5.dp, MaterialTheme.colorScheme.outline, CircleShape),
-        )
+    Box(
+        modifier =
+            Modifier
+                .size(22.dp)
+                .clip(CircleShape)
+                .background(if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
+                .border(1.5.dp, if (isSelected) MaterialTheme.colorScheme.primary else NothingColors.muted, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (isSelected) {
+            Icon(
+                imageVector = ImageVector.vectorResource(R.drawable.showcase_check),
+                contentDescription = "Selected",
+                tint = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.size(14.dp),
+            )
+        }
     }
 }
 
@@ -1296,62 +1518,33 @@ internal fun SelectionIndicator(isSelected: Boolean) {
 
 @Composable
 private fun MultiSelectBottomBar(
+    count: Int,
     onEnable: () -> Unit,
     onDisable: () -> Unit,
-    onShare: () -> Unit,
-    onExport: () -> Unit,
     onDelete: () -> Unit,
-    onRun: () -> Unit,
-    modifier: Modifier = Modifier,
+    onDone: () -> Unit,
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surface,
-        shape = NothingShapes.cardLarge,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(horizontal = NothingSpacing.md, vertical = NothingSpacing.sm),
+        shape = NothingShapes.pill,
+        border = BorderStroke(1.dp, NothingColors.lineStrong),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
     ) {
         Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = NothingSpacing.sm),
-            horizontalArrangement = Arrangement.SpaceEvenly,
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            BarIconAction(Icons.Outlined.PowerSettingsNew, "Enable", MaterialTheme.colorScheme.primary, onEnable)
-            BarIconAction(Icons.Outlined.PowerOff, "Disable", MaterialTheme.colorScheme.onSurfaceVariant, onDisable)
-            BarIconAction(Icons.Outlined.Delete, "Delete", NothingColors.accent, onDelete)
-            BarIconAction(Icons.Outlined.Share, "Share", MaterialTheme.colorScheme.onSurface, onShare)
-            BarIconAction(Icons.Outlined.FileUpload, "Export", MaterialTheme.colorScheme.onSurface, onExport)
-            BarIconAction(Icons.Outlined.PlayArrow, "Run", NothingColors.accent, onRun)
+            Text(
+                text = "$count SEL",
+                fontFamily = NothingFonts.mono(),
+                fontSize = 10.sp,
+                modifier = Modifier.weight(1f),
+            )
+            NothingCompactPillButton("Arm", onEnable, Modifier.weight(1f), enabled = count > 0, horizontalPadding = 6.dp)
+            NothingCompactPillButton("Off", onDisable, Modifier.weight(1f), enabled = count > 0, horizontalPadding = 6.dp)
+            NothingCompactPillButton("Del", onDelete, Modifier.weight(1f), enabled = count > 0, danger = true, horizontalPadding = 6.dp)
+            NothingCompactPillButton("Done", onDone, Modifier.weight(1.15f), active = true, horizontalPadding = 6.dp)
         }
-    }
-}
-
-@Composable
-private fun BarIconAction(
-    icon: ImageVector,
-    label: String,
-    color: Color,
-    onClick: () -> Unit,
-) {
-    Box(
-        modifier =
-            Modifier
-                .size(44.dp)
-                .clip(CircleShape)
-                .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
-                .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = label,
-            tint = color,
-            modifier = Modifier.size(20.dp),
-        )
     }
 }

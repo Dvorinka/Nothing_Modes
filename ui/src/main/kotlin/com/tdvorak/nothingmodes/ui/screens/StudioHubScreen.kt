@@ -1,0 +1,895 @@
+package com.tdvorak.nothingmodes.ui.screens
+
+import com.tdvorak.nothingmodes.ui.theme.SpaceGrotesk
+import android.content.Context
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BlurOn
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.tdvorak.nothingmodes.ui.R
+import com.tdvorak.nothingmodes.ui.theme.NothingFonts
+import com.tdvorak.nothingmodes.ui.theme.NothingPodTone
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.tdvorak.nothingmodes.automation.widget.WidgetRefreshHelper
+import com.tdvorak.nothingmodes.capabilities.CapabilitiesCache
+import com.tdvorak.nothingmodes.capabilities.CapabilityResolver
+import com.tdvorak.nothingmodes.capabilities.DeviceCapabilities
+import com.tdvorak.nothingmodes.engine.model.Automation
+import com.tdvorak.nothingmodes.engine.model.AutomationType
+import com.tdvorak.nothingmodes.engine.model.CapabilityRequirements
+import com.tdvorak.nothingmodes.engine.model.Trigger
+import com.tdvorak.nothingmodes.engine.model.actionDescription
+import com.tdvorak.nothingmodes.engine.model.isGlyphAction
+import com.tdvorak.nothingmodes.engine.runtime.AutomationStore
+import com.tdvorak.nothingmodes.nothing.GlyphChannels
+import com.tdvorak.nothingmodes.nothing.GlyphFrameCodec
+import com.tdvorak.nothingmodes.nothing.GlyphResult
+import com.tdvorak.nothingmodes.nothing.GlyphToyState
+import com.tdvorak.nothingmodes.nothing.GlyphToysBridge
+import com.tdvorak.nothingmodes.nothing.NothingDeviceDetector
+import com.tdvorak.nothingmodes.nothing.NothingDeviceIds
+import com.tdvorak.nothingmodes.nothing.NothingGlyphProvider
+import com.tdvorak.nothingmodes.ui.theme.NothingBadgeTone
+import com.tdvorak.nothingmodes.ui.theme.NothingCard
+import com.tdvorak.nothingmodes.ui.theme.NothingCardCompact
+import com.tdvorak.nothingmodes.ui.theme.NothingCircleIconButton
+import com.tdvorak.nothingmodes.ui.theme.NothingColors
+import com.tdvorak.nothingmodes.ui.theme.NothingCompactPillButton
+import com.tdvorak.nothingmodes.ui.theme.NothingDivider
+import com.tdvorak.nothingmodes.ui.theme.NothingDragHandle
+import com.tdvorak.nothingmodes.ui.theme.NothingEditorialHeader
+import com.tdvorak.nothingmodes.ui.theme.NothingEditorialTab
+import com.tdvorak.nothingmodes.ui.theme.NothingEyebrow
+import com.tdvorak.nothingmodes.ui.theme.NothingFilterChip
+import com.tdvorak.nothingmodes.ui.theme.NothingGhostButton
+import com.tdvorak.nothingmodes.ui.theme.NothingIconCircle
+import com.tdvorak.nothingmodes.ui.theme.NothingListRow
+import com.tdvorak.nothingmodes.ui.theme.NothingMicroTag
+import com.tdvorak.nothingmodes.ui.theme.NothingPillButton
+import com.tdvorak.nothingmodes.ui.theme.NothingSearchPill
+import com.tdvorak.nothingmodes.ui.theme.NothingShapes
+import com.tdvorak.nothingmodes.ui.theme.NothingSpacing
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import java.util.TimeZone
+import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private enum class StudioTab(val label: String) {
+    CONTROLS("Controls"),
+    GLYPH("Glyph"),
+    TEMPLATES("Templates"),
+}
+
+private data class StripeModelOption(
+    val id: String,
+    val label: String,
+)
+
+private val STRIPE_MODELS =
+    listOf(
+        StripeModelOption(NothingDeviceIds.PHONE_1, "Phone (1)"),
+        StripeModelOption(NothingDeviceIds.PHONE_2, "Phone (2)"),
+        StripeModelOption(NothingDeviceIds.PHONE_2A, "Phone (2a)"),
+        StripeModelOption(NothingDeviceIds.PHONE_3A, "Phone (3a)"),
+        StripeModelOption(NothingDeviceIds.PHONE_4A, "Phone (4a)"),
+        StripeModelOption(NothingDeviceIds.PHONE_4B, "Phone (4b)"),
+    )
+
+@HiltViewModel
+class StudioHubViewModel
+    @Inject
+    constructor(
+        @ApplicationContext private val context: Context,
+        private val store: AutomationStore,
+    ) : ViewModel() {
+        private val _installedIds = MutableStateFlow<Set<String>>(emptySet())
+        val installedIds: StateFlow<Set<String>> = _installedIds.asStateFlow()
+
+        init {
+            refreshInstalled()
+        }
+
+        fun refreshInstalled() {
+            viewModelScope.launch {
+                _installedIds.value = store.all().map { it.id.value }.toSet()
+            }
+        }
+
+        fun installStarter(
+            automation: Automation,
+            onDone: (String) -> Unit,
+        ) {
+            viewModelScope.launch {
+                if (store.get(automation.id) != null) {
+                    refreshInstalled()
+                    onDone("Already installed")
+                    return@launch
+                }
+                store.save(automation)
+                _installedIds.value = _installedIds.value + automation.id.value
+                WidgetRefreshHelper.refresh(context)
+                onDone("Installed ${automation.name}")
+            }
+        }
+    }
+
+@Composable
+fun StudioHubScreen(
+    onBack: () -> Unit,
+    onQuickSettings: () -> Unit,
+    onGlyphEditor: (String) -> Unit,
+    onGlyphPreview: () -> Unit,
+    onTemplates: () -> Unit,
+    onCommunityLibrary: () -> Unit,
+    bottomBar: @Composable () -> Unit = {},
+    cycleControls: @Composable () -> Unit = {},
+    viewModel: StudioHubViewModel = hiltViewModel(),
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val installedIds by viewModel.installedIds.collectAsState()
+    var tab by rememberSaveable { mutableStateOf(StudioTab.CONTROLS) }
+    var glyphFrames by rememberSaveable {
+        mutableStateOf(ArrayList(listOf(studioGlyphFrame("Sleep"), studioGlyphFrame("Battery"), studioGlyphFrame("Pulse"))))
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            snackbarHost = { SnackbarHost(snackbarHostState, modifier = Modifier.padding(bottom = 88.dp)) },
+            topBar = {
+                NothingEditorialHeader {
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        StudioTab.entries.forEach { entry ->
+                            NothingEditorialTab(entry.label, tab == entry) { tab = entry }
+                        }
+                    }
+                }
+            },
+        ) { padding ->
+            Column(Modifier.fillMaxSize().padding(padding)) {
+                when (tab) {
+                    StudioTab.CONTROLS ->
+                        StudioControlsTab(cycleControls)
+                    StudioTab.GLYPH ->
+                        StudioGlyphTab(
+                            context = context,
+                            frames = glyphFrames,
+                            onFramesChanged = { glyphFrames = ArrayList(it) },
+                            onGlyphEditor = onGlyphEditor,
+                            onGlyphPreview = onGlyphPreview,
+                            onMessage = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } },
+                        )
+                    StudioTab.TEMPLATES ->
+                        StudioTemplatesTab(
+                            installedIds = installedIds,
+                            onInstall = { starter ->
+                                viewModel.installStarter(starter.automation) { msg ->
+                                    scope.launch { snackbarHostState.showSnackbar(msg) }
+                                }
+                            },
+                            onOpenCatalog = onTemplates,
+                            onOpenCommunity = onCommunityLibrary,
+                        )
+                }
+            }
+        }
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+            bottomBar()
+        }
+    }
+}
+
+@Composable
+private fun StudioControlsTab(
+    cycleControls: @Composable () -> Unit,
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 112.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        item { LiveUltraDimCard() }
+        item { cycleControls() }
+    }
+}
+
+@Composable
+private fun StudioGlyphTab(
+    context: Context,
+    frames: List<IntArray>,
+    onFramesChanged: (List<IntArray>) -> Unit,
+    onGlyphEditor: (String) -> Unit,
+    onGlyphPreview: () -> Unit,
+    onMessage: (String) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val detector = remember(context) { NothingDeviceDetector(context) }
+    val detectedModel = remember(context) { detector.detectModel() }
+    val hardware = remember(context) { detector.detectGlyphHardware() }
+    val toysBridge = remember(context) { GlyphToysBridge(context) }
+    var matrixOwned by remember { mutableStateOf(false) }
+    LaunchedEffect(toysBridge) {
+        matrixOwned = withContext(Dispatchers.IO) { toysBridge.ownsMatrix() }
+    }
+
+    val provider = remember(context) { NothingGlyphProvider(context) }
+    DisposableEffect(provider) {
+        onDispose { provider.unInit() }
+    }
+
+    var frameIndex by rememberSaveable { mutableIntStateOf(0) }
+    var playing by remember { mutableStateOf(false) }
+    var erase by rememberSaveable { mutableStateOf(false) }
+    var mirror by rememberSaveable { mutableStateOf(false) }
+    var preset by rememberSaveable { mutableStateOf("Sleep") }
+    val currentFrames by rememberUpdatedState(frames)
+    val updateFrames by rememberUpdatedState(onFramesChanged)
+
+    LaunchedEffect(playing) {
+        while (playing) {
+            delay(420)
+            frameIndex = (frameIndex + 1) % currentFrames.size
+        }
+    }
+
+    fun replaceFrame(pixels: IntArray) {
+        updateFrames(currentFrames.toMutableList().also { it[frameIndex] = pixels })
+    }
+
+    fun paint(row: Int, col: Int) {
+        if (playing || !studioGlyphPixel(row, col)) return
+        val pixels = currentFrames[frameIndex].copyOf()
+        pixels[row * 13 + col] = if (erase) 0 else 4095
+        if (mirror) pixels[row * 13 + (12 - col)] = pixels[row * 13 + col]
+        preset = ""
+        replaceFrame(pixels)
+    }
+
+    var selectedModelId by rememberSaveable {
+        mutableStateOf(
+            STRIPE_MODELS.firstOrNull { it.id == detectedModel }?.id ?: NothingDeviceIds.PHONE_2,
+        )
+    }
+    val deviceChannels = remember(selectedModelId) { GlyphChannels.forDevice(selectedModelId) }
+    var activeZones by remember(selectedModelId) { mutableStateOf(setOf("A")) }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding =
+            PaddingValues(
+                start = 20.dp,
+                end = 20.dp,
+                top = 12.dp,
+                bottom = 112.dp,
+            ),
+        verticalArrangement = Arrangement.spacedBy(NothingSpacing.md),
+    ) {
+        item {
+            Box(
+                Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    Modifier.widthIn(max = 266.dp).fillMaxWidth().aspectRatio(1f)
+                        .clip(CircleShape).background(MaterialTheme.colorScheme.surface).padding(20.dp),
+                ) {
+                    GlyphCanvas(
+                        gridSize = 13,
+                        pixels = frames[frameIndex],
+                        circularDots = true,
+                        modifier = Modifier
+                            .pointerInput(Unit) {
+                                detectTapGestures { point ->
+                                    cellFromOffset(point, size.width.toFloat(), 13)?.let { (row, col) -> paint(row, col) }
+                                }
+                            }
+                            .pointerInput(Unit) {
+                                detectDragGestures(
+                                    onDragStart = { point ->
+                                        cellFromOffset(point, size.width.toFloat(), 13)?.let { (row, col) -> paint(row, col) }
+                                    },
+                                ) { change, _ ->
+                                    change.consume()
+                                    cellFromOffset(change.position, size.width.toFloat(), 13)?.let { (row, col) -> paint(row, col) }
+                                }
+                            },
+                    )
+                }
+            }
+        }
+        item {
+            Column(
+                Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    frames.indices.forEach { index ->
+                        NothingFilterChip("F${index + 1}", frameIndex == index, {
+                            playing = false
+                            frameIndex = index
+                        })
+                    }
+                    NothingCompactPillButton(
+                        text = if (playing) "Stop" else "Play",
+                        onClick = { playing = !playing },
+                        active = true,
+                        icon = ImageVector.vectorResource(if (playing) R.drawable.showcase_stop else R.drawable.showcase_play),
+                    )
+                }
+                Row(
+                    Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    STUDIO_GLYPH_PRESETS.keys.forEach { name ->
+                        NothingFilterChip(name, preset == name, {
+                            playing = false
+                            preset = name
+                            replaceFrame(studioGlyphFrame(name))
+                        })
+                    }
+                }
+                Row(
+                    Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    NothingFilterChip("Paint", !erase, { erase = false })
+                    NothingFilterChip("Erase", erase, { erase = true })
+                    NothingFilterChip("Mirror X", mirror, { mirror = !mirror })
+                    NothingFilterChip("Invert", false, {
+                        playing = false
+                        preset = ""
+                        replaceFrame(IntArray(169) { i ->
+                            if (studioGlyphPixel(i / 13, i % 13) && frames[frameIndex][i] == 0) 4095 else 0
+                        })
+                    })
+                    NothingFilterChip("Clear", false, {
+                        playing = false
+                        preset = ""
+                        replaceFrame(IntArray(169))
+                    })
+                }
+            }
+        }
+        item {
+            val isNothing = hardware.isMatrix || hardware.isLightStripe
+            val owned = matrixOwned || GlyphToyState.interactiveActive
+            val litLeds = frames[frameIndex].count { it > 0 }
+            val ownerTone =
+                when {
+                    !isNothing -> NothingPodTone.DEFAULT
+                    owned -> NothingPodTone.GREEN
+                    else -> NothingPodTone.AMBER
+                }
+            val ownerColor =
+                when (ownerTone) {
+                    NothingPodTone.GREEN -> NothingColors.success
+                    NothingPodTone.AMBER -> NothingColors.warning
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                }
+            val ownerSubtitle =
+                when {
+                    !isNothing -> "Not a Nothing device"
+                    owned -> "Nothing Modes active"
+                    else -> "Another toy active - tap to claim"
+                }
+            NothingCardCompact {
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                if (!isNothing) onMessage("Glyph hardware requires a Nothing phone")
+                                else if (!toysBridge.openToysManager()) onMessage("Glyph Toys is unavailable on this device")
+                            }
+                            .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    NothingIconCircle(size = 32f, tone = ownerTone) {
+                        Icon(
+                            imageVector = ImageVector.vectorResource(R.drawable.showcase_glyph),
+                            contentDescription = null,
+                            tint = ownerColor,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("Matrix owner", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
+                        Text(ownerSubtitle, style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), color = ownerColor)
+                    }
+                    Text(
+                        text = "$litLeds LED",
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontFamily = NothingFonts.mono(),
+                    )
+                }
+                NothingDivider()
+                NothingListRow(
+                    title = "Open editor",
+                    subtitle = "Edit, save or test these three frames",
+                    onClick = { onGlyphEditor(GlyphFrameCodec.encode(frames, 13, List(frames.size) { 420 })) },
+                )
+                NothingDivider()
+                NothingListRow(title = "All Glyph tools", onClick = onGlyphPreview)
+            }
+        }
+
+        // Visual Light-Stripe Zone Editor (Phone 1 / 2 / 2a / 3a / 4a / 4b).
+        item {
+            NothingCard {
+                Text(
+                    text = "Light-Stripe Zone Editor",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontFamily = SpaceGrotesk,
+                )
+                Text(
+                    text =
+                        if (hardware.isLightStripe) {
+                            "Tap zones A-E to preview channels and test on this device."
+                        } else {
+                            "Simulate light-stripe zones for Phone (1/2/2a/3a/4a/4b). Live stripe output requires light-stripe hardware."
+                        },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp, bottom = NothingSpacing.sm),
+                )
+
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(NothingSpacing.xs),
+                ) {
+                    STRIPE_MODELS.forEach { option ->
+                        NothingFilterChip(
+                            text = option.label,
+                            selected = selectedModelId == option.id,
+                            onClick = {
+                                selectedModelId = option.id
+                                activeZones = setOf("A")
+                            },
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(NothingSpacing.md))
+                val zoneKeys = deviceChannels?.zones?.keys?.toList().orEmpty()
+                LightStripeChassisCanvas(
+                    zones = zoneKeys,
+                    activeZones = activeZones,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(176.dp),
+                )
+
+                Spacer(modifier = Modifier.height(NothingSpacing.md))
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(NothingSpacing.xs),
+                ) {
+                    zoneKeys.forEach { zone ->
+                        val active = zone in activeZones
+                        NothingFilterChip(
+                            text = "Zone $zone",
+                            selected = active,
+                            onClick = {
+                                activeZones = if (active) activeZones - zone else activeZones + zone
+                                if (hardware.isLightStripe) {
+                                    scope.launch {
+                                        val ok = provider.ensureConnected()
+                                        if (!ok) {
+                                            onMessage("Glyph service unavailable")
+                                        } else if (zone in activeZones) {
+                                            val result = provider.toggleZone(zone)
+                                            if (result is GlyphResult.Failure) onMessage(result.reason)
+                                        } else {
+                                            provider.turnOff()
+                                        }
+                                    }
+                                }
+                            },
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
+                ) {
+                    NothingCompactPillButton(
+                        text = "Test selected",
+                        active = hardware.isLightStripe,
+                        onClick = {
+                            if (!hardware.isLightStripe) {
+                                onMessage("Simulation updated (${activeZones.joinToString().ifEmpty { "none" }})")
+                            } else {
+                                val channels =
+                                    activeZones.flatMap { z -> deviceChannels?.zones?.get(z).orEmpty() }
+                                scope.launch {
+                                    if (!provider.ensureConnected()) {
+                                        onMessage("Glyph service unavailable")
+                                    } else if (channels.isEmpty()) {
+                                        provider.turnOff()
+                                    } else {
+                                        provider.animate(channels, periodMs = 1500, cycles = 2, intervalMs = 10)
+                                    }
+                                }
+                            }
+                        },
+                    )
+                    NothingGhostButton(
+                        text = "All off",
+                        onClick = {
+                            activeZones = emptySet()
+                            if (hardware.isLightStripe) provider.turnOff()
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+private val STUDIO_GLYPH_PRESETS =
+    mapOf(
+        "Sleep" to intArrayOf(32, 44, 56, 69, 82, 95, 109, 123, 137, 138, 126, 114, 112, 98, 84, 71, 58),
+        "Battery" to intArrayOf(56, 57, 58, 59, 60, 69, 73, 82, 86, 95, 99, 108, 109, 110, 111, 112, 96, 97, 98, 83, 84, 85, 31, 32, 33),
+        "Check" to intArrayOf(80, 94, 108, 122, 110, 98, 86, 74, 62),
+        "Pulse" to intArrayOf(79, 80, 81, 56, 109, 32, 137, 73, 87, 88, 89),
+        "Bolt" to intArrayOf(33, 45, 57, 69, 70, 71, 72, 73, 85, 97, 109, 121, 122),
+    )
+
+internal fun studioGlyphPixel(row: Int, col: Int): Boolean {
+    val x = col - 6
+    val y = row - 6
+    return x * x + y * y <= 38
+}
+
+private fun studioGlyphFrame(name: String): IntArray =
+    IntArray(169).also { pixels -> STUDIO_GLYPH_PRESETS.getValue(name).forEach { pixels[it] = 4095 } }
+
+@Composable
+private fun LightStripeChassisCanvas(
+    zones: List<String>,
+    activeZones: Set<String>,
+    modifier: Modifier = Modifier,
+) {
+    val bodyColor = MaterialTheme.colorScheme.background
+    val outlineColor = MaterialTheme.colorScheme.outline
+    val litColor = MaterialTheme.colorScheme.onSurface
+    val dimColor = MaterialTheme.colorScheme.outlineVariant
+    val accentColor = NothingColors.accent
+
+    Canvas(modifier = modifier) {
+        val phoneW = size.height * 0.50f
+        val phoneH = size.height - 8.dp.toPx()
+        val left = (size.width - phoneW) / 2f
+        val top = 4.dp.toPx()
+        drawRoundRect(
+            color = bodyColor,
+            topLeft = Offset(left, top),
+            size = Size(phoneW, phoneH),
+            cornerRadius = CornerRadius(18.dp.toPx()),
+        )
+        drawRoundRect(
+            color = outlineColor,
+            topLeft = Offset(left, top),
+            size = Size(phoneW, phoneH),
+            cornerRadius = CornerRadius(18.dp.toPx()),
+            style = Stroke(width = 1.5.dp.toPx()),
+        )
+
+        val strokeW = 5.dp.toPx()
+        fun colorFor(z: String) =
+            when {
+                z !in activeZones -> dimColor
+                z == "A" -> accentColor
+                else -> litColor
+            }
+
+        if ("A" in zones) {
+            drawRoundRect(
+                color = colorFor("A"),
+                topLeft = Offset(left + phoneW * 0.16f, top + phoneH * 0.10f),
+                size = Size(phoneW * 0.28f, phoneH * 0.20f),
+                cornerRadius = CornerRadius(12.dp.toPx()),
+                style = Stroke(width = strokeW),
+            )
+        }
+        if ("B" in zones) {
+            drawLine(
+                color = colorFor("B"),
+                start = Offset(left + phoneW * 0.72f, top + phoneH * 0.11f),
+                end = Offset(left + phoneW * 0.56f, top + phoneH * 0.27f),
+                strokeWidth = strokeW,
+            )
+        }
+        if ("C" in zones) {
+            drawArc(
+                color = colorFor("C"),
+                startAngle = -140f,
+                sweepAngle = 290f,
+                useCenter = false,
+                topLeft = Offset(left + phoneW * 0.22f, top + phoneH * 0.34f),
+                size = Size(phoneW * 0.56f, phoneW * 0.56f),
+                style = Stroke(width = strokeW),
+            )
+        }
+        if ("D" in zones) {
+            drawLine(
+                color = colorFor("D"),
+                start = Offset(left + phoneW * 0.50f, top + phoneH * 0.72f),
+                end = Offset(left + phoneW * 0.50f, top + phoneH * 0.87f),
+                strokeWidth = strokeW,
+            )
+        }
+        if ("E" in zones) {
+            drawCircle(
+                color = colorFor("E"),
+                radius = 4.dp.toPx(),
+                center = Offset(left + phoneW * 0.50f, top + phoneH * 0.92f),
+            )
+        }
+    }
+}
+
+private enum class StudioTemplateFilter(val label: String) {
+    ALL("All"), BUILT_IN("Built-in"), READY("Zero setup"), GLYPH("Glyph"),
+}
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@Composable
+private fun StudioTemplatesTab(
+    installedIds: Set<String>,
+    onInstall: (StarterMode) -> Unit,
+    onOpenCatalog: () -> Unit,
+    onOpenCommunity: () -> Unit,
+) {
+    val context = LocalContext.current
+    val starters = remember { starterModes(TimeZone.getDefault().id) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var filter by rememberSaveable { mutableStateOf(StudioTemplateFilter.ALL) }
+    var inspectedId by rememberSaveable { mutableStateOf<String?>(null) }
+    var caps by remember { mutableStateOf(CapabilitiesCache.peek() ?: DeviceCapabilities()) }
+    LaunchedEffect(context) { caps = CapabilitiesCache.refresh(context) }
+    val reports = remember(caps, starters) {
+        val resolver = CapabilityResolver(caps)
+        starters.map { it.automation }.associate { automation ->
+            automation.id.value to resolver.resolve(
+                automation.id.value,
+                CapabilityRequirements.derive(automation.trigger, automation.actions, automation.conditions, endTrigger = automation.endTrigger),
+            )
+        }
+    }
+    val readyIds = starters.filter { !it.needsWifiName() && reports[it.automation.id.value]?.canRun == true }
+        .map { it.automation.id.value }.toSet()
+    val visible = starters.filter { starter ->
+        val automation = starter.automation
+        val term = query.trim()
+        val matches = automation.name.contains(term, ignoreCase = true) || starter.subtitle.contains(term, ignoreCase = true)
+        matches && when (filter) {
+            StudioTemplateFilter.ALL, StudioTemplateFilter.BUILT_IN -> true
+            StudioTemplateFilter.READY -> automation.id.value in readyIds
+            StudioTemplateFilter.GLYPH -> automation.actions.any { it.isGlyphAction }
+        }
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 112.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        item { NothingSearchPill(query, { query = it }, "Search templates") }
+        item {
+            Row(
+                Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                StudioTemplateFilter.entries.forEach { option ->
+                    if (option == StudioTemplateFilter.READY) NothingFilterChip("Community", false, onOpenCommunity)
+                    NothingFilterChip(option.label, option == filter, { filter = option })
+                }
+            }
+        }
+        if (visible.isEmpty()) {
+            item {
+                NothingCard(dotGrid = true) {
+                    Text("No templates match", style = MaterialTheme.typography.titleSmall)
+                    NothingCompactPillButton("Clear filters", {
+                        query = ""
+                        filter = StudioTemplateFilter.ALL
+                    })
+                }
+            }
+        }
+        items(visible, key = { it.automation.id.value }) { starter ->
+            val automation = starter.automation
+            val installed = automation.id.value in installedIds
+            val ready = automation.id.value in readyIds
+            NothingCardCompact {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    NothingIconCircle(size = 32f) {
+                        Icon(iconForName(automation.icon), contentDescription = null, modifier = Modifier.size(16.dp))
+                    }
+                    Column(Modifier.weight(1f)) {
+                        androidx.compose.foundation.layout.FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp),
+                        ) {
+                            Text(automation.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            NothingMicroTag("Built-in")
+                        }
+                        Text(starter.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    NothingCompactPillButton(if (installed) "Added" else "Inspect", { inspectedId = automation.id.value }, active = !installed)
+                }
+                Spacer(Modifier.height(10.dp))
+                androidx.compose.foundation.layout.FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    automation.actions.take(3).forEach { action -> NothingMicroTag(actionDescription(action).substringBefore(':')) }
+                    NothingMicroTag(
+                        when {
+                            ready -> "Zero setup"
+                            starter.needsWifiName() -> "Needs SSID"
+                            else -> "Needs access"
+                        },
+                        tone = if (ready) NothingBadgeTone.GREEN else NothingBadgeTone.AMBER,
+                    )
+                }
+            }
+        }
+        item { NothingCompactPillButton("Browse full catalog", onOpenCatalog) }
+    }
+
+    starters.firstOrNull { it.automation.id.value == inspectedId }?.let { starter ->
+        val automation = starter.automation
+        val installed = automation.id.value in installedIds
+        val missing = reports[automation.id.value]?.missingReasons.orEmpty().values.distinct()
+        val dismiss = { inspectedId = null }
+        ModalBottomSheet(
+            onDismissRequest = dismiss,
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+            shape = NothingShapes.dialog,
+            containerColor = MaterialTheme.colorScheme.surface,
+            scrimColor = NothingColors.sheetScrim,
+            dragHandle = { NothingDragHandle() },
+        ) {
+            Column(
+                Modifier.fillMaxWidth().navigationBarsPadding().verticalScroll(rememberScrollState())
+                    .padding(start = 18.dp, end = 18.dp, bottom = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(automation.name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp))
+                    NothingCircleIconButton(Icons.Outlined.Close, "Close", dismiss, subtle = true, sizeDp = 30f)
+                }
+                Text(starter.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Column(
+                    Modifier.fillMaxWidth().clip(NothingShapes.cardCompact)
+                        .background(MaterialTheme.colorScheme.surfaceVariant).padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    NothingEyebrow("Preflight")
+                    TemplatePreflightRow("Permissions", if (missing.isEmpty()) "All ready" else "Needs access", missing.isEmpty())
+                    val needsWifi = starter.needsWifiName()
+                    TemplatePreflightRow("Setup fields", if (needsWifi) "SSID required" else "None", !needsWifi)
+                    missing.forEach {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                val destination = if (automation.type == AutomationType.MODE) "Modes" else "Routines"
+                NothingPillButton(
+                    if (installed) "Added" else "Install to $destination",
+                    {
+                        dismiss()
+                        onInstall(starter)
+                    },
+                    Modifier.fillMaxWidth(),
+                    enabled = !installed,
+                )
+            }
+        }
+    }
+}
+
+private fun StarterMode.needsWifiName(): Boolean =
+    (automation.trigger as? Trigger.WifiConnected)?.let { it.ssid.isNullOrBlank() } == true && !automation.enabled
+
+@Composable
+private fun TemplatePreflightRow(label: String, status: String, ready: Boolean) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+        NothingMicroTag(status, tone = if (ready) NothingBadgeTone.GREEN else NothingBadgeTone.AMBER)
+    }
+}

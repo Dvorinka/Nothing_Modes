@@ -160,6 +160,13 @@ class TriggerMatcher {
 
             is Trigger.Shake -> event is TriggerEvent.Shake
 
+            is Trigger.AlarmDismissed ->
+                event is TriggerEvent.AlarmDismissed &&
+                    (
+                        trigger.labelMatch.isNullOrBlank() ||
+                            event.label?.contains(trigger.labelMatch, ignoreCase = true) == true
+                    )
+
             is Trigger.DeviceState ->
                 event is TriggerEvent.DeviceStateChanged &&
                     event.key == trigger.key &&

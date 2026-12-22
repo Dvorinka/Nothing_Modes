@@ -61,6 +61,7 @@ import com.tdvorak.nothingmodes.engine.runtime.ImportResult
 import com.tdvorak.nothingmodes.ui.prefs.CreatorPreferences
 import com.tdvorak.nothingmodes.ui.theme.NothingCard
 import com.tdvorak.nothingmodes.ui.theme.NothingColors
+import com.tdvorak.nothingmodes.ui.theme.NothingDragHandle
 import com.tdvorak.nothingmodes.ui.theme.NothingEmptyState
 import com.tdvorak.nothingmodes.ui.theme.NothingFonts
 import com.tdvorak.nothingmodes.ui.theme.NothingIconCircle
@@ -227,7 +228,7 @@ class TemplateCatalogViewModel
             viewModelScope.launch {
                 _sharing.value = true
                 try {
-                    // Templates go to a public catalog — scrub private fields
+                    // Templates go to a public catalog - scrub private fields
                     // before anything leaves the device.
                     val scrubbed =
                         template.automations.map(
@@ -328,6 +329,7 @@ class TemplateCatalogViewModel
                         automation.actions,
                         automation.conditions,
                         automation.endActions,
+                        automation.endTrigger,
                     )
                 val caps = CapabilitiesCache.peek() ?: CapabilitiesCache.refresh(context)
                 val resolution = CapabilityResolver(caps).resolve(automation.id.value, required)
@@ -356,7 +358,7 @@ class TemplateCatalogViewModel
             }
         }
 
-        /** Stage a locally saved template — same review sheet as remote ones. */
+        /** Stage a locally saved template - same review sheet as remote ones. */
         fun selectUserTemplate(template: com.tdvorak.nothingmodes.engine.model.UserTemplate) {
             _pending.value =
                 PendingTemplateInstall(
@@ -393,7 +395,7 @@ class TemplateCatalogViewModel
                                 )
                             }
                         }
-                    // Setup requirements were keyed by the original ids —
+                    // Setup requirements were keyed by the original ids -
                     // remap onto the fresh localized ids.
                     val setupRequirements =
                         pending.automations
@@ -480,7 +482,7 @@ fun TemplateCatalogScreen(
     val allCaps = remember(library) { library.flatMap { it.capabilities }.distinct().sorted() }
 
     // Hardware the phone permanently lacks (Glyph on non-Nothing devices)
-    // hides the row entirely — same rule as the action/trigger catalogs.
+    // hides the row entirely - same rule as the action/trigger catalogs.
     val context = androidx.compose.ui.platform.LocalContext.current
     var deviceCaps by remember { mutableStateOf(CapabilitiesCache.peek() ?: DeviceCapabilities()) }
     androidx.compose.runtime.LaunchedEffect(Unit) { deviceCaps = CapabilitiesCache.refresh(context) }
@@ -542,7 +544,7 @@ fun TemplateCatalogScreen(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = "LOADING…",
+                            text = "LOADING...",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontFamily = NothingFonts.mono(),
@@ -601,7 +603,7 @@ fun TemplateCatalogScreen(
 
                         if (visibleStarters.isNotEmpty()) {
                             item {
-                                NothingLabel(text = "Start here — built in")
+                                NothingLabel(text = "Start here - built in")
                             }
                             items(visibleStarters, key = { "starter:${it.automation.id.value}" }) { starter ->
                                 NothingCard(modifier = Modifier.fillMaxWidth()) {
@@ -661,7 +663,7 @@ fun TemplateCatalogScreen(
 
                         if (library.isNotEmpty()) {
                             item {
-                                NothingLabel(text = "Community library — reviewed")
+                                NothingLabel(text = "Community library - reviewed")
                             }
                             item {
                                 Column(verticalArrangement = Arrangement.spacedBy(NothingSpacing.sm)) {
@@ -686,7 +688,7 @@ fun TemplateCatalogScreen(
                                     }
                                     if (allCaps.isNotEmpty()) {
                                         NothingLabel(text = "Filter by what your phone supports")
-                                        // Scrollable — the row clips to "a…" otherwise.
+                                        // Scrollable - the row clips to "a…" otherwise.
                                         Row(
                                             horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
                                             modifier =
@@ -728,6 +730,11 @@ fun TemplateCatalogScreen(
         ModalBottomSheet(
             onDismissRequest = { viewModel.dismissPending() },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            shape = NothingShapes.sheet,
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            tonalElevation = 0.dp,
+            dragHandle = { NothingDragHandle() },
         ) {
             TemplateInstallSheet(
                 install = install,
@@ -741,6 +748,11 @@ fun TemplateCatalogScreen(
         ModalBottomSheet(
             onDismissRequest = { viewModel.dismissShare() },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            shape = NothingShapes.sheet,
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            tonalElevation = 0.dp,
+            dragHandle = { NothingDragHandle() },
         ) {
             ShareSheet(
                 initialTitle = template.name,
@@ -758,6 +770,11 @@ fun TemplateCatalogScreen(
         val result = installedResult.result
         ModalBottomSheet(
             onDismissRequest = { viewModel.clearInstalled() },
+            shape = NothingShapes.sheet,
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            tonalElevation = 0.dp,
+            dragHandle = { NothingDragHandle() },
         ) {
             Column(
                 modifier =
@@ -866,7 +883,7 @@ private fun LibraryRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = NothingFonts.mono(),
             )
-            // Scrollable — long summaries ("1 automation, 1 action, no setup")
+            // Scrollable - long summaries ("1 automation, 1 action, no setup")
             // were truncated to a single clipped tag otherwise.
             Row(
                 horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
@@ -964,7 +981,7 @@ private fun TemplateInstallSheet(
                             val displayChild =
                                 if (action is Action.Conditional) Action.Conditional(action.condition, child) else child
                             Text(
-                                text = "  ▸ ${actionDescriptionWithGate(displayChild, units)}",
+                                text = "  > ${actionDescriptionWithGate(displayChild, units)}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontFamily = NothingFonts.mono(),
@@ -972,7 +989,7 @@ private fun TemplateInstallSheet(
                         }
                     } else {
                         Text(
-                            text = "  ▸ ${actionDescriptionWithGate(action, units)}",
+                            text = "  > ${actionDescriptionWithGate(action, units)}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontFamily = NothingFonts.mono(),
@@ -1007,7 +1024,7 @@ private fun TemplateInstallSheet(
             )
             setupFields.forEach { field ->
                 Text(
-                    text = "• $field",
+                    text = "- $field",
                     style = MaterialTheme.typography.labelSmall,
                     color = NothingColors.accent,
                     fontFamily = NothingFonts.mono(),
@@ -1020,7 +1037,7 @@ private fun TemplateInstallSheet(
             NothingLabel(text = "May not work on this device")
             install.warnings.forEach { warning ->
                 Text(
-                    text = "• Requires $warning",
+                    text = "- Requires $warning",
                     style = MaterialTheme.typography.labelSmall,
                     color = NothingColors.accent,
                     fontFamily = NothingFonts.mono(),
@@ -1040,7 +1057,7 @@ private fun TemplateInstallSheet(
 
         Spacer(modifier = Modifier.height(NothingSpacing.lg))
         NothingPrimaryButton(
-            text = if (installing) "Installing…" else "Install",
+            text = if (installing) "Installing..." else "Install",
             onClick = onConfirm,
             enabled = install.errors.isEmpty() && !installing,
             modifier = Modifier.fillMaxWidth(),

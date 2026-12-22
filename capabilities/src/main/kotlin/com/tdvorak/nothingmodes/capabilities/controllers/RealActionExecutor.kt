@@ -32,6 +32,7 @@ import androidx.core.content.ContextCompat
 import com.tdvorak.nothingmodes.capabilities.PendingUnlockStore
 import com.tdvorak.nothingmodes.device.DeviceTools
 import com.tdvorak.nothingmodes.engine.model.Action
+import com.tdvorak.nothingmodes.engine.model.ActionErrorPolicy
 import com.tdvorak.nothingmodes.engine.model.AodMode
 import com.tdvorak.nothingmodes.engine.model.AodSchedule
 import com.tdvorak.nothingmodes.engine.model.ClockSection
@@ -49,6 +50,10 @@ import com.tdvorak.nothingmodes.engine.runtime.ActionResult
 import com.tdvorak.nothingmodes.engine.runtime.ActiveNotifications
 import com.tdvorak.nothingmodes.engine.runtime.FeatureFlags
 import com.tdvorak.nothingmodes.engine.runtime.FireContext
+import com.tdvorak.nothingmodes.engine.runtime.StateProvider
+import com.tdvorak.nothingmodes.engine.runtime.TemplateSubstitutor
+import com.tdvorak.nothingmodes.engine.runtime.VariableStore
+import com.tdvorak.nothingmodes.engine.runtime.isFailure
 import com.tdvorak.nothingmodes.engine.runtime.substitutePayload
 import com.tdvorak.nothingmodes.nothing.GlyphPreflight
 import com.tdvorak.nothingmodes.nothing.GlyphPresets
@@ -95,6 +100,8 @@ class RealActionExecutor(
     private val modeRunner: (suspend (String, Int) -> ActionResult)? = null,
     /** Enables/disables another automation by id. */
     private val modeEnabler: (suspend (String, Boolean) -> ActionResult)? = null,
+    private val variableStore: VariableStore? = null,
+    private val stateProvider: StateProvider? = null,
 ) : ActionExecutor {
     override suspend fun execute(
         action: Action,
@@ -148,8 +155,8 @@ class RealActionExecutor(
             }
             is Action.SetRinger -> ringer.setRinger(action.mode).toActionResult()
             is Action.Vibrate -> vibrate(action.durationMs)
-            is Action.CopyText -> copyText(action.text)
-            is Action.TextTransform -> textTransform(action.input, action.transform)
+            is Action.CopyText -> copyText(expandTemplates(action.text, context))
+            is Action.TextTransform -> textTransform(expandTemplates(action.input, context), action.transform)
             is Action.AppPair -> appPair(action.firstPackage, action.secondPackage, action.restore)
             is Action.HomeShortcut -> homeShortcut()
             is Action.QsTile -> qsTile()
@@ -157,6 +164,28 @@ class RealActionExecutor(
             is Action.AppUsageLimits -> appUsageLimits()
             is Action.PeriodicCleanup -> periodicCleanup(action)
             is Action.OcrText -> ocrText()
+            is Action.SetVariable -> {
+                val store = variableStore
+                val name = action.name.trim()
+                when {
+                    store == null -> ActionResult.Unsupported
+                    name.isEmpty() -> ActionResult.Failure("variable name is empty")
+                    else -> {
+                        store.set(name, expandTemplates(action.value, context))
+                        ActionResult.Success
+                    }
+                }
+            }
+            is Action.WithPolicy -> {
+                val waitMs = action.delayMs.coerceIn(0, 300_000)
+                if (waitMs > 0) delay(waitMs)
+                var result = execute(action.action, context)
+                if (action.onError == ActionErrorPolicy.RETRY_ONCE && result.isFailure()) {
+                    delay(300)
+                    result = execute(action.action, context)
+                }
+                result
+            }
             is Action.LaunchApp -> {
                 val results = action.packages.map { launchApp(it, action, context) }
                 when {
@@ -171,7 +200,13 @@ class RealActionExecutor(
             }
             is Action.OpenUrl -> openUrl(action, context)
             is Action.OpenSettingsScreen -> openSettings(action.screen, action.pkg, action, context)
-            is Action.ShowNotification -> showNotification(action)
+            is Action.ShowNotification ->
+                showNotification(
+                    action.copy(
+                        title = expandTemplates(action.title, context),
+                        text = expandTemplates(action.text, context),
+                    ),
+                )
             is Action.Wait -> {
                 val capped = action.durationMs.coerceIn(0, 300_000)
                 if (capped <= 0) {
@@ -210,8 +245,8 @@ class RealActionExecutor(
             // Advanced Glyph actions
             is Action.GlyphAnimate -> glyphAnimate(action)
             is Action.GlyphProgress -> glyphProgress(action.progress, action.reverse)
-            is Action.GlyphText -> glyphText(action)
-            is Action.GlyphScrollingText -> glyphScrollingText(action)
+            is Action.GlyphText -> glyphText(action.copy(text = expandTemplates(action.text, context)))
+            is Action.GlyphScrollingText -> glyphScrollingText(action.copy(text = expandTemplates(action.text, context)))
             is Action.GlyphPreset -> runGlyphPreset(action.preset)
             is Action.GlyphIcon -> glyphIcon(action.name)
             is Action.GlyphNumber -> glyphNumber(action.number)
@@ -262,7 +297,7 @@ class RealActionExecutor(
             is Action.MediaControl -> mediaControl(action.command)
 
             // Extended actions (Phase 5)
-            is Action.SendSms -> sendSms(action.number, action.text)
+            is Action.SendSms -> sendSms(action.number, expandTemplates(context.substitutePayload(action.text), context))
             is Action.LockScreen -> if (action.force) lockScreen() else ActionResult.Failure("Detected: may not work on this device")
             is Action.SetLocationMode -> setLocationMode(action.mode, action, context)
             is Action.SetAutoSync -> setAutoSync(action.on, action, context)
@@ -312,10 +347,16 @@ class RealActionExecutor(
             is Action.SetAlarm -> setAlarm(action, context)
             is Action.SetTimer -> setTimerAction(action, context)
             is Action.OpenClock -> openClock(action, context)
-            is Action.HttpRequest -> httpRequest(action)
+            is Action.HttpRequest ->
+                httpRequest(
+                    action.copy(
+                        url = expandTemplates(action.url, context),
+                        body = expandTemplates(action.body, context),
+                    ),
+                )
             is Action.ShellCommand -> executeShell(listOf("sh", "-c", action.command))
-            is Action.ShowToast -> showToast(context.substitutePayload(action.message))
-            is Action.SpeakText -> speakText(context.substitutePayload(action.text))
+            is Action.ShowToast -> showToast(expandTemplates(context.substitutePayload(action.message), context))
+            is Action.SpeakText -> speakText(expandTemplates(context.substitutePayload(action.text), context))
             is Action.RunMode ->
                 when {
                     action.automationId == context.automationId.value -> ActionResult.Failure("an automation cannot run itself")
@@ -2360,8 +2401,20 @@ class RealActionExecutor(
      * Connect the relevant Glyph provider before a glyph action runs. The DI
      * singleton may have been un-inited by another component or by the system.
      */
+    private suspend fun expandTemplates(
+        raw: String,
+        context: FireContext,
+    ): String {
+        if (!raw.contains('{')) return raw
+        val state = runCatching { stateProvider?.read() }.getOrNull()
+        val vars = variableStore?.all().orEmpty()
+        return TemplateSubstitutor.expand(raw, state = state, context = context, userVars = vars)
+    }
+
     private suspend fun ensureForAction(action: Action): Boolean =
         when (action) {
+            is Action.WithPolicy -> ensureForAction(action.action)
+            is Action.Conditional -> ensureForAction(action.action)
             is Action.SetGlyph,
             is Action.GlyphAnimate,
             -> ensureStripe()
@@ -2441,6 +2494,8 @@ class RealActionExecutor(
             lockedWriteStore: PendingUnlockStore? = null,
             modeRunner: (suspend (String, Int) -> ActionResult)? = null,
             modeEnabler: (suspend (String, Boolean) -> ActionResult)? = null,
+            variableStore: VariableStore? = null,
+            stateProvider: StateProvider? = null,
         ): RealActionExecutor =
             RealActionExecutor(
                 context = context.applicationContext,
@@ -2459,6 +2514,8 @@ class RealActionExecutor(
                 lockedWriteStore = lockedWriteStore,
                 modeRunner = modeRunner,
                 modeEnabler = modeEnabler,
+                variableStore = variableStore,
+                stateProvider = stateProvider,
             )
     }
 }

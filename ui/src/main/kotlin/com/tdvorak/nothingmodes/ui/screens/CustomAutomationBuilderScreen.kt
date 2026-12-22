@@ -1,15 +1,32 @@
 package com.tdvorak.nothingmodes.ui.screens
 
+import com.tdvorak.nothingmodes.engine.model.conditionGate
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Tune
+import com.tdvorak.nothingmodes.ui.theme.NothingPopoverItem
+import com.tdvorak.nothingmodes.ui.theme.NothingPopover
+import com.tdvorak.nothingmodes.ui.theme.NothingCircleIconButton
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.ExpandLess
+import com.tdvorak.nothingmodes.ui.theme.SpaceGrotesk
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,29 +34,37 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.LinkOff
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.Undo
+import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.foundation.Image
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -51,14 +76,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import android.content.Intent
-import android.graphics.Bitmap
-import android.net.Uri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
@@ -67,52 +93,69 @@ import com.tdvorak.nothingmodes.capabilities.CapabilitiesCache
 import com.tdvorak.nothingmodes.capabilities.CapabilityResolver
 import com.tdvorak.nothingmodes.capabilities.DeviceCapabilities
 import com.tdvorak.nothingmodes.engine.model.Action
+import com.tdvorak.nothingmodes.engine.model.ActionErrorPolicy
+import com.tdvorak.nothingmodes.engine.model.Automation
+import com.tdvorak.nothingmodes.engine.model.AutomationId
+import com.tdvorak.nothingmodes.engine.model.AutomationStatus
 import com.tdvorak.nothingmodes.engine.model.AutomationType
 import com.tdvorak.nothingmodes.engine.model.CapabilityIds
 import com.tdvorak.nothingmodes.engine.model.CapabilityRequirements
 import com.tdvorak.nothingmodes.engine.model.Condition
-import com.tdvorak.nothingmodes.engine.model.NotifyRule
+import com.tdvorak.nothingmodes.engine.model.CreatedBy
+import com.tdvorak.nothingmodes.engine.model.DayOfWeek
+import com.tdvorak.nothingmodes.engine.model.ScreenState
 import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.model.actionDescription
+import com.tdvorak.nothingmodes.engine.model.affectedSettings
 import com.tdvorak.nothingmodes.engine.model.canRestore
 import com.tdvorak.nothingmodes.engine.model.hasStateLifecycle
 import com.tdvorak.nothingmodes.engine.model.isGlyphAction
-import com.tdvorak.nothingmodes.engine.model.affectedSettings
 import com.tdvorak.nothingmodes.engine.model.supportsRestore
 import com.tdvorak.nothingmodes.engine.model.ungatedSelf
 import com.tdvorak.nothingmodes.engine.model.withRestore
+import com.tdvorak.nothingmodes.engine.runtime.ConditionEvaluator
+import com.tdvorak.nothingmodes.engine.runtime.ConflictResolver
+import com.tdvorak.nothingmodes.engine.runtime.PlannedActionDisposition
+import com.tdvorak.nothingmodes.ui.R
 import com.tdvorak.nothingmodes.ui.components.InfoFieldLabel
 import com.tdvorak.nothingmodes.ui.components.NotifyRulesEditor
-import com.tdvorak.nothingmodes.ui.theme.GeistSans
-import com.tdvorak.nothingmodes.ui.theme.NothingBottomActionBar
+import com.tdvorak.nothingmodes.ui.theme.NothingBadgeTone
 import com.tdvorak.nothingmodes.ui.theme.NothingCard
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import com.tdvorak.nothingmodes.ui.theme.NothingCardCompact
 import com.tdvorak.nothingmodes.ui.theme.NothingCardLarge
 import com.tdvorak.nothingmodes.ui.theme.NothingColors
 import com.tdvorak.nothingmodes.ui.theme.NothingCompactPillButton
 import com.tdvorak.nothingmodes.ui.theme.NothingDestructiveButton
 import com.tdvorak.nothingmodes.ui.theme.NothingDivider
+import com.tdvorak.nothingmodes.ui.theme.NothingDragHandle
+import com.tdvorak.nothingmodes.ui.theme.NothingEyebrow
+import com.tdvorak.nothingmodes.ui.theme.NothingFilterChip
 import com.tdvorak.nothingmodes.ui.theme.NothingFonts
 import com.tdvorak.nothingmodes.ui.theme.NothingIconCircle
 import com.tdvorak.nothingmodes.ui.theme.NothingInput
 import com.tdvorak.nothingmodes.ui.theme.NothingLabel
 import com.tdvorak.nothingmodes.ui.theme.NothingListRow
+import com.tdvorak.nothingmodes.ui.theme.NothingMicroTag
 import com.tdvorak.nothingmodes.ui.theme.NothingPillButton
+import com.tdvorak.nothingmodes.ui.theme.NothingPodTone
+import com.tdvorak.nothingmodes.ui.theme.NothingRedDot
 import com.tdvorak.nothingmodes.ui.theme.NothingSecondaryButton
 import com.tdvorak.nothingmodes.ui.theme.NothingShapes
+import com.tdvorak.nothingmodes.ui.theme.NothingSignalRailItem
 import com.tdvorak.nothingmodes.ui.theme.NothingSpacing
 import com.tdvorak.nothingmodes.ui.theme.NothingToggle
 import com.tdvorak.nothingmodes.ui.theme.NothingTopBar
+import com.tdvorak.nothingmodes.ui.theme.TopBarAction
 import com.tdvorak.nothingmodes.ui.util.BuilderResults
 import com.tdvorak.nothingmodes.ui.util.DisplayUnits
 import com.tdvorak.nothingmodes.ui.util.booleanStateLabel
 import com.tdvorak.nothingmodes.ui.util.collectBuilderResult
 import com.tdvorak.nothingmodes.ui.util.numericStateLabel
-import com.tdvorak.nothingmodes.ui.util.rememberModePicture
 import com.tdvorak.nothingmodes.ui.util.rememberUnits
 import com.tdvorak.nothingmodes.ui.util.requirementBadges
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
-import com.tdvorak.nothingmodes.ui.R
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import sh.calvin.reorderable.ReorderableColumn
@@ -123,7 +166,7 @@ private enum class EndChoice { REVERT, KEEP, SET }
 
 // ─── Screen ──────────────────────────────────────────────────────────────────
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun CustomAutomationBuilderScreen(
     onBack: () -> Unit,
@@ -142,9 +185,22 @@ fun CustomAutomationBuilderScreen(
     val saved by viewModel.saved.collectAsState()
     val originalState by viewModel.originalState.collectAsState()
     val pendingDraft by viewModel.pendingDraft.collectAsState()
+    val canUndo by viewModel.canUndo.collectAsState()
+    val dryRunDiagnostics by viewModel.dryRunDiagnostics.collectAsState()
+    val allAutomations by viewModel.allAutomations.collectAsState()
     val context = LocalContext.current
+    var tagsText by rememberSaveable(automationId) { mutableStateOf("") }
+    var pinnedToDeck by remember(automationId) {
+        mutableStateOf(automationId?.let { QuickDeckPrefs.isPinned(context, it) } ?: false)
+    }
+    androidx.compose.runtime.LaunchedEffect(state.tags) {
+        val joined = state.tags.joinToString(", ")
+        if (tagsText.split(',').map { it.trim() }.filter { it.isNotEmpty() } != state.tags) {
+            tagsText = joined
+        }
+    }
 
-    // Dirty tracking — editing an untouched mode shows no save/cancel UI.
+    // Dirty tracking - editing an untouched mode shows no save/cancel UI.
     // A brand-new automation counts as dirty only after a real edit. The
     // creation sheet's Mode/Routine choice is intentional input, not an edit.
     val pristineState =
@@ -156,19 +212,17 @@ fun CustomAutomationBuilderScreen(
         }
     val dirty = originalState?.let { state != it } ?: (state != pristineState)
 
+    var showTriggerPicker by rememberSaveable { mutableStateOf(false) }
     var caps by remember { mutableStateOf(CapabilitiesCache.peek() ?: DeviceCapabilities()) }
     androidx.compose.runtime.LaunchedEffect(Unit) { caps = CapabilitiesCache.refresh(context) }
 
-    val combinedCondition =
-        when {
-            state.conditions.isEmpty() -> null
-            state.conditions.size == 1 -> state.conditions.first()
-            state.conditionMode == ConditionMode.ANY -> Condition.Or(state.conditions)
-            else -> Condition.And(state.conditions)
-        }
+    val combinedCondition = state.combinedCondition()
     val resolution =
-        remember(state.trigger, state.actions, combinedCondition, caps) {
-            CapabilityResolver(caps).resolve(automationId ?: "new", CapabilityRequirements.derive(state.trigger, state.actions, combinedCondition))
+        remember(state.trigger, state.endTrigger, state.actions, combinedCondition, caps) {
+            CapabilityResolver(caps).resolve(
+                automationId ?: "new",
+                CapabilityRequirements.derive(state.trigger, state.actions, combinedCondition, endTrigger = state.endTrigger),
+            )
         }
     val saveHint = saveSummary(resolution, state.actions)
 
@@ -181,7 +235,7 @@ fun CustomAutomationBuilderScreen(
         viewModel.checkForDraft(automationId)
     }
 
-    // Picker screens post typed results into our SavedStateHandle — see
+    // Picker screens post typed results into our SavedStateHandle - see
     // BuilderResults for the contract. No shared ViewModel needed.
     val backStackEntry by navController?.currentBackStackEntryAsState()
         ?: remember { mutableStateOf<androidx.navigation.NavBackStackEntry?>(null) }
@@ -227,7 +281,7 @@ fun CustomAutomationBuilderScreen(
         list.forEach(viewModel::addAction)
     }
 
-    // Intercept system back and the back-swipe gesture — prompt only when dirty.
+    // Intercept system back and the back-swipe gesture - prompt only when dirty.
     BackHandler { if (dirty) showDiscardDialog = true else onBack() }
 
     val saveError by viewModel.saveError.collectAsStateWithLifecycle()
@@ -239,7 +293,7 @@ fun CustomAutomationBuilderScreen(
         }
     }
 
-    // Navigate out the moment the write lands — the confirmation snackbar is
+    // Navigate out the moment the write lands - the confirmation snackbar is
     // shown by the destination (list) screen, not awaited here.
     androidx.compose.runtime.LaunchedEffect(saved) {
         if (saved) {
@@ -254,40 +308,24 @@ fun CustomAutomationBuilderScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             NothingTopBar(
-                title =
-                    stringResource(
-                        if (state.effectiveType() == AutomationType.ROUTINE) {
-                            if (automationId != null) R.string.screen_edit_routine else R.string.screen_new_routine
-                        } else {
-                            if (automationId != null) R.string.screen_edit_mode else R.string.screen_new_mode
-                        },
-                    ),
+                title = "",
                 onBack = { if (dirty) showDiscardDialog = true else onBack() },
+                actions = listOf(
+                    TopBarAction(
+                        label = "Undo",
+                        icon = ImageVector.vectorResource(R.drawable.showcase_undo),
+                        enabled = canUndo,
+                        onClick = { viewModel.undo() },
+                    ),
+                    TopBarAction("Dry", onClick = { viewModel.runDryRun() }),
+                    TopBarAction(
+                        label = "Save",
+                        enabled = dirty && state.actions.isNotEmpty(),
+                        solid = true,
+                        onClick = { viewModel.save() },
+                    ),
+                ),
             )
-        },
-        // Sticky bottom bar — shown only when there is something to save.
-        bottomBar = {
-            if (dirty) {
-                NothingBottomActionBar(
-                    text =
-                        if (automationId != null) {
-                            "Save changes"
-                        } else if (state.effectiveType() == AutomationType.ROUTINE) {
-                            "Create routine"
-                        } else {
-                            "Create mode"
-                        },
-                    onClick = { viewModel.save() },
-                    // A mode with no actions does nothing — keep it un-savable.
-                    enabled = state.actions.isNotEmpty(),
-                    subtitle =
-                        if (state.actions.isEmpty()) {
-                            "Add at least one action under THEN"
-                        } else {
-                            saveHint
-                        },
-                )
-            }
         },
     ) { padding ->
         LazyColumn(
@@ -297,225 +335,286 @@ fun CustomAutomationBuilderScreen(
                     .padding(padding),
             contentPadding =
                 PaddingValues(
-                    start = NothingSpacing.md,
-                    end = NothingSpacing.md,
-                    top = NothingSpacing.lg,
-                    bottom = NothingSpacing.xxl,
+                    start = 20.dp,
+                    end = 20.dp,
+                    top = 12.dp,
+                    bottom = 40.dp,
                 ),
         ) {
             item {
-                Text(
-                    text = "IF · THEN",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontFamily = NothingFonts.mono(),
-                    letterSpacing = 1.0.sp,
-                    modifier = Modifier.padding(top = NothingSpacing.xxs),
-                )
-                Spacer(modifier = Modifier.height(NothingSpacing.sm))
-            }
-
-            item {
-                NothingInput(
-                    value = state.name,
-                    onValueChange = viewModel::updateName,
-                    label = "Name",
-                    placeholder = "Untitled",
-                )
-            }
-
-            // Mode or Routine (#77). The creation sheet normally pre-picks this;
-            // it decides the home tab, while state-lifecycle triggers keep their
-            // natural end behavior for both types.
-            item {
-                val type = state.effectiveType()
-                Column(modifier = Modifier.padding(top = NothingSpacing.md)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm)) {
-                        NothingCompactPillButton(
-                            text = "Mode",
-                            active = type == AutomationType.MODE,
-                            onClick = { viewModel.updateType(AutomationType.MODE) },
-                        )
-                        NothingCompactPillButton(
-                            text = "Routine",
-                            active = type == AutomationType.ROUTINE,
-                            onClick = { viewModel.updateType(AutomationType.ROUTINE) },
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(NothingSpacing.xs))
-                    HelpText(
-                        text =
-                            when {
-                                type == AutomationType.MODE && !state.trigger.hasStateLifecycle ->
-                                    "Mode: stays on after it starts and puts your settings back when you end it."
-                                type == AutomationType.MODE ->
-                                    "Mode: on while the trigger lasts, then puts your settings back."
-                                state.trigger.hasStateLifecycle ->
-                                    "Routine: reacts when the trigger starts and cleans up when it ends."
-                                else -> "Routine: runs its actions each time the trigger fires."
-                            },
-                    )
-                }
-            }
-
-            // Preview tile — live visual of the saved mode card, tappable to pick icon/color
-            item {
-                AutomationPreviewTile(
-                    state = state,
-                    onClick = { showIconPicker = true },
-                    modifier = Modifier.padding(vertical = NothingSpacing.sm),
-                )
-                // Cover picture for the home card (#77).
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
-                    modifier = Modifier.padding(bottom = NothingSpacing.sm),
-                ) {
-                    NothingCompactPillButton(
-                        text = if (state.pictureUri.isBlank()) "Add picture" else "Change picture",
-                        onClick = { pictureLauncher.launch(arrayOf("image/*")) },
-                    )
-                    if (state.pictureUri.isNotBlank()) {
-                        NothingCompactPillButton(
-                            text = "Remove picture",
-                            onClick = { viewModel.updatePictureUri("") },
-                        )
-                    }
-                }
-            }
-
-            // IF: the trigger decides when the mode fires.
-            item {
-                NothingCardLarge(modifier = Modifier.padding(vertical = NothingSpacing.sm)) {
-                    Text(
-                        text = stringResource(R.string.builder_if).uppercase(),
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontFamily = NothingFonts.sans(),
-                        modifier = Modifier.padding(bottom = NothingSpacing.xs),
-                    )
-                    Text(
-                        text = "When this happens",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontFamily = NothingFonts.mono(),
-                        modifier = Modifier.padding(bottom = NothingSpacing.sm),
-                    )
-                    TriggerEditor(
-                        trigger = state.trigger,
-                        onUpdate = viewModel::updateTrigger,
-                        onConfigure = { onConfigureTrigger?.invoke(Json.encodeToString(state.trigger)) },
-                    )
-
-                    Spacer(modifier = Modifier.height(NothingSpacing.md))
-                    Text(
-                        text = stringResource(R.string.builder_only_if).uppercase(),
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontFamily = NothingFonts.sans(),
-                        modifier = Modifier.padding(top = NothingSpacing.xs, bottom = NothingSpacing.xs),
-                    )
-                    if (state.conditions.size < 2) {
-                        Text(
-                            text = "Optional extra checks on top of the trigger",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontFamily = NothingFonts.mono(),
-                            modifier = Modifier.padding(bottom = NothingSpacing.sm),
-                        )
-                    } else {
-                        // PLC-style match selector: all conditions (AND) vs any condition (OR).
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(NothingSpacing.xs),
-                            modifier = Modifier.padding(bottom = NothingSpacing.sm),
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        NothingIconCircle(
+                            size = 48f,
+                            modifier = Modifier.clickable { showIconPicker = true }.semantics { contentDescription = "Change icon" },
                         ) {
-                            ConditionMode.entries.forEach { mode ->
-                                val selected = state.conditionMode == mode
-                                Text(
-                                    text = when (mode) {
-                                        ConditionMode.ALL -> "AND — ALL MUST MATCH"
-                                        ConditionMode.ANY -> "OR — ANY MATCHES"
-                                    },
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color =
-                                        if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    fontFamily = NothingFonts.mono(),
-                                    modifier =
-                                        Modifier
-                                            .clip(NothingShapes.pill)
-                                            .background(
-                                                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                                            ).clickable { viewModel.updateConditionMode(mode) }
-                                            .padding(horizontal = NothingSpacing.sm, vertical = NothingSpacing.xs),
-                                )
+                            Icon(
+                                if (state.icon.isBlank()) iconForTrigger(state.trigger) else iconForName(state.icon),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                        val nameStyle = MaterialTheme.typography.headlineMedium.copy(fontSize = 28.sp, lineHeight = 32.sp)
+                        BasicTextField(
+                            value = state.name,
+                            onValueChange = viewModel::updateName,
+                            modifier = Modifier.weight(1f).semantics { contentDescription = "Automation name" },
+                            singleLine = true,
+                            textStyle = nameStyle.copy(color = MaterialTheme.colorScheme.onSurface),
+                            cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
+                            decorationBox = { input ->
+                                Box {
+                                    if (state.name.isEmpty()) Text("Untitled", style = nameStyle, color = NothingColors.muted)
+                                    input()
+                                }
+                            },
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        val type = state.effectiveType()
+                        NothingFilterChip("Mode", type == AutomationType.MODE, { viewModel.updateType(AutomationType.MODE) })
+                        NothingFilterChip("Routine", type == AutomationType.ROUTINE, { viewModel.updateType(AutomationType.ROUTINE) })
+                        Spacer(Modifier.weight(1f))
+                        if (state.actions.isNotEmpty()) {
+                            NothingMicroTag(
+                                text = if (resolution.canRun) "Ready on phone" else "Needs setup",
+                                tone = if (resolution.canRun) NothingBadgeTone.GREEN else NothingBadgeTone.AMBER,
+                            )
+                        }
+                    }
+                    if (saveHint.isNotEmpty()) {
+                        Text(saveHint, style = MaterialTheme.typography.bodySmall, color = NothingColors.warning)
+                    }
+                    Spacer(Modifier.height(4.dp))
+                }
+            }
+
+            // 01 WHEN: the trigger decides when the mode fires.
+            item {
+                NothingSignalRailItem(iconForTrigger(state.trigger), lineLit = true) {
+                    val configure: () -> Unit = {
+                        onConfigureTrigger?.invoke(Json.encodeToString(state.trigger))
+                    }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        NothingEyebrow("01 When trigger", Modifier.weight(1f))
+                        Text(
+                            "Change",
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium),
+                            color = NothingColors.accent,
+                            fontFamily = NothingFonts.sans(),
+                            modifier = Modifier.clickable { showTriggerPicker = true }.padding(vertical = 6.dp),
+                        )
+                    }
+                    val label = rememberAppLabelResolver()
+                    val units = rememberUnits()
+                    val triggerDesc = triggerDescription(state.trigger, units, label)
+                    val triggerTitle = triggerTypeLabel(state.trigger, units)
+                    Text(
+                        text =
+                            if (triggerTitle.isNotBlank() && triggerDesc != triggerTitle) {
+                                buildAnnotatedString {
+                                    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)) {
+                                        append(triggerTitle)
+                                    }
+                                    withStyle(SpanStyle(fontWeight = FontWeight.Normal, color = MaterialTheme.colorScheme.onSurfaceVariant)) {
+                                        append(" - $triggerDesc")
+                                    }
+                                }
+                            } else {
+                                buildAnnotatedString {
+                                    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)) {
+                                        append(triggerDesc)
+                                    }
+                                }
+                            },
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.clickable(enabled = onConfigureTrigger != null, onClick = configure),
+                    )
+                    val window = state.trigger as? Trigger.TimeWindow
+                    if (window != null) {
+                        val selectedDays = window.days ?: DayOfWeek.entries
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            DayOfWeek.entries.forEach { day ->
+                                val selected = day in selectedDays
+                                Box(
+                                    modifier = Modifier.weight(1f).height(30.dp).clip(NothingShapes.dayPill)
+                                        .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
+                                        .semantics { contentDescription = day.wireName }
+                                        .clickable {
+                                            val updated = DayOfWeek.entries.filter { candidate ->
+                                                if (candidate == day) candidate !in selectedDays else candidate in selectedDays
+                                            }
+                                            if (updated.isNotEmpty()) {
+                                                viewModel.updateTrigger(window.copy(days = updated.takeIf { it.size < DayOfWeek.entries.size }))
+                                            }
+                                        },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        day.wireName.take(1).uppercase(),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                                        fontSize = 10.sp,
+                                    )
+                                }
                             }
                         }
                     }
-                    NothingDivider()
+                    val endTriggerOptions: List<Pair<String, Trigger?>> =
+                        remember(window != null) {
+                            listOf(
+                                (if (window != null) "Window ends" else "None") to null,
+                                "Alarm dismissed" to Trigger.AlarmDismissed(),
+                                "Device locked" to Trigger.DeviceLocked,
+                                "Screen off" to Trigger.ScreenStateTrigger(ScreenState.OFF),
+                                "Charger unplugged" to Trigger.ChargerConnected(connected = false),
+                            )
+                        }
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(top = 2.dp)
+                                .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        endTriggerOptions.forEach { (optionLabel, option) ->
+                            val selected =
+                                if (option == null) {
+                                    state.endTrigger == null
+                                } else {
+                                    state.endTrigger != null && state.endTrigger!!::class == option::class
+                                }
+                            NothingFilterChip(
+                                text = optionLabel,
+                                selected = selected,
+                                onCard = true,
+                                compact = true,
+                                onClick = { viewModel.updateEndTrigger(option) },
+                            )
+                        }
+                    }
+
+                }
+            }
+
+            item {
+                NothingSignalRailItem(Icons.Outlined.Shield) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        NothingEyebrow("02 Only if", Modifier.weight(1f))
+                        ConditionMode.entries.forEach { mode ->
+                            NothingFilterChip(
+                                text = mode.name,
+                                selected = state.conditionMode == mode,
+                                onClick = { viewModel.updateConditionMode(mode) },
+                                onCard = true,
+                                compact = true,
+                            )
+                        }
+                    }
                     if (state.conditions.isEmpty()) {
                         Text(
-                            "Always — runs whenever the trigger fires",
-                            style = MaterialTheme.typography.labelSmall,
+                            "Always runs when triggered.",
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontFamily = NothingFonts.mono(),
-                            modifier = Modifier.padding(vertical = NothingSpacing.md),
+                            fontFamily = NothingFonts.sans(),
+                            modifier = Modifier.padding(vertical = 4.dp),
                         )
                     } else {
-                        ReorderableColumn(
-                            list = state.conditions,
-                            onSettle = { fromIndex, toIndex ->
-                                viewModel.moveCondition(fromIndex, toIndex)
-                            },
-                        ) { index, condition, _ ->
-                            ReorderableItem {
-                                ConditionRow(
-                                    condition = condition,
-                                    index = index,
-                                    onRemove = { viewModel.removeCondition(index) },
-                                    onUpdate = { viewModel.updateCondition(index, it) },
-                                    onConfigure = { condition ->
-                                        editingConditionIndex = index
-                                        conditionSheetCondition = condition
-                                    },
-                                )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            state.conditions.forEachIndexed { index, condition ->
+                                val condLabel = conditionDescription(condition, rememberUnits())
+                                Row(
+                                    Modifier
+                                        .clip(NothingShapes.pill)
+                                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                                        .padding(start = 10.dp, end = 4.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = condLabel,
+                                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier
+                                            .clickable {
+                                                editingConditionIndex = index
+                                                conditionSheetCondition = condition
+                                            }
+                                            .padding(vertical = 5.dp),
+                                    )
+                                    Box(
+                                        Modifier
+                                            .size(20.dp)
+                                            .clip(NothingShapes.pill)
+                                            .clickable { viewModel.removeCondition(index) },
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            imageVector = ImageVector.vectorResource(R.drawable.showcase_close),
+                                            contentDescription = "Remove $condLabel",
+                                            tint = NothingColors.muted,
+                                            modifier = Modifier.size(10.dp),
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
-                    NothingDivider()
-                    AddRowButton(
-                        label = stringResource(R.string.picker_add_condition),
-                        onClick = { onAddCondition?.invoke() },
+                    Text(
+                        "+ Add condition",
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium),
+                        color = NothingColors.accent,
+                        fontFamily = NothingFonts.sans(),
+                        modifier = Modifier.clickable(enabled = onAddCondition != null) { onAddCondition?.invoke() }
+                            .padding(vertical = 6.dp),
                     )
                 }
             }
 
-            // THEN: Actions
+            // 03 THEN: Actions
             item {
-                NothingCardLarge(modifier = Modifier.padding(bottom = NothingSpacing.sm)) {
-                    Text(
-                        text = stringResource(R.string.builder_then).uppercase(),
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontFamily = NothingFonts.sans(),
-                        modifier = Modifier.padding(bottom = NothingSpacing.sm),
-                    )
-                    NothingDivider()
+                NothingSignalRailItem(
+                    Icons.Outlined.Bolt,
+                    isLast = state.endActions.isEmpty() && state.actions.none { it.canRestore },
+                ) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        NothingEyebrow("03 Then (${state.actions.size} steps)", Modifier.weight(1f))
+                        Text(
+                            "TAP TO EDIT",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                            color = NothingColors.muted,
+                            fontFamily = NothingFonts.mono(),
+                        )
+                    }
                     if (state.actions.isEmpty()) {
                         Text(
-                            "No actions yet — add what this automation should do below.",
+                            "No actions yet - add what this automation should do below.",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontFamily = NothingFonts.mono(),
                             modifier = Modifier.padding(vertical = NothingSpacing.md),
                         )
                     } else {
-                        Text(
-                            text = "${state.actions.size} ACTION${if (state.actions.size > 1) "S" else ""}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontFamily = NothingFonts.mono(),
-                            modifier = Modifier.padding(vertical = NothingSpacing.md),
-                        )
                         ReorderableColumn(
                             list = state.actions,
                             onSettle = { fromIndex, toIndex ->
@@ -528,7 +627,8 @@ fun CustomAutomationBuilderScreen(
                                     index = index,
                                     isLast = index == state.actions.lastIndex,
                                     onRemove = { viewModel.removeAction(index) },
-                                    onUpdate = { viewModel.updateAction(index, it) },
+                                    onMove = { delta -> viewModel.moveAction(index, index + delta) },
+                                    onDuplicate = { viewModel.duplicateAction(index) },
                                     onConfigure = { action ->
                                         editingActionIndex = index
                                         editingChildIndex = -1
@@ -551,14 +651,22 @@ fun CustomAutomationBuilderScreen(
                         }
                     }
                     NothingDivider()
-                    AddRowButton(
-                        label = stringResource(R.string.picker_add_action),
-                        onClick = { onAddAction?.invoke() },
-                    )
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        NothingCompactPillButton("+ Action", { onAddAction?.invoke() }, active = true)
+                        NothingCompactPillButton("+ Wait 5s", { viewModel.addAction(Action.Wait(5_000L)) })
+                        NothingCompactPillButton("+ Set Var", {
+                            editingActionIndex = -1
+                            editingChildIndex = -1
+                            actionSheetAction = Action.SetVariable()
+                        })
+                    }
                 }
             }
 
-            // AFTER IT ENDS — every state-lifecycle trigger (time window, charger,
+            // AFTER IT ENDS - every state-lifecycle trigger (time window, charger,
             // Bluetooth device, torch, ...) restores by default. Per action:
             // revert to previous / keep new value / set a specific end value.
             // Also shown when imported endActions exist on a non-lifecycle
@@ -573,32 +681,12 @@ fun CustomAutomationBuilderScreen(
                 item {
                     val units = rememberUnits()
                     val endLocal = (state.trigger as? Trigger.TimeWindow)?.endLocal
-                    NothingCardLarge(modifier = Modifier.padding(bottom = NothingSpacing.md)) {
-                        Text(
-                            text =
-                                if (endLocal != null) {
-                                    "AFTER IT ENDS (${units.formatLocalTime(endLocal)})"
-                                } else if (state.effectiveType() == AutomationType.MODE) {
-                                    "WHEN THE MODE ENDS"
-                                } else {
-                                    "WHEN IT ENDS"
-                                },
-                            style = MaterialTheme.typography.headlineLarge,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontFamily = NothingFonts.sans(),
-                            modifier = Modifier.padding(bottom = NothingSpacing.sm),
-                        )
-                        Text(
-                            text = "Per change: revert to how it was, keep the new value, or set a specific value for after it ends.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontFamily = NothingFonts.mono(),
-                            modifier = Modifier.padding(bottom = NothingSpacing.sm),
-                        )
+                    NothingSignalRailItem(Icons.Outlined.CheckCircle, iconTone = NothingPodTone.GREEN, isLast = true) {
+                        NothingEyebrow(if (endLocal == null) "04 When it ends" else "04 Ends at ${units.formatLocalTime(endLocal)}")
                         val restorable = restorableActions
                         if (restorable.isEmpty() && state.endActions.isEmpty()) {
                             Text(
-                                text = "No revertible changes — it just stops.",
+                                text = "No revertible changes - it just stops.",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontFamily = NothingFonts.mono(),
@@ -607,7 +695,7 @@ fun CustomAutomationBuilderScreen(
                         } else {
                             NothingDivider()
                             restorable.forEach { (index, action) ->
-                                // An end action matches by the setting it writes —
+                                // An end action matches by the setting it writes -
                                 // e.g. a SetVolume end action binds to the volume row.
                                 val endIndex =
                                     state.endActions.indexOfFirst {
@@ -711,7 +799,7 @@ fun CustomAutomationBuilderScreen(
                                 }
                             }
                             // End actions whose source action was removed still
-                            // run — list them so they stay editable/removable.
+                            // run - list them so they stay editable/removable.
                             val orphanEndActions =
                                 state.endActions.mapIndexedNotNull { i, a ->
                                     val claimed =
@@ -766,57 +854,178 @@ fun CustomAutomationBuilderScreen(
             // Both are folded into the Advanced card below so an untouched
             // routine fits on one page.
 
-            // Advanced — folded away; most modes never need it.
+            // Engine Options - folded away; most modes never need it.
             item {
                 var showAdvanced by rememberSaveable { mutableStateOf(false) }
-                NothingCardLarge(modifier = Modifier.padding(bottom = NothingSpacing.md)) {
+                NothingCardCompact(modifier = Modifier.padding(top = 12.dp, bottom = NothingSpacing.md)) {
                     Row(
                         modifier =
                             Modifier
                                 .fillMaxWidth()
                                 .clickable { showAdvanced = !showAdvanced }
-                                .padding(vertical = NothingSpacing.sm),
+                                .padding(vertical = 2.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        NothingLabel(text = stringResource(R.string.builder_advanced))
+                        NothingEyebrow("Engine options")
                         Icon(
-                            imageVector =
-                                if (showAdvanced) {
-                                    Icons.Filled.ExpandLess
-                                } else {
-                                    Icons.Filled.ExpandMore
-                                },
-                            contentDescription = null,
+                            imageVector = ImageVector.vectorResource(if (showAdvanced) R.drawable.showcase_up else R.drawable.showcase_chev_down),
+                            contentDescription = if (showAdvanced) "Collapse" else "Expand",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(24.dp),
+                            modifier = Modifier.size(14.dp),
                         )
                     }
                     if (showAdvanced) {
+                        Spacer(Modifier.height(10.dp))
                         NothingDivider()
+                        Spacer(Modifier.height(10.dp))
 
-                        // NOTIFY (folded here): per-mode heads-up rules.
-                        Text(
-                            text = stringResource(R.string.builder_notify).uppercase(),
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontFamily = NothingFonts.sans(),
-                            modifier = Modifier.padding(top = NothingSpacing.sm, bottom = NothingSpacing.xs),
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text("Priority", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
+                            Text(
+                                text = "P${state.priority}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontFamily = NothingFonts.mono(),
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        PrioritySegmentedBar(
+                            total = 10,
+                            filled = state.priority.coerceIn(0, 10),
+                            onSegmentClick = { viewModel.updatePriority(it) },
                         )
-                        Text(
-                            text = "Heads-up about this automation. Off unless you add a rule.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontFamily = NothingFonts.mono(),
-                            modifier = Modifier.padding(bottom = NothingSpacing.sm),
-                        )
-                        NotifyRulesEditor(
-                            rules = state.notifyRules,
-                            onChange = viewModel::updateNotifyRules,
+                        val liveConflicts =
+                            remember(state.actions, state.priority, state.enabled, allAutomations, automationId) {
+                                val probe =
+                                    Automation(
+                                        id = AutomationId(automationId ?: "builder-preview"),
+                                        name = state.name.ifBlank { "Untitled" },
+                                        type = state.effectiveType(),
+                                        createdBy = CreatedBy.USER,
+                                        status = if (state.enabled) AutomationStatus.ARMED else AutomationStatus.DISABLED,
+                                        trigger = state.trigger,
+                                        conditions = combinedCondition,
+                                        actions = state.actions,
+                                        endActions = state.endActions,
+                                        priority = state.priority,
+                                        enabled = state.enabled,
+                                        endTrigger = state.endTrigger,
+                                        tags = state.tags,
+                                    )
+                                ConflictResolver.findConflicts(
+                                    probe,
+                                    allAutomations.filter { it.id.value != (automationId ?: "") },
+                                )
+                            }
+                        if (liveConflicts.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Icon(
+                                    imageVector = ImageVector.vectorResource(R.drawable.showcase_alert),
+                                    contentDescription = null,
+                                    tint = NothingColors.warning,
+                                    modifier = Modifier.size(14.dp),
+                                )
+                                Text(
+                                    text = "Shares settings with ${liveConflicts.joinToString(", ") { it.otherName }.take(80)}",
+                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                                    color = NothingColors.warning,
+                                )
+                            }
+                        }
+
+                        Spacer(Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text("Cooldown", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                listOf(0L to "Off", 1L to "1m", 5L to "5m", 15L to "15m", 60L to "60m").forEach { (mins, label) ->
+                                    NothingFilterChip(
+                                        text = label,
+                                        selected = state.cooldownMs == mins * 60_000L,
+                                        onCard = true,
+                                        compact = true,
+                                        onClick = { viewModel.updateCooldown(mins) },
+                                    )
+                                }
+                            }
+                        }
+
+                        if (automationId != null) {
+                            Spacer(Modifier.height(10.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text("Pin to Quick Deck", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
+                                NothingToggle(
+                                    checked = pinnedToDeck,
+                                    onCheckedChange = {
+                                        pinnedToDeck = QuickDeckPrefs.togglePin(context, automationId)
+                                    },
+                                )
+                            }
+                        }
+
+                        Spacer(Modifier.height(10.dp))
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            verticalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            listOf("Night", "Scheduled", "Audio", "Commute").forEach { tag ->
+                                val hasTag = state.tags.any { it.equals(tag, ignoreCase = true) }
+                                NothingFilterChip(
+                                    text = tag,
+                                    selected = hasTag,
+                                    onCard = true,
+                                    compact = true,
+                                    onClick = {
+                                        val next =
+                                            if (hasTag) state.tags.filterNot { it.equals(tag, ignoreCase = true) }
+                                            else state.tags + tag
+                                        viewModel.updateTags(next)
+                                    },
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        NothingInput(
+                            value = tagsText,
+                            onValueChange = { raw ->
+                                tagsText = raw
+                                viewModel.updateTags(
+                                    raw.split(',').map { it.trim() }.filter { it.isNotEmpty() }.distinct(),
+                                )
+                            },
+                            label = "Tags",
+                            placeholder = "sleep, commute, battery",
                         )
 
-                        // ENABLED (folded here): default is true.
+                        Spacer(Modifier.height(10.dp))
                         NothingDivider()
+                        Spacer(Modifier.height(8.dp))
+                        if (state.pictureUri.isNotBlank()) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                NothingCompactPillButton("Change picture", { pictureLauncher.launch(arrayOf("image/*")) })
+                                NothingCompactPillButton("Remove picture", { viewModel.updatePictureUri("") })
+                            }
+                        } else {
+                            NothingCompactPillButton("Add picture", { pictureLauncher.launch(arrayOf("image/*")) })
+                        }
+                        Spacer(Modifier.height(8.dp))
                         NothingListRow(
                             title = "Enabled",
                             subtitle = "Off means it is saved but never fires",
@@ -828,88 +1037,151 @@ fun CustomAutomationBuilderScreen(
                                 )
                             },
                         )
-
-                        Row(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = NothingSpacing.md),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                InfoFieldLabel(
-                                    text = stringResource(R.string.builder_cooldown),
-                                    infoTitle = stringResource(R.string.builder_cooldown),
-                                    infoText =
-                                        "Minimum minutes between two runs of this automation. " +
-                                            "Stops it from re-firing every time its trigger re-triggers — " +
-                                            "e.g. Wi-Fi flapping would otherwise toggle it constantly.",
-                                )
-                                Text(
-                                    text = "Minimum minutes before it can fire again.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(top = NothingSpacing.xs),
-                                )
-                            }
-                            NothingInput(
-                                value = (state.cooldownMs / 60_000).toString(),
-                                onValueChange = { text ->
-                                    viewModel.updateCooldown(text.toLongOrNull() ?: 0)
-                                },
-                                label = "min",
-                                keyboardOptions =
-                                    androidx.compose.foundation.text.KeyboardOptions.Default.copy(
-                                        keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
-                                        imeAction = androidx.compose.ui.text.input.ImeAction.Done,
-                                    ),
-                                modifier = Modifier.width(96.dp),
-                            )
-                        }
-
                         NothingDivider()
-
-                        Row(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = NothingSpacing.md),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                InfoFieldLabel(
-                                    text = stringResource(R.string.builder_priority),
-                                    infoTitle = stringResource(R.string.builder_priority),
-                                    infoText =
-                                        "When two enabled automations conflict over the same setting " +
-                                            "(for example both want to control volume), the one with the " +
-                                            "higher priority wins. 0 is lowest, 10 is highest.",
-                                )
-                                Text(
-                                    text = "Higher wins when two automations fight.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(top = NothingSpacing.xs),
-                                )
-                            }
-                            Text(
-                                text = state.priority.toString().padStart(2, '0'),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontFamily = NothingFonts.mono(),
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(NothingSpacing.xs))
-                        PrioritySegmentedBar(
-                            total = 10,
-                            filled = state.priority.coerceIn(0, 10),
-                            onSegmentClick = { viewModel.updatePriority(it) },
+                        Text(
+                            text = stringResource(R.string.builder_notify).uppercase(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontFamily = NothingFonts.mono(),
+                            modifier = Modifier.padding(top = 10.dp, bottom = 4.dp),
+                        )
+                        NotifyRulesEditor(
+                            rules = state.notifyRules,
+                            onChange = viewModel::updateNotifyRules,
                         )
                     }
                 }
             }
+        }
+
+        dryRunDiagnostics?.let { diag ->
+            ModalBottomSheet(
+                onDismissRequest = { viewModel.clearDryRun() },
+                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+                shape = NothingShapes.dialog,
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                scrimColor = NothingColors.sheetScrim,
+                tonalElevation = 0.dp,
+                dragHandle = { NothingDragHandle() },
+            ) {
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(horizontal = 18.dp)
+                            .padding(bottom = 24.dp)
+                            .verticalScroll(rememberScrollState()),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                            if (!diag.allConditionsMet) NothingRedDot(size = 7f)
+                            if (!diag.allConditionsMet) Spacer(modifier = Modifier.width(NothingSpacing.sm))
+                            Text(
+                                text = if (diag.allConditionsMet) "Dry run: ready to fire" else "Dry run: blocked",
+                                style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp),
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontFamily = SpaceGrotesk,
+                            )
+                        }
+                        NothingCircleIconButton(
+                            icon = ImageVector.vectorResource(R.drawable.showcase_close),
+                            contentDescription = "Close",
+                            onClick = { viewModel.clearDryRun() },
+                            subtle = true,
+                            sizeDp = 30f,
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                    if (diag.conditions.isNotEmpty()) {
+                        Text(
+                            text = "CONDITIONS",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontFamily = NothingFonts.mono(),
+                        )
+                        Spacer(modifier = Modifier.height(NothingSpacing.xs))
+                        diag.conditions.forEach { check ->
+                            val passed = check.result == ConditionEvaluator.Result.MET
+                            Text(
+                                text = (if (passed) "PASS  " else "${check.result.name}  ") + "${check.label} (${check.actual})",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (passed) MaterialTheme.colorScheme.onSurface else NothingColors.accent,
+                                fontFamily = NothingFonts.mono(),
+                                modifier = Modifier.padding(vertical = 2.dp),
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(NothingSpacing.md))
+                    }
+                    Text(
+                        text = "PLANNED ACTIONS (${diag.actions.size})",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontFamily = NothingFonts.mono(),
+                    )
+                    Spacer(modifier = Modifier.height(NothingSpacing.xs))
+                    diag.actions.forEachIndexed { idx, step ->
+                        val tag =
+                            when (step.disposition) {
+                                PlannedActionDisposition.APPLY -> "RUN"
+                                PlannedActionDisposition.SKIPPED_GATE -> "SKIP"
+                            }
+                        Text(
+                            text = "${(idx + 1).toString().padStart(2, '0')} [$tag] ${step.description}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color =
+                                if (step.disposition == PlannedActionDisposition.APPLY) {
+                                    MaterialTheme.colorScheme.onSurface
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                            fontFamily = NothingFonts.mono(),
+                            modifier = Modifier.padding(vertical = 3.dp),
+                        )
+                    }
+                    if (diag.conflicts.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(NothingSpacing.md))
+                        Text(
+                            text = "CONFLICTS (${diag.conflicts.size})",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = NothingColors.accent,
+                            fontFamily = NothingFonts.mono(),
+                        )
+                        Spacer(modifier = Modifier.height(NothingSpacing.xs))
+                        diag.conflicts.forEach { c ->
+                            Text(
+                                text = "${c.otherName} (P${c.otherPriority}): ${c.keys.sorted().joinToString(", ")}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontFamily = NothingFonts.mono(),
+                                modifier = Modifier.padding(vertical = 2.dp),
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(NothingSpacing.lg))
+                    NothingPillButton(
+                        text = "Close",
+                        onClick = { viewModel.clearDryRun() },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        }
+
+        if (showTriggerPicker) {
+            TriggerTypePickerSheet(
+                selected = state.trigger,
+                onSelect = viewModel::updateTrigger,
+                onDismiss = { showTriggerPicker = false },
+                caps = caps,
+            )
         }
 
         conditionSheetCondition?.let { condition ->
@@ -1173,43 +1445,6 @@ private fun AddRowButton(
     }
 }
 
-// ─── Trigger Editor ──────────────────────────────────────────────────────────
-
-@Composable
-private fun TriggerEditor(
-    trigger: Trigger,
-    onUpdate: (Trigger) -> Unit,
-    onConfigure: () -> Unit,
-) {
-    val appLabel = rememberAppLabelResolver()
-    val appIcon = rememberAppIconResolver()
-    val units = rememberUnits()
-    NothingListRow(
-        title = triggerDescription(trigger, units, appLabel),
-        subtitle = "When this happens — tap to change",
-        onClick = onConfigure,
-        leading = {
-            NothingIconCircle(size = 44f) {
-                val iconBitmap = appPackageOf(trigger)?.let(appIcon)
-                if (iconBitmap != null) {
-                    androidx.compose.foundation.Image(
-                        bitmap = iconBitmap,
-                        contentDescription = null,
-                        modifier = Modifier.size(24.dp),
-                    )
-                } else {
-                    Icon(
-                        imageVector = iconForTrigger(trigger),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-            }
-        },
-    )
-}
-
 // ─── Action Row & Picker ─────────────────────────────────────────────────────
 
 @Composable
@@ -1218,210 +1453,140 @@ private fun ReorderableListItemScope.ActionRow(
     index: Int,
     isLast: Boolean,
     onRemove: () -> Unit,
-    onUpdate: (Action) -> Unit = {},
-    onConfigure: (Action) -> Unit = {},
-    onConfigureChild: (Int, Action) -> Unit = { _, child -> onConfigure(child) },
-    onGroupWithNext: () -> Unit = {},
-    onUngroup: () -> Unit = {},
-    onToggleCollapsed: () -> Unit = {},
+    onMove: (Int) -> Unit,
+    onDuplicate: () -> Unit,
+    onConfigure: (Action) -> Unit,
+    onConfigureChild: (Int, Action) -> Unit,
+    onGroupWithNext: () -> Unit,
+    onUngroup: () -> Unit,
+    onToggleCollapsed: () -> Unit,
 ) {
     val units = rememberUnits()
-    val displayGroup = action.ungatedSelf() as? Action.Group
-    if (displayGroup != null) {
-        // jarvis: ceiling — children edit in place; nested reordering still via ungroup.
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
+    val unwrapped = action.ungatedSelf()
+    val group = unwrapped as? Action.Group
+    val policy = action as? Action.WithPolicy
+    val gate = action.conditionGate
+    var menuOpen by remember { mutableStateOf(false) }
+
+    Column {
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = 9.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            NothingListRow(
-                title = actionDescriptionWithGate(action, units),
-                onClick = { onConfigure(action) },
-                leading = {
-                    NothingIconCircle(size = 44f) {
-                        Icon(
-                            imageVector = iconForAction(action),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(24.dp),
-                        )
-                    }
-                },
-                trailing = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .sizeIn(minWidth = 40.dp, minHeight = 48.dp)
-                                    .clickable(onClick = onToggleCollapsed),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = if (displayGroup.collapsed) "▶" else "▼",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontFamily = NothingFonts.mono(),
-                            )
-                        }
-                        if (!isLast) {
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .sizeIn(minWidth = 40.dp, minHeight = 48.dp)
-                                        .clickable(onClick = onGroupWithNext),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Link,
-                                    contentDescription = "Group with next",
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
-                        }
-                        Box(
-                            modifier =
-                                Modifier
-                                    .sizeIn(minWidth = 56.dp, minHeight = 48.dp)
-                                    .clickable(onClick = onUngroup),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.LinkOff,
-                                contentDescription = "Ungroup",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
-                        Box(
-                            modifier =
-                                Modifier
-                                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                                    .clickable(onClick = onRemove),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Delete,
-                                contentDescription = "Remove",
-                                tint = NothingColors.accent,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
-                        // Drag affordance lives on the trailing edge so the
-                        // leading slot can carry the action's real icon.
-                        Box(
-                            modifier =
-                                Modifier
-                                    .draggableHandle()
-                                    .size(40.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = "≡",
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                },
+            Text(
+                text = (index + 1).toString().padStart(2, '0'),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                color = NothingColors.muted,
+                modifier = Modifier.draggableHandle().width(16.dp),
             )
-            if (!displayGroup.collapsed) {
-                NothingCard(
-                    modifier = Modifier.padding(start = NothingSpacing.xl),
+            Column(
+                Modifier.weight(1f).clickable { onConfigure(action) },
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                val label = actionDescription(unwrapped)
+                Text(
+                    text = actionRailTitle(unwrapped, units),
+                    style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp),
+                    fontWeight = FontWeight.SemiBold,
+                )
+                val detail = label.substringAfter(':', "").trim()
+                val metadata = listOfNotNull(
+                    detail.takeIf { it.isNotEmpty() },
+                    policy?.delayMs?.takeIf { it > 0L }?.let { "+${it / 1_000L}s" },
+                    "Reverts".takeIf { action.canRestore },
+                ).joinToString(" - ")
+                if (metadata.isNotEmpty()) {
+                    Text(metadata, style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                gate?.let { NothingMicroTag("If: ${conditionDescription(it, units)}", tone = NothingBadgeTone.AMBER) }
+                if (policy?.onError == ActionErrorPolicy.RETRY_ONCE) NothingMicroTag("Retry once")
+                if (policy?.onError == ActionErrorPolicy.STOP) NothingMicroTag("Stop on error")
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    modifier = Modifier
+                        .size(20.dp)
+                        .clip(NothingShapes.pill)
+                        .clickable(enabled = index > 0) { onMove(-1) },
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Column(
-                        modifier = Modifier.padding(NothingSpacing.sm),
-                        verticalArrangement = Arrangement.spacedBy(NothingSpacing.xs),
-                    ) {
-                        displayGroup.actions.forEachIndexed { childIndex, child ->
-                            NothingListRow(
-                                title = actionDescriptionWithGate(child, units),
-                                onClick = { onConfigureChild(childIndex, child) },
-                                trailing = {
-                                    Text(
-                                        text = "∙",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        fontFamily = NothingFonts.mono(),
-                                    )
-                                },
-                            )
-                        }
+                    Icon(
+                        imageVector = ImageVector.vectorResource(R.drawable.showcase_up),
+                        contentDescription = "Move step up",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (index > 0) 1f else 0.22f),
+                        modifier = Modifier.size(13.dp),
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .size(20.dp)
+                        .clip(NothingShapes.pill)
+                        .clickable(enabled = !isLast) { onMove(1) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = ImageVector.vectorResource(R.drawable.showcase_chev_down),
+                        contentDescription = "Move step down",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (!isLast) 1f else 0.22f),
+                        modifier = Modifier.size(13.dp),
+                    )
+                }
+            }
+            Box {
+                Icon(
+                    imageVector = ImageVector.vectorResource(R.drawable.showcase_more),
+                    contentDescription = "Step menu",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .size(24.dp)
+                        .clip(NothingShapes.pill)
+                        .clickable { menuOpen = true }
+                        .padding(4.dp),
+                )
+                NothingPopover(menuOpen, { menuOpen = false }) {
+                    NothingPopoverItem("Configure step", {
+                        menuOpen = false
+                        onConfigure(action)
+                    }, Icons.Outlined.Tune)
+                    NothingPopoverItem("Duplicate", {
+                        menuOpen = false
+                        onDuplicate()
+                    }, Icons.Outlined.ContentCopy)
+                    if (group != null) {
+                        NothingPopoverItem(if (group.collapsed) "Show grouped steps" else "Hide grouped steps", {
+                            menuOpen = false
+                            onToggleCollapsed()
+                        })
+                        NothingPopoverItem("Ungroup", {
+                            menuOpen = false
+                            onUngroup()
+                        }, Icons.Outlined.LinkOff)
                     }
+                    if (!isLast) {
+                        NothingPopoverItem("Group with next", {
+                            menuOpen = false
+                            onGroupWithNext()
+                        }, Icons.Outlined.Link)
+                    }
+                    NothingDivider()
+                    NothingPopoverItem("Remove", {
+                        menuOpen = false
+                        onRemove()
+                    }, Icons.Outlined.Delete, danger = true)
                 }
             }
         }
-    } else {
-        val appIcon = rememberAppIconResolver()
-        NothingListRow(
-            title = actionDescriptionWithGate(action, units),
-            onClick = { onConfigure(action) },
-            leading = {
-                NothingIconCircle(size = 44f) {
-                    val iconBitmap = appPackageOf(action)?.let(appIcon)
-                    if (iconBitmap != null) {
-                        androidx.compose.foundation.Image(
-                            bitmap = iconBitmap,
-                            contentDescription = null,
-                            modifier = Modifier.size(24.dp),
-                        )
-                    } else {
-                        Icon(
-                            imageVector = iconForAction(action),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(24.dp),
-                        )
-                    }
-                }
-            },
-            trailing = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (!isLast) {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .sizeIn(minWidth = 40.dp, minHeight = 48.dp)
-                                    .clickable(onClick = onGroupWithNext),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Link,
-                                contentDescription = "Group with next",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
-                    }
-                    Box(
-                        modifier =
-                            Modifier
-                                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                                .clickable(onClick = onRemove),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Delete,
-                            contentDescription = "Remove",
-                            tint = NothingColors.accent,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                    Box(
-                        modifier =
-                            Modifier
-                                .draggableHandle()
-                                .size(40.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = "≡",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            },
-        )
+        if (group != null && !group.collapsed) {
+            group.actions.forEachIndexed { childIndex, child ->
+                NothingListRow(
+                    title = actionDescriptionWithGate(child, units),
+                    modifier = Modifier.padding(start = 24.dp),
+                    onClick = { onConfigureChild(childIndex, child) },
+                )
+            }
+        }
+        if (!isLast) NothingDivider()
     }
 }
 
@@ -1430,67 +1595,35 @@ private fun ReorderableListItemScope.ActionRow(
 @Composable
 private fun ReorderableListItemScope.ConditionRow(
     condition: Condition,
-    index: Int,
     onRemove: () -> Unit,
-    onUpdate: (Condition) -> Unit = {},
-    onConfigure: (Condition) -> Unit = {},
+    onConfigure: (Condition) -> Unit,
 ) {
-    val appIcon = rememberAppIconResolver()
-    val units = rememberUnits()
-    NothingListRow(
-        title = conditionDescription(condition, units),
-        onClick = { onConfigure(condition) },
-        leading = {
-            NothingIconCircle(size = 44f) {
-                val iconBitmap = appPackageOf(condition)?.let(appIcon)
-                if (iconBitmap != null) {
-                    androidx.compose.foundation.Image(
-                        bitmap = iconBitmap,
-                        contentDescription = null,
-                        modifier = Modifier.size(24.dp),
-                    )
-                } else {
-                    Icon(
-                        imageVector = iconForCondition(condition),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-            }
-        },
-        trailing = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier =
-                        Modifier
-                            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                            .clickable(onClick = onRemove),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Delete,
-                        contentDescription = "Remove",
-                        tint = NothingColors.accent,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-                Box(
-                    modifier =
-                        Modifier
-                            .draggableHandle()
-                            .size(40.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = "≡",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        },
-    )
+    val label = conditionDescription(condition, rememberUnits())
+    Row(
+        Modifier.padding(vertical = 3.dp).clip(NothingShapes.pill)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(start = 9.dp, end = 3.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.weight(1f, fill = false).draggableHandle()
+                .clickable { onConfigure(condition) }.padding(vertical = 5.dp),
+        )
+        Box(
+            Modifier.size(24.dp).clip(NothingShapes.pill).clickable(onClick = onRemove),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Close,
+                contentDescription = "Remove $label",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(11.dp),
+            )
+        }
+    }
 }
 
 // ─── Nothing Picker Dialog (shared) ──────────────────────────────────────────
@@ -1628,61 +1761,6 @@ private fun PrioritySegmentedBar(
     }
 }
 
-@Composable
-private fun AutomationPreviewTile(
-    state: BuilderState,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    NothingCard(modifier = modifier) {
-        NothingListRow(
-            title = state.name.ifBlank { "Untitled" },
-            subtitle = "${state.actions.size} actions · ${state.conditions.size} conditions — tap to set icon and color",
-            onClick = onClick,
-            leading = {
-                val pictureBitmap = rememberModePicture(state.pictureUri, maxDim = 192)
-                val bgColor =
-                    state.iconBackground
-                        .takeIf { it.isNotBlank() }
-                        ?.let { runCatching { Color(android.graphics.Color.parseColor(it)) }.getOrNull() }
-                val tintColor =
-                    state.iconTint
-                        .takeIf { it.isNotBlank() }
-                        ?.let { runCatching { Color(android.graphics.Color.parseColor(it)) }.getOrNull() }
-                        ?: MaterialTheme.colorScheme.onSurface
-                NothingIconCircle(size = 48f, backgroundColor = bgColor) {
-                    if (pictureBitmap != null) {
-                        Image(
-                            bitmap = pictureBitmap,
-                            contentDescription = null,
-                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                            modifier = Modifier.size(48.dp).clip(androidx.compose.foundation.shape.CircleShape),
-                        )
-                    } else if (state.icon.isNotBlank()) {
-                        Icon(
-                            imageVector = iconForName(state.icon),
-                            contentDescription = null,
-                            tint = tintColor,
-                            modifier = Modifier.size(28.dp),
-                        )
-                    } else {
-                        Text(
-                            text =
-                                state.name
-                                    .firstOrNull()
-                                    ?.uppercaseChar()
-                                    ?.toString() ?: "?",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = tintColor,
-                            fontFamily = GeistSans,
-                        )
-                    }
-                }
-            },
-        )
-    }
-}
-
 private fun cmpSymbol(op: com.tdvorak.nothingmodes.engine.model.CmpOp): String =
     when (op) {
         com.tdvorak.nothingmodes.engine.model.CmpOp.EQ -> "="
@@ -1740,12 +1818,14 @@ internal fun conditionDescription(
                 String.format("%.4f, %.4f", condition.lat, condition.lng)
         is Condition.EventActive -> "Calendar event contains \"${condition.titleMatch}\""
         is Condition.NotificationPresent -> "Notification from ${condition.pkg} contains \"${condition.titleMatch}\""
+        is Condition.VariableCompare -> "Variable ${condition.name} ${cmpSymbol(condition.op)} ${condition.expected}"
+        is Condition.NetworkMetered -> if (condition.metered) "Metered network" else "Unmetered network"
         is Condition.And -> "All of ${condition.all.size} conditions"
         is Condition.Or -> "Any of ${condition.any.size} conditions"
         is Condition.Not -> "Not"
     }
 
-/** Friendly per-type description for the catalog — what the condition checks,
+/** Friendly per-type description for the catalog - what the condition checks,
  *  not the configured value (that is what [conditionDescription] shows). */
 internal fun conditionTypeDescription(condition: Condition): String =
     when (condition) {
@@ -1783,6 +1863,8 @@ internal fun conditionTypeDescription(condition: Condition): String =
         is Condition.AtLocation -> "Device is inside or outside an area"
         is Condition.EventActive -> "A calendar event is active"
         is Condition.NotificationPresent -> "A matching notification is posted"
+        is Condition.VariableCompare -> "Compare a saved variable against a value"
+        is Condition.NetworkMetered -> "Active network is metered or unmetered"
         is Condition.And -> "All conditions must hold"
         is Condition.Or -> "Any condition may hold"
         is Condition.Not -> "Condition must not hold"

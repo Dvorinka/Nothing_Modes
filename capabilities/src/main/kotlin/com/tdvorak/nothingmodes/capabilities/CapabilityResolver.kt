@@ -54,6 +54,7 @@ class CapabilityResolver(
             CapabilityIds.TRIGGER_SCREEN_STATE -> true
             // DeviceStateMonitor watches all keys locally — no permission needed.
             CapabilityIds.TRIGGER_DEVICE_STATE -> true
+            CapabilityIds.TRIGGER_ALARM_DISMISSED -> true
             CapabilityIds.TRIGGER_TORCH_STATE -> capabilities.hasFlashlight
             CapabilityIds.TRIGGER_APP_OPENED -> capabilities.hasUsageAccess
             CapabilityIds.TRIGGER_APP_CLOSED -> capabilities.hasUsageAccess
@@ -135,6 +136,8 @@ class CapabilityResolver(
             CapabilityIds.ACTION_GLYPH_MUSIC,
             -> capabilities.hasGlyphMatrix
             CapabilityIds.ACTION_COPY_TEXT -> true
+            CapabilityIds.ACTION_SET_VARIABLE -> true
+            CapabilityIds.ACTION_WITH_POLICY -> true
             CapabilityIds.ACTION_WAIT -> true
             CapabilityIds.ACTION_SET_BATTERY_SAVER,
             CapabilityIds.ACTION_SET_AIRPLANE_MODE,

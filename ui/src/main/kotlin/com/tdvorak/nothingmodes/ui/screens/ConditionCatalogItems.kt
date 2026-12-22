@@ -221,6 +221,18 @@ internal fun conditionCatalogItems(): List<ConditionItem> =
                     icon = Icons.Outlined.NotificationsActive,
                     condition = Condition.NotificationPresent(pkg = "com.example", titleMatch = ""),
                 ),
+                ConditionItem(
+                    label = "Variable value",
+                    category = "Variables",
+                    icon = Icons.Outlined.DataObject,
+                    condition = Condition.VariableCompare(name = "state", op = CmpOp.EQ, expected = "on"),
+                ),
+                ConditionItem(
+                    label = "Metered network",
+                    category = "Connections",
+                    icon = Icons.Outlined.DataSaverOn,
+                    condition = Condition.NetworkMetered(metered = true),
+                ),
             ) +
                 BOOLEAN_STATE_ITEMS.map {
                     ConditionItem(

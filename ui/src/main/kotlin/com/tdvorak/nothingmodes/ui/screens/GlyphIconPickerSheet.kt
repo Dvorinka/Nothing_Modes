@@ -36,7 +36,6 @@ import com.tdvorak.nothingmodes.nothing.CustomGlyphStore
 import com.tdvorak.nothingmodes.nothing.GlyphFrameCodec
 import com.tdvorak.nothingmodes.nothing.GlyphIconLibrary
 import com.tdvorak.nothingmodes.nothing.GlyphMuseumPresets
-import com.tdvorak.nothingmodes.ui.theme.LocalUiStyle
 import com.tdvorak.nothingmodes.ui.theme.NothingFonts
 import com.tdvorak.nothingmodes.ui.theme.NothingInput
 import com.tdvorak.nothingmodes.ui.theme.NothingRedDot
@@ -106,7 +105,6 @@ fun GlyphIconPickerDialog(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val classic = LocalUiStyle.current == ThemeManager.UiStyle.CLASSIC
     var selected by remember { mutableStateOf(initial) }
     var query by remember { mutableStateOf("") }
     var importingId by remember { mutableStateOf<String?>(null) }
@@ -159,7 +157,7 @@ fun GlyphIconPickerDialog(
                         .padding(NothingSpacing.md),
             ) {
                 Text(
-                    text = if (classic) "Choose icon" else "CHOOSE ICON",
+                    text = "Choose icon",
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     fontFamily = NothingFonts.sans(),
@@ -182,7 +180,6 @@ fun GlyphIconPickerDialog(
                         GlyphIconRow(
                             option = option,
                             selected = selected == option.key,
-                            classic = classic,
                             busy = importingId == option.key,
                             onClick = {
                                 when (option) {
@@ -225,7 +222,6 @@ fun GlyphIconPickerDialog(
 private fun GlyphIconRow(
     option: IconOption,
     selected: Boolean,
-    classic: Boolean,
     busy: Boolean,
     onClick: () -> Unit,
 ) {
@@ -251,20 +247,13 @@ private fun GlyphIconRow(
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = if (classic) option.title else option.title.uppercase(),
+                text = option.title,
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurface,
-                fontFamily = NothingFonts.mono(),
+                fontFamily = NothingFonts.sans(),
             )
             Text(
-                text =
-                    if (busy) {
-                        "IMPORTING…"
-                    } else if (classic) {
-                        option.subtitle
-                    } else {
-                        option.subtitle.uppercase()
-                    },
+                text = if (busy) "Importing..." else option.subtitle,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = NothingFonts.mono(),
@@ -313,18 +302,17 @@ fun GlyphIconField(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val classic = LocalUiStyle.current == ThemeManager.UiStyle.CLASSIC
     val context = LocalContext.current
     val title = glyphIconTitle(context, value)
     val subtitle =
         remember(value) {
-            GlyphMuseumPresets(context).info(value)?.let { "Glyph Museum · ${it.author ?: "unknown"}" }
+            GlyphMuseumPresets(context).info(value)?.let { "Glyph Museum - ${it.author ?: "unknown"}" }
                 ?: if (value in GlyphIconLibrary.names) "Standard icon" else "Custom glyph"
         }
 
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
-            text = if (classic) "Icon" else "ICON",
+            text = "ICON",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontFamily = NothingFonts.mono(),
@@ -349,13 +337,13 @@ fun GlyphIconField(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (classic) title else title.uppercase(),
+                        text = title,
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                         fontFamily = NothingFonts.mono(),
                     )
                     Text(
-                        text = if (classic) subtitle else subtitle.uppercase(),
+                        text = subtitle,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontFamily = NothingFonts.mono(),

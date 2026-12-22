@@ -11,6 +11,73 @@ import com.tdvorak.nothingmodes.engine.model.EngineJson
 import com.tdvorak.nothingmodes.engine.model.minimumSchemaVersion
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
+import java.security.SecureRandom
+import java.util.Base64
+import javax.crypto.Cipher
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.PBEKeySpec
+import javax.crypto.spec.SecretKeySpec
+
+/**
+ * Password-protected backup envelope using PBKDF2WithHmacSHA256 + AES-256-GCM.
+ * Wire format: `NMENC1:<saltB64>:<ivB64>:<cipherB64>`.
+ */
+object EncryptedBackupCodec {
+    const val PREFIX = "NMENC1:"
+    private const val ITERATIONS = 120_000
+    private const val KEY_BITS = 256
+    private const val SALT_BYTES = 16
+    private const val IV_BYTES = 12
+    private const val TAG_BITS = 128
+
+    fun isEncrypted(payload: String): Boolean = payload.trimStart().startsWith(PREFIX)
+
+    fun encrypt(
+        plaintext: String,
+        passphrase: String,
+    ): String {
+        require(passphrase.isNotEmpty()) { "Passphrase must not be empty" }
+        val rng = SecureRandom()
+        val salt = ByteArray(SALT_BYTES).also(rng::nextBytes)
+        val iv = ByteArray(IV_BYTES).also(rng::nextBytes)
+        val key = deriveKey(passphrase, salt)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(TAG_BITS, iv))
+        val ciphertext = cipher.doFinal(plaintext.toByteArray(Charsets.UTF_8))
+        val enc = Base64.getEncoder()
+        return "$PREFIX${enc.encodeToString(salt)}:${enc.encodeToString(iv)}:${enc.encodeToString(ciphertext)}"
+    }
+
+    fun decrypt(
+        payload: String,
+        passphrase: String,
+    ): String {
+        val trimmed = payload.trim()
+        require(trimmed.startsWith(PREFIX)) { "Not an encrypted Nothing Modes backup" }
+        require(passphrase.isNotEmpty()) { "Passphrase must not be empty" }
+        val parts = trimmed.removePrefix(PREFIX).split(':')
+        require(parts.size == 3) { "Malformed encrypted backup envelope" }
+        val dec = Base64.getDecoder()
+        val salt = dec.decode(parts[0])
+        val iv = dec.decode(parts[1])
+        val ciphertext = dec.decode(parts[2])
+        val key = deriveKey(passphrase, salt)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(TAG_BITS, iv))
+        return String(cipher.doFinal(ciphertext), Charsets.UTF_8)
+    }
+
+    private fun deriveKey(
+        passphrase: String,
+        salt: ByteArray,
+    ): SecretKeySpec {
+        val spec = PBEKeySpec(passphrase.toCharArray(), salt, ITERATIONS, KEY_BITS)
+        val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+        val bytes = factory.generateSecret(spec).encoded
+        return SecretKeySpec(bytes, "AES")
+    }
+}
 
 /**
  * Versioned container for exported automations.
@@ -29,12 +96,10 @@ data class ExportBundle(
     val requiredCapabilities: List<String> = emptyList(),
     /** Optional attribution metadata for published/shared routines. */
     val creatorProfile: CreatorProfile = CreatorProfile(),
-    /**
-     * Automation id → private fields scrubbed for sharing that the importer
-     * must configure before the automation can work. Empty in backups and
-     * older bundles.
-     */
+    /** Automation id to private fields scrubbed for sharing. Empty in backups. */
     val setupRequirements: Map<String, List<String>> = emptyMap(),
+    /** User variables included in full local backups; scrubbed from shared templates. */
+    val variables: Map<String, String> = emptyMap(),
 )
 
 /** Result of an import operation. */
@@ -56,8 +121,10 @@ data class ImportPreview(
     val requiredCapabilities: Set<String>,
     val errors: List<String>,
     val creatorProfile: CreatorProfile = CreatorProfile(),
-    /** Automation id → private fields the user must fill in after import. */
+    /** Automation id to private fields the user must fill in after import. */
     val setupRequirements: Map<String, List<String>> = emptyMap(),
+    /** User variables carried by a local backup bundle. */
+    val variables: Map<String, String> = emptyMap(),
 ) {
     val isSupported: Boolean get() = errors.isEmpty()
 
@@ -75,6 +142,7 @@ data class ExportResult(
 class ImportExportService(
     private val store: AutomationStore,
     private val appVersion: String = "",
+    private val variableStore: VariableStore = NoopVariableStore,
     // now stays last: existing call sites pass it as a trailing lambda
     private val now: () -> Long = System::currentTimeMillis,
 ) {
@@ -142,6 +210,7 @@ class ImportExportService(
                 requiredCapabilities = capabilitiesOf(out).toList(),
                 creatorProfile = creator.sanitized(),
                 setupRequirements = setupRequirements,
+                variables = if (sanitize) emptyMap() else variableStore.all(),
             )
         return EngineJson.json.encodeToString(bundle)
     }
@@ -214,6 +283,7 @@ class ImportExportService(
             errors = emptyList(),
             creatorProfile = bundle.creatorProfile,
             setupRequirements = bundle.setupRequirements,
+            variables = bundle.variables,
         )
     }
 
@@ -263,6 +333,12 @@ class ImportExportService(
                 imported++
             } catch (e: Exception) {
                 errors.add("Failed to import '${automation.name}' (${automation.id.value}): ${e.message}")
+            }
+        }
+
+        preview.variables.forEach { (key, value) ->
+            if (overwrite || variableStore.get(key) == null) {
+                variableStore.set(key, value)
             }
         }
 

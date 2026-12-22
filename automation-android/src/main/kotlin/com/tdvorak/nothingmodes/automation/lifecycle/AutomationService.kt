@@ -121,9 +121,8 @@ class AutomationService : Service() {
         startId: Int,
     ): Int {
         if (!promoteToForeground()) {
-            // Stopping before the FGS-start deadline avoids both the
-            // did-not-start-in-time exception and the remote bad-notification
-            // crash when the user has blocked this channel.
+            // A genuinely failed promotion cannot satisfy the FGS-start
+            // deadline. Drop this dispatch; the next trigger retries.
             android.util.Log.w("AutomationService", "Foreground promotion failed; dropping dispatch")
             stopSelf(startId)
             return START_NOT_STICKY
@@ -163,6 +162,7 @@ class AutomationService : Service() {
                 ACTION_INTENT -> handleIntentReceived(intent)
                 ACTION_LOGIN_FAILED -> handleLoginFailed()
                 ACTION_SHAKE -> handleShake()
+                ACTION_ALARM_DISMISSED -> handleAlarmDismissed(intent)
                 ACTION_MANUAL -> handleManual(intent)
                 ACTION_MODE_END_NOW -> handleModeEndNow(intent)
                 ACTION_MODE_PAUSE -> handleModePause(intent)
@@ -973,6 +973,16 @@ class AutomationService : Service() {
         dispatchEvent(TriggerEvent.Shake(eventId = "shake:${System.currentTimeMillis()}"))
     }
 
+    private fun handleAlarmDismissed(intent: Intent) {
+        val label = intent.getStringExtra(EXTRA_ALARM_LABEL)
+        dispatchEvent(
+            TriggerEvent.AlarmDismissed(
+                eventId = "alarm_dismissed:${System.currentTimeMillis()}",
+                label = label,
+            ),
+        )
+    }
+
     private fun handleManual(intent: Intent) {
         val idStr = intent.getStringExtra(EXTRA_MANUAL_ID) ?: return
         val automationId = AutomationId(idStr)
@@ -1168,7 +1178,7 @@ class AutomationService : Service() {
     }
 
     private fun promoteToForeground(): Boolean =
-        ForegroundServicePromoter.promoteSpecialUse(this, NOTIFICATION_ID, buildNotification(), CHANNEL_ID)
+        ForegroundServicePromoter.promoteSpecialUse(this, NOTIFICATION_ID, buildNotification())
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -1252,6 +1262,8 @@ class AutomationService : Service() {
         const val ACTION_INTENT = "com.tdvorak.nothingmodes.INTENT_RECEIVED"
         const val ACTION_LOGIN_FAILED = "com.tdvorak.nothingmodes.LOGIN_FAILED"
         const val ACTION_SHAKE = "com.tdvorak.nothingmodes.SHAKE"
+        const val ACTION_ALARM_DISMISSED = "com.tdvorak.nothingmodes.ALARM_DISMISSED"
+        const val EXTRA_ALARM_LABEL = "alarm_label"
         const val ACTION_DEVICE_STATE = "com.tdvorak.nothingmodes.DEVICE_STATE"
         const val ACTION_AUTOMATION_REMOVED = "com.tdvorak.nothingmodes.AUTOMATION_REMOVED"
         const val ACTION_GATE_FORCE_END = "com.tdvorak.nothingmodes.GATE_FORCE_END"

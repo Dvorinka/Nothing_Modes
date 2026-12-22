@@ -54,6 +54,7 @@ class PersistentMonitorService : Service() {
     private var phoneStateReceiver: BroadcastReceiver? = null
     private var packageReceiver: BroadcastReceiver? = null
     private var intentReceiver: BroadcastReceiver? = null
+    private var alarmDismissReceiver: BroadcastReceiver? = null
     private var watchedIntentActions: Set<String> = emptySet()
     private var torchCallback: android.hardware.camera2.CameraManager.TorchCallback? = null
     private var usageStatsMonitor: UsageStatsMonitor? = null
@@ -96,9 +97,8 @@ class PersistentMonitorService : Service() {
         startId: Int,
     ): Int {
         if (!promoteToForeground()) {
-            // The platform refuses blocked-notification foreground services.
-            // Stop before the deadline; the next eligible start (alarm
-            // trigger, app launch) brings the monitor back.
+            // A genuinely failed promotion cannot satisfy the FGS deadline.
+            // Stop here; the next eligible start retries the monitor.
             Log.w(TAG, "Foreground promotion failed; stopping monitor")
             stopSelf(startId)
             return START_NOT_STICKY
@@ -325,6 +325,43 @@ class PersistentMonitorService : Service() {
         runCatching { registerReceiver(packageReceiver, pkgFilter) }
             .onFailure { Log.e(TAG, "Failed to register package receiver", it) }
 
+        // Clock alarm dismissal broadcasts (best-effort across AOSP/Google/Nothing DeskClock).
+        val dismissReceiver =
+            object : BroadcastReceiver() {
+                override fun onReceive(
+                    context: Context,
+                    intent: Intent,
+                ) {
+                    val label =
+                        intent.getStringExtra("alarm_label")
+                            ?: intent.getStringExtra(android.provider.AlarmClock.EXTRA_MESSAGE)
+                    val serviceIntent =
+                        Intent(context, AutomationService::class.java).apply {
+                            action = AutomationService.ACTION_ALARM_DISMISSED
+                            if (!label.isNullOrBlank()) {
+                                putExtra(AutomationService.EXTRA_ALARM_LABEL, label)
+                            }
+                        }
+                    context.startForegroundServiceSafely(serviceIntent)
+                }
+            }
+        val alarmFilter =
+            IntentFilter().apply {
+                addAction("com.android.deskclock.ALARM_DISMISS")
+                addAction("com.google.android.deskclock.ALARM_DISMISS")
+                addAction("com.nothing.clock.ALARM_DISMISS")
+                addAction("com.android.deskclock.ALARM_DONE")
+            }
+        runCatching {
+            ContextCompat.registerReceiver(
+                this,
+                dismissReceiver,
+                alarmFilter,
+                ContextCompat.RECEIVER_EXPORTED,
+            )
+        }.onSuccess { alarmDismissReceiver = dismissReceiver }
+            .onFailure { Log.e(TAG, "Failed to register alarm dismiss receiver", it) }
+
         // Call state via TelephonyCallback/PhoneStateListener — more reliable than the
         // ACTION_PHONE_STATE broadcast on modern Android.
         registerCallStateListener()
@@ -386,12 +423,14 @@ class PersistentMonitorService : Service() {
         phoneStateReceiver?.let { runCatching { unregisterReceiver(it) } }
         packageReceiver?.let { runCatching { unregisterReceiver(it) } }
         intentReceiver?.let { runCatching { unregisterReceiver(it) } }
+        alarmDismissReceiver?.let { runCatching { unregisterReceiver(it) } }
         batteryReceiver = null
         screenReceiver = null
         connectivityReceiver = null
         phoneStateReceiver = null
         packageReceiver = null
         intentReceiver = null
+        alarmDismissReceiver = null
         watchedIntentActions = emptySet()
     }
 
@@ -404,12 +443,13 @@ class PersistentMonitorService : Service() {
     private fun refreshIntentTriggers() {
         shizukuWatchScope.launch {
             val armed = runCatching { store.armed() }.getOrDefault(emptyList())
+            val triggers = armed.flatMap { listOfNotNull(it.trigger, it.endTrigger) }
             usageStatsMonitor?.setAutomationDispatchEnabled(
-                armed.any { it.trigger is Trigger.AppOpened || it.trigger is Trigger.AppClosed },
+                triggers.any { it is Trigger.AppOpened || it is Trigger.AppClosed },
             )
             val sensorKeys =
-                armed
-                    .mapNotNull { (it.trigger as? Trigger.DeviceState)?.key }
+                triggers
+                    .mapNotNull { (it as? Trigger.DeviceState)?.key }
                     .filter {
                         it == com.tdvorak.nothingmodes.engine.model.DeviceStateKeys.PROXIMITY ||
                             it == com.tdvorak.nothingmodes.engine.model.DeviceStateKeys.AMBIENT_LIGHT ||
@@ -418,11 +458,11 @@ class PersistentMonitorService : Service() {
                     }.toSet()
             sensorStateMonitor?.configure(
                 sensorKeys,
-                armed.any { it.trigger is Trigger.Shake },
+                triggers.any { it is Trigger.Shake },
             )
             val actions =
-                armed
-                    .mapNotNull { (it.trigger as? Trigger.IntentReceived)?.action?.trim() }
+                triggers
+                    .mapNotNull { (it as? Trigger.IntentReceived)?.action?.trim() }
                     .filter { it.isNotEmpty() }
                     .toSet()
             if (actions == watchedIntentActions) return@launch
@@ -614,7 +654,7 @@ class PersistentMonitorService : Service() {
     }
 
     private fun promoteToForeground(): Boolean =
-        ForegroundServicePromoter.promoteSpecialUse(this, NOTIFICATION_ID, buildNotification(), CHANNEL_ID)
+        ForegroundServicePromoter.promoteSpecialUse(this, NOTIFICATION_ID, buildNotification())
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

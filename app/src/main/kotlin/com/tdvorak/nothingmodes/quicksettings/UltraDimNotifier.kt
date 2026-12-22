@@ -138,6 +138,7 @@ object UltraDimNotifier {
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setDeleteIntent(pendingAction(context, UltraDimControlReceiver.ACTION_DIM_DISMISSED))
 
     private fun buildOn(context: Context): Notification {
         val percent = UltraDimController.percent

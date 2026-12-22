@@ -41,6 +41,7 @@ object CapabilityIds {
     const val TRIGGER_INTENT = "trigger_intent"
     const val TRIGGER_FAILED_LOGIN = "trigger_failed_login"
     const val TRIGGER_SHAKE = "trigger_shake"
+    const val TRIGGER_ALARM_DISMISSED = "trigger_alarm_dismissed"
     const val TRIGGER_DEVICE_STATE = "trigger_device_state"
 
     // State readers
@@ -137,6 +138,8 @@ object CapabilityIds {
     const val ACTION_APP_USAGE_LIMITS = "action_app_usage_limits"
     const val ACTION_PERIODIC_CLEANUP = "action_periodic_cleanup"
     const val ACTION_OCR_TEXT = "action_ocr_text"
+    const val ACTION_SET_VARIABLE = "action_set_variable"
+    const val ACTION_WITH_POLICY = "action_with_policy"
 
     // Shizuku
     const val SHIZUKU_REQUIRED = "shizuku_required"
@@ -227,9 +230,11 @@ object CapabilityRequirements {
         actions: List<Action>,
         conditions: Condition? = null,
         endActions: List<Action> = emptyList(),
+        endTrigger: Trigger? = null,
     ): Set<String> {
         val caps = mutableSetOf<String>()
         caps += triggerCapabilities(trigger)
+        endTrigger?.let { caps += triggerCapabilities(it) }
         actions.forEach { caps += actionCapabilities(it) }
         endActions.forEach { caps += actionCapabilities(it) }
         conditions?.let { caps += conditionCapabilities(it) }
@@ -286,6 +291,7 @@ object CapabilityRequirements {
             is Trigger.IntentReceived -> setOf(CapabilityIds.TRIGGER_INTENT)
             is Trigger.FailedLogin -> setOf(CapabilityIds.TRIGGER_FAILED_LOGIN)
             is Trigger.Shake -> setOf(CapabilityIds.TRIGGER_SHAKE)
+            is Trigger.AlarmDismissed -> setOf(CapabilityIds.TRIGGER_ALARM_DISMISSED)
             is Trigger.DeviceState -> setOf(CapabilityIds.TRIGGER_DEVICE_STATE)
         }
 
@@ -380,6 +386,8 @@ object CapabilityRequirements {
             is Action.AppUsageLimits -> setOf(CapabilityIds.ACTION_APP_USAGE_LIMITS)
             is Action.PeriodicCleanup -> setOf(CapabilityIds.ACTION_PERIODIC_CLEANUP)
             is Action.OcrText -> setOf(CapabilityIds.ACTION_OCR_TEXT)
+            is Action.SetVariable -> setOf(CapabilityIds.ACTION_SET_VARIABLE)
+            is Action.WithPolicy -> actionCapabilities(action.action)
             is Action.Conditional ->
                 actionCapabilities(action.action) + conditionCapabilities(action.condition)
             is Action.Group -> action.actions.flatMapTo(mutableSetOf()) { actionCapabilities(it) }
@@ -421,6 +429,8 @@ object CapabilityRequirements {
             is Condition.AtLocation -> setOf(CapabilityIds.STATE_LOCATION)
             is Condition.EventActive -> setOf(CapabilityIds.TRIGGER_CALENDAR_EVENT)
             is Condition.NotificationPresent -> setOf(CapabilityIds.TRIGGER_NOTIFICATION)
+            is Condition.VariableCompare -> setOf(CapabilityIds.STATE_READER_BUILTIN)
+            is Condition.NetworkMetered -> setOf(CapabilityIds.STATE_READER_BUILTIN)
             is Condition.And -> condition.all.flatMap { conditionCapabilities(it) }.toSet()
             is Condition.Or -> condition.any.flatMap { conditionCapabilities(it) }.toSet()
             is Condition.Not -> conditionCapabilities(condition.cond)
