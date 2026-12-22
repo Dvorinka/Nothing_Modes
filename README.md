@@ -4,21 +4,27 @@
 
 # Nothing Modes
 
-**[nothing-modes-infos-team.tdvorak.dev](https://nothing-modes-infos-team.tdvorak.dev)**
+**[nothing-modes.vercel.app](https://nothing-modes.vercel.app)** · **[nothing-modes-infos-team.tdvorak.dev](https://nothing-modes-infos-team.tdvorak.dev)**
 
-Open-source Android automation for Nothing phones — and every other Android device.
+Open-source Android automation for Nothing phones - and every other Android device.
 
-Built like a premium system app: OLED-black surfaces, monoline iconography, dot-matrix hero type, and a single red accent. The engine is pure Kotlin; the UI is Jetpack Compose. Shizuku and Nothing Glyph are supported, not required.
+Built in the **Pure Nothing 3.0** design language: OLED Dark and Warm Paper Light themes, rounded hardware modules, Space Grotesk / Space Mono / Doto typography, a single crimson signal accent, and theme-aware Glance home-screen widgets. The engine is pure Kotlin; the UI is Jetpack Compose. Shizuku and Nothing Glyph are supported, not required.
 
 <p align="center">
-  <img src="fastlane/metadata/android/en-US/images/featureGraphic.png" alt="Nothing Modes" />
+  <img src="fastlane/metadata/android/en-US/images/featureGraphic.png" alt="Nothing Modes v0.20 showcase banner" />
 </p>
 
 <p align="center">
-  <img src="art/screenshots/home.png" width="24%" alt="Automation list" />
-  <img src="art/screenshots/detail.png" width="24%" alt="Mode detail" />
-  <img src="art/screenshots/builder.png" width="24%" alt="Mode builder" />
-  <img src="art/screenshots/catalog.png" width="24%" alt="Action catalog" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01_modes_hero.png" width="24%" alt="Modes and Routines with automatic revert" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/02_visual_flow.png" width="24%" alt="Visual Flow dry-run simulator" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/03_builder_logic.png" width="24%" alt="WHEN, ONLY IF, THEN builder and action catalog" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/04_quick_deck_ultradim.png" width="24%" alt="Quick Deck and Ultra Dim controls" />
+</p>
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/05_glyph_studio.png" width="24%" alt="Glyph Studio matrix editor and light-stripe zones" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/06_oled_and_paper.png" width="24%" alt="OLED Dark and Warm Paper Light with Glance widgets" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/07_activity_audit.png" width="24%" alt="Live diagnostics and execution audit log" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/08_private_open_source.png" width="24%" alt="Offline privacy, variables, and AES-256-GCM backups" />
 </p>
 
 ## Install
@@ -27,9 +33,9 @@ Pick one channel and stay on it:
 
 | Channel | How to install | Updates |
 |---|---|---|
-| **Google Play** | closed testing — see below | automatic, via Play |
+| **Google Play** | [Play Store](https://play.google.com/store/apps/details?id=com.tdvorak.nothingmodes) (production live) | automatic, via Play |
 | **GitHub APK** | [Releases](https://github.com/Dvorinka/Nothing_Modes/releases), or track the repo in [Obtainium](https://github.com/ImranR98/Obtainium) | manual / Obtainium |
-| **F-Droid** | add repo `https://nothing-modes-infos-team.tdvorak.dev/fdroid/` in the F-Droid client | automatic, via F-Droid |
+| **F-Droid** | add repo `https://nothing-modes.vercel.app/fdroid/` in the F-Droid client | automatic, via F-Droid |
 
 The GitHub APK and the F-Droid repo share one release signature, so those two channels can update each other freely. **The Play Store build cannot**: Google re-signs Play installs with its own Play App Signing key, and Android blocks in-place updates across signatures. Switching to or from the Play build means uninstalling first — export your modes as JSON beforehand, because uninstalling wipes local data. (An Obtainium "signing certificate mismatch" warning means the installed copy came from the Play Store.)
 
@@ -45,15 +51,18 @@ Use the same Google account for all three steps — the one on your phone. If th
 
 ## What it does
 
-- **Modes** — persistent or event-based automations (Sleep, Work, Gaming, or event triggers) with optional conditions, actions, and automatic state restoration.
-- **WHEN / ONLY IF / THEN builder** — explicit, no confusion about what runs when.
-- **Nothing Glyph / Glyph Matrix** — light stripe and matrix on supported devices.
-- **Shizuku** — optional, graceful degradation everywhere else.
-- **Bluetooth reconnect** — an action that turns the radio on and keeps paging a paired device until it connects, plus a "Reconnect watch" template that runs it whenever the device drops.
-- **Capability detection** — the app asks what the device can do instead of guessing.
-- **Priority + cooldown + conflict resolution** — deterministic ordering, overlap suppression, and fire cooldown.
-- **Import / export / share** — JSON bundles with schema versioning.
-- **Privacy-first diagnostics** — no analytics SDKs; crash reports are opt-in, and after a crash the app shows the error and asks before anything is sent.
+- **Modes & Routines** - persistent modes (Sleep, Work, Gaming) snapshot and revert settings on exit; routines fire on discrete events.
+- **WHEN / ONLY IF / THEN builder** - 32 triggers, 36+ conditions (AND/OR/NOT + per-action branch gates), and 89 actions with step delays and error policies.
+- **Visual Flow simulator** - inspect live condition gates, test skipped branches, and preview restore loops before a mode fires.
+- **Quick Deck & Ultra Dim** - universal overlay with a 21-tick dot-matrix dimmer, shade auto-repost recovery, timed pauses, and Quick Settings tiles.
+- **Studio Glyph & Light-Stripe Zones** - 3-frame matrix animator (13x13 & 25x25), Glyph Toy output, and interactive Zone A-E editor.
+- **Pure Nothing 3.0 themes & widgets** - OLED Dark and Warm Paper Light across every screen and Glance home-screen widget.
+- **Variables & encrypted backups** - `{var_<name>}` substitution in templates/conditions, plus plain JSON or AES-256-GCM passphrase-protected backups.
+- **Shizuku** - optional, graceful degradation everywhere else.
+- **Bluetooth reconnect** - turns the radio on and keeps paging a paired device until it connects, plus a "Reconnect watch" template.
+- **Capability detection** - probes what the device and OS actually support instead of guessing.
+- **Priority + cooldown + conflict resolution** - deterministic ordering, overlap suppression, and fire cooldowns.
+- **Privacy-first diagnostics** - no analytics SDKs; crash reports are opt-in and ask explicitly before anything is sent.
 
 ## Glyph support
 

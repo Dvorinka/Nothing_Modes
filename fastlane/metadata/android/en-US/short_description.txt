@@ -1,1 +1,1 @@
-Open-source automation for Nothing phones. Modes, automations, Glyph, Shizuku.
+Open-source automation for Nothing phones. Modes, Flow, Glyph, Shizuku.

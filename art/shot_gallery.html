@@ -3,26 +3,44 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nothing Modes - Screenshots</title>
+<title>Nothing Modes - Pure Nothing 3.0 Showcase</title>
 <style>
-  :root { --bg:#0a0a0a; --card:#141414; --line:#2a2a2a; --txt:#f2f2f2; --dim:#9a9a9a; --red:#ff3030; }
+  @font-face { font-family:"Doto"; src:url("../landing/fonts/doto.ttf") format("truetype"); font-weight:400 900; font-display:swap; }
+  @font-face { font-family:"Space Grotesk"; src:url("../landing/fonts/space_grotesk.ttf") format("truetype"); font-weight:400 700; font-display:swap; }
+  @font-face { font-family:"Space Mono"; src:url("../landing/fonts/space_mono_regular.ttf") format("truetype"); font-weight:400; font-display:swap; }
+  :root { --bg:#000000; --card:#111114; --line:rgba(255,255,255,0.12); --txt:#FFFFFF; --dim:#94949C; --red:#D71921; }
   * { box-sizing:border-box; margin:0; padding:0; }
-  body { background:var(--bg); color:var(--txt); font-family:"Courier New",monospace; padding:48px 24px; }
-  h1 { font-weight:400; letter-spacing:.35em; text-transform:uppercase; font-size:14px; color:var(--dim); text-align:center; }
-  h1 b { color:var(--red); font-weight:400; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:32px; max-width:1400px; margin:48px auto 0; }
-  figure { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:16px; }
-  img { width:100%; border-radius:12px; display:block; }
-  figcaption { margin-top:14px; font-size:11px; letter-spacing:.25em; text-transform:uppercase; color:var(--dim); text-align:center; }
+  body { background:var(--bg); color:var(--txt); font-family:"Space Grotesk",system-ui,sans-serif; padding:48px 24px 72px;
+    background-image:radial-gradient(rgba(255,255,255,0.08) 1px, transparent 1.2px); background-size:24px 24px; }
+  header { max-width:1360px; margin:0 auto 40px; text-align:center; }
+  .eyebrow { font-family:"Space Mono",monospace; font-size:11px; letter-spacing:0.18em; text-transform:uppercase; color:var(--dim); display:inline-flex; align-items:center; gap:8px; }
+  .eyebrow i { width:7px; height:7px; border-radius:999px; background:var(--red); display:inline-block; }
+  h1 { font-family:"Doto",monospace; font-weight:700; font-size:clamp(2rem,5vw,3.5rem); margin-top:14px; letter-spacing:-0.01em; }
+  .hero { max-width:1024px; margin:0 auto 40px; border:1px solid var(--line); border-radius:24px; overflow:hidden; background:var(--card); }
+  .hero img { width:100%; display:block; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:22px; max-width:1360px; margin:0 auto; }
+  figure { background:var(--card); border:1px solid var(--line); border-radius:24px; padding:12px; }
+  img { width:100%; border-radius:16px; display:block; }
+  figcaption { margin-top:12px; font-family:"Space Mono",monospace; font-size:11px; letter-spacing:0.14em; text-transform:uppercase; color:var(--dim); text-align:center; }
 </style>
 </head>
 <body>
-  <h1>Nothing<b>.</b>Modes &mdash; screenshot set</h1>
+  <header>
+    <p class="eyebrow"><i></i>v0.20.0 &middot; Pure Nothing 3.0 Showcase</p>
+    <h1>NOTHING MODES</h1>
+  </header>
+  <figure class="hero">
+    <img src="../fastlane/metadata/android/en-US/images/featureGraphic.png" alt="Nothing Modes feature graphic">
+  </figure>
   <div class="grid">
-    <figure><img src="screenshots/home.png" alt="Automation list"><figcaption>01 / Automation list</figcaption></figure>
-    <figure><img src="screenshots/detail.png" alt="Mode detail"><figcaption>02 / Mode detail</figcaption></figure>
-    <figure><img src="screenshots/builder.png" alt="Routine builder"><figcaption>03 / Routine builder</figcaption></figure>
-    <figure><img src="screenshots/catalog.png" alt="Action catalog"><figcaption>04 / Action catalog</figcaption></figure>
+    <figure><img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/01_modes_hero.png" alt="Modes and Routines"><figcaption>01 / Modes &amp; Routines</figcaption></figure>
+    <figure><img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/02_visual_flow.png" alt="Visual Flow Simulator"><figcaption>02 / Visual Flow</figcaption></figure>
+    <figure><img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/03_builder_logic.png" alt="Explicit Builder"><figcaption>03 / Builder &amp; Catalog</figcaption></figure>
+    <figure><img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/04_quick_deck_ultradim.png" alt="Quick Deck and Ultra Dim"><figcaption>04 / Quick Deck &amp; Ultra Dim</figcaption></figure>
+    <figure><img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/05_glyph_studio.png" alt="Glyph Studio"><figcaption>05 / Glyph Studio</figcaption></figure>
+    <figure><img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/06_oled_and_paper.png" alt="OLED Dark and Warm Paper Light"><figcaption>06 / OLED &amp; Warm Paper</figcaption></figure>
+    <figure><img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/07_activity_audit.png" alt="Honest Telemetry"><figcaption>07 / Activity &amp; Audit</figcaption></figure>
+    <figure><img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/08_private_open_source.png" alt="Offline, Encrypted, Open Source"><figcaption>08 / Privacy &amp; Backups</figcaption></figure>
   </div>
 </body>
 </html>
