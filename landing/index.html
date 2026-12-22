@@ -298,7 +298,7 @@
     </header>
 
     <div class="theme-cards">
-      <button class="theme-card oled active" type="button" data-theme-card="dark">
+      <button class="theme-card oled active" type="button" data-theme-card="dark" aria-pressed="true">
         <div class="theme-card-top">
           <div>
             <h3>OLED Dark</h3>
@@ -312,7 +312,7 @@
         </div>
       </button>
 
-      <button class="theme-card paper" type="button" data-theme-card="light">
+      <button class="theme-card paper" type="button" data-theme-card="light" aria-pressed="false">
         <div class="theme-card-top">
           <div>
             <h3>Warm Paper</h3>
@@ -339,11 +339,11 @@
         <p class="section-sub">Address rear light-stripe zones A-E or paint animated 3-frame matrix patterns directly inside Studio. Tap any dot on the matrix to toggle it, or switch between Phone (3) and Phone (4a) Pro layouts.</p>
 
         <div class="zones-strip" id="zones-strip" aria-label="Interactive Light-Stripe Zones A through E">
-          <button class="zone-bar on" type="button" data-zone="A"><div class="zone-led"></div><span class="mono">Zone A</span></button>
-          <button class="zone-bar on" type="button" data-zone="B"><div class="zone-led"></div><span class="mono">Zone B</span></button>
-          <button class="zone-bar" type="button" data-zone="C"><div class="zone-led"></div><span class="mono">Zone C</span></button>
-          <button class="zone-bar on" type="button" data-zone="D"><div class="zone-led"></div><span class="mono">Zone D</span></button>
-          <button class="zone-bar" type="button" data-zone="E"><div class="zone-led"></div><span class="mono">Zone E</span></button>
+          <button class="zone-bar on" type="button" data-zone="A" aria-pressed="true"><div class="zone-led"></div><span class="mono">Zone A</span></button>
+          <button class="zone-bar on" type="button" data-zone="B" aria-pressed="true"><div class="zone-led"></div><span class="mono">Zone B</span></button>
+          <button class="zone-bar" type="button" data-zone="C" aria-pressed="false"><div class="zone-led"></div><span class="mono">Zone C</span></button>
+          <button class="zone-bar on" type="button" data-zone="D" aria-pressed="true"><div class="zone-led"></div><span class="mono">Zone D</span></button>
+          <button class="zone-bar" type="button" data-zone="E" aria-pressed="false"><div class="zone-led"></div><span class="mono">Zone E</span></button>
         </div>
 
         <p class="glyph-note">Nothing OS reserves the rear Glyph Matrix for <strong>one selected toy at a time</strong>. Select <strong>Nothing Modes</strong> under <em>Settings &rarr; Glyph Interface &rarr; Glyph Toys</em> so frames reach the LEDs. If another toy owns the slot, actions report it honestly instead of pretending to render.</p>

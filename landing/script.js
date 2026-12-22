@@ -40,7 +40,9 @@
       btn.setAttribute("aria-pressed", String(btn.dataset.setTheme === theme));
     });
     document.querySelectorAll("[data-theme-card]").forEach((card) => {
-      card.classList.toggle("active", card.dataset.themeCard === theme);
+      const isActive = card.dataset.themeCard === theme;
+      card.classList.toggle("active", isActive);
+      card.setAttribute("aria-pressed", String(isActive));
     });
     updateHeroShot();
   }
@@ -132,7 +134,10 @@
 
   // ---- Interactive Light-Stripe Zones A-E ----
   document.querySelectorAll("#zones-strip .zone-bar").forEach((bar) => {
-    bar.addEventListener("click", () => bar.classList.toggle("on"));
+    bar.addEventListener("click", () => {
+      bar.classList.toggle("on");
+      bar.setAttribute("aria-pressed", String(bar.classList.contains("on")));
+    });
   });
 
   // ---- Interactive Glyph Matrix (25x25 Phone 3 / 13x13 Phone 4a Pro) ----
