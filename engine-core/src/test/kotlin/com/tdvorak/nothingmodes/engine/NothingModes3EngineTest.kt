@@ -287,6 +287,19 @@ class NothingModes3EngineTest {
     }
 
     @Test
+    fun writeSettingShapeValidationHasActionableReasons() {
+        assertNull(WriteSettingPolicy.validationError(Action.WriteSetting(SettingNamespace.GLOBAL, "custom_vendor_key", "42")))
+        assertEquals(
+            "Invalid key syntax (use letters, digits, _, ., -; max 96 chars)",
+            WriteSettingPolicy.validationError(Action.WriteSetting(SettingNamespace.GLOBAL, "bad key!", "1")),
+        )
+        assertEquals(
+            "Invalid value (non-empty, no control chars; max 1024 chars)",
+            WriteSettingPolicy.validationError(Action.WriteSetting(SettingNamespace.GLOBAL, "custom_vendor_key", "")),
+        )
+    }
+
+    @Test
     fun writeSettingCatalogAndSchemaVersionsAndAlarmDismissedTrigger() {
         assertNull(WriteSettingPolicy.validateAgainstCatalog(SettingNamespace.SYSTEM, "peak_refresh_rate", "120"))
         assertNotNull(WriteSettingPolicy.validateAgainstCatalog(SettingNamespace.SYSTEM, "peak_refresh_rate", "77"))

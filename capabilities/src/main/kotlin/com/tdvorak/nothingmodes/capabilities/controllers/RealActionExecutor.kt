@@ -1910,11 +1910,9 @@ class RealActionExecutor(
 
     private suspend fun writeSetting(action: Action.WriteSetting): ActionResult {
         // Validate key/value form before any write path (shell or public API)
-        if (!com.tdvorak.nothingmodes.engine.model.WriteSettingPolicy
-                .valid(action)
-        ) {
-            return ActionResult.Failure("Invalid setting key or value (rejected by policy)")
-        }
+        com.tdvorak.nothingmodes.engine.model.WriteSettingPolicy
+            .validationError(action)
+            ?.let { return ActionResult.Failure("$it (rejected by policy)") }
         // System namespace can use public Settings API with WRITE_SETTINGS permission
         if (action.namespace == SettingNamespace.SYSTEM) {
             return try {
