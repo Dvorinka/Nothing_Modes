@@ -4,6 +4,13 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.tdvorak.nothingmodes.capabilities.DeviceCapabilities
 import com.tdvorak.nothingmodes.capabilities.ShizukuCapabilityStatus
+import com.tdvorak.nothingmodes.engine.model.Action
+import com.tdvorak.nothingmodes.engine.model.Automation
+import com.tdvorak.nothingmodes.engine.model.AutomationId
+import com.tdvorak.nothingmodes.engine.model.AutomationStatus
+import com.tdvorak.nothingmodes.engine.model.AutomationType
+import com.tdvorak.nothingmodes.engine.model.CreatedBy
+import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.ui.screens.AuditEntry
 import com.tdvorak.nothingmodes.ui.screens.auditKindLabel
 import com.tdvorak.nothingmodes.ui.screens.computeExecutionStats
@@ -45,38 +52,90 @@ class ExecutionStatsAndHealthTest {
     fun tryItNowStarterModeTriggersZeroPermissionHealthFailures() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val tryItNow = starterModes("UTC").first { it.automation.id.value == "starter-try-it" }.automation
-        val caps =
-            DeviceCapabilities(
-                hasWifi = true,
-                hasBluetooth = true,
-                hasFlashlight = true,
-                hasVibrator = true,
-                hasLocation = true,
-                hasGlyphLightStripe = false,
-                hasGlyphMatrix = false,
-                shizukuStatus = ShizukuCapabilityStatus.NOT_INSTALLED,
-                androidVersion = 34,
-                hasExactAlarm = false,
-                hasWriteSettings = false,
-                hasNotificationPolicyAccess = false,
-                hasPostNotifications = false,
-                hasLocationPermission = false,
-                hasCoarseLocationPermission = false,
-                hasBackgroundLocationPermission = false,
-                hasUsageAccess = false,
-                hasOverlayPermission = false,
-                hasNotificationListenerAccess = false,
-                hasBluetoothConnect = false,
-                hasReadPhoneState = false,
-                hasReadCallLog = false,
-                hasReceiveSms = false,
-                hasSendSms = false,
-                hasReadCalendar = false,
-                hasMediaImages = false,
-                hasActiveDeviceAdmin = false,
-            )
-        val rows = permissionHealth(context, caps, listOf(tryItNow))
+        val rows = permissionHealth(context, deviceCapabilities(), listOf(tryItNow))
         val failing = rows.filter { it.isFailing }
         assertTrue("Expected no failing permissions for Try it now, got ${failing.map { it.label }}", failing.isEmpty())
     }
+
+    @Test
+    fun backgroundModesTreatBatteryAndStatusNotificationsAsOptional() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val automation =
+            automation(
+                id = "time-vibrate",
+                trigger = Trigger.Time(cron = "0 9 * * *", tz = "UTC"),
+                actions = listOf(Action.Vibrate(durationMs = 100)),
+            )
+        val rows = permissionHealth(context, deviceCapabilities(hasExactAlarm = true), listOf(automation))
+        val battery = rows.first { it.label == "Battery optimization" }
+        val notifications = rows.first { it.label == "Post notifications" }
+        assertTrue(automation.name in battery.affectedModes)
+        assertTrue(automation.name in notifications.affectedModes)
+        assertFalse(battery.isFailing)
+        assertFalse(notifications.isFailing)
+    }
+
+    @Test
+    fun showNotificationActionKeepsPostNotificationGrantBlocking() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val automation =
+            automation(
+                id = "time-notify",
+                trigger = Trigger.Time(cron = "0 9 * * *", tz = "UTC"),
+                actions = listOf(Action.ShowNotification(title = "Done", text = "Automation finished")),
+            )
+        val rows = permissionHealth(context, deviceCapabilities(hasExactAlarm = true), listOf(automation))
+        val notifications = rows.first { it.label == "Post notifications" }
+        assertEquals(listOf(automation.name), notifications.affectedModes)
+        assertTrue(notifications.isFailing)
+    }
+
+    private fun automation(
+        id: String,
+        trigger: Trigger,
+        actions: List<Action>,
+    ): Automation =
+        Automation(
+            id = AutomationId(id),
+            name = id,
+            type = AutomationType.ROUTINE,
+            createdBy = CreatedBy.USER,
+            status = AutomationStatus.ARMED,
+            trigger = trigger,
+            actions = actions,
+        )
+
+    private fun deviceCapabilities(
+        hasExactAlarm: Boolean = false,
+        hasPostNotifications: Boolean = false,
+    ): DeviceCapabilities =
+        DeviceCapabilities(
+            hasWifi = true,
+            hasBluetooth = true,
+            hasFlashlight = true,
+            hasVibrator = true,
+            hasLocation = true,
+            hasGlyphLightStripe = false,
+            hasGlyphMatrix = false,
+            shizukuStatus = ShizukuCapabilityStatus.NOT_INSTALLED,
+            androidVersion = 34,
+            hasExactAlarm = hasExactAlarm,
+            hasWriteSettings = false,
+            hasNotificationPolicyAccess = false,
+            hasPostNotifications = hasPostNotifications,
+            hasLocationPermission = false,
+            hasCoarseLocationPermission = false,
+            hasBackgroundLocationPermission = false,
+            hasUsageAccess = false,
+            hasOverlayPermission = false,
+            hasNotificationListenerAccess = false,
+            hasBluetoothConnect = false,
+            hasReadPhoneState = false,
+            hasReadCallLog = false,
+            hasReceiveSms = false,
+            hasSendSms = false,
+            hasReadCalendar = false,
+            hasMediaImages = false,
+            hasActiveDeviceAdmin = false,
+        )
 }

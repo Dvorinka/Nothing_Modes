@@ -46,6 +46,7 @@ import com.tdvorak.nothingmodes.ui.theme.NothingSpacing
 import com.tdvorak.nothingmodes.ui.theme.NothingStatusDot
 import com.tdvorak.nothingmodes.ui.theme.NothingTopBar
 import com.tdvorak.nothingmodes.ui.util.PermissionHealth
+import com.tdvorak.nothingmodes.ui.util.isFailing
 import com.tdvorak.nothingmodes.ui.util.permissionHealth
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -137,7 +138,7 @@ fun PermissionHealthScreen(
             ) {
                 item(key = "summary") {
                     val grantedCount = rows.count { it.granted }
-                    val failingCount = rows.count { !it.granted && !it.degradedOnly }
+                    val failingCount = rows.count { it.isFailing }
                     val ledCount = 7
                     val litDots =
                         if (rows.isEmpty()) {
@@ -254,7 +255,7 @@ private fun HealthRow(
                 text =
                     "Affects: " + shown.joinToString(", ") +
                         if (extra > 0) " +$extra more" else "",
-                color = NothingColors.accent,
+                color = if (row.isFailing) NothingColors.accent else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
 
