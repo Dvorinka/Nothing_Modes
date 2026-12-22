@@ -5,7 +5,7 @@
 
   const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // ---- Theme (dark/light) and style (nothing/normal) toggles ----
+  // ---- Theme (dark/light) toggle ----
   const root = document.documentElement;
   const metaTheme = document.querySelector('meta[name="theme-color"]');
 
@@ -15,26 +15,11 @@
     const btn = document.getElementById("theme-toggle");
     if (btn) btn.setAttribute("aria-pressed", String(t === "light"));
   };
-  const applyStyle = (s) => {
-    root.setAttribute("data-style", s);
-    const btn = document.getElementById("style-toggle");
-    if (btn) {
-      btn.setAttribute("aria-pressed", String(s === "normal"));
-      btn.textContent = s === "normal" ? "PLAIN" : "DOTS";
-    }
-    // Swap screenshot sources between Nothing and classic captures.
-    document.querySelectorAll("img[data-normal-src]").forEach((img) => {
-      const nothing = img.getAttribute("data-nothing-src") || img.src;
-      if (!img.hasAttribute("data-nothing-src")) img.setAttribute("data-nothing-src", nothing);
-      img.src = s === "normal" ? img.getAttribute("data-normal-src") : img.getAttribute("data-nothing-src");
-    });
-  };
 
   applyTheme(
     localStorage.getItem("nm-theme") ||
       (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark")
   );
-  applyStyle(localStorage.getItem("nm-style") || "nothing");
 
   const themeBtn = document.getElementById("theme-toggle");
   if (themeBtn)
@@ -42,13 +27,6 @@
       const next = root.getAttribute("data-theme") === "light" ? "dark" : "light";
       localStorage.setItem("nm-theme", next);
       applyTheme(next);
-    });
-  const styleBtn = document.getElementById("style-toggle");
-  if (styleBtn)
-    styleBtn.addEventListener("click", () => {
-      const next = root.getAttribute("data-style") === "normal" ? "nothing" : "normal";
-      localStorage.setItem("nm-style", next);
-      applyStyle(next);
     });
 
   // ---- Glyph Matrix: 25x25 dot grid rendering a stylised glyph ring ----

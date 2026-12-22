@@ -14,8 +14,8 @@ android {
         applicationId = "com.tdvorak.nothingmodes"
         minSdk = 28
         targetSdk = 36
-        versionCode = 59
-        versionName = "0.19.34"
+        versionCode = 60
+        versionName = "0.20.0"
         testInstrumentationRunner = "com.tdvorak.nothingmodes.HiltTestRunner"
     }
 
