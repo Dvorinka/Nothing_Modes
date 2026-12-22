@@ -4,75 +4,76 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Nothing Modes — Crash Reports</title>
+<title>Nothing Modes - Admin</title>
 <style>
-  @font-face { font-family:"Doto"; src:url("fonts/doto.ttf") format("truetype"); font-display:swap; }
-  @font-face { font-family:"Geist Mono"; src:url("fonts/geist_mono_regular.ttf") format("truetype"); font-display:swap; }
-  @font-face { font-family:"Geist Sans"; src:url("fonts/geist_sans_regular.ttf") format("truetype"); font-display:swap; }
+  @font-face { font-family:"Doto"; src:url("fonts/doto.ttf") format("truetype"); font-weight:400 900; font-display:swap; }
+  @font-face { font-family:"Space Grotesk"; src:url("fonts/space_grotesk.ttf") format("truetype"); font-weight:400 700; font-display:swap; }
+  @font-face { font-family:"Space Mono"; src:url("fonts/space_mono_regular.ttf") format("truetype"); font-weight:400; font-display:swap; }
+  @font-face { font-family:"Space Mono"; src:url("fonts/space_mono_bold.ttf") format("truetype"); font-weight:700; font-display:swap; }
   :root {
-    --bg:#000; --panel:#161616; --panel2:#0f0f0f; --line:#262626; --fg:#fafaf8;
-    --dim:#8a8a8a; --red:#D71921; --amber:#e0a030;
+    --bg:#000000; --panel:#111114; --panel2:#1a1a1f; --line:rgba(255,255,255,0.12); --fg:#FFFFFF;
+    --dim:#94949C; --red:#D71921; --amber:#E0A82E;
   }
   * { box-sizing:border-box; margin:0; }
-  body { background:var(--bg); color:var(--fg); font:14px/1.5 "Geist Sans",system-ui,sans-serif; }
-  code, pre, .mono { font-family:"Geist Mono",ui-monospace,Menlo,monospace; }
+  body { background:var(--bg); color:var(--fg); font:14px/1.5 "Space Grotesk",system-ui,sans-serif; }
+  code, pre, .mono { font-family:"Space Mono",ui-monospace,Menlo,monospace; }
 
-  /* ── auth ── */
-  #auth { max-width:22rem; margin:24vh auto 0; text-align:center; }
-  #auth .brand { font-family:"Doto",monospace; font-size:1.5rem; letter-spacing:.2em; margin-bottom:2rem; }
+  /* -- auth -- */
+  #auth { max-width:22rem; margin:24vh auto 0; text-align:center; padding:0 1rem; }
+  #auth .brand { font-family:"Doto",monospace; font-size:1.8rem; font-weight:700; font-variation-settings:"ROND" 100; letter-spacing:.12em; margin-bottom:2rem; }
   #auth input { width:100%; background:var(--panel); border:1px solid var(--line); color:var(--fg);
-    padding:.7rem .9rem; border-radius:.5rem; font:inherit; margin-bottom:.8rem; text-align:center; }
+    padding:.75rem 1rem; border-radius:16px; font:inherit; margin-bottom:.8rem; text-align:center; }
   #auth input:focus { outline:none; border-color:var(--red); }
-  .btn { background:var(--red); color:#fff; border:0; padding:.6rem 1.4rem;
-    border-radius:.5rem; font:inherit; font-weight:600; cursor:pointer; letter-spacing:.05em; }
+  .btn { background:#FFFFFF; color:#09090B; border:0; padding:.62rem 1.4rem;
+    border-radius:999px; font-family:"Space Mono",monospace; font-size:.75rem; font-weight:700; cursor:pointer; letter-spacing:.06em; }
   .btn.ghost { background:none; border:1px solid var(--line); color:var(--dim); font-weight:400; }
-  .btn.ghost:hover { color:var(--fg); border-color:#444; }
+  .btn.ghost:hover { color:var(--fg); border-color:var(--dim); }
   #autherr { color:var(--red); margin-top:.8rem; min-height:1.2em; font-size:.85rem; }
 
-  /* ── app shell ── */
-  #app { display:none; max-width:60rem; margin:0 auto; padding:2rem 1.25rem 4rem; }
-  .top { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:1.6rem; }
-  .top h1 { font-family:"Doto",monospace; font-size:1.3rem; letter-spacing:.18em; }
+  /* -- app shell -- */
+  #app { display:none; max-width:62rem; margin:0 auto; padding:2rem 1.25rem 4rem; }
+  .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:1.6rem; }
+  .top h1 { font-family:"Doto",monospace; font-size:1.5rem; font-weight:700; font-variation-settings:"ROND" 100; letter-spacing:.12em; }
   .top h1 em { font-style:normal; color:var(--red); }
 
-  /* ── stats ── */
-  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:.7rem; margin-bottom:1.6rem; }
-  .stat { background:var(--panel); border:1px solid var(--line); border-radius:.6rem; padding:.9rem 1.1rem; }
-  .stat .num { font-family:"Doto",monospace; font-size:1.6rem; color:var(--fg); }
+  /* -- stats -- */
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; margin-bottom:1.6rem; }
+  .stat { background:var(--panel); border:1px solid var(--line); border-radius:20px; padding:1rem 1.15rem; }
+  .stat .num { font-family:"Doto",monospace; font-size:1.8rem; font-weight:700; font-variation-settings:"ROND" 100; color:var(--fg); }
   .stat .num.red { color:var(--red); }
-  .stat .lbl { color:var(--dim); font-size:.68rem; text-transform:uppercase; letter-spacing:.12em; margin-top:.15rem; }
+  .stat .lbl { color:var(--dim); font-family:"Space Mono",monospace; font-size:.66rem; text-transform:uppercase; letter-spacing:.12em; margin-top:.15rem; }
 
-  /* ── filters ── */
-  .filters { display:flex; gap:.6rem; margin-bottom:1.4rem; flex-wrap:wrap; }
+  /* -- filters -- */
+  .filters { display:flex; gap:.5rem; margin-bottom:1.4rem; flex-wrap:wrap; }
   .filters input { flex:1; min-width:200px; background:var(--panel); border:1px solid var(--line);
-    color:var(--fg); padding:.55rem .9rem; border-radius:.5rem; font:inherit; }
-  .filters input:focus { outline:none; border-color:#444; }
-  .chip { background:var(--panel); border:1px solid var(--line); color:var(--dim); padding:.55rem 1rem;
-    border-radius:.5rem; font:inherit; cursor:pointer; font-size:.82rem; }
-  .chip.on { border-color:var(--red); color:var(--fg); }
-  .chip .dot { display:inline-block; width:.5rem; height:.5rem; border-radius:50%; margin-right:.4rem; vertical-align:1px; }
+    color:var(--fg); padding:.58rem 1rem; border-radius:16px; font:inherit; }
+  .filters input:focus { outline:none; border-color:var(--dim); }
+  .chip { background:var(--panel); border:1px solid var(--line); color:var(--dim); padding:.5rem 1rem;
+    border-radius:999px; font-family:"Space Mono",monospace; cursor:pointer; font-size:.72rem; }
+  .chip.on { background:#FFFFFF; color:#09090B; border-color:transparent; font-weight:700; }
+  .chip .dot { display:inline-block; width:.45rem; height:.45rem; border-radius:50%; margin-right:.4rem; vertical-align:1px; }
 
-  /* ── group cards ── */
-  .group { background:var(--panel); border:1px solid var(--line); border-radius:.7rem;
+  /* -- group cards -- */
+  .group { background:var(--panel); border:1px solid var(--line); border-radius:24px;
     margin-bottom:.8rem; overflow:hidden; }
-  .group-head { padding:1rem 1.2rem; cursor:pointer; display:flex; gap:1rem; align-items:flex-start; }
-  .group-head:hover { background:#1a1a1a; }
-  .badge { flex-shrink:0; font-size:.62rem; font-weight:700; letter-spacing:.12em; padding:.25rem .6rem;
+  .group-head { padding:1rem 1.25rem; cursor:pointer; display:flex; gap:1rem; align-items:flex-start; }
+  .group-head:hover { background:var(--panel2); }
+  .badge { flex-shrink:0; font-family:"Space Mono",monospace; font-size:.62rem; font-weight:700; letter-spacing:.1em; padding:.25rem .65rem;
     border-radius:99px; text-transform:uppercase; margin-top:.15rem; }
   .badge.crash { background:rgba(215,25,33,.15); color:var(--red); border:1px solid rgba(215,25,33,.4); }
-  .badge.error { background:rgba(224,160,48,.1); color:var(--amber); border:1px solid rgba(224,160,48,.35); }
-  .badge.other { background:rgba(138,138,138,.12); color:var(--dim); border:1px solid var(--line); }
+  .badge.error { background:rgba(224,168,46,.12); color:var(--amber); border:1px solid rgba(224,168,46,.35); }
+  .badge.other { background:rgba(148,148,156,.12); color:var(--dim); border:1px solid var(--line); }
   .fb-msg { color:var(--fg); font-size:.88rem; line-height:1.6; margin-top:.4rem;
     white-space:pre-wrap; word-break:break-word; }
-  .fb-contact { color:var(--red); font-size:.78rem; font-family:"Geist Mono",monospace;
+  .fb-contact { color:var(--red); font-size:.78rem; font-family:"Space Mono",monospace;
     text-decoration:none; }
   .fb-contact:hover { text-decoration:underline; }
   .group-body { flex:1; min-width:0; }
-  .sig { font-family:"Geist Mono",monospace; font-weight:600; font-size:.9rem; word-break:break-all; }
+  .sig { font-family:"Space Mono",monospace; font-weight:700; font-size:.88rem; word-break:break-all; }
   .msg { color:var(--dim); font-size:.82rem; margin-top:.25rem; word-break:break-all; }
-  .meta { display:flex; gap:.45rem; flex-wrap:wrap; margin-top:.6rem; }
-  .tag { background:var(--panel2); border:1px solid var(--line); border-radius:.4rem;
-    padding:.18rem .55rem; font-size:.7rem; color:var(--dim); font-family:"Geist Mono",monospace; }
+  .meta { display:flex; gap:.4rem; flex-wrap:wrap; margin-top:.6rem; }
+  .tag { background:var(--panel2); border:1px solid var(--line); border-radius:999px;
+    padding:.18rem .6rem; font-size:.68rem; color:var(--dim); font-family:"Space Mono",monospace; }
   .count { flex-shrink:0; font-family:"Doto",monospace; font-size:1.4rem; color:var(--dim); min-width:2.6rem; text-align:right; }
   .count.many { color:var(--red); }
   .arrow { flex-shrink:0; color:var(--dim); transition:transform .15s; font-size:.8rem; margin-top:.3rem; }
@@ -80,18 +81,18 @@
 
   .reports { display:none; border-top:1px solid var(--line); }
   .group.open .reports { display:block; }
-  .rep { padding:.9rem 1.2rem; border-top:1px solid #1e1e1e; }
+  .rep { padding:.9rem 1.2rem; border-top:1px solid var(--line); }
   .rep:first-child { border-top:0; }
-  .rep .stamp { color:var(--dim); font-size:.72rem; font-family:"Geist Mono",monospace; margin-bottom:.5rem; }
-  .rep .stamp b { color:var(--fg); font-weight:500; }
-  pre { background:var(--panel2); border:1px solid var(--line); border-radius:.45rem; padding:.8rem;
-    overflow-x:auto; font-size:.72rem; line-height:1.55; white-space:pre-wrap; word-break:break-all; color:#bbb; }
+  .rep .stamp { color:var(--dim); font-size:.72rem; font-family:"Space Mono",monospace; margin-bottom:.5rem; }
+  .rep .stamp b { color:var(--fg); font-weight:600; }
+  pre { background:var(--bg); border:1px solid var(--line); border-radius:14px; padding:.8rem;
+    overflow-x:auto; font-size:.72rem; line-height:1.55; white-space:pre-wrap; word-break:break-all; color:#c8c8d0; }
 
   #status, #subsStatus, #fbStatus { color:var(--dim); margin-bottom:1rem; font-size:.85rem; min-height:1.2em; }
-  .empty { color:var(--dim); text-align:center; padding:3rem 0; font-family:"Geist Mono",monospace; font-size:.85rem; }
+  .empty { color:var(--dim); text-align:center; padding:3rem 0; font-family:"Space Mono",monospace; font-size:.85rem; }
 
-  /* ── tabs & submissions ── */
-  .tabs { display:flex; gap:.6rem; margin-bottom:1.4rem; }
+  /* -- tabs & submissions -- */
+  .tabs { display:flex; gap:.5rem; margin-bottom:1.4rem; }
   .subbadge { background:var(--red); color:#fff; border-radius:99px; padding:.1rem .45rem;
     font-size:.62rem; margin-left:.3rem; }
   .subbadge:empty { display:none; }
@@ -100,7 +101,7 @@
   .findings { margin:.6rem 0; }
   .findings li { font-size:.78rem; margin:.3rem 0; color:var(--dim); list-style:none; }
   .sub-actions { display:flex; gap:.6rem; margin-top:.8rem; }
-  .btn.ok { background:#1a7f37; } .btn.no { background:var(--red); }
+  .btn.ok { background:#38B268; color:#09090B; } .btn.no { background:var(--red); color:#FFFFFF; }
 </style>
 <script src="https://rybbit.tdvorak.dev/api/script.js" data-site-id="fe8285816716" defer></script>
 </head>

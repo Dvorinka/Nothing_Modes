@@ -3,85 +3,93 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nothing Modes — Submit a Feature</title>
+<title>Nothing Modes - Submit a Feature</title>
 <meta name="description" content="Submit a mode or glyph design to the Nothing Modes community library.">
 <meta name="theme-color" content="#000000">
 <script src="https://rybbit.tdvorak.dev/api/script.js" data-site-id="fe8285816716" defer></script>
 <style>
-  @font-face { font-family:"Doto"; src:url("fonts/doto.ttf") format("truetype"); font-display:swap; }
-  @font-face { font-family:"Geist Mono"; src:url("fonts/geist_mono_regular.ttf") format("truetype"); font-display:swap; }
-  @font-face { font-family:"Geist Sans"; src:url("fonts/geist_sans_regular.ttf") format("truetype"); font-display:swap; }
-  :root { --bg:#000; --panel:#161616; --panel2:#0f0f0f; --line:#262626; --fg:#fafaf8;
-    --dim:#8a8a8a; --red:#D71921; --green:#3fb950; --amber:#e0a030; }
+  @font-face { font-family:"Doto"; src:url("fonts/doto.ttf") format("truetype"); font-weight:400 900; font-display:swap; }
+  @font-face { font-family:"Space Grotesk"; src:url("fonts/space_grotesk.ttf") format("truetype"); font-weight:400 700; font-display:swap; }
+  @font-face { font-family:"Space Mono"; src:url("fonts/space_mono_regular.ttf") format("truetype"); font-weight:400; font-display:swap; }
+  @font-face { font-family:"Space Mono"; src:url("fonts/space_mono_bold.ttf") format("truetype"); font-weight:700; font-display:swap; }
+  :root { --bg:#000000; --panel:#111114; --panel2:#1a1a1f; --line:rgba(255,255,255,0.12); --fg:#FFFFFF;
+    --dim:#94949C; --red:#D71921; --green:#38B268; --amber:#E0A82E; --inv-bg:#FFFFFF; --inv-fg:#09090B; --dock:rgba(20,20,24,0.88); }
+  :root[data-theme="light"] { --bg:#F3F3EF; --panel:#FFFFFF; --panel2:#EAEAE4; --line:rgba(17,17,20,0.12); --fg:#111114;
+    --dim:#62626A; --inv-bg:#111114; --inv-fg:#FFFFFF; --dock:rgba(255,255,255,0.88); }
   * { box-sizing:border-box; margin:0; }
-  body { background:var(--bg); color:var(--fg); font:14px/1.55 "Geist Sans",system-ui,sans-serif; min-height:100vh; }
-  code, .mono { font-family:"Geist Mono",ui-monospace,Menlo,monospace; }
+  body { background:var(--bg); color:var(--fg); font:14px/1.55 "Space Grotesk",system-ui,sans-serif; min-height:100vh; transition:background .2s,color .2s; }
+  code, .mono { font-family:"Space Mono",ui-monospace,Menlo,monospace; }
   a { color:inherit; }
 
-  .nav { display:flex; justify-content:space-between; align-items:center; padding:1.1rem 1.4rem;
-    border-bottom:1px solid var(--line); position:sticky; top:0; background:rgba(0,0,0,.85); backdrop-filter:blur(8px); z-index:10; }
-  .wordmark { font-family:"Geist Mono",monospace; font-weight:600; letter-spacing:.18em; text-decoration:none; font-size:.85rem; }
-  .wordmark::before { content:""; display:inline-block; width:.55rem; height:.55rem; background:var(--red);
-    border-radius:50%; margin-right:.6rem; }
-  .nav a.back { color:var(--dim); text-decoration:none; font-family:"Geist Mono",monospace; font-size:.75rem; letter-spacing:.1em; }
+  .nav { max-width:46rem; margin:14px auto 0; display:flex; justify-content:space-between; align-items:center; padding:.65rem 1rem .65rem 1.2rem;
+    border:1px solid var(--line); border-radius:999px; position:sticky; top:14px; background:var(--dock); backdrop-filter:blur(16px); z-index:10; }
+  .wordmark { font-family:"Space Mono",monospace; font-weight:700; letter-spacing:.14em; text-decoration:none; font-size:.78rem; display:inline-flex; align-items:center; gap:.55rem; }
+  .wordmark::before { content:""; display:inline-block; width:.5rem; height:.5rem; background:var(--red); border-radius:50%; }
+  .nav-right { display:flex; align-items:center; gap:.8rem; }
+  .nav a.back { color:var(--dim); text-decoration:none; font-family:"Space Mono",monospace; font-size:.7rem; letter-spacing:.1em; }
+  .tgl { font-family:"Space Mono",monospace; font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; padding:6px 12px; background:var(--panel2); color:var(--fg); border:1px solid var(--line); border-radius:999px; cursor:pointer; }
 
-  main { max-width:44rem; margin:0 auto; padding:2.4rem 1.25rem 5rem; }
-  h1 { font-family:"Doto",monospace; font-size:clamp(1.6rem,5vw,2.4rem); letter-spacing:.06em; font-weight:400; }
-  .lbl { color:var(--dim); font-size:.7rem; text-transform:uppercase; letter-spacing:.14em; font-family:"Geist Mono",monospace; }
-  .lbl .dot { display:inline-block; width:.5rem; height:.5rem; background:var(--red); border-radius:50%; margin-right:.5rem; }
+  main { max-width:46rem; margin:0 auto; padding:2.6rem 1.25rem 5rem; }
+  h1 { font-family:"Doto",monospace; font-size:clamp(1.8rem,5vw,2.7rem); letter-spacing:-.01em; font-weight:700; font-variation-settings:"ROND" 100; margin-top:.4rem; }
+  .lbl { color:var(--dim); font-size:.7rem; text-transform:uppercase; letter-spacing:.14em; font-family:"Space Mono",monospace; }
+  .lbl .dot { display:inline-block; width:.45rem; height:.45rem; background:var(--red); border-radius:50%; margin-right:.5rem; vertical-align:1px; }
   .sub { color:var(--dim); margin:.8rem 0 2rem; }
 
   .tabs { display:flex; gap:.5rem; margin-bottom:1.6rem; }
-  .tab { background:var(--panel); border:1px solid var(--line); color:var(--dim); padding:.6rem 1.2rem;
-    border-radius:.5rem; font:inherit; cursor:pointer; font-size:.82rem; letter-spacing:.1em; text-transform:uppercase; }
-  .tab.on { border-color:var(--red); color:var(--fg); }
+  .tab { background:var(--panel); border:1px solid var(--line); color:var(--dim); padding:.55rem 1.15rem;
+    border-radius:999px; font-family:"Space Mono",monospace; cursor:pointer; font-size:.72rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; }
+  .tab.on { background:var(--inv-bg); border-color:transparent; color:var(--inv-fg); }
 
   .field { margin-bottom:1.1rem; }
-  label { display:block; color:var(--dim); font-size:.7rem; text-transform:uppercase; letter-spacing:.12em;
-    font-family:"Geist Mono",monospace; margin-bottom:.4rem; }
+  label { display:block; color:var(--dim); font-size:.68rem; text-transform:uppercase; letter-spacing:.12em;
+    font-family:"Space Mono",monospace; margin-bottom:.4rem; }
   input, textarea, select { width:100%; background:var(--panel); border:1px solid var(--line); color:var(--fg);
-    padding:.7rem .9rem; border-radius:.5rem; font:inherit; }
+    padding:.7rem .95rem; border-radius:16px; font:inherit; }
   input:focus, textarea:focus, select:focus { outline:none; border-color:var(--red); }
-  textarea { min-height:12rem; font-family:"Geist Mono",monospace; font-size:.8rem; line-height:1.45; }
+  textarea { min-height:12rem; font-family:"Space Mono",monospace; font-size:.8rem; line-height:1.45; }
   .hint { color:var(--dim); font-size:.8rem; margin-top:.3rem; }
 
   .file { position:relative; display:inline-block; width:100%; }
   .file input[type=file] { opacity:0; position:absolute; inset:0; cursor:pointer; }
-  .file-label { display:block; border:1px dashed var(--line); color:var(--dim); padding:1rem; border-radius:.5rem;
-    text-align:center; font-family:"Geist Mono",monospace; font-size:.8rem; }
+  .file-label { display:block; border:1px dashed var(--line); color:var(--dim); padding:1rem; border-radius:16px;
+    text-align:center; font-family:"Space Mono",monospace; font-size:.78rem; }
   .file:hover .file-label { border-color:var(--red); color:var(--fg); }
 
-  .btn { background:var(--red); color:#fff; border:0; padding:.7rem 1.5rem; border-radius:.5rem;
-    font:inherit; font-weight:600; cursor:pointer; letter-spacing:.05em; }
+  .btn { background:var(--inv-bg); color:var(--inv-fg); border:0; padding:.75rem 1.6rem; border-radius:999px;
+    font-family:"Space Mono",monospace; font-size:.75rem; font-weight:700; cursor:pointer; letter-spacing:.08em; }
   .btn:disabled { opacity:.5; cursor:not-allowed; }
-  .status { margin-top:1.2rem; padding:1rem; border:1px solid var(--line); border-radius:.5rem;
-    background:var(--panel); font-family:"Geist Mono",monospace; font-size:.85rem; }
-  .status.ok { border-color:rgba(63,185,80,.4); color:var(--green); }
-  .status.err { border-color:rgba(215,25,33,.4); color:var(--red); }
-  .status.warn { border-color:rgba(224,160,48,.35); color:var(--amber); }
+  .status { margin-top:1.2rem; padding:1rem; border:1px solid var(--line); border-radius:18px;
+    background:var(--panel); font-family:"Space Mono",monospace; font-size:.85rem; }
+  .status.ok { border-color:rgba(56,178,104,.45); color:var(--green); }
+  .status.err { border-color:rgba(215,25,33,.45); color:var(--red); }
+  .status.warn { border-color:rgba(224,168,46,.45); color:var(--amber); }
   .status ul { margin:.5rem 0 0 1.2rem; }
   .status li { margin:.2rem 0; }
   .hidden { display:none; }
   .icon-preview { display:flex; align-items:center; gap:1rem; min-height:3rem; }
-  .icon-preview .icon { width:44px; height:44px; border-radius:50%; display:grid; place-items:center; border:1px solid rgba(255,255,255,0.1); color:#fff; }
+  .icon-preview .icon { width:44px; height:44px; border-radius:14px; display:grid; place-items:center; border:1px solid var(--line); color:#fff; }
   .icon-preview .icon .material-symbols-outlined { font-size:22px; }
-  .icon-preview .label { color:var(--dim); font-family:"Geist Mono",monospace; font-size:.8rem; }
+  .icon-preview .label { color:var(--dim); font-family:"Space Mono",monospace; font-size:.8rem; }
 
-  .icon-search { width:100%; background:var(--panel); border:1px solid var(--line); color:var(--fg); padding:.7rem .9rem; border-radius:.5rem; font:inherit; }
+  .icon-search { width:100%; background:var(--panel); border:1px solid var(--line); color:var(--fg); padding:.7rem .95rem; border-radius:16px; font:inherit; }
   .icon-search:focus { outline:none; border-color:var(--red); }
-  .icon-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(3.2rem, 1fr)); gap:.5rem; max-height:16rem; overflow:auto; background:var(--panel); border:1px solid var(--line); border-radius:.5rem; padding:.6rem; }
-  .icon-tile { width:100%; aspect-ratio:1/1; border:1px solid var(--line); background:var(--panel2); border-radius:.5rem; display:grid; place-items:center; cursor:pointer; color:var(--fg); }
-  .icon-tile:hover { border-color:#3a3a3a; }
+  .icon-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(3.2rem, 1fr)); gap:.5rem; max-height:16rem; overflow:auto; background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:.6rem; }
+  .icon-tile { width:100%; aspect-ratio:1/1; border:1px solid var(--line); background:var(--panel2); border-radius:12px; display:grid; place-items:center; cursor:pointer; color:var(--fg); }
+  .icon-tile:hover { border-color:var(--dim); }
   .icon-tile.on { border-color:var(--red); background:var(--panel); }
   .icon-tile .material-symbols-outlined { font-size:22px; }
   .icon-tile-title { display:none; }
+  @media (max-width: 700px) { .nav { margin:10px 10px 0; } }
 </style>
 </head>
 <body>
 
 <header class="nav">
   <a class="wordmark" href="/">NOTHING_MODES</a>
-  <a class="back" href="/library">← BACK TO LIBRARY</a>
+  <div class="nav-right">
+    <a class="back" href="/library">&larr; LIBRARY</a>
+    <button class="tgl" id="theme-toggle" type="button" aria-pressed="false">OLED</button>
+  </div>
 </header>
 
 <main>
@@ -322,6 +330,21 @@ function esc(s) {
 }
 
 document.getElementById('iconFields').classList.toggle('hidden', type !== 'template');
+(function () {
+  const root = document.documentElement;
+  const btn = document.getElementById('theme-toggle');
+  const apply = (t) => {
+    const theme = t === 'light' ? 'light' : 'dark';
+    root.setAttribute('data-theme', theme);
+    if (btn) { btn.setAttribute('aria-pressed', String(theme === 'light')); btn.textContent = theme === 'light' ? 'Paper' : 'OLED'; }
+  };
+  apply(localStorage.getItem('nm-theme') || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
+  if (btn) btn.addEventListener('click', () => {
+    const next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    localStorage.setItem('nm-theme', next);
+    apply(next);
+  });
+})();
 loadIcons();
 </script>
 </body>
