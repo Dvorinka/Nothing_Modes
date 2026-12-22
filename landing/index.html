@@ -3,318 +3,484 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Nothing Modes — Automation for Nothing phones</title>
-<meta name="description" content="Nothing Modes is an open-source Android automation app for Nothing phones. Modes with state restoration, event-based automations, Glyph integration, and optional Shizuku system toggles. GPL-3.0.">
+<title>Nothing Modes - Automation for Nothing phones</title>
+<meta name="description" content="Nothing Modes is an open-source Android automation app for Nothing phones. Persistent modes, Visual Flow dry-run simulator, Quick Deck & Ultra Dim, Glyph Studio, and optional Shizuku toggles. GPL-3.0.">
 <meta name="theme-color" content="#000000">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Nothing Modes — Automation for Nothing phones">
-<meta property="og:description" content="Open-source Android automation for Nothing phones. Modes, automations, Glyph integration, Shizuku. GPL-3.0.">
-<meta property="og:image" content="shots/home.png">
+<meta property="og:title" content="Nothing Modes - Automation for Nothing phones">
+<meta property="og:description" content="Pure Nothing 3.0 automation: modes with automatic revert, Visual Flow simulator, Glyph Studio, and optional Shizuku. Offline, GPL-3.0.">
+<meta property="og:image" content="shots/og-card.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="shots/home.png">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23000'/%3E<circle cx='16.0' cy='7.6' r='1.5' fill='%23D71921'/><circle cx='11.8' cy='11.8' r='1.5' fill='%23D71921'/><circle cx='16.0' cy='11.8' r='1.5' fill='%23D71921'/><circle cx='20.2' cy='11.8' r='1.5' fill='%23D71921'/><circle cx='7.6' cy='16.0' r='1.5' fill='%23D71921'/><circle cx='11.8' cy='16.0' r='1.5' fill='%23D71921'/><circle cx='16.0' cy='16.0' r='1.5' fill='%23D71921'/><circle cx='20.2' cy='16.0' r='1.5' fill='%23D71921'/><circle cx='24.4' cy='16.0' r='1.5' fill='%23D71921'/><circle cx='11.8' cy='20.2' r='1.5' fill='%23D71921'/><circle cx='16.0' cy='20.2' r='1.5' fill='%23D71921'/><circle cx='20.2' cy='20.2' r='1.5' fill='%23D71921'/><circle cx='16.0' cy='24.4' r='1.5' fill='%23D71921'/>%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=2">
+<meta name="twitter:image" content="shots/og-card.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23000'/%3E<circle cx='16.0' cy='7.6' r='1.7' fill='%23D71921'/><circle cx='11.8' cy='11.8' r='1.7' fill='%23D71921'/><circle cx='16.0' cy='11.8' r='1.7' fill='%23D71921'/><circle cx='20.2' cy='11.8' r='1.7' fill='%23D71921'/><circle cx='7.6' cy='16.0' r='1.7' fill='%23D71921'/><circle cx='11.8' cy='16.0' r='1.7' fill='%23D71921'/><circle cx='16.0' cy='16.0' r='1.7' fill='%23D71921'/><circle cx='20.2' cy='16.0' r='1.7' fill='%23D71921'/><circle cx='24.4' cy='16.0' r='1.7' fill='%23D71921'/><circle cx='11.8' cy='20.2' r='1.7' fill='%23D71921'/><circle cx='16.0' cy='20.2' r='1.7' fill='%23D71921'/><circle cx='20.2' cy='20.2' r='1.7' fill='%23D71921'/><circle cx='16.0' cy='24.4' r='1.7' fill='%23D71921'/>%3C/svg%3E">
+<link rel="stylesheet" href="styles.css?v=3">
 <script src="https://rybbit.tdvorak.dev/api/script.js" data-site-id="fe8285816716" defer></script>
 </head>
 <body>
 
 <a class="skip" href="#main">Skip to content</a>
 
-<header class="nav" role="banner">
-  <a class="wordmark" href="#top" aria-label="Nothing Modes home">NOTHING_MODES</a>
-  <nav aria-label="Primary">
-    <a href="#features">FEATURES</a>
-    <a href="#glyph">GLYPH</a>
-    <a href="library">LIBRARY</a>
-    <a href="#download">DOWNLOAD</a>
-    <a class="gh" href="https://github.com/Dvorinka/Nothing_Modes" aria-label="GitHub repository" target="_blank" rel="noopener">
-      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 .5C5.7.5.5 5.7.5 12c0 5.1 3.3 9.4 7.9 10.9.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.4-3.9-1.4-.5-1.3-1.3-1.7-1.3-1.7-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17 5 18 5.3 18 5.3c.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6 4.6-1.5 7.9-5.8 7.9-10.9C23.5 5.7 18.3.5 12 .5z"/></svg>
+<div class="nav-shell">
+  <header class="nav" role="banner">
+    <a class="wordmark" href="#top" aria-label="Nothing Modes home">
+      <svg width="20" height="20" viewBox="30 30 48 48" aria-hidden="true" focusable="false">
+        <circle cx="54" cy="40" r="3.2" fill="#D71921"/>
+        <circle cx="47" cy="47" r="3.2" fill="#D71921"/><circle cx="54" cy="47" r="3.2" fill="#D71921"/><circle cx="61" cy="47" r="3.2" fill="#D71921"/>
+        <circle cx="40" cy="54" r="3.2" fill="#D71921"/><circle cx="47" cy="54" r="3.2" fill="#D71921"/><circle cx="54" cy="54" r="3.2" fill="#D71921"/><circle cx="61" cy="54" r="3.2" fill="#D71921"/><circle cx="68" cy="54" r="3.2" fill="#D71921"/>
+        <circle cx="47" cy="61" r="3.2" fill="#D71921"/><circle cx="54" cy="61" r="3.2" fill="#D71921"/><circle cx="61" cy="61" r="3.2" fill="#D71921"/>
+        <circle cx="54" cy="68" r="3.2" fill="#D71921"/>
+      </svg>
+      <span>NOTHING_MODES</span>
     </a>
-    <div class="nav-toggles">
-      <button class="tgl" id="theme-toggle" type="button" aria-pressed="false" aria-label="Toggle light theme" title="Dark / light">◐</button>
+
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#flow">FLOW</a>
+      <a href="#features">MODULES</a>
+      <a href="#themes">THEMES</a>
+      <a href="#glyph">GLYPH</a>
+      <a href="library">LIBRARY</a>
+      <a href="#download">INSTALL</a>
+      <a class="gh" href="https://github.com/Dvorinka/Nothing_Modes" aria-label="GitHub repository" target="_blank" rel="noopener">
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 .5C5.7.5.5 5.7.5 12c0 5.1 3.3 9.4 7.9 10.9.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.4-3.9-1.4-.5-1.3-1.3-1.7-1.3-1.7-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17 5 18 5.3 18 5.3c.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6 4.6-1.5 7.9-5.8 7.9-10.9C23.5 5.7 18.3.5 12 .5z"/></svg>
+      </a>
+    </nav>
+
+    <div class="theme-seg" role="group" aria-label="Appearance">
+      <button class="theme-opt" type="button" data-set-theme="dark" aria-pressed="true">OLED</button>
+      <button class="theme-opt" type="button" data-set-theme="light" aria-pressed="false">Paper</button>
     </div>
-  </nav>
-</header>
+  </header>
+</div>
 
 <main id="main">
 
 <!-- HERO -->
 <section class="hero" id="top">
   <div class="dotgrid" aria-hidden="true"></div>
-  <div class="hero-inner">
-    <p class="mono-label"><span class="reddot" aria-hidden="true"></span>AUTOMATION FOR NOTHING PHONES</p>
-    <h1 class="doto">EVERY STATE.<br>AUTOMATED.</h1>
-    <p class="sub">Modes persist and restore. Modes fire on real events. Glyph lights respond. One open app, no cloud, no telemetry.</p>
-    <div class="cta-row">
-      <a class="btn btn-primary" href="https://github.com/Dvorinka/Nothing_Modes/releases/latest" target="_blank" rel="noopener">DOWNLOAD APK</a>
-      <a class="btn btn-outline" href="https://github.com/Dvorinka/Nothing_Modes" target="_blank" rel="noopener">VIEW ON GITHUB</a>
+  <div class="wrap hero-grid">
+    <div>
+      <p class="hero-badge mono-label"><span class="dot-red" aria-hidden="true"></span>V0.20.0 &middot; PURE NOTHING 3.0</p>
+      <h1 class="doto">EVERY STATE.<br>AUTOMATED.</h1>
+      <p class="hero-sub">Modes snapshot and restore your phone cleanly. Visual Flow lets you simulate every gate before it fires. Glyph lights and Quick Deck respond immediately. Offline, open source, zero trackers.</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="#download">GET NOTHING MODES</a>
+        <a class="btn btn-outline" href="https://play.google.com/store/apps/details?id=com.tdvorak.nothingmodes" target="_blank" rel="noopener">GOOGLE PLAY</a>
+        <a class="btn btn-outline" href="https://github.com/Dvorinka/Nothing_Modes" target="_blank" rel="noopener">GITHUB</a>
+      </div>
+
+      <div class="hero-metrics" aria-label="Capabilities">
+        <div class="metric-cell"><div class="metric-v">32</div><div class="metric-k">Triggers</div></div>
+        <div class="metric-cell"><div class="metric-v">36+</div><div class="metric-k">Conditions</div></div>
+        <div class="metric-cell"><div class="metric-v">89</div><div class="metric-k">Actions</div></div>
+        <div class="metric-cell"><div class="metric-v">GPL</div><div class="metric-k">3.0 Offline</div></div>
+      </div>
     </div>
 
-    <div class="shots" aria-label="App screenshots">
-      <figure class="shot shot-1">
-        <img src="shots/home.png" alt="Nothing Modes home screen listing active modes" loading="eager" width="270" height="600">
-        <figcaption class="mono-label">HOME</figcaption>
-      </figure>
-      <figure class="shot shot-2">
-        <img src="shots/detail.png" alt="Mode detail screen showing persistent state configuration" loading="lazy" width="270" height="600">
-        <figcaption class="mono-label">MODE DETAIL</figcaption>
-      </figure>
-      <figure class="shot shot-3">
-        <img src="shots/builder.png" alt="Mode builder with WHEN, ONLY IF, THEN blocks" loading="lazy" width="270" height="600">
-        <figcaption class="mono-label">MODE BUILDER</figcaption>
-      </figure>
-      <figure class="shot shot-4">
-        <img src="shots/catalog.png" alt="Action catalog with capability badges" loading="lazy" width="270" height="600">
-        <figcaption class="mono-label">CATALOG</figcaption>
-      </figure>
+    <div class="hero-stage">
+      <div class="phone-bezel">
+        <div class="phone-viewport">
+          <div class="phone-punch" aria-hidden="true"></div>
+          <img id="hero-shot" src="shots/home.png" alt="Nothing Modes home screen in OLED Dark showing active Sleep mode" width="540" height="1200" loading="eager">
+        </div>
+      </div>
+      <div class="screen-tabs" role="group" aria-label="Preview screens">
+        <button class="screen-tab" type="button" data-screen="home" aria-pressed="true">Home</button>
+        <button class="screen-tab" type="button" data-screen="flow" aria-pressed="false">Flow</button>
+        <button class="screen-tab" type="button" data-screen="quick-deck" aria-pressed="false">Quick Deck</button>
+        <button class="screen-tab" type="button" data-screen="builder" aria-pressed="false">Builder</button>
+        <button class="screen-tab" type="button" data-screen="glyph" aria-pressed="false">Glyph</button>
+      </div>
     </div>
   </div>
 </section>
 
-<!-- STAT STRIP -->
-<section class="strip" aria-label="Capabilities">
-  <div class="strip-inner mono">
-    32 TRIGGERS <span aria-hidden="true">·</span> 36+ CONDITIONS <span aria-hidden="true">·</span> 89 ACTIONS <span aria-hidden="true">·</span> GPL-3.0 <span aria-hidden="true">·</span> OFFLINE <span aria-hidden="true">·</span> NO TELEMETRY
+<!-- INTERACTIVE VISUAL FLOW SIMULATOR -->
+<section class="section" id="flow">
+  <div class="wrap">
+    <header class="section-head">
+      <p class="mono-label"><span class="dot-red" aria-hidden="true"></span>INTERACTIVE SIMULATOR</p>
+      <h2 class="h2">Dry-run every branch before it fires.</h2>
+      <p class="section-sub">Toggle the simulated device state below. Modes evaluate gates cleanly per step and read back every restored setting on exit.</p>
+    </header>
+
+    <div class="flow-shell">
+      <div class="flow-board">
+        <div class="flow-toolbar">
+          <span class="mono-label"><span class="dot-red" aria-hidden="true"></span>SLEEP FLOW</span>
+          <div class="flow-toggles">
+            <button class="sim-pill" id="sim-wifi" type="button" aria-pressed="true"><span class="dot-green" aria-hidden="true"></span>Wi-Fi: Home</button>
+            <button class="sim-pill" id="sim-bat" type="button" aria-pressed="false"><span class="dot-amber" aria-hidden="true"></span>Battery &lt; 30%</button>
+          </div>
+        </div>
+
+        <div class="flow-diagram">
+          <div class="flow-node on-green" id="node-trigger">
+            <div class="flow-node-k"><span><span class="dot-red" aria-hidden="true"></span> 01 / WHEN TRIGGER</span><span>ARMED</span></div>
+            <div class="flow-node-v">Time window 06:00-18:00 (or Alarm dismissed)</div>
+          </div>
+          <div class="flow-pipe" id="pipe-1"></div>
+          <div class="flow-node on-green" id="node-cond">
+            <div class="flow-node-k"><span><span class="dot-green" aria-hidden="true"></span> 02 / ONLY IF</span><span id="cond-state">TRUE</span></div>
+            <div class="flow-node-v">Wi-Fi connected (Home)</div>
+          </div>
+          <div class="flow-pipe" id="pipe-2"></div>
+          <div class="flow-branch-row">
+            <div class="flow-node on-green" id="node-apply">
+              <div class="flow-node-k"><span>03 / APPLY</span><span id="apply-state">3 STEPS</span></div>
+              <div class="flow-node-v">DND Priority + Brightness 15% + Ultra Dim 50%</div>
+            </div>
+            <div class="flow-node is-skip" id="node-branch">
+              <div class="flow-node-k"><span id="branch-tag">SKIP NO</span><span>IF BAT &lt; 30%</span></div>
+              <div class="flow-node-v">Battery Saver</div>
+            </div>
+          </div>
+          <div class="flow-pipe" id="pipe-3"></div>
+          <div class="flow-node on-green" id="node-restore">
+            <div class="flow-node-k"><span>04 / RESTORE LOOP</span><span id="restore-state">READ-BACK 3</span></div>
+            <div class="flow-node-v" id="restore-desc">Snapshots and verifies 3 settings when the mode ends.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flow-side">
+        <article class="step-card">
+          <p class="mono-label">01 / WHEN</p>
+          <h3>Explicit triggers</h3>
+          <p>Time windows, cron schedules, geofences, alarm dismissed, battery and charging edges, notifications, calls, SMS, foreground app, connectivity, and flip-to-glyph.</p>
+        </article>
+        <article class="step-card">
+          <p class="mono-label">02 / ONLY IF</p>
+          <h3>Composable gates</h3>
+          <p>36+ condition types combine with AND, OR, and NOT logic. Per-action guards let individual steps skip cleanly without breaking the whole mode.</p>
+        </article>
+        <article class="step-card">
+          <p class="mono-label">03 / THEN + REVERT</p>
+          <h3>Deterministic execution</h3>
+          <p>89 actions with step delays, retry/stop policies, priority conflict handling, and read-back verification when a mode restores your phone.</p>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HARDWARE MODULE BENTO GRID -->
+<section class="section" id="features">
+  <div class="wrap">
+    <header class="section-head">
+      <p class="mono-label"><span class="dot-red" aria-hidden="true"></span>HARDWARE MODULES</p>
+      <h2 class="h2">Engineered like a system app.</h2>
+    </header>
+
+    <div class="bento">
+      <article class="mod mod-inv span-2">
+        <div class="mod-head">
+          <span class="mono-label"><span class="dot-red" aria-hidden="true"></span>ACTIVE MODE ENGINE</span>
+          <span class="inv-pill">REVERT ON EXIT</span>
+        </div>
+        <div>
+          <h3>Persistent modes with automatic state restoration</h3>
+          <p>Sleep, Work, Driving, or Gaming. Each mode snapshots the settings it touches, resolves priority conflicts deterministically, and verifies restored values when it ends. Pause with live countdowns or extend in one tap.</p>
+          <div class="dot-rail" aria-hidden="true">
+            <i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="red"></i>
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          </div>
+        </div>
+      </article>
+
+      <article class="mod">
+        <div class="mod-head">
+          <span class="mono-label">STUDIO</span>
+          <span class="chip-tag green">AUTO-REPOST</span>
+        </div>
+        <div>
+          <h3>Quick Deck &amp; Ultra Dim</h3>
+          <p>Push OLED brightness below hardware minimum with a 21-tick dimmer ruler and swipe-repost notification recovery.</p>
+          <svg class="mini-ruler" viewBox="0 0 280 46" aria-hidden="true">
+            <line x1="12" y1="30" x2="12" y2="12" stroke="currentColor" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/>
+            <line x1="37" y1="30" x2="37" y2="21" stroke="currentColor" stroke-opacity=".3" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="62" y1="30" x2="62" y2="17" stroke="currentColor" stroke-opacity=".4" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="87" y1="30" x2="87" y2="21" stroke="currentColor" stroke-opacity=".3" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="112" y1="30" x2="112" y2="12" stroke="currentColor" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/>
+            <line x1="137" y1="30" x2="137" y2="21" stroke="currentColor" stroke-opacity=".3" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="162" y1="30" x2="162" y2="8" stroke="#D71921" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="162" cy="8" r="4" fill="#D71921"/>
+            <line x1="187" y1="30" x2="187" y2="21" stroke="currentColor" stroke-opacity=".3" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="212" y1="30" x2="212" y2="17" stroke="currentColor" stroke-opacity=".4" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="237" y1="30" x2="237" y2="21" stroke="currentColor" stroke-opacity=".3" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="262" y1="30" x2="262" y2="12" stroke="currentColor" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/>
+            <text x="12" y="43" fill="currentColor" opacity=".5" font-family="Space Mono, monospace" font-size="9">0</text>
+            <text x="106" y="43" fill="currentColor" opacity=".5" font-family="Space Mono, monospace" font-size="9">25</text>
+            <text x="155" y="43" fill="#D71921" font-family="Space Mono, monospace" font-size="9" font-weight="700">50</text>
+            <text x="252" y="43" fill="currentColor" opacity=".5" font-family="Space Mono, monospace" font-size="9">75</text>
+          </svg>
+        </div>
+      </article>
+
+      <article class="mod">
+        <div class="mod-head">
+          <span class="mono-label">SHIZUKU</span>
+          <span class="chip-tag amber">OPTIONAL</span>
+        </div>
+        <div>
+          <h3>Privileged system toggles</h3>
+          <p>Wi-Fi, Bluetooth, mobile data, airplane mode, battery saver, AOD, refresh rate, and Nothing OS flags via Shizuku. Clean settings-panel fallbacks without it.</p>
+        </div>
+      </article>
+
+      <article class="mod">
+        <div class="mod-head">
+          <span class="mono-label">PORTABILITY</span>
+          <span class="chip-tag green">AES-256-GCM</span>
+        </div>
+        <div>
+          <h3>Variables &amp; encrypted backups</h3>
+          <p>Reuse dynamic tokens across templates and conditions, then export everything as plain JSON or passphrase-encrypted archives.</p>
+        </div>
+        <div class="code-pill">
+          <span style="color:var(--red-ink)">{var_home_note}</span>
+          <span style="color:var(--green-ink)">ready</span>
+        </div>
+      </article>
+
+      <article class="mod">
+        <div class="mod-head">
+          <span class="mono-label">WIDGETS</span>
+          <span class="chip-tag">GLANCE 2X2</span>
+        </div>
+        <div>
+          <h3>Theme-aware home widgets</h3>
+          <p>Pin quick mode toggles and Ultra Dim controls straight to your launcher in matching OLED Dark and Warm Paper Light styles.</p>
+        </div>
+        <div class="glance-row-pair" aria-hidden="true">
+          <div class="mini-widget dark">
+            <span style="color:#D71921;font-weight:700">MODES</span>
+            <div class="mini-widget-bar"><span>Sleep</span><span style="color:#6ce29a">ON</span></div>
+          </div>
+          <div class="mini-widget light">
+            <span style="color:#D71921;font-weight:700">MODES</span>
+            <div class="mini-widget-bar"><span>Sleep</span><span style="color:#1b6b3b">ON</span></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="mod span-2">
+        <div class="mod-head">
+          <span class="mono-label">HONEST TELEMETRY</span>
+          <span class="chip-tag">ZERO TRACKERS</span>
+        </div>
+        <div>
+          <h3>Know exactly why a mode fired or skipped</h3>
+          <p>Live "Will it fire now?" diagnostics, calm duplicate-edge logging, unlock-replay accounting, and hardware capability probes. Nothing runs hidden in the cloud, and opt-in crash reports prompt explicitly before sending a single byte.</p>
+        </div>
+      </article>
+
+      <article class="mod">
+        <div class="mod-head">
+          <span class="mono-label">CATALOG</span>
+          <span class="chip-tag red">V0.20</span>
+        </div>
+        <div>
+          <div class="doto" style="font-size:3.6rem;line-height:1;">89</div>
+          <p>Action types verified against real Android APIs, Nothing Glyph SDK, and optional Shizuku transport.</p>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- DUAL THEME SWITCHER -->
+<section class="section" id="themes">
+  <div class="wrap">
+    <header class="section-head">
+      <p class="mono-label"><span class="dot-red" aria-hidden="true"></span>APPEARANCE</p>
+      <h2 class="h2">OLED Dark &amp; Warm Paper Light.</h2>
+      <p class="section-sub">Click either hardware finish below to switch the live page theme and hero preview.</p>
+    </header>
+
+    <div class="theme-cards">
+      <button class="theme-card oled active" type="button" data-theme-card="dark" aria-pressed="true">
+        <div class="theme-card-top">
+          <div>
+            <h3>OLED Dark</h3>
+            <p>#000000 canvas, matte #111114 modules, white hierarchy.</p>
+          </div>
+          <span class="chip-tag red">DARK</span>
+        </div>
+        <div class="theme-pair-shots">
+          <img src="shots/home.png" alt="Home screen in OLED Dark" width="540" height="1200" loading="lazy">
+          <img src="shots/detail.png" alt="Mode detail in OLED Dark" width="540" height="1200" loading="lazy">
+        </div>
+      </button>
+
+      <button class="theme-card paper" type="button" data-theme-card="light" aria-pressed="false">
+        <div class="theme-card-top">
+          <div>
+            <h3>Warm Paper</h3>
+            <p>#F3F3EF canvas, crisp white cards, #111114 ink.</p>
+          </div>
+          <span class="chip-tag" style="background:#eaeae4;color:#111114;border-color:rgba(17,17,20,.14)">LIGHT</span>
+        </div>
+        <div class="theme-pair-shots">
+          <img src="shots/home-light.png" alt="Home screen in Warm Paper Light" width="540" height="1200" loading="lazy">
+          <img src="shots/detail-light.png" alt="Mode detail in Warm Paper Light" width="540" height="1200" loading="lazy">
+        </div>
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- INTERACTIVE GLYPH STUDIO -->
+<section class="section" id="glyph">
+  <div class="wrap">
+    <div class="glyph-grid">
+      <div>
+        <p class="mono-label"><span class="dot-red" aria-hidden="true"></span>GLYPH STUDIO</p>
+        <h2 class="h2">Light as a first-class output.</h2>
+        <p class="section-sub">Address rear light-stripe zones A-E or paint animated 3-frame matrix patterns directly inside Studio. Tap any dot on the matrix to toggle it, or switch between Phone (3) and Phone (4a) Pro layouts.</p>
+
+        <div class="zones-strip" id="zones-strip" aria-label="Interactive Light-Stripe Zones A through E">
+          <button class="zone-bar on" type="button" data-zone="A" aria-pressed="true"><div class="zone-led"></div><span class="mono">Zone A</span></button>
+          <button class="zone-bar on" type="button" data-zone="B" aria-pressed="true"><div class="zone-led"></div><span class="mono">Zone B</span></button>
+          <button class="zone-bar" type="button" data-zone="C" aria-pressed="false"><div class="zone-led"></div><span class="mono">Zone C</span></button>
+          <button class="zone-bar on" type="button" data-zone="D" aria-pressed="true"><div class="zone-led"></div><span class="mono">Zone D</span></button>
+          <button class="zone-bar" type="button" data-zone="E" aria-pressed="false"><div class="zone-led"></div><span class="mono">Zone E</span></button>
+        </div>
+
+        <p class="glyph-note">Nothing OS reserves the rear Glyph Matrix for <strong>one selected toy at a time</strong>. Select <strong>Nothing Modes</strong> under <em>Settings &rarr; Glyph Interface &rarr; Glyph Toys</em> so frames reach the LEDs. If another toy owns the slot, actions report it honestly instead of pretending to render.</p>
+      </div>
+
+      <div class="glyph-panel">
+        <div class="glyph-controls" role="group" aria-label="Matrix size">
+          <button class="glyph-btn" type="button" data-matrix-size="25" aria-pressed="true">25x25 Phone (3)</button>
+          <button class="glyph-btn" type="button" data-matrix-size="13" aria-pressed="false">13x13 4a Pro</button>
+        </div>
+        <div class="matrix-housing">
+          <div class="matrix" id="matrix" role="img" aria-label="Interactive circular Glyph Matrix canvas"></div>
+        </div>
+        <div class="glyph-controls" role="group" aria-label="Glyph presets">
+          <button class="glyph-btn" type="button" data-preset="ring" aria-pressed="true">Ring</button>
+          <button class="glyph-btn" type="button" data-preset="sleep" aria-pressed="false">Sleep</button>
+          <button class="glyph-btn" type="button" data-preset="battery" aria-pressed="false">Battery</button>
+          <button class="glyph-btn" type="button" data-preset="check" aria-pressed="false">Check</button>
+          <button class="glyph-btn" type="button" data-preset="pulse" aria-pressed="false">Pulse</button>
+          <button class="glyph-btn" type="button" data-preset="bolt" aria-pressed="false">Bolt</button>
+          <button class="glyph-btn" type="button" data-preset="clear" aria-pressed="false">Clear</button>
+        </div>
+        <p class="mono-label" id="matrix-meta">25 X 25 &middot; TAP OR HOVER DOTS</p>
+      </div>
+    </div>
   </div>
 </section>
 
 <!-- LAUNCH FILM -->
-<section class="film" id="film">
-  <header class="section-head">
-    <p class="mono-label"><span class="reddot" aria-hidden="true"></span>LAUNCH FILM</p>
-    <h2 class="h2">Every state, in twenty seconds.</h2>
-  </header>
-  <div class="film-inner">
+<section class="section" id="film">
+  <div class="wrap">
+    <header class="section-head">
+      <p class="mono-label"><span class="dot-red" aria-hidden="true"></span>LAUNCH FILM</p>
+      <h2 class="h2">Every state, in twenty seconds.</h2>
+    </header>
     <figure class="film-frame">
-      <video src="brag.mp4" poster="brag.jpg" controls playsinline preload="metadata" width="1920" height="1080" aria-label="Nothing Modes launch film — modes, Glyph lights, and system toggles in twenty seconds"></video>
-      <figcaption class="mono-label">LAUNCH FILM · 20S · SOUND ON</figcaption>
+      <video src="brag.mp4" poster="brag.jpg" controls playsinline preload="metadata" width="1920" height="1080" aria-label="Nothing Modes launch film - modes, Glyph lights, and system toggles in twenty seconds"></video>
+      <figcaption class="mono-label">
+        <span>LAUNCH FILM &middot; 20S</span>
+        <span>SOUND ON</span>
+      </figcaption>
     </figure>
   </div>
 </section>
 
-<!-- HOW IT WORKS -->
-<section class="how" id="how">
-  <header class="section-head">
-    <p class="mono-label"><span class="reddot" aria-hidden="true"></span>HOW IT WORKS</p>
-    <h2 class="h2">Explicit semantics. Deterministic execution.</h2>
-  </header>
-  <div class="how-grid">
-    <article class="how-step">
-      <p class="mono-label step-tag">01 / WHEN</p>
-      <p class="how-desc">A trigger fires the mode. Time windows, boot, battery level, screen state, notifications, calls, SMS, connectivity, app opens, geofences, flip-to-glyph.</p>
-    </article>
-    <div class="how-arrow" aria-hidden="true">→</div>
-    <article class="how-step">
-      <p class="mono-label step-tag">02 / ONLY IF</p>
-      <p class="how-desc">Conditions gate execution. Thirty-six-plus condition types compose with AND, OR, and NOT logic. A mode only acts when the gate holds.</p>
-    </article>
-    <div class="how-arrow" aria-hidden="true">→</div>
-    <article class="how-step">
-      <p class="mono-label step-tag">03 / THEN</p>
-      <p class="how-desc">Actions run in order. Eighty-nine action types, from toggles and variables to Glyph patterns and Shizuku-backed system changes.</p>
-    </article>
-  </div>
-</section>
-
-<!-- FEATURES -->
-<section class="features" id="features">
-  <header class="section-head">
-    <p class="mono-label"><span class="reddot" aria-hidden="true"></span>FEATURES</p>
-    <h2 class="h2">Built for control, not for show.</h2>
-  </header>
-  <div class="card-grid">
-    <article class="card span-2">
-      <div class="card-head">
-        <p class="mono-label"><span class="reddot" aria-hidden="true"></span>MODES</p>
-        <p class="mono-label card-index">N° 01</p>
-      </div>
-      <h3 class="h3">Persistent state, automatic restore</h3>
-      <p class="card-body">Sleep, Work, Gaming. A mode holds a set of toggles and reverts every one of them when it ends. No leftover state, no surprises.</p>
-    </article>
-    <article class="card">
-      <div class="card-head">
-        <p class="mono-label">GLYPH</p>
-        <p class="mono-label card-index">N° 02</p>
-      </div>
-      <h3 class="h3">Nothing Glyph integration</h3>
-      <p class="card-body">Drive light stripe zones A–E, the Glyph Matrix, and Glyph Toys from any mode. Patterns, countdowns, breathing effects.</p>
-    </article>
-    <article class="card">
-      <div class="card-head">
-        <p class="mono-label">SHIZUKU</p>
-        <p class="mono-label card-index">N° 03</p>
-      </div>
-      <h3 class="h3">Optional system-level toggles</h3>
-      <p class="card-body">Airplane mode, hotspot, NFC and more via Shizuku. Without it, the app degrades gracefully — every other path still works.</p>
-    </article>
-    <article class="card">
-      <div class="card-head">
-        <p class="mono-label">CAPABILITY</p>
-        <p class="mono-label card-index">N° 04</p>
-      </div>
-      <h3 class="h3">Asks the device, never guesses</h3>
-      <p class="card-body">Capability detection probes what the hardware and OS actually support. Modes expose only what works on this phone, today.</p>
-    </article>
-    <article class="card">
-      <div class="card-head">
-        <p class="mono-label">PORTABILITY</p>
-        <p class="mono-label card-index">N° 05</p>
-      </div>
-      <h3 class="h3">Import, export, share</h3>
-      <p class="card-body">Automations are JSON. Export a mode, send it to a friend, drop it back in. A template catalog ships in-app for common flows.</p>
-    </article>
-    <article class="card">
-      <div class="card-head">
-        <p class="mono-label">ENGINE</p>
-        <p class="mono-label card-index">N° 06</p>
-      </div>
-      <h3 class="h3">Priority and cooldown</h3>
-      <p class="card-body">Deterministic conflict resolution. Higher-priority modes win. Cooldowns prevent flapping. Behaviour is repeatable, not racy.</p>
-    </article>
-    <article class="card-stat span-2">
-      <p class="stat-num">89</p>
-      <p class="stat-label">Action types</p>
-    </article>
-  </div>
-</section>
-
-<!-- LIBRARY -->
-<section class="library" id="library">
-  <header class="section-head">
-    <p class="mono-label"><span class="reddot" aria-hidden="true"></span>LIBRARY</p>
-    <h2 class="h2">Built by the community.</h2>
-  </header>
-  <div class="library-grid" id="library-preview" aria-live="polite">
-    <article class="library-placeholder">
-      <p class="mono-label">LOADING...</p>
-    </article>
-  </div>
-  <div class="library-cta">
-    <a class="btn btn-outline" href="library">BROWSE LIBRARY</a>
-  </div>
-</section>
-
-<!-- GLYPH -->
-<section class="glyph" id="glyph">
-  <header class="section-head">
-    <p class="mono-label"><span class="reddot" aria-hidden="true"></span>GLYPH</p>
-    <h2 class="h2">Light as a first-class output.</h2>
-  </header>
-  <div class="glyph-layout">
-    <div class="glyph-text">
-      <p class="glyph-p">Nothing phones expose their LED hardware to apps. Nothing Modes treats that surface like any other actuator — addressable from modes, scriptable from the builder.</p>
-      <dl class="glyph-list">
-        <div><dt class="mono-label">STRIPE ZONES A–E</dt><dd>Independent brightness control over each segment of the rear light strip.</dd></div>
-        <div><dt class="mono-label">GLYPH MATRIX</dt><dd>25×25 on Phone 3, 13×13 on Phone 4a Pro. Per-dot addressing for patterns, glyphs and animations.</dd></div>
-        <div><dt class="mono-label">GLYPH TOYS</dt><dd>Nothing Modes ships its own toy — text, marquee, progress rings, battery arc, icons — rendered on the matrix itself.</dd></div>
-      </dl>
-      <p class="glyph-note">Fair warning: Nothing reserves the lights for one selected toy at a time. Glyph actions are visible while <strong>Nothing Modes</strong> is picked as the Glyph Toy (or Always-on toy) — the app links straight to that picker and shows who owns the matrix. Other apps' toys can't be triggered by us; that's a platform rule, not a missing feature.</p>
-      <p class="glyph-fine">Hover the matrix. Each dot is a real addressable pixel.</p>
+<!-- COMMUNITY LIBRARY -->
+<section class="section" id="library">
+  <div class="wrap">
+    <header class="section-head">
+      <p class="mono-label"><span class="dot-red" aria-hidden="true"></span>COMMUNITY LIBRARY</p>
+      <h2 class="h2">Ready-made modes &amp; Glyph packs.</h2>
+      <p class="section-sub">Every submission is reviewed before publication and imports cleanly via deep link or JSON.</p>
+    </header>
+    <div class="library-grid" id="library-preview" aria-live="polite">
+      <article class="library-placeholder"><p class="mono-label">Loading templates...</p></article>
     </div>
-    <div class="matrix-wrap" aria-label="Interactive Glyph Matrix, stylised glyph ring, 25 by 25 dots">
-      <div class="matrix" id="matrix" role="img"></div>
-      <p class="mono-label matrix-meta">25 × 25 · PHONE 3</p>
+    <div class="library-cta">
+      <a class="btn btn-primary" href="library">BROWSE LIBRARY</a>
+      <a class="btn btn-outline" href="submit">SUBMIT A FEATURE</a>
     </div>
   </div>
 </section>
 
-<!-- COMPATIBILITY -->
-<section class="compat" id="compat">
-  <header class="section-head">
-    <p class="mono-label"><span class="reddot" aria-hidden="true"></span>COMPATIBILITY</p>
-    <h2 class="h2">What works where.</h2>
-  </header>
-  <div class="board-wrap">
-    <table class="board">
-      <thead>
-        <tr>
-          <th scope="col">N&deg;</th>
-          <th scope="col">DEVICE</th>
-          <th scope="col">STRIPE</th>
-          <th scope="col">MATRIX</th>
-          <th scope="col">TOY</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td class="idx">01</td>
-          <td class="dev">NOTHING PHONE 4B</td>
-          <td class="cap-cell"><i class="cap-dot on" aria-label="supported"></i></td>
-          <td class="cap-cell"><i class="cap-dot" aria-label="not supported"></i></td>
-          <td class="cap-cell"><i class="cap-dot" aria-label="not supported"></i></td>
-        </tr>
-        <tr>
-          <td class="idx">02</td>
-          <td class="dev">NOTHING PHONE 4A PRO</td>
-          <td class="cap-cell"><i class="cap-dot on" aria-label="supported"></i></td>
-          <td class="cap-cell"><i class="cap-dot on" aria-label="supported"></i></td>
-          <td class="cap-cell"><i class="cap-dot on" aria-label="supported"></i></td>
-        </tr>
-        <tr>
-          <td class="idx">03</td>
-          <td class="dev">NOTHING PHONE 4A</td>
-          <td class="cap-cell"><i class="cap-dot on" aria-label="supported"></i></td>
-          <td class="cap-cell"><i class="cap-dot" aria-label="not supported"></i></td>
-          <td class="cap-cell"><i class="cap-dot" aria-label="not supported"></i></td>
-        </tr>
-        <tr>
-          <td class="idx">04</td>
-          <td class="dev">NOTHING PHONE 3</td>
-          <td class="cap-cell"><i class="cap-dot on" aria-label="supported"></i></td>
-          <td class="cap-cell"><i class="cap-dot on" aria-label="supported"></i></td>
-          <td class="cap-cell"><i class="cap-dot on" aria-label="supported"></i></td>
-        </tr>
-        <tr>
-          <td class="idx">05</td>
-          <td class="dev">NOTHING PHONE 3A</td>
-          <td class="cap-cell"><i class="cap-dot on" aria-label="supported"></i></td>
-          <td class="cap-cell"><i class="cap-dot" aria-label="not supported"></i></td>
-          <td class="cap-cell"><i class="cap-dot" aria-label="not supported"></i></td>
-        </tr>
-        <tr>
-          <td class="idx">06</td>
-          <td class="dev">NOTHING PHONE 2A</td>
-          <td class="cap-cell"><i class="cap-dot on" aria-label="supported"></i></td>
-          <td class="cap-cell"><i class="cap-dot" aria-label="not supported"></i></td>
-          <td class="cap-cell"><i class="cap-dot" aria-label="not supported"></i></td>
-        </tr>
-        <tr>
-          <td class="idx">07</td>
-          <td class="dev">NOTHING PHONE 2</td>
-          <td class="cap-cell"><i class="cap-dot on" aria-label="supported"></i></td>
-          <td class="cap-cell"><i class="cap-dot" aria-label="not supported"></i></td>
-          <td class="cap-cell"><i class="cap-dot" aria-label="not supported"></i></td>
-        </tr>
-        <tr>
-          <td class="idx">08</td>
-          <td class="dev">NOTHING PHONE 1</td>
-          <td class="cap-cell"><i class="cap-dot on" aria-label="supported"></i></td>
-          <td class="cap-cell"><i class="cap-dot" aria-label="not supported"></i></td>
-          <td class="cap-cell"><i class="cap-dot" aria-label="not supported"></i></td>
-        </tr>
-        <tr class="any-row">
-          <td class="idx">09</td>
-          <td class="dev">ANY OTHER ANDROID</td>
-          <td class="any-cell" colspan="3">FULL AUTOMATION &middot; NO GLYPH</td>
-        </tr>
-      </tbody>
-    </table>
+<!-- COMPATIBILITY MATRIX -->
+<section class="section" id="compat">
+  <div class="wrap">
+    <header class="section-head">
+      <p class="mono-label"><span class="dot-red" aria-hidden="true"></span>COMPATIBILITY</p>
+      <h2 class="h2">What works where.</h2>
+    </header>
+    <div class="board-wrap">
+      <table class="board">
+        <thead>
+          <tr>
+            <th scope="col">N&deg;</th>
+            <th scope="col">DEVICE</th>
+            <th scope="col">STRIPE</th>
+            <th scope="col">MATRIX</th>
+            <th scope="col">TOY</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td class="idx">01</td><td class="dev">Nothing Phone (4b)</td><td><i class="cap-dot on" aria-label="supported"></i></td><td><i class="cap-dot" aria-label="not supported"></i></td><td><i class="cap-dot" aria-label="not supported"></i></td></tr>
+          <tr><td class="idx">02</td><td class="dev">Nothing Phone (4a) Pro</td><td><i class="cap-dot on" aria-label="supported"></i></td><td><i class="cap-dot on" aria-label="supported"></i></td><td><i class="cap-dot on" aria-label="supported"></i></td></tr>
+          <tr><td class="idx">03</td><td class="dev">Nothing Phone (4a)</td><td><i class="cap-dot on" aria-label="supported"></i></td><td><i class="cap-dot" aria-label="not supported"></i></td><td><i class="cap-dot" aria-label="not supported"></i></td></tr>
+          <tr><td class="idx">04</td><td class="dev">Nothing Phone (3)</td><td><i class="cap-dot on" aria-label="supported"></i></td><td><i class="cap-dot on" aria-label="supported"></i></td><td><i class="cap-dot on" aria-label="supported"></i></td></tr>
+          <tr><td class="idx">05</td><td class="dev">Nothing Phone (3a) / (3a) Pro</td><td><i class="cap-dot on" aria-label="supported"></i></td><td><i class="cap-dot" aria-label="not supported"></i></td><td><i class="cap-dot" aria-label="not supported"></i></td></tr>
+          <tr><td class="idx">06</td><td class="dev">Nothing Phone (2a) / (2a)+</td><td><i class="cap-dot on" aria-label="supported"></i></td><td><i class="cap-dot" aria-label="not supported"></i></td><td><i class="cap-dot" aria-label="not supported"></i></td></tr>
+          <tr><td class="idx">07</td><td class="dev">Nothing Phone (2)</td><td><i class="cap-dot on" aria-label="supported"></i></td><td><i class="cap-dot" aria-label="not supported"></i></td><td><i class="cap-dot" aria-label="not supported"></i></td></tr>
+          <tr><td class="idx">08</td><td class="dev">Nothing Phone (1)</td><td><i class="cap-dot on" aria-label="supported"></i></td><td><i class="cap-dot" aria-label="not supported"></i></td><td><i class="cap-dot" aria-label="not supported"></i></td></tr>
+          <tr><td class="idx">09</td><td class="dev" style="color:var(--ink-2)">Any other Android (9+)</td><td class="any-cell" colspan="3">Full automation &middot; No Glyph hardware</td></tr>
+        </tbody>
+      </table>
+    </div>
   </div>
-  <p class="compat-note mono">CAPABILITY DETECTION PROBES THE DEVICE AT RUNTIME · SUPPORT MAY VARY BY OS BUILD</p>
 </section>
 
-<!-- DOWNLOAD -->
-<section class="download" id="download">
-  <div class="dotgrid" aria-hidden="true"></div>
-  <div class="download-inner">
-    <p class="mono-label"><span class="reddot" aria-hidden="true"></span>DOWNLOAD</p>
-    <h2 class="doto dl-head">GET IT</h2>
-    <p class="mono ver">v0.20.0 <span aria-hidden="true">·</span> ANDROID 9+ <span aria-hidden="true">·</span> ~60 MB <span aria-hidden="true">·</span> GPL-3.0</p>
-    <div class="cta-row">
-      <a class="btn btn-primary" href="https://github.com/Dvorinka/Nothing_Modes/releases/latest" target="_blank" rel="noopener">DOWNLOAD APK</a>
-      <a class="btn btn-outline" href="https://github.com/Dvorinka/Nothing_Modes/releases/latest" target="_blank" rel="noopener">CHANGELOG</a>
+<!-- MULTI-CHANNEL INSTALL -->
+<section class="section" id="download">
+  <div class="wrap">
+    <div class="install-box">
+      <div class="dotgrid" aria-hidden="true"></div>
+      <div class="install-head">
+        <p class="mono-label"><span class="dot-red" aria-hidden="true"></span>INSTALL</p>
+        <h2 class="doto dl-head">GET IT</h2>
+        <p class="mono ver">v0.20.0<span>&middot;</span>ANDROID 9+<span>&middot;</span>~60 MB<span>&middot;</span>GPL-3.0</p>
+      </div>
+
+      <div class="channels">
+        <article class="channel">
+          <span class="chip-tag green">AUTOMATIC</span>
+          <h3>Google Play</h3>
+          <p>Production release live with automatic updates and Play Protect verification.</p>
+          <a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=com.tdvorak.nothingmodes" target="_blank" rel="noopener">OPEN PLAY STORE</a>
+        </article>
+
+        <article class="channel">
+          <span class="chip-tag">DIRECT APK</span>
+          <h3>GitHub Releases</h3>
+          <p>Signed APK ready for sideloading or automated tracking in Obtainium. Includes full release notes and mappings.</p>
+          <a class="btn btn-outline" href="https://github.com/Dvorinka/Nothing_Modes/releases/latest" target="_blank" rel="noopener">DOWNLOAD V0.20.0</a>
+        </article>
+
+        <article class="channel">
+          <span class="chip-tag amber">OPEN REPO</span>
+          <h3>F-Droid</h3>
+          <p>Add our signed repository URL in F-Droid. Shares the exact release key with GitHub APKs.</p>
+          <div class="repo-copy">
+            <code id="fdroid-url">https://nothing-modes.vercel.app/fdroid/</code>
+            <button class="btn btn-outline btn-sm" id="copy-fdroid" type="button">Copy</button>
+          </div>
+          <a class="btn btn-outline" href="https://github.com/Dvorinka/Nothing_Modes/releases/latest" target="_blank" rel="noopener">CHANGELOG</a>
+        </article>
+      </div>
+
+      <p class="sig-note">Pick one channel and stay on it: GitHub APK and F-Droid share one release signature and update each other cleanly. Google Play uses Google Play App Signing, so switching to or from Play requires exporting a backup and reinstalling.</p>
     </div>
-    <p class="dl-note">Live on Google Play, GitHub Releases, and self-hosted F-Droid.</p>
   </div>
 </section>
 
@@ -322,20 +488,19 @@
 
 <footer class="foot" role="contentinfo">
   <div class="foot-inner">
-    <p class="mono">NOTHING MODES — OPEN SOURCE · GPL-3.0 · BY <a href="https://www.tdvorak.dev/" target="_blank" rel="noopener">TDVORAK</a></p>
+    <p class="mono">NOTHING MODES - OPEN SOURCE &middot; GPL-3.0 &middot; BY <a href="https://www.tdvorak.dev/" target="_blank" rel="noopener">TDVORAK</a></p>
     <p class="mono foot-links">
       <a href="https://github.com/Dvorinka/Nothing_Modes" target="_blank" rel="noopener">GITHUB</a>
-      <span aria-hidden="true">·</span>
       <a href="https://github.com/Dvorinka/Nothing_Modes/releases/latest" target="_blank" rel="noopener">RELEASES</a>
-      <span aria-hidden="true">·</span>
+      <a href="library">LIBRARY</a>
+      <a href="submit">SUBMIT</a>
+      <a href="privacy">PRIVACY</a>
       <a href="https://www.tdvorak.dev/" target="_blank" rel="noopener">TDVORAK.DEV</a>
-      <span aria-hidden="true">·</span>
-      <a href="/privacy">PRIVACY</a>
     </p>
     <p class="mono foot-disclaim">Not affiliated with Nothing Technology Limited. "Nothing" and "Glyph" are trademarks of their respective owners.</p>
   </div>
 </footer>
 
-<script src="script.js?v=2" defer></script>
+<script src="script.js?v=3" defer></script>
 </body>
 </html>

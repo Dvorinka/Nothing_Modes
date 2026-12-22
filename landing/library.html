@@ -3,62 +3,64 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nothing Modes — Feature Library</title>
+<title>Nothing Modes - Feature Library</title>
 <meta name="description" content="Community-made modes and glyph designs for Nothing Modes. Every item is reviewed before publication.">
 <meta name="theme-color" content="#000000">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23000'/%3E<circle cx='16.0' cy='7.6' r='1.5' fill='%23D71921'/><circle cx='11.8' cy='11.8' r='1.5' fill='%23D71921'/><circle cx='16.0' cy='11.8' r='1.5' fill='%23D71921'/><circle cx='20.2' cy='11.8' r='1.5' fill='%23D71921'/><circle cx='7.6' cy='16.0' r='1.5' fill='%23D71921'/><circle cx='11.8' cy='16.0' r='1.5' fill='%23D71921'/><circle cx='16.0' cy='16.0' r='1.5' fill='%23D71921'/><circle cx='20.2' cy='16.0' r='1.5' fill='%23D71921'/><circle cx='24.4' cy='16.0' r='1.5' fill='%23D71921'/><circle cx='11.8' cy='20.2' r='1.5' fill='%23D71921'/><circle cx='16.0' cy='20.2' r='1.5' fill='%23D71921'/><circle cx='20.2' cy='20.2' r='1.5' fill='%23D71921'/><circle cx='16.0' cy='24.4' r='1.5' fill='%23D71921'/>%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23000'/%3E<circle cx='16.0' cy='7.6' r='1.7' fill='%23D71921'/><circle cx='11.8' cy='11.8' r='1.7' fill='%23D71921'/><circle cx='16.0' cy='11.8' r='1.7' fill='%23D71921'/><circle cx='20.2' cy='11.8' r='1.7' fill='%23D71921'/><circle cx='7.6' cy='16.0' r='1.7' fill='%23D71921'/><circle cx='11.8' cy='16.0' r='1.7' fill='%23D71921'/><circle cx='16.0' cy='16.0' r='1.7' fill='%23D71921'/><circle cx='20.2' cy='16.0' r='1.7' fill='%23D71921'/><circle cx='24.4' cy='16.0' r='1.7' fill='%23D71921'/><circle cx='11.8' cy='20.2' r='1.7' fill='%23D71921'/><circle cx='16.0' cy='20.2' r='1.7' fill='%23D71921'/><circle cx='20.2' cy='20.2' r='1.7' fill='%23D71921'/><circle cx='16.0' cy='24.4' r='1.7' fill='%23D71921'/>%3C/svg%3E">
 <script src="https://rybbit.tdvorak.dev/api/script.js" data-site-id="fe8285816716" defer></script>
 <style>
-  @font-face { font-family:"Doto"; src:url("fonts/doto.ttf") format("truetype"); font-display:swap; }
-  @font-face { font-family:"Geist Mono"; src:url("fonts/geist_mono_regular.ttf") format("truetype"); font-display:swap; }
-  @font-face { font-family:"Geist Sans"; src:url("fonts/geist_sans_regular.ttf") format("truetype"); font-display:swap; }
-  :root { --bg:#000; --panel:#161616; --panel2:#0f0f0f; --line:#262626; --fg:#fafaf8;
-    --dim:#8a8a8a; --red:#D71921; }
+  @font-face { font-family:"Doto"; src:url("fonts/doto.ttf") format("truetype"); font-weight:400 900; font-display:swap; }
+  @font-face { font-family:"Space Grotesk"; src:url("fonts/space_grotesk.ttf") format("truetype"); font-weight:400 700; font-display:swap; }
+  @font-face { font-family:"Space Mono"; src:url("fonts/space_mono_regular.ttf") format("truetype"); font-weight:400; font-display:swap; }
+  @font-face { font-family:"Space Mono"; src:url("fonts/space_mono_bold.ttf") format("truetype"); font-weight:700; font-display:swap; }
+  :root { --bg:#000000; --panel:#111114; --panel2:#1a1a1f; --line:rgba(255,255,255,0.12); --fg:#ffffff;
+    --dim:#94949c; --red:#D71921; --inv-bg:#ffffff; --inv-fg:#09090b; --dock:rgba(20,20,24,0.88); }
   * { box-sizing:border-box; margin:0; }
-  body { background:var(--bg); color:var(--fg); font:14px/1.55 "Geist Sans",system-ui,sans-serif; min-height:100vh; }
-  code, .mono { font-family:"Geist Mono",ui-monospace,Menlo,monospace; }
+  body { background:var(--bg); color:var(--fg); font:14px/1.55 "Space Grotesk",system-ui,sans-serif; min-height:100vh; transition:background .2s,color .2s; }
+  code, .mono { font-family:"Space Mono",ui-monospace,Menlo,monospace; }
   a { color:inherit; }
 
-  .nav { display:flex; justify-content:space-between; align-items:center; padding:1.1rem 1.4rem;
-    border-bottom:1px solid var(--line); position:sticky; top:0; background:rgba(0,0,0,.85); backdrop-filter:blur(8px); z-index:10; }
-  .wordmark { font-family:"Geist Mono",monospace; font-weight:600; letter-spacing:.18em; text-decoration:none; font-size:.85rem; }
-  .wordmark::before { content:""; display:inline-block; width:.55rem; height:.55rem; background:var(--red);
-    border-radius:50%; margin-right:.6rem; }
-  .nav a.back { color:var(--dim); text-decoration:none; font-family:"Geist Mono",monospace; font-size:.75rem; letter-spacing:.1em; }
+  .nav { max-width:62rem; margin:14px auto 0; display:flex; justify-content:space-between; align-items:center; padding:.65rem 1rem .65rem 1.2rem;
+    border:1px solid var(--line); border-radius:999px; position:sticky; top:14px; background:var(--dock); backdrop-filter:blur(16px); z-index:10; }
+  .wordmark { font-family:"Space Mono",monospace; font-weight:700; letter-spacing:.14em; text-decoration:none; font-size:.78rem; display:inline-flex; align-items:center; gap:.55rem; }
+  .wordmark::before { content:""; display:inline-block; width:.5rem; height:.5rem; background:var(--red); border-radius:50%; }
+  .nav a.back { color:var(--dim); text-decoration:none; font-family:"Space Mono",monospace; font-size:.7rem; letter-spacing:.1em; }
   .nav a.back:hover { color:var(--fg); }
 
-  main { max-width:60rem; margin:0 auto; padding:2.4rem 1.25rem 5rem; }
-  h1 { font-family:"Doto",monospace; font-size:clamp(1.8rem,6vw,3rem); letter-spacing:.06em; font-weight:400; }
-  .lbl { color:var(--dim); font-size:.7rem; text-transform:uppercase; letter-spacing:.14em; font-family:"Geist Mono",monospace; }
-  .lbl .dot { display:inline-block; width:.5rem; height:.5rem; background:var(--red); border-radius:50%; margin-right:.5rem; }
-  .sub { color:var(--dim); margin:.8rem 0 2rem; max-width:36rem; }
+  main { max-width:62rem; margin:0 auto; padding:2.6rem 1.25rem 5rem; }
+  h1 { font-family:"Doto",monospace; font-size:clamp(2rem,6vw,3.4rem); letter-spacing:-.01em; font-weight:700; font-variation-settings:"ROND" 100; margin-top:.4rem; }
+  .lbl { color:var(--dim); font-size:.7rem; text-transform:uppercase; letter-spacing:.14em; font-family:"Space Mono",monospace; }
+  .lbl .dot { display:inline-block; width:.45rem; height:.45rem; background:var(--red); border-radius:50%; margin-right:.5rem; vertical-align:1px; }
+  .sub { color:var(--dim); margin:.8rem 0 2rem; max-width:40rem; }
 
   .tabs { display:flex; gap:.5rem; margin-bottom:1.2rem; }
-  .tab { background:var(--panel); border:1px solid var(--line); color:var(--dim); padding:.6rem 1.2rem;
-    border-radius:.5rem; font:inherit; cursor:pointer; font-size:.82rem; letter-spacing:.1em; text-transform:uppercase; }
-  .tab.on { border-color:var(--red); color:var(--fg); }
+  .tab { background:var(--panel); border:1px solid var(--line); color:var(--dim); padding:.55rem 1.15rem;
+    border-radius:999px; font-family:"Space Mono",monospace; cursor:pointer; font-size:.72rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; }
+  .tab.on { background:var(--inv-bg); border-color:transparent; color:var(--inv-fg); }
   .tab:hover { color:var(--fg); }
+  .tab.on:hover { color:var(--inv-fg); }
 
   .toolbar { display:flex; gap:.6rem; margin-bottom:1.2rem; flex-wrap:wrap; align-items:center; }
   .toolbar input, .toolbar select { flex:1; min-width:160px; background:var(--panel); border:1px solid var(--line);
-    color:var(--fg); padding:.6rem .9rem; border-radius:.5rem; font:inherit; }
-  .toolbar input:focus, .toolbar select:focus { outline:none; border-color:#444; }
+    color:var(--fg); padding:.65rem 1rem; border-radius:16px; font:inherit; }
+  .toolbar input:focus, .toolbar select:focus { outline:none; border-color:var(--red); }
   .toolbar select { appearance:none; background-image:linear-gradient(45deg, transparent 50%, var(--dim) 50%), linear-gradient(135deg, var(--dim) 50%, transparent 50%); background-position:calc(100% - 18px) 50%, calc(100% - 12px) 50%; background-size:6px 6px, 6px 6px; background-repeat:no-repeat; padding-right:2rem; }
-  .chip { background:var(--panel); border:1px solid var(--line); color:var(--dim); padding:.55rem 1rem;
-    border-radius:.5rem; font:inherit; cursor:pointer; font-size:.82rem; text-decoration:none; }
-  .chip.on { border-color:var(--red); color:var(--fg); }
+  .chip { background:var(--panel); border:1px solid var(--line); color:var(--dim); padding:.48rem .95rem;
+    border-radius:999px; font-family:"Space Mono",monospace; cursor:pointer; font-size:.7rem; text-decoration:none; letter-spacing:.06em; }
+  .chip.on { background:var(--inv-bg); border-color:transparent; color:var(--inv-fg); }
   .chip:hover { color:var(--fg); }
-  .caps { display:flex; gap:.5rem; flex-wrap:wrap; margin:.8rem 0 1.2rem; }
+  .chip.on:hover { color:var(--inv-fg); }
+  .caps { display:flex; gap:.45rem; flex-wrap:wrap; margin:.8rem 0 1.2rem; }
 
   .section-head { display:flex; justify-content:space-between; align-items:baseline; margin:1.4rem 0 .6rem; }
-  .section-title { font-family:"Doto",monospace; font-size:1.1rem; letter-spacing:.12em; }
+  .section-title { font-family:"Doto",monospace; font-size:1.1rem; letter-spacing:.08em; }
 
-  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(18rem, 1fr)); gap:1rem; }
-  .item { background:var(--panel); border:1px solid var(--line); border-radius:.7rem;
-    padding:1rem; display:flex; gap:1rem; align-items:flex-start; cursor:pointer; transition:border-color .15s; }
-  .item:hover { border-color:#3a3a3a; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(18rem, 1fr)); gap:14px; }
+  .item { background:var(--panel); border:1px solid var(--line); border-radius:24px;
+    padding:1.1rem; display:flex; gap:1rem; align-items:flex-start; cursor:pointer; transition:border-color .15s; }
+  .item:hover { border-color:var(--dim); }
   .item .thumb { flex-shrink:0; width:72px; height:72px; background:var(--panel2); border:1px solid var(--line);
-    border-radius:.5rem; display:grid; place-items:center; overflow:hidden; }
+    border-radius:18px; display:grid; place-items:center; overflow:hidden; }
   .item .thumb canvas { display:block; width:100%; height:100%; }
   .item .icon { width:44px; height:44px; border-radius:50%; display:grid; place-items:center;
     border:1px solid rgba(255,255,255,0.1); color:#fff; }
@@ -67,61 +69,61 @@
   .item h2 { font-size:1.05rem; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .by { color:var(--dim); font-size:.78rem; margin-top:.1rem; }
   .by a { color:var(--dim); }
-  .desc { color:#bbb; font-size:.85rem; margin-top:.35rem; line-height:1.4; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-  .meta { display:flex; gap:.45rem; flex-wrap:wrap; margin-top:.6rem; align-items:center; }
-  .tag { background:var(--panel2); border:1px solid var(--line); border-radius:.4rem;
-    padding:.18rem .55rem; font-size:.68rem; color:var(--dim); font-family:"Geist Mono",monospace; }
-  .dl { margin-left:auto; background:var(--red); color:#fff; border:0; padding:.5rem 1.1rem;
-    border-radius:.5rem; font:inherit; font-weight:600; cursor:pointer; font-size:.8rem; letter-spacing:.05em; }
+  .desc { color:var(--dim); font-size:.85rem; margin-top:.35rem; line-height:1.4; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .meta { display:flex; gap:.4rem; flex-wrap:wrap; margin-top:.65rem; align-items:center; }
+  .tag { background:var(--panel2); border:1px solid var(--line); border-radius:999px;
+    padding:.18rem .6rem; font-size:.66rem; color:var(--dim); font-family:"Space Mono",monospace; }
+  .dl { margin-left:auto; background:var(--inv-bg); color:var(--inv-fg); border:0; padding:.48rem 1rem;
+    border-radius:999px; font-family:"Space Mono",monospace; font-weight:700; cursor:pointer; font-size:.68rem; letter-spacing:.08em; }
   .dl:active { opacity:.85; }
 
-  .empty { color:var(--dim); text-align:center; padding:4rem 0; font-family:"Geist Mono",monospace; grid-column:1 / -1; }
+  .empty { color:var(--dim); text-align:center; padding:4rem 0; font-family:"Space Mono",monospace; grid-column:1 / -1; }
   #status { color:var(--dim); font-size:.85rem; min-height:1.4em; margin-bottom:1rem; }
 
-  .topbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; }
-  .submit { color:var(--dim); text-decoration:none; font-family:"Geist Mono",monospace; font-size:.8rem; letter-spacing:.1em; border:1px solid var(--line); padding:.5rem 1rem; border-radius:.5rem; }
-  .submit:hover { color:var(--fg); border-color:#444; }
+  .topbar { display:flex; justify-content:space-between; align-items:center; gap:.6rem; flex-wrap:wrap; margin-bottom:1rem; }
+  .submit { color:var(--fg); text-decoration:none; font-family:"Space Mono",monospace; font-size:.7rem; font-weight:700; letter-spacing:.09em; border:1px solid var(--line); background:var(--panel); padding:.55rem 1.05rem; border-radius:999px; }
+  .submit:hover { border-color:var(--dim); }
 
   /* modal */
-  .modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,.85); z-index:50; align-items:center; justify-content:center; padding:1rem; }
+  .modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,.78); z-index:50; align-items:center; justify-content:center; padding:1rem; backdrop-filter:blur(6px); }
   .modal.open { display:flex; }
-  .modal-card { background:var(--panel); border:1px solid var(--line); border-radius:.8rem; max-width:26rem; width:100%; max-height:90vh; overflow:auto; padding:1.2rem; }
+  .modal-card { background:var(--panel); border:1px solid var(--line); border-radius:28px; max-width:27rem; width:100%; max-height:90vh; overflow:auto; padding:1.4rem; }
   .modal-head { display:flex; justify-content:space-between; gap:1rem; align-items:flex-start; margin-bottom:1rem; }
   .modal h2 { font-size:1.2rem; }
-  .modal canvas { width:100%; max-width:320px; display:block; margin:0 auto 1rem; background:#000; border:1px solid var(--line); border-radius:.5rem; }
+  .modal canvas { width:100%; max-width:320px; display:block; margin:0 auto 1rem; background:#000; border:1px solid var(--line); border-radius:20px; }
   .modal .controls { display:flex; justify-content:center; gap:.6rem; margin-bottom:1rem; }
-  .close { background:none; border:1px solid var(--line); color:var(--dim); padding:.4rem .8rem; border-radius:.4rem; cursor:pointer; font:inherit; }
+  .close { background:var(--panel2); border:1px solid var(--line); color:var(--dim); padding:.38rem .75rem; border-radius:999px; cursor:pointer; font:inherit; }
   .close:hover { color:var(--fg); }
   .modal-template-head { display:flex; align-items:center; gap:1rem; margin-bottom:1.2rem; }
-  .modal-icon-wrap { width:72px; height:72px; border-radius:50%; display:grid; place-items:center; border:1px solid rgba(255,255,255,0.1); color:#fff; }
+  .modal-icon-wrap { width:72px; height:72px; border-radius:20px; display:grid; place-items:center; border:1px solid var(--line); color:#fff; }
   .modal-icon-wrap .material-symbols-outlined { font-size:36px; }
-  .modal-detail { background:var(--panel2); border:1px solid var(--line); border-radius:.5rem; padding:1rem; }
+  .modal-detail { background:var(--panel2); border:1px solid var(--line); border-radius:20px; padding:1rem; }
   .modal-detail .section { margin-bottom:.8rem; }
   .modal-detail .section:last-child { margin-bottom:0; }
-  .modal-detail .section-title { font-family:"Geist Mono",monospace; font-size:.65rem; color:var(--dim); text-transform:uppercase; letter-spacing:.12em; margin-bottom:.35rem; }
+  .modal-detail .section-title { font-family:"Space Mono",monospace; font-size:.65rem; color:var(--dim); text-transform:uppercase; letter-spacing:.12em; margin-bottom:.35rem; }
   .modal-detail .section-body { color:var(--fg); font-size:.9rem; line-height:1.45; }
-  .modal-detail .item { display:flex; gap:.5rem; align-items:flex-start; margin:.35rem 0; }
+  .modal-detail .item { display:flex; gap:.5rem; align-items:flex-start; margin:.35rem 0; background:transparent; border:0; border-radius:0; padding:0; cursor:default; }
   .modal-detail .item::before { content:""; display:inline-block; width:.35rem; height:.35rem; background:var(--red); border-radius:50%; margin-top:.45rem; flex-shrink:0; }
   .modal-detail .empty-list { color:var(--dim); font-size:.85rem; }
 
   /* Nav right cluster + toggles */
-  .nav-right { display:flex; align-items:center; gap:.9rem; }
-  .nav-toggles { display:inline-flex; align-items:center; gap:.5rem; }
-  .tgl { font-family:"Geist Mono",monospace; font-size:11px; letter-spacing:.1em;
-    padding:7px 12px; background:transparent; color:var(--dim); border:1px solid var(--line);
+  .nav-right { display:flex; align-items:center; gap:.8rem; }
+  .nav-toggles { display:inline-flex; align-items:center; gap:.4rem; }
+  .tgl { font-family:"Space Mono",monospace; font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase;
+    padding:6px 12px; background:var(--panel2); color:var(--fg); border:1px solid var(--line);
     border-radius:999px; cursor:pointer; transition:color .12s, border-color .12s; }
-  .tgl:hover { color:var(--fg); border-color:#444; }
-  .tgl[aria-pressed="true"] { color:var(--fg); border-color:var(--red); }
+  .tgl:hover { border-color:var(--dim); }
+  .tgl[aria-pressed="true"] { background:var(--inv-bg); color:var(--inv-fg); border-color:transparent; }
 
-  /* ===== Theme: light (Nothing palette, light variant) ===== */
+  /* ===== Theme: Warm Paper Light ===== */
   :root[data-theme="light"] {
-    --bg:#F4F4F2; --panel:#FFFFFF; --panel2:#FAFAFA; --line:#E2E2DE; --fg:#1A1A1A;
-    --dim:#6a6a6a; --red:#D71921;
+    --bg:#F3F3EF; --panel:#FFFFFF; --panel2:#EAEAE4; --line:rgba(17,17,20,0.12); --fg:#111114;
+    --dim:#62626A; --red:#D71921; --inv-bg:#111114; --inv-fg:#FFFFFF; --dock:rgba(255,255,255,0.88);
   }
-  :root[data-theme="light"] .nav { background:rgba(244,244,242,.88); }
   :root[data-theme="light"] .item .icon,
-  :root[data-theme="light"] .modal-icon-wrap { border-color:rgba(0,0,0,0.08); }
-  :root[data-theme="light"] .modal canvas { background:#fff; }
+  :root[data-theme="light"] .modal-icon-wrap { border-color:rgba(17,17,20,0.10); }
+  :root[data-theme="light"] .modal canvas { background:#111114; }
+  @media (max-width: 700px) { .nav { margin:10px 10px 0; } }
 </style>
 </head>
 <body>
@@ -202,7 +204,7 @@
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   const applyTheme = (t) => {
     root.setAttribute("data-theme", t);
-    if (metaTheme) metaTheme.setAttribute("content", t === "light" ? "#F4F4F2" : "#000000");
+    if (metaTheme) metaTheme.setAttribute("content", t === "light" ? "#F3F3EF" : "#000000");
     const btn = document.getElementById("theme-toggle");
     if (btn) btn.setAttribute("aria-pressed", String(t === "light"));
   };

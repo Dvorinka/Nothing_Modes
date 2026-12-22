@@ -1,53 +1,47 @@
-Nothing Modes is an automation and mode manager for Nothing Phone devices with Glyph Interface support.
+Nothing Modes is an open-source automation and mode manager for Nothing phones - and every other Android device.
 
-Create automations that trigger on time, location, battery level, notifications, phone calls, connectivity changes, and more. Actions include changing system settings, controlling the Glyph Interface, launching apps, and displaying information on the Glyph Matrix.
+Built in the Pure Nothing 3.0 design language with OLED Dark and Warm Paper Light themes, dot-matrix telemetry, and matching Glance home-screen widgets. Every mode runs offline on your device with no account and no trackers.
+
+WHAT'S NEW IN 0.20.0
+
+- Pure Nothing 3.0 redesign across Home, Routines, Detail, Flow, Builder, Studio, Activity, and Settings
+- Dual OLED Dark and Warm Paper Light themes plus theme-aware Glance home-screen widgets
+- Universal Quick Deck overlay with 21-tick Ultra Dim ruler and shade swipe-repost recovery
+- Interactive Visual Flow circuit simulator to dry-run triggers, branch gates, and restore loops
+- Studio Glyph animator (13x13 & 25x25 matrices) and Light-Stripe Zone Editor (Zones A-E)
+- User variables ({var_<name>}), per-action error policies, step delays, and "Until" end triggers
+- AES-256-GCM passphrase-protected encrypted backups (including automations and user variables)
 
 FEATURES
 
-- Time-based automations with cron scheduling
-- Time window modes (activate at a start time, deactivate at an end time)
-- Location-based geofence triggers
-- Battery level and charging state triggers
-- Screen on/off triggers
-- Notification triggers (with package filtering)
-- Phone call and SMS triggers
-- WiFi and Bluetooth connectivity triggers
-- App foreground detection triggers
-- Boot completed trigger
-- 40+ actions including brightness, DND, dark mode, volume, flashlight, vibrate
-- Glyph light stripe control (toggle, animate, progress, zone presets)
-- Glyph Matrix control (text, images, scrolling text, structured frames)
-- Glyph Toy service for Nothing Phone 3/4a Pro
-- Shizuku integration for privileged operations (WiFi, Bluetooth, mobile data, airplane mode)
-- State restoration on mode deactivation
-- Conflict detection between concurrent automations
-- Cooldown suppression to prevent excessive firing
-- Execution audit log with statistics
-- JSON import/export for backup and sharing
-- Custom automation builder with trigger/condition/action picker
-- Nothing OS-inspired dark/light theme
-- Works offline; optional opt-in crash reporting to the developer's own server (no third-party SDKs)
+- Modes & Routines: persistent modes that snapshot and automatically revert settings on exit, plus event-based routines
+- 32 triggers: time windows, cron schedules, geofences, battery/charging, screen state, alarm dismissed, notifications, calls, SMS, Wi-Fi, Bluetooth, foreground app, boot, screenshot, and flip-to-glyph
+- 36+ conditions: compose with AND, OR, and NOT logic, plus per-action ONLY IF branch gates, variable checks, and metered network detection
+- 89 actions: DND, brightness, Ultra Dim overlay, screen timeout, dark mode, volume, flashlight, auto-rotate, clipboard/text transforms, alarms, timers, HTTP requests, SMS, TTS, app launch, and more
+- Nothing Glyph integration: light stripe zones A-E, Glyph Matrix text/icons/marquees/countdowns/visualizers, and Glyph Toy support on Phone (3) and Phone (4a) Pro
+- Optional Shizuku integration for privileged toggles (Wi-Fi, Bluetooth, mobile data, airplane mode, hotspot, battery saver, data saver, AOD, refresh rate, and Nothing OS feature flags)
+- Honest telemetry: live "Will it fire now?" diagnostics, conflict resolution, priority ordering, cooldowns, and execution audit log
+- Community template and glyph library with versioned JSON import/export
+- Offline-first privacy: no analytics SDKs; crash reports are opt-in and prompt explicitly before anything is sent
 
 PERMISSIONS
 
-- WRITE_SETTINGS: Change system settings (brightness, screen timeout, auto-rotate)
-- ACCESS_NOTIFICATION_POLICY: Enable Do Not Disturb
-- RECEIVE_BOOT_COMPLETED: Reschedule automations after reboot
-- SCHEDULE_EXACT_ALARM: Fire time-based triggers precisely
-- FOREGROUND_SERVICE: Process triggers in the background
-- POST_NOTIFICATIONS: Show automation notifications
-- CAMERA: Toggle flashlight
-- VIBRATE: Vibration feedback
-- READ_PHONE_STATE: Detect incoming calls
-- RECEIVE_SMS: SMS trigger content reading
-- ACCESS_FINE_LOCATION: Geofence triggers
-- PACKAGE_USAGE_STATS: Detect foreground app
-- BIND_NOTIFICATION_LISTENER_SERVICE: Notification triggers (optional, user grants in Settings)
+- WRITE_SETTINGS: change brightness, screen timeout, and auto-rotate
+- ACCESS_NOTIFICATION_POLICY: enable Do Not Disturb
+- RECEIVE_BOOT_COMPLETED: reschedule automations after reboot
+- SCHEDULE_EXACT_ALARM: fire time-based triggers accurately
+- FOREGROUND_SERVICE / SYSTEM_ALERT_WINDOW: background monitoring and Ultra Dim overlay
+- POST_NOTIFICATIONS: show automation and quick-control notifications
+- VIBRATE: haptic feedback
+- READ_PHONE_STATE / RECEIVE_SMS / READ_CALENDAR: optional call, SMS, and calendar triggers
+- ACCESS_FINE_LOCATION / PACKAGE_USAGE_STATS: optional geofence and foreground app detection
+- BIND_NOTIFICATION_LISTENER_SERVICE: optional notification triggers and alert capture
 
-Shizuku (optional) is required for: WiFi toggle, Bluetooth toggle, Mobile data toggle, airplane mode, hotspot, NFC, battery saver, data saver.
+Shizuku (optional) unlocks silent toggles for Wi-Fi, Bluetooth, mobile data, airplane mode, hotspot, battery saver, and data saver. Without Shizuku, actions fall back gracefully to system panels.
 
-Network access is used only for update checks, community templates, and optional opt-in crash reports. No data is transmitted otherwise.
+Network access is used only for update checks, community templates, and optional opt-in crash reports or user-initiated feedback.
 
 WEBSITE
 
+https://nothing-modes.vercel.app
 https://nothing-modes-infos-team.tdvorak.dev

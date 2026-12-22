@@ -3,36 +3,47 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Privacy Policy — Nothing Modes</title>
+<title>Privacy Policy - Nothing Modes</title>
+<meta name="theme-color" content="#000000">
 <style>
-  @font-face { font-family:"Doto"; src:url("fonts/doto.ttf") format("truetype"); font-display:swap; }
-  :root { --bg:#000; --panel:#161616; --line:#262626; --fg:#fafaf8; --dim:#9a9a9a; --accent:#D71921; }
+  @font-face { font-family:"Doto"; src:url("fonts/doto.ttf") format("truetype"); font-weight:400 900; font-display:swap; }
+  @font-face { font-family:"Space Grotesk"; src:url("fonts/space_grotesk.ttf") format("truetype"); font-weight:400 700; font-display:swap; }
+  @font-face { font-family:"Space Mono"; src:url("fonts/space_mono_regular.ttf") format("truetype"); font-weight:400; font-display:swap; }
+  :root { --bg:#000000; --panel:#111114; --line:rgba(255,255,255,0.12); --fg:#FFFFFF; --text:#D4D4DC; --dim:#94949C; --accent:#D71921; }
+  :root[data-theme="light"] { --bg:#F3F3EF; --panel:#FFFFFF; --line:rgba(17,17,20,0.12); --fg:#111114; --text:#3A3A42; --dim:#62626A; }
   * { box-sizing:border-box; margin:0; }
-  body { background:var(--bg); color:var(--fg); font:15px/1.7 "Geist Sans",system-ui,-apple-system,sans-serif; }
-  main { max-width:44rem; margin:0 auto; padding:3rem 1.25rem 4rem; }
-  h1 { font-family:"Doto",ui-monospace,monospace; font-size:1.8rem; letter-spacing:.12em; margin-bottom:.4rem; font-weight:700; }
-  h2 { font-size:.85rem; letter-spacing:.18em; text-transform:uppercase; margin:2.2rem 0 .8rem; color:var(--fg); border-left:3px solid var(--accent); padding-left:.7rem; }
-  p { margin:.7rem 0; color:#c8c8c8; }
-  ul { margin:.6rem 0 .6rem 1.2rem; color:#c8c8c8; list-style:none; }
+  body { background:var(--bg); color:var(--fg); font:15px/1.7 "Space Grotesk",system-ui,-apple-system,sans-serif; transition:background .2s,color .2s; }
+  main { max-width:46rem; margin:0 auto; padding:3rem 1.25rem 4rem; }
+  .top-row { display:flex; justify-content:space-between; align-items:center; gap:1rem; margin-bottom:2rem; }
+  .tgl { font-family:"Space Mono",monospace; font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; padding:6px 12px; background:var(--panel); color:var(--fg); border:1px solid var(--line); border-radius:999px; cursor:pointer; }
+  h1 { font-family:"Doto",ui-monospace,monospace; font-size:clamp(1.9rem,5vw,2.6rem); letter-spacing:-.01em; margin-bottom:.4rem; font-weight:700; font-variation-settings:"ROND" 100; }
+  h2 { font-family:"Space Mono",monospace; font-size:.78rem; letter-spacing:.16em; text-transform:uppercase; margin:2.2rem 0 .8rem; color:var(--fg); border-left:3px solid var(--accent); padding-left:.7rem; }
+  p { margin:.7rem 0; color:var(--text); }
+  ul { margin:.6rem 0 .6rem 1.2rem; color:var(--text); list-style:none; }
   li { margin:.35rem 0; }
   li::before { content:"·"; color:var(--accent); font-weight:700; display:inline-block; width:.9rem; margin-left:-.9rem; }
-  table { width:100%; border-collapse:collapse; margin:1rem 0; font-size:.85rem; }
-  th { text-align:left; color:var(--dim); font-weight:600; font-size:.75rem; text-transform:uppercase;
-       letter-spacing:.06em; border-bottom:1px solid var(--line); padding:.5rem .6rem; }
-  td { border-bottom:1px solid var(--line); padding:.5rem .6rem; color:#c8c8c8; vertical-align:top; }
-  code { background:var(--panel); border:1px solid var(--line); border-radius:.3rem; padding:.05rem .35rem; font-size:.85em; }
+  table { width:100%; border-collapse:collapse; margin:1rem 0; font-size:.85rem; background:var(--panel); border:1px solid var(--line); border-radius:18px; overflow:hidden; display:block; overflow-x:auto; }
+  th { text-align:left; color:var(--dim); font-family:"Space Mono",monospace; font-weight:600; font-size:.7rem; text-transform:uppercase;
+       letter-spacing:.08em; border-bottom:1px solid var(--line); padding:.65rem .8rem; }
+  td { border-bottom:1px solid var(--line); padding:.6rem .8rem; color:var(--text); vertical-align:top; }
+  tr:last-child td { border-bottom:0; }
+  code { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:.05rem .35rem; font-size:.84em; font-family:"Space Mono",monospace; }
   strong { color:var(--fg); }
   a { color:var(--accent); }
-  .sub { color:var(--dim); font-size:.85rem; margin-bottom:2rem; }
-  .back { display:inline-block; margin-top:2.5rem; color:var(--dim); text-decoration:none; font-size:.85rem; }
+  .sub { color:var(--dim); font-family:"Space Mono",monospace; font-size:.78rem; margin-bottom:2rem; }
+  .back { display:inline-block; margin-top:2.5rem; color:var(--dim); text-decoration:none; font-family:"Space Mono",monospace; font-size:.78rem; }
   .back:hover { color:var(--fg); }
 </style>
 <script src="https://rybbit.tdvorak.dev/api/script.js" data-site-id="fe8285816716" defer></script>
 </head>
 <body>
 <main>
+  <div class="top-row">
+    <a class="back" style="margin:0" href="/">&larr; NOTHING_MODES</a>
+    <button class="tgl" id="theme-toggle" type="button" aria-pressed="false">OLED / Paper</button>
+  </div>
   <h1>Privacy Policy</h1>
-  <p class="sub">Nothing Modes - last updated 2026-12-21</p>
+  <p class="sub">Nothing Modes - last updated 2026-12-22</p>
 
   <p>Nothing Modes is an open-source automation manager for Android, with optional Nothing Phone Glyph integration.</p>
 
@@ -104,7 +115,24 @@
   <h2>Open Source</h2>
   <p>The full source code is available at the project repository. The app is licensed under GPL-3.0.</p>
 
-  <a class="back" href="/">&larr; nothing-modes-infos-team.tdvorak.dev</a>
+  <a class="back" href="/">&larr; nothing-modes.vercel.app</a>
 </main>
+<script>
+(function () {
+  const root = document.documentElement;
+  const btn = document.getElementById("theme-toggle");
+  const apply = (t) => {
+    const theme = t === "light" ? "light" : "dark";
+    root.setAttribute("data-theme", theme);
+    if (btn) { btn.setAttribute("aria-pressed", String(theme === "light")); btn.textContent = theme === "light" ? "Paper" : "OLED"; }
+  };
+  apply(localStorage.getItem("nm-theme") || (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"));
+  if (btn) btn.addEventListener("click", () => {
+    const next = root.getAttribute("data-theme") === "light" ? "dark" : "light";
+    localStorage.setItem("nm-theme", next);
+    apply(next);
+  });
+})();
+</script>
 </body>
 </html>
