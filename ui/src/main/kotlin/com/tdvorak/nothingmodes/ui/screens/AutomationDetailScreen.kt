@@ -937,7 +937,7 @@ fun AutomationDetailScreen(
                     )
                     TelemetryCell(
                         label = "RELIABLE",
-                        value = if (stats.totalEvents == 0) "-" else String.format(java.util.Locale.getDefault(), "%.1f%%", stats.successRate * 100f),
+                        value = if (stats.totalEvents == 0) "-" else String.format(androidx.compose.ui.platform.LocalLocale.current.platformLocale, "%.1f%%", stats.successRate * 100f),
                         sub = if (avgLatencyMs > 0L) "${avgLatencyMs}ms avg" else "${stats.totalEvents} runs",
                         valueColor = if (stats.errorCount > 0) NothingColors.accent else if (stats.totalEvents > 0) NothingColors.success else MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f),

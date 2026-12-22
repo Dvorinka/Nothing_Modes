@@ -634,7 +634,7 @@ fun ExecutionLogScreen(
                             ) {
                                 Column(Modifier.weight(1f)) {
                                     Text(
-                                        String.format(Locale.getDefault(), "%.1f%%", stats.successRate * 100),
+                                        String.format(androidx.compose.ui.platform.LocalLocale.current.platformLocale, "%.1f%%", stats.successRate * 100),
                                         style = MaterialTheme.typography.displayMedium.copy(fontSize = 50.sp, lineHeight = 48.sp),
                                     )
                                     Spacer(Modifier.height(6.dp))
