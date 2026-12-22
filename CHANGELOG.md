@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.20.1]
 
 ### Fixed
 - Charging status follows Android's battery state even when the cable stays connected. Read Aloud reports speech engine errors promptly instead of waiting for a timeout.
