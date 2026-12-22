@@ -1,0 +1,1 @@
+Pure Nothing 3.0 redesign across all screens in OLED Dark and Warm Paper Light, Quick Deck overlay, Visual Flow simulator, Studio hub with Ultra Dim reposting and Glyph animator, Schema v3 variables, error policies, Until end-triggers, conflict inspector, encrypted variable backups, and theme-aware home widgets - v0.20.0.

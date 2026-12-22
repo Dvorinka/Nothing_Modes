@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.20.0]
+
+### Added
+- Pure Nothing 3.0 redesign across Home, Routines, Detail, Visual Flow, Builder, Action Catalog, Studio, Activity, and Settings with OLED Dark and Warm Paper Light palettes and bundled Doto, Space Grotesk, and Space Mono typography.
+- Universal Quick Deck overlay with live active-mode controls, 21-tick Ultra Dim ruler, Quick Settings tile cycle controls, and pinned launch shortcuts.
+- Interactive Visual Flow circuit simulator with live `ONLY IF` condition evaluation, per-action branch gates, restore-loop read-back counts, and Conflict Inspector sheet.
+- Studio hub combining Ultra Dim controls (with swipe-repost notification recovery and timed pause), Quick Settings tiles, a 3-frame 13x13 Glyph Matrix animator, Light-Stripe Zone Editor, and preflight-checked Templates.
+- Schema v3 engine upgrades: `VariableStore` with `{token}` template substitution, `Action.SetVariable`, `Condition.VariableCompare`, `Condition.NetworkMetered`, `Trigger.AlarmDismissed`, per-action `Action.WithPolicy` (`CONTINUE` / `STOP` / `RETRY_ONCE` and step delay), `endTrigger` ("Until") lifecycle endings, `WriteSettingPolicy` catalog validation, `ClockCapabilityProbe`, and `EncryptedBackupCodec` (AES-256-GCM) backups including user variables.
+- Theme-aware Glance home-screen widgets supporting both OLED Dark and Warm Paper Light.
+
+### Changed
+- Removed the legacy Classic UI style path and corrupt `ibm_plex_sans_*.ttf` files; legacy `ui_style=CLASSIC` preferences are ignored cleanly on upgrade.
+- Synced `landing/` website copy, compatibility table, privacy policy, and analyzer allowlist; removed obsolete Classic toggle/screenshots and refreshed `landing/shots/` and `art/screenshots/` from `v0.20.0` captures.
+- Removed unused `osmdroid` dependency declaration from `gradle/libs.versions.toml`.
+
+### Fixed
+- Swiping away the Ultra Dim notification now automatically reposts it while Ultra Dim remains active, keeping quick controls accessible.
+- Execution log reliability now counts unlock replays (`ACTION_REPLAYED`) accurately and renders `already_active` duplicate edges calmly instead of red errors.
+- Zero-permission routines (such as `Try it now`) no longer display false missing-grant warnings in Permission Health.
+- `SingleAutomationWidget` no longer renders raw icon slug names as badge text.
+- Fixed Glyph quick tile first-tap no-op when initial hardware state is unreadable, repaired vector drawable paths (`showcase_search`, `showcase_layers`, `showcase_gear`), aligned 2x2 Home tile heights, and added semantic icon aliases (`moon`, `headphones`/`buds`, `school`).
+
 ## [0.19.34]
 
 ### Fixed
