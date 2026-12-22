@@ -121,9 +121,8 @@ class AutomationService : Service() {
         startId: Int,
     ): Int {
         if (!promoteToForeground()) {
-            // Stopping before the FGS-start deadline avoids both the
-            // did-not-start-in-time exception and the remote bad-notification
-            // crash when the user has blocked this channel.
+            // A genuinely failed promotion cannot satisfy the FGS-start
+            // deadline. Drop this dispatch; the next trigger retries.
             android.util.Log.w("AutomationService", "Foreground promotion failed; dropping dispatch")
             stopSelf(startId)
             return START_NOT_STICKY
@@ -1179,7 +1178,7 @@ class AutomationService : Service() {
     }
 
     private fun promoteToForeground(): Boolean =
-        ForegroundServicePromoter.promoteSpecialUse(this, NOTIFICATION_ID, buildNotification(), CHANNEL_ID)
+        ForegroundServicePromoter.promoteSpecialUse(this, NOTIFICATION_ID, buildNotification())
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

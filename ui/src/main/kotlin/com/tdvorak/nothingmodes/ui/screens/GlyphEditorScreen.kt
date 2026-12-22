@@ -90,13 +90,12 @@ import com.tdvorak.nothingmodes.ui.theme.NothingShapes
 import com.tdvorak.nothingmodes.ui.theme.NothingSpacing
 import com.tdvorak.nothingmodes.ui.theme.NothingTag
 import com.tdvorak.nothingmodes.ui.theme.NothingTopBar
-import com.tdvorak.nothingmodes.ui.theme.ThemeManager
 import com.tdvorak.nothingmodes.ui.util.decodeSampledBitmap
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.launch
 import java.io.File
 import javax.inject.Inject
+import kotlinx.coroutines.launch
 
 private enum class PaintMode { PAINT, SELECT }
 
@@ -266,6 +265,7 @@ private val targets =
 fun GlyphEditorScreen(
     onBack: () -> Unit,
     onOpenMuseum: () -> Unit = {},
+    initialDesign: String? = null,
     viewModel: GlyphEditorViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -403,6 +403,12 @@ fun GlyphEditorScreen(
         durations = design.frames.map { it.durationMs ?: 100 }
         gridSize = design.gridSize
         frameIndex = 0
+    }
+
+    LaunchedEffect(initialDesign) {
+        initialDesign?.let { json ->
+            runCatching { GlyphFrameCodec.decode(json) }.getOrNull()?.let(::loadDesign)
+        }
     }
 
     fun encodeCurrent(): String =
@@ -1561,7 +1567,7 @@ private fun CanvasCard(
     }
 }
 
-private fun cellFromOffset(
+internal fun cellFromOffset(
     offset: Offset,
     canvasSize: Float,
     gridSize: Int,
@@ -1577,10 +1583,13 @@ private fun cellFromOffset(
 internal fun GlyphCanvas(
     gridSize: Int,
     pixels: IntArray,
+    modifier: Modifier = Modifier,
+    circularDots: Boolean = false,
 ) {
     val onSurface = MaterialTheme.colorScheme.onSurface
     val primary = MaterialTheme.colorScheme.primary
-    Canvas(modifier = Modifier.fillMaxSize()) {
+    val offDot = MaterialTheme.colorScheme.surfaceContainerHighest
+    Canvas(modifier = modifier.fillMaxSize()) {
         val canvasSize = size.width
         val cellW = canvasSize / gridSize.toFloat()
         val widths = GlyphFrameCodec.rowWidths(gridSize)
@@ -1591,6 +1600,16 @@ internal fun GlyphCanvas(
                 val idx = row * gridSize + col
                 val cx = col * cellW + cellW / 2f
                 val cy = row * cellW + cellW / 2f
+                if (circularDots) {
+                    if (studioGlyphPixel(row, col)) {
+                        drawCircle(
+                            color = if (pixels[idx] > 0) primary else offDot,
+                            radius = (cellW - 5.dp.toPx()).coerceAtLeast(1f) / 2f,
+                            center = Offset(cx, cy),
+                        )
+                    }
+                    continue
+                }
                 val color =
                     when {
                         !inside -> onSurface.copy(alpha = 0.08f)

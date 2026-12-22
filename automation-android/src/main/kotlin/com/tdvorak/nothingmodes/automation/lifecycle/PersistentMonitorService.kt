@@ -97,9 +97,8 @@ class PersistentMonitorService : Service() {
         startId: Int,
     ): Int {
         if (!promoteToForeground()) {
-            // The platform refuses blocked-notification foreground services.
-            // Stop before the deadline; the next eligible start (alarm
-            // trigger, app launch) brings the monitor back.
+            // A genuinely failed promotion cannot satisfy the FGS deadline.
+            // Stop here; the next eligible start retries the monitor.
             Log.w(TAG, "Foreground promotion failed; stopping monitor")
             stopSelf(startId)
             return START_NOT_STICKY
@@ -444,12 +443,13 @@ class PersistentMonitorService : Service() {
     private fun refreshIntentTriggers() {
         shizukuWatchScope.launch {
             val armed = runCatching { store.armed() }.getOrDefault(emptyList())
+            val triggers = armed.flatMap { listOfNotNull(it.trigger, it.endTrigger) }
             usageStatsMonitor?.setAutomationDispatchEnabled(
-                armed.any { it.trigger is Trigger.AppOpened || it.trigger is Trigger.AppClosed },
+                triggers.any { it is Trigger.AppOpened || it is Trigger.AppClosed },
             )
             val sensorKeys =
-                armed
-                    .mapNotNull { (it.trigger as? Trigger.DeviceState)?.key }
+                triggers
+                    .mapNotNull { (it as? Trigger.DeviceState)?.key }
                     .filter {
                         it == com.tdvorak.nothingmodes.engine.model.DeviceStateKeys.PROXIMITY ||
                             it == com.tdvorak.nothingmodes.engine.model.DeviceStateKeys.AMBIENT_LIGHT ||
@@ -458,11 +458,11 @@ class PersistentMonitorService : Service() {
                     }.toSet()
             sensorStateMonitor?.configure(
                 sensorKeys,
-                armed.any { it.trigger is Trigger.Shake },
+                triggers.any { it is Trigger.Shake },
             )
             val actions =
-                armed
-                    .mapNotNull { (it.trigger as? Trigger.IntentReceived)?.action?.trim() }
+                triggers
+                    .mapNotNull { (it as? Trigger.IntentReceived)?.action?.trim() }
                     .filter { it.isNotEmpty() }
                     .toSet()
             if (actions == watchedIntentActions) return@launch
@@ -654,7 +654,7 @@ class PersistentMonitorService : Service() {
     }
 
     private fun promoteToForeground(): Boolean =
-        ForegroundServicePromoter.promoteSpecialUse(this, NOTIFICATION_ID, buildNotification(), CHANNEL_ID)
+        ForegroundServicePromoter.promoteSpecialUse(this, NOTIFICATION_ID, buildNotification())
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

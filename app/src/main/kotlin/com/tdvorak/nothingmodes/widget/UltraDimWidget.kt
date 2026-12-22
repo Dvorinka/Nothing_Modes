@@ -22,10 +22,10 @@ import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.padding
+import androidx.glance.color.ColorProvider
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider
 import com.tdvorak.nothingmodes.capabilities.controllers.UltraDimController
 import com.tdvorak.nothingmodes.quicksettings.cycle.CycleActions
 import com.tdvorak.nothingmodes.quicksettings.cycle.CycleEngine
@@ -58,7 +58,7 @@ class UltraDimWidget : GlanceAppWidget() {
                     hint =
                         if (UltraDimController.isTimedPauseActive) {
                             val minutes = ((UltraDimController.pauseRemainingMillis() + 59_999L) / 60_000L).coerceAtLeast(1L)
-                            "paused · ${minutes}m left"
+                            "paused - ${minutes}m left"
                         } else {
                             next?.let { "next: ${action.format(it)}" }
                         }
@@ -82,10 +82,10 @@ private fun UltraDimWidgetContent(
     hint: String?,
     permissionFix: Intent?,
 ) {
-    val surface = ColorProvider(Color(0xFF0D0D0D))
-    val onSurface = ColorProvider(Color(0xFFEAEAEA))
-    val onSurfaceVariant = ColorProvider(Color(0xFF7E7E7E))
-    val accent = ColorProvider(Color(0xFFD71921))
+    val surface = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF111114))
+    val onSurface = ColorProvider(day = Color(0xFF111113), night = Color(0xFFF5F5F7))
+    val onSurfaceVariant = ColorProvider(day = Color(0xFF5A5A60), night = Color(0xFF8E8E95))
+    val accent = ColorProvider(day = Color(0xFFD71921), night = Color(0xFFD71921))
 
     val tapModifier =
         if (permissionFix != null) {
@@ -112,7 +112,7 @@ private fun UltraDimWidgetContent(
                 style = TextStyle(color = onSurfaceVariant, fontSize = 11.sp),
             )
             Text(
-                text = main ?: if (permissionFix != null) "Setup" else "—",
+                text = main ?: if (permissionFix != null) "Setup" else "-",
                 style =
                     TextStyle(
                         color = if (main != null && main != "Off") accent else onSurface,

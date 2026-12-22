@@ -13,8 +13,14 @@ import com.tdvorak.nothingmodes.engine.model.CreatedBy
 import com.tdvorak.nothingmodes.engine.model.NotifyRule
 import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.model.hasStateLifecycle
+import com.tdvorak.nothingmodes.engine.model.requiredSchemaVersion
+import com.tdvorak.nothingmodes.engine.runtime.AutomationDiagnostics
 import com.tdvorak.nothingmodes.engine.runtime.AutomationStore
+import com.tdvorak.nothingmodes.engine.runtime.Engine
+import com.tdvorak.nothingmodes.engine.runtime.StateProvider
 import com.tdvorak.nothingmodes.ui.util.copyPictureToStorage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,13 +49,24 @@ data class BuilderState(
     val quickAction: Boolean = true,
     val cooldownMs: Long = 0,
     val notifyRules: List<NotifyRule> = emptyList(),
-    /** How multiple conditions combine — engine maps to Condition.And / Condition.Or. */
+    /** How multiple conditions combine - engine maps to Condition.And / Condition.Or. */
     val conditionMode: ConditionMode = ConditionMode.ALL,
     /** The user picked Mode or Routine; until then [type] follows the trigger. */
     val typeChosen: Boolean = false,
+    val tags: List<String> = emptyList(),
+    val endTrigger: Trigger? = null,
 )
 
-enum class ConditionMode { ALL, ANY }
+enum class ConditionMode { ALL, ANY, NONE }
+
+internal fun BuilderState.combinedCondition(): Condition? =
+    when {
+        conditions.isEmpty() -> null
+        conditionMode == ConditionMode.NONE -> Condition.Not(Condition.Or(conditions))
+        conditions.size == 1 -> conditions.single()
+        conditionMode == ConditionMode.ANY -> Condition.Or(conditions)
+        else -> Condition.And(conditions)
+    }
 
 /** Legacy fallback when no creation choice exists; the creation sheet normally picks explicitly. */
 fun BuilderState.derivedType(): AutomationType =
@@ -78,6 +95,8 @@ private data class BuilderDraft(
     val notifyRules: List<NotifyRule> = emptyList(),
     val conditionMode: ConditionMode = ConditionMode.ALL,
     val typeChosen: Boolean = false,
+    val tags: List<String> = emptyList(),
+    val endTrigger: Trigger? = null,
 )
 
 private fun BuilderState.toDraft() =
@@ -99,6 +118,8 @@ private fun BuilderState.toDraft() =
         notifyRules = notifyRules,
         conditionMode = conditionMode,
         typeChosen = typeChosen,
+        tags = tags,
+        endTrigger = endTrigger,
     )
 
 private fun BuilderDraft.toState() =
@@ -120,6 +141,8 @@ private fun BuilderDraft.toState() =
         notifyRules = notifyRules,
         conditionMode = conditionMode,
         typeChosen = typeChosen,
+        tags = tags,
+        endTrigger = endTrigger,
     )
 
 @HiltViewModel
@@ -129,9 +152,66 @@ class CustomBuilderViewModel
         @ApplicationContext private val context: android.content.Context,
         private val store: AutomationStore,
         private val draftDao: com.tdvorak.nothingmodes.data.dao.DraftDao,
+        private val stateProvider: StateProvider,
+        private val engine: Engine,
     ) : ViewModel() {
         private val _state = MutableStateFlow(BuilderState())
         val state: StateFlow<BuilderState> = _state.asStateFlow()
+
+        private val undoHistory = ArrayDeque<BuilderState>()
+        private val _canUndo = MutableStateFlow(false)
+        val canUndo: StateFlow<Boolean> = _canUndo.asStateFlow()
+
+        private val _dryRunDiagnostics = MutableStateFlow<AutomationDiagnostics?>(null)
+        val dryRunDiagnostics: StateFlow<AutomationDiagnostics?> = _dryRunDiagnostics.asStateFlow()
+
+        private val _allAutomations = MutableStateFlow<List<Automation>>(emptyList())
+        val allAutomations: StateFlow<List<Automation>> = _allAutomations.asStateFlow()
+
+        private fun mutateState(next: BuilderState) {
+            if (next == _state.value) return
+            undoHistory.addLast(_state.value)
+            if (undoHistory.size > 20) undoHistory.removeFirst()
+            _canUndo.value = undoHistory.isNotEmpty()
+            _state.value = next
+        }
+
+        fun undo() {
+            if (undoHistory.isEmpty()) return
+            _state.value = undoHistory.removeLast()
+            _canUndo.value = undoHistory.isNotEmpty()
+        }
+
+        fun clearDryRun() {
+            _dryRunDiagnostics.value = null
+        }
+
+        fun runDryRun() {
+            val s = _state.value
+            val candidate =
+                Automation(
+                    id = AutomationId(_editingId.value ?: "dry-run"),
+                    name = s.name.ifBlank { "Draft" },
+                    type = s.effectiveType(),
+                    createdBy = CreatedBy.USER,
+                    status = AutomationStatus.ARMED,
+                    trigger = s.trigger,
+                    actions = s.actions,
+                    endActions = s.endActions,
+                    conditions = s.combinedCondition(),
+                    priority = s.priority,
+                    tags = s.tags,
+                    endTrigger = s.endTrigger,
+                )
+            viewModelScope.launch {
+                runCatching {
+                    val live = withContext(Dispatchers.IO) { stateProvider.read() }
+                    val all = withContext(Dispatchers.IO) { store.all() }
+                    _allAutomations.value = all
+                    _dryRunDiagnostics.value = engine.evaluateDiagnostics(candidate, live, all)
+                }
+            }
+        }
 
         private val _saved = MutableStateFlow(false)
         val saved: StateFlow<Boolean> = _saved.asStateFlow()
@@ -142,7 +222,7 @@ class CustomBuilderViewModel
         private val _editingId = MutableStateFlow<String?>(null)
         val editingId: StateFlow<String?> = _editingId.asStateFlow()
 
-        /** Snapshot taken when an existing automation was loaded — dirty check. */
+        /** Snapshot taken when an existing automation was loaded - dirty check. */
         private val _originalState = MutableStateFlow<BuilderState?>(null)
         val originalState: StateFlow<BuilderState?> = _originalState.asStateFlow()
 
@@ -225,13 +305,15 @@ class CustomBuilderViewModel
         }
 
         fun loadForEdit(automationId: String) {
-            // Load once — returning from a child screen (trigger config,
+            // Load once - returning from a child screen (trigger config,
             // catalogs) recomposes this screen and re-fires the effect; a
             // reload would clobber unsaved edits, e.g. a just-picked time range.
             if (_editingId.value == automationId) return
             viewModelScope.launch {
                 val automation = store.get(AutomationId(automationId)) ?: return@launch
                 _editingId.value = automationId
+                val condition = automation.conditions
+                val negatedOptions = (condition as? Condition.Not)?.cond as? Condition.Or
                 _state.value =
                     BuilderState(
                         name = automation.name,
@@ -239,8 +321,16 @@ class CustomBuilderViewModel
                         trigger = automation.trigger,
                         actions = automation.actions,
                         endActions = automation.endActions,
-                        conditions = flattenConditions(automation.conditions),
-                        conditionMode = if (automation.conditions is Condition.Or) ConditionMode.ANY else ConditionMode.ALL,
+                        conditions = when {
+                            negatedOptions != null -> negatedOptions.any
+                            condition is Condition.Or -> condition.any
+                            else -> flattenConditions(condition)
+                        },
+                        conditionMode = when {
+                            negatedOptions != null -> ConditionMode.NONE
+                            condition is Condition.Or -> ConditionMode.ANY
+                            else -> ConditionMode.ALL
+                        },
                         priority = automation.priority,
                         icon = automation.icon,
                         iconBackground = automation.iconBackground,
@@ -250,25 +340,36 @@ class CustomBuilderViewModel
                         quickAction = automation.quickAction,
                         cooldownMs = automation.cooldownMs,
                         notifyRules = automation.notifyRules,
+                        tags = automation.tags,
+                        endTrigger = automation.endTrigger,
                     ).copy(typeChosen = true)
                 _originalState.value = _state.value
+                _allAutomations.value = store.all()
             }
         }
 
+        fun updateTags(tags: List<String>) {
+            mutateState(_state.value.copy(tags = tags.map { it.trim() }.filter { it.isNotEmpty() }.distinct()))
+        }
+
+        fun updateEndTrigger(trigger: Trigger?) {
+            mutateState(_state.value.copy(endTrigger = trigger))
+        }
+
         fun updateName(name: String) {
-            _state.value = _state.value.copy(name = name)
+            mutateState(_state.value.copy(name = name))
         }
 
         fun updateTrigger(trigger: Trigger) {
-            _state.value = _state.value.copy(trigger = trigger)
+            mutateState(_state.value.copy(trigger = trigger))
         }
 
         fun updatePriority(priority: Int) {
-            _state.value = _state.value.copy(priority = priority)
+            mutateState(_state.value.copy(priority = priority))
         }
 
         fun updateConditionMode(mode: ConditionMode) {
-            _state.value = _state.value.copy(conditionMode = mode)
+            mutateState(_state.value.copy(conditionMode = mode))
         }
 
         fun updateIcon(icon: String) {
@@ -340,11 +441,17 @@ class CustomBuilderViewModel
         }
 
         fun addAction(action: Action) {
-            // Identical duplicates are usually noise — except the Glyph light
+            // Identical duplicates are usually noise - except the Glyph light
             // on/off, which users deliberately stack to blink or sequence.
             val repeatable = action is Action.SetGlyph || action is Action.SetGlyphMatrix
             if (!repeatable && action in _state.value.actions) return
             _state.value = _state.value.copy(actions = _state.value.actions + action)
+        }
+
+        fun duplicateAction(index: Int) {
+            val current = _state.value
+            val action = current.actions.getOrNull(index) ?: return
+            _state.value = current.copy(actions = current.actions.toMutableList().apply { add(index + 1, action) })
         }
 
         fun updateAction(
@@ -524,19 +631,12 @@ class CustomBuilderViewModel
                 _state.value = s
                 val existingId = _editingId.value
                 val id = existingId?.let { AutomationId(it) } ?: AutomationId("auto-${System.currentTimeMillis()}")
-                val conditions =
-                    when {
-                        s.conditions.isEmpty() -> null
-                        s.conditions.size == 1 -> s.conditions[0]
-                        else -> Condition.And(s.conditions)
-                    }
+                val conditions = s.combinedCondition()
                 val existing = if (existingId != null) store.get(id) else null
                 val automation =
                     Automation(
                         id = id,
                         name = s.name.ifBlank { "Untitled" },
-                        // The creation choice is authoritative. State-lifecycle
-                        // triggers keep their natural end behavior for both types.
                         type = s.effectiveType(),
                         createdBy = existing?.createdBy ?: CreatedBy.USER,
                         status = existing?.status ?: AutomationStatus.ARMED,
@@ -553,9 +653,10 @@ class CustomBuilderViewModel
                         iconBackground = s.iconBackground,
                         iconTint = s.iconTint,
                         pictureUri = s.pictureUri,
-                        // Pause is runtime state, not configuration — an edit
-                        // must not silently un-pause the mode.
                         pausedUntilMillis = existing?.pausedUntilMillis,
+                        tags = s.tags,
+                        endTrigger = s.endTrigger,
+                        schemaVersion = requiredSchemaVersion(s.actions, s.endActions, s.tags, s.endTrigger),
                     )
                 runCatching {
                     store.save(automation)
@@ -585,12 +686,7 @@ class CustomBuilderViewModel
                     }
                 _state.value = s
                 val id = AutomationId("auto-${System.currentTimeMillis()}")
-                val conditions =
-                    when {
-                        s.conditions.isEmpty() -> null
-                        s.conditions.size == 1 -> s.conditions[0]
-                        else -> Condition.And(s.conditions)
-                    }
+                val conditions = s.combinedCondition()
                 val automation =
                     Automation(
                         id = id,
@@ -611,6 +707,9 @@ class CustomBuilderViewModel
                         iconBackground = s.iconBackground,
                         iconTint = s.iconTint,
                         pictureUri = s.pictureUri,
+                        tags = s.tags,
+                        endTrigger = s.endTrigger,
+                        schemaVersion = requiredSchemaVersion(s.actions, s.endActions, s.tags, s.endTrigger),
                     )
                 runCatching {
                     store.save(automation)

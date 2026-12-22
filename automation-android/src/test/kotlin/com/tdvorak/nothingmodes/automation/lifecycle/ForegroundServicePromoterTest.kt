@@ -2,14 +2,19 @@ package com.tdvorak.nothingmodes.automation.lifecycle
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.Service
 import android.content.Context
+import android.content.Intent
+import android.os.IBinder
 import android.os.Build
+import androidx.core.app.NotificationCompat
 import androidx.test.core.app.ApplicationProvider
-import org.junit.Assert.assertFalse
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
@@ -20,33 +25,29 @@ class ForegroundServicePromoterTest {
     private val notificationManager = context.getSystemService(NotificationManager::class.java)
 
     @Test
-    fun `globally blocked notifications cannot promote a foreground service`() {
+    fun `blocked notifications still allow required foreground promotion`() {
         shadowOf(notificationManager).setNotificationsEnabled(false)
-
-        assertFalse(ForegroundServicePromoter.canPostNotification(context, CHANNEL_ID))
-    }
-
-    @Test
-    fun `a user-blocked foreground channel cannot promote a foreground service`() {
-        shadowOf(notificationManager).setNotificationsEnabled(true)
-        notificationManager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Background", NotificationManager.IMPORTANCE_NONE),
-        )
-
-        assertFalse(ForegroundServicePromoter.canPostNotification(context, CHANNEL_ID))
-    }
-
-    @Test
-    fun `enabled low-importance foreground channel can promote a foreground service`() {
-        shadowOf(notificationManager).setNotificationsEnabled(true)
         notificationManager.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, "Background", NotificationManager.IMPORTANCE_LOW),
         )
+        val service = Robolectric.setupService(TestService::class.java)
+        val notification =
+            NotificationCompat
+                .Builder(service, CHANNEL_ID)
+                .setContentTitle("Background")
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .build()
 
-        assertTrue(ForegroundServicePromoter.canPostNotification(context, CHANNEL_ID))
+        assertTrue(ForegroundServicePromoter.promoteSpecialUse(service, NOTIFICATION_ID, notification))
+        assertEquals(NOTIFICATION_ID, shadowOf(service).lastForegroundNotificationId)
+    }
+
+    class TestService : Service() {
+        override fun onBind(intent: Intent?): IBinder? = null
     }
 
     private companion object {
         const val CHANNEL_ID = "test_foreground_channel"
+        const val NOTIFICATION_ID = 42
     }
 }

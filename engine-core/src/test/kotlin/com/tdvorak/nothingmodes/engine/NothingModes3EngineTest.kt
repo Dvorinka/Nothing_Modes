@@ -9,6 +9,8 @@ import com.tdvorak.nothingmodes.engine.model.Automation
 import com.tdvorak.nothingmodes.engine.model.AutomationId
 import com.tdvorak.nothingmodes.engine.model.AutomationStatus
 import com.tdvorak.nothingmodes.engine.model.AutomationType
+import com.tdvorak.nothingmodes.engine.model.CapabilityIds
+import com.tdvorak.nothingmodes.engine.model.CapabilityRequirements
 import com.tdvorak.nothingmodes.engine.model.CmpOp
 import com.tdvorak.nothingmodes.engine.model.Condition
 import com.tdvorak.nothingmodes.engine.model.CreatedBy
@@ -25,6 +27,7 @@ import com.tdvorak.nothingmodes.engine.runtime.DeviceState
 import com.tdvorak.nothingmodes.engine.runtime.EncryptedBackupCodec
 import com.tdvorak.nothingmodes.engine.runtime.Engine
 import com.tdvorak.nothingmodes.engine.runtime.FireContext
+import com.tdvorak.nothingmodes.engine.runtime.ImportExportService
 import com.tdvorak.nothingmodes.engine.runtime.InMemoryAutomationStore
 import com.tdvorak.nothingmodes.engine.runtime.InMemoryVariableStore
 import com.tdvorak.nothingmodes.engine.runtime.ModeActivationProvider
@@ -308,5 +311,47 @@ class NothingModes3EngineTest {
         assertTrue(matcher.matches(Trigger.AlarmDismissed(), TriggerEvent.AlarmDismissed("1", "Wake")))
         assertTrue(matcher.matches(Trigger.AlarmDismissed("wake"), TriggerEvent.AlarmDismissed("1", "Morning Wake")))
         assertFalse(matcher.matches(Trigger.AlarmDismissed("gym"), TriggerEvent.AlarmDismissed("1", "Morning Wake")))
+
+        val endCaps =
+            CapabilityRequirements.derive(
+                trigger = Trigger.Manual,
+                actions = listOf(Action.ShowToast("hi")),
+                endTrigger = Trigger.AppOpened("com.example.app"),
+            )
+        assertTrue(CapabilityIds.TRIGGER_APP_OPENED in endCaps)
     }
+
+    @Test
+    fun backupExportIncludesAndRestoresVariablesWhileTemplateExportScrubsThem() =
+        runBlocking {
+            val sourceStore = InMemoryAutomationStore()
+            val sourceVars = InMemoryVariableStore()
+            sourceVars.set("home_note", "ready")
+            val auto =
+                Automation(
+                    id = AutomationId("var-backup-1"),
+                    name = "Var Mode",
+                    type = AutomationType.ROUTINE,
+                    createdBy = CreatedBy.USER,
+                    status = AutomationStatus.ARMED,
+                    trigger = Trigger.Manual,
+                    actions = listOf(Action.ShowToast("{home_note}")),
+                )
+            sourceStore.save(auto)
+            val service = ImportExportService(sourceStore, appVersion = "0.20.0", variableStore = sourceVars)
+
+            val shared = service.export()
+            assertTrue(service.preview(shared.json).variables.isEmpty())
+
+            val backup = service.exportBackup()
+            assertEquals(mapOf("home_note" to "ready"), service.preview(backup.json).variables)
+
+            val encrypted = EncryptedBackupCodec.encrypt(backup.json, "test-passphrase")
+            val decrypted = EncryptedBackupCodec.decrypt(encrypted, "test-passphrase")
+            val targetStore = InMemoryAutomationStore()
+            val targetVars = InMemoryVariableStore()
+            val restored = ImportExportService(targetStore, appVersion = "0.20.0", variableStore = targetVars).import(decrypted)
+            assertEquals(1, restored.imported)
+            assertEquals("ready", targetVars.get("home_note"))
+        }
 }

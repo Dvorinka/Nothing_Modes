@@ -230,9 +230,11 @@ object CapabilityRequirements {
         actions: List<Action>,
         conditions: Condition? = null,
         endActions: List<Action> = emptyList(),
+        endTrigger: Trigger? = null,
     ): Set<String> {
         val caps = mutableSetOf<String>()
         caps += triggerCapabilities(trigger)
+        endTrigger?.let { caps += triggerCapabilities(it) }
         actions.forEach { caps += actionCapabilities(it) }
         endActions.forEach { caps += actionCapabilities(it) }
         conditions?.let { caps += conditionCapabilities(it) }

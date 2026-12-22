@@ -58,7 +58,7 @@ class GuideViewModel
             }
         }
 
-        /** Deterministic ids — installing twice overwrites, never duplicates. */
+        /** Deterministic ids - installing twice overwrites, never duplicates. */
         fun install(starterId: String) {
             val starter = starters.firstOrNull { it.automation.id.value == starterId } ?: return
             viewModelScope.launch {
@@ -102,7 +102,7 @@ fun GuideScreen(
             NothingCardLarge {
                 GuideRow(
                     label = "TRIGGER",
-                    description = "What starts the mode — time, Wi-Fi, Bluetooth, a notification, charging, or an app opening. No trigger means the mode runs only when you start it by hand.",
+                    description = "What starts the mode - time, Wi-Fi, Bluetooth, a notification, charging, or an app opening. No trigger means the mode runs only when you start it by hand.",
                 )
                 GuideRow(
                     label = "CONDITION",
@@ -110,7 +110,7 @@ fun GuideScreen(
                 )
                 GuideRow(
                     label = "ACTION",
-                    description = "What happens — DND, ringer, brightness, screen timeout, flashlight, open an app, Glyph animation, and more.",
+                    description = "What happens - DND, ringer, brightness, screen timeout, flashlight, open an app, Glyph animation, and more.",
                 )
             }
 
@@ -146,21 +146,21 @@ fun GuideScreen(
                 )
                 NothingListRow(
                     title = "Needs a one-time permission",
-                    subtitle = "DND, brightness, screen timeout, ringer volume. Granted in Settings > Setup Guide.",
+                    subtitle = "DND, brightness, screen timeout, ringer volume. Granted in System > Setup Guide.",
                 )
                 NothingListRow(
                     title = "Needs Shizuku (optional)",
-                    subtitle = "Dark mode, mobile data, Wi-Fi and Bluetooth toggles — things Android blocks for normal apps. Shizuku is a free companion app; skip it if you don't need those.",
+                    subtitle = "Dark mode, mobile data, Wi-Fi and Bluetooth toggles - things Android blocks for normal apps. Shizuku is a free companion app; skip it if you don't need those.",
                 )
                 NothingListRow(
-                    title = "Glyph — Nothing phones only",
+                    title = "Glyph - Nothing phones only",
                     subtitle = "Glyph actions and the editor do nothing on phones without Glyph lights.",
                 )
             }
 
             Spacer(modifier = Modifier.height(NothingSpacing.xxl))
 
-            NothingSectionHeader(text = "Starter modes — tap to install")
+            NothingSectionHeader(text = "Starter modes - tap to install")
             NothingCard {
                 viewModel.starters.forEach { starter ->
                     val isInstalled = starter.automation.id.value in installed
@@ -184,15 +184,15 @@ fun GuideScreen(
             NothingCard {
                 NothingListRow(
                     title = "Templates",
-                    subtitle = "Prebuilt modes to install with one tap — Dashboard icon in the home screen top bar.",
+                    subtitle = "Prebuilt modes to install with one tap - Studio > Templates.",
                 )
                 NothingListRow(
-                    title = "Execution log",
-                    subtitle = "Every trigger fire and action the engine ran, with timestamps.",
+                    title = "Activity log",
+                    subtitle = "Execution history and notification events - Activity tab in the bottom dock.",
                 )
                 NothingListRow(
                     title = "Setup Guide",
-                    subtitle = "Permissions and Shizuku status — Settings > More > Setup Guide.",
+                    subtitle = "Permissions and Shizuku status - System > Setup Guide.",
                 )
             }
 

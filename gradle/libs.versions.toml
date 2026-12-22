@@ -29,7 +29,6 @@ glance = "1.2.0"
 reorderable = "3.1.0"
 playServicesLocation = "21.3.0"
 appUpdate = "2.1.0"
-osmdroid = "6.1.20"
 maplibre = "11.13.5"
 sentryAndroid = "8.67.0"
 
@@ -81,7 +80,6 @@ hilt-androidx-compiler = { module = "androidx.hilt:hilt-compiler", version.ref =
 hilt-android-testing = { module = "com.google.dagger:hilt-android-testing", version.ref = "hilt" }
 play-services-location = { module = "com.google.android.gms:play-services-location", version.ref = "playServicesLocation" }
 play-app-update = { module = "com.google.android.play:app-update", version.ref = "appUpdate" }
-osmdroid-android = { module = "org.osmdroid:osmdroid-android", version.ref = "osmdroid" }
 maplibre-android = { module = "org.maplibre.gl:android-sdk", version.ref = "maplibre" }
 
 [plugins]

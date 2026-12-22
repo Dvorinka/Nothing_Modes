@@ -8,13 +8,16 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Alignment
 import com.tdvorak.nothingmodes.ui.components.PermissionDisclosureDialog
 import com.tdvorak.nothingmodes.ui.components.SpecialAccess
 import com.tdvorak.nothingmodes.ui.components.specialAccessDisclosure
@@ -45,10 +48,12 @@ import com.tdvorak.nothingmodes.ui.util.openSystemSettings
 import com.tdvorak.nothingmodes.ui.theme.NothingCard
 import com.tdvorak.nothingmodes.ui.theme.NothingCardLarge
 import com.tdvorak.nothingmodes.ui.theme.NothingColors
+import com.tdvorak.nothingmodes.ui.theme.NothingCompactPillButton
 import com.tdvorak.nothingmodes.ui.theme.NothingFonts
 import com.tdvorak.nothingmodes.ui.theme.NothingIconCircle
 import com.tdvorak.nothingmodes.ui.theme.NothingListRow
 import com.tdvorak.nothingmodes.ui.theme.NothingPillButton
+import com.tdvorak.nothingmodes.ui.theme.NothingRedDot
 import com.tdvorak.nothingmodes.ui.theme.NothingSectionHeader
 import com.tdvorak.nothingmodes.ui.theme.NothingSpacing
 import com.tdvorak.nothingmodes.ui.theme.NothingToggle
@@ -131,13 +136,26 @@ fun OnboardingScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = NothingSpacing.md),
         ) {
-            // Hero — Doto headline, vast gap to content
+            // Hero - Doto headline, vast gap to content
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(top = NothingSpacing.xxxl),
+            ) {
+                NothingRedDot(size = 6f)
+                Spacer(modifier = Modifier.width(NothingSpacing.xs))
+                Text(
+                    text = "NOTHING MODES 3.0",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontFamily = NothingFonts.mono(),
+                )
+            }
             Text(
                 text = "Nothing Modes",
                 style = MaterialTheme.typography.displayMedium,
                 color = MaterialTheme.colorScheme.primary,
                 fontFamily = NothingFonts.doto(),
-                modifier = Modifier.padding(top = NothingSpacing.xxxl),
+                modifier = Modifier.padding(top = NothingSpacing.xs),
             )
             Text(
                 text = "Set up once. Your phone can dim, silence, charge, or change settings automatically.",
@@ -155,17 +173,16 @@ fun OnboardingScreen(
                     subtitle = "Plain-language tour: when something happens, what your phone does, and what needs permission.",
                     onClick = onGuide,
                     trailing = {
-                        Text(
-                            text = "OPEN",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = NothingColors.accent,
-                            fontFamily = NothingFonts.mono(),
+                        NothingCompactPillButton(
+                            text = "Open",
+                            active = true,
+                            onClick = onGuide,
                         )
                     },
                 )
             }
 
-            // Vast gap — new context
+            // Vast gap - new context
             Spacer(modifier = Modifier.height(NothingSpacing.xxl))
 
             NothingSectionHeader(text = "Reliable modes")
@@ -202,11 +219,10 @@ fun OnboardingScreen(
                         subtitle = "Brightness, Do Not Disturb, notifications, places, app triggers, Glyph, and Shizuku.",
                         onClick = { optionalSetupOpen = !optionalSetupOpen },
                         trailing = {
-                            Text(
-                                text = if (optionalSetupOpen) "HIDE" else "SHOW",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = NothingColors.accent,
-                                fontFamily = NothingFonts.mono(),
+                            NothingCompactPillButton(
+                                text = if (optionalSetupOpen) "Hide" else "Show",
+                                active = optionalSetupOpen,
+                                onClick = { optionalSetupOpen = !optionalSetupOpen },
                             )
                         },
                     )
@@ -266,11 +282,11 @@ fun OnboardingScreen(
                             description =
                                 when (shizukuStatus) {
                                     ShizukuGatewayStatus.NOT_INSTALLED ->
-                                        "Shizuku is a free companion app that lets Nothing Modes change settings Android normally blocks — dark mode, mobile data, and more. Optional; skip if you don't need those."
-                                    ShizukuGatewayStatus.INSTALLED_NOT_RUNNING -> "Installed — open Shizuku and tap Start in it first."
-                                    ShizukuGatewayStatus.RUNNING_NOT_AUTHORIZED -> "Running — tap to allow Nothing Modes to use it."
-                                    ShizukuGatewayStatus.AUTHORIZED -> "Connected — system-level actions are available."
-                                    ShizukuGatewayStatus.UNSUPPORTED -> "Shizuku is installed but too old — update it first."
+                                        "Shizuku is a free companion app that lets Nothing Modes change settings Android normally blocks - dark mode, mobile data, and more. Optional; skip if you don't need those."
+                                    ShizukuGatewayStatus.INSTALLED_NOT_RUNNING -> "Installed - open Shizuku and tap Start in it first."
+                                    ShizukuGatewayStatus.RUNNING_NOT_AUTHORIZED -> "Running - tap to allow Nothing Modes to use it."
+                                    ShizukuGatewayStatus.AUTHORIZED -> "Connected - system-level actions are available."
+                                    ShizukuGatewayStatus.UNSUPPORTED -> "Shizuku is installed but too old - update it first."
                                 },
                             done = shizukuStatus == ShizukuGatewayStatus.AUTHORIZED,
                             onAction = {
@@ -310,7 +326,7 @@ fun OnboardingScreen(
                 NothingListRow(
                     title = "Crash & error reports",
                     subtitle =
-                        "Optional — anonymous reports go to the developer's own server, " +
+                        "Optional - anonymous reports go to the developer's own server, " +
                             "no third-party SDKs. Off unless you turn it on; change anytime in Settings.",
                     trailing = {
                         NothingToggle(
@@ -424,15 +440,10 @@ private fun OnboardingStep(
                     fontFamily = NothingFonts.mono(),
                 )
             } else {
-                Text(
-                    text = "GRANT",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = NothingColors.accent,
-                    fontFamily = NothingFonts.mono(),
-                    modifier =
-                        Modifier
-                            .clickable(onClick = onAction)
-                            .padding(horizontal = NothingSpacing.sm),
+                NothingCompactPillButton(
+                    text = "Grant",
+                    active = true,
+                    onClick = onAction,
                 )
             }
         },

@@ -96,12 +96,10 @@ data class ExportBundle(
     val requiredCapabilities: List<String> = emptyList(),
     /** Optional attribution metadata for published/shared routines. */
     val creatorProfile: CreatorProfile = CreatorProfile(),
-    /**
-     * Automation id → private fields scrubbed for sharing that the importer
-     * must configure before the automation can work. Empty in backups and
-     * older bundles.
-     */
+    /** Automation id to private fields scrubbed for sharing. Empty in backups. */
     val setupRequirements: Map<String, List<String>> = emptyMap(),
+    /** User variables included in full local backups; scrubbed from shared templates. */
+    val variables: Map<String, String> = emptyMap(),
 )
 
 /** Result of an import operation. */
@@ -123,8 +121,10 @@ data class ImportPreview(
     val requiredCapabilities: Set<String>,
     val errors: List<String>,
     val creatorProfile: CreatorProfile = CreatorProfile(),
-    /** Automation id → private fields the user must fill in after import. */
+    /** Automation id to private fields the user must fill in after import. */
     val setupRequirements: Map<String, List<String>> = emptyMap(),
+    /** User variables carried by a local backup bundle. */
+    val variables: Map<String, String> = emptyMap(),
 ) {
     val isSupported: Boolean get() = errors.isEmpty()
 
@@ -142,6 +142,7 @@ data class ExportResult(
 class ImportExportService(
     private val store: AutomationStore,
     private val appVersion: String = "",
+    private val variableStore: VariableStore = NoopVariableStore,
     // now stays last: existing call sites pass it as a trailing lambda
     private val now: () -> Long = System::currentTimeMillis,
 ) {
@@ -209,6 +210,7 @@ class ImportExportService(
                 requiredCapabilities = capabilitiesOf(out).toList(),
                 creatorProfile = creator.sanitized(),
                 setupRequirements = setupRequirements,
+                variables = if (sanitize) emptyMap() else variableStore.all(),
             )
         return EngineJson.json.encodeToString(bundle)
     }
@@ -281,6 +283,7 @@ class ImportExportService(
             errors = emptyList(),
             creatorProfile = bundle.creatorProfile,
             setupRequirements = bundle.setupRequirements,
+            variables = bundle.variables,
         )
     }
 
@@ -330,6 +333,12 @@ class ImportExportService(
                 imported++
             } catch (e: Exception) {
                 errors.add("Failed to import '${automation.name}' (${automation.id.value}): ${e.message}")
+            }
+        }
+
+        preview.variables.forEach { (key, value) ->
+            if (overwrite || variableStore.get(key) == null) {
+                variableStore.set(key, value)
             }
         }
 

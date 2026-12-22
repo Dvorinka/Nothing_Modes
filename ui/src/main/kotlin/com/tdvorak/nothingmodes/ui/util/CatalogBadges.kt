@@ -128,7 +128,7 @@ fun missingCapabilityHint(
     fallback: String,
 ): String =
     when {
-        "SHIZUKU" in badges -> "Requires Shizuku — a free companion app"
+        "SHIZUKU" in badges -> "Requires Shizuku - a free companion app"
         "LOCATION" in badges -> "Requires location permission"
         "PHONE" in badges -> "Requires phone permission"
         "NOTIFICATIONS" in badges -> "Requires notification access"

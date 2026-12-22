@@ -93,7 +93,7 @@ fun actionDescription(action: Action): String =
                 val label = vibratePresets.firstOrNull { it.second == action.durationMs }?.first ?: "${action.durationMs}ms"
                 "Vibrate: $label"
             }
-            is Action.SetBrightness -> "Brightness: ${action.level}"
+            is Action.SetBrightness -> "Brightness: ${((action.level * 100 + 127) / 255).coerceIn(0, 100)}%"
             is Action.SetAutoBrightness -> "Auto Brightness: ${if (action.on) "On" else "Off"}"
             is Action.SetExtraDim -> "Extra Dim: ${if (action.on) "On" else "Off"}"
             is Action.SetUltraDim -> if (action.percent <= 0) "Ultra Dim: Off" else "Ultra Dim: ${action.percent}%"

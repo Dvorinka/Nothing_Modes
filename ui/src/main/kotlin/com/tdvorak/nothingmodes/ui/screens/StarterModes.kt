@@ -38,7 +38,7 @@ fun starterModes(tz: String): List<StarterMode> =
                 ),
         ),
         StarterMode(
-            subtitle = "No trigger — run it from the Quick Settings tile when you enter a meeting. Actions: DND Total, ringer volume 0.",
+            subtitle = "No trigger - run it from the Quick Settings tile when you enter a meeting. Actions: DND Total, ringer volume 0.",
             automation =
                 Automation(
                     id = AutomationId("starter-quick-silence"),
@@ -77,7 +77,7 @@ fun starterModes(tz: String): List<StarterMode> =
         StarterMode(
             // Installed disabled on purpose — an any-Wi-Fi trigger would fire
             // at home too. The user sets their network name, then enables it.
-            subtitle = "Installs disabled — open it, set your work Wi-Fi name, then enable. Action: DND Priority.",
+            subtitle = "Installs disabled - open it, set your work Wi-Fi name, then enable. Action: DND Priority.",
             automation =
                 Automation(
                     id = AutomationId("starter-work-focus"),

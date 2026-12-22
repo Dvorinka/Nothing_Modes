@@ -20,6 +20,7 @@ import com.tdvorak.nothingmodes.engine.model.DndMode
 import com.tdvorak.nothingmodes.engine.model.NightMode
 import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.model.VolumeStream
+import com.tdvorak.nothingmodes.nothing.GlyphFrameCodec
 import com.tdvorak.nothingmodes.nothing.GlyphResult
 import com.tdvorak.nothingmodes.widget.WidgetEntryPoint
 import dagger.hilt.EntryPoints
@@ -321,15 +322,14 @@ object CycleActions {
                     ?.getStreamMaxVolume(AudioManager.STREAM_MUSIC) ?: 0
         }
 
-    /** Glyph lights: toggle() all-on or turnOff() on the light stripe; on
-     *  matrix devices a full-percent frame stands in — same as SetGlyph. */
+    /** Quick Deck presets. The legacy on step is kept for saved tile and widget specs. */
     val glyph =
         object : CycleAction {
             override val id = "glyph"
-            override val label = "Glyph lights"
+            override val label = "Glyph"
             override val iconRes = R.drawable.ic_tile_glyph
-            override val defaultSteps = listOf("on", "off")
-            override val allowedValues = listOf("on", "off")
+            override val defaultSteps = listOf("off", "bedside", "pulse")
+            override val allowedValues = defaultSteps + "on"
             override val stepsHint = ""
 
             /** Providers expose no readable state — track what we set. */
@@ -338,7 +338,7 @@ object CycleActions {
 
             override fun permissionFix(context: Context): Intent? = null
 
-            override suspend fun current(context: Context): String? = lastSet
+            override suspend fun current(context: Context): String? = lastSet ?: "off"
 
             override suspend fun apply(
                 context: Context,
@@ -354,13 +354,27 @@ object CycleActions {
                 val result =
                     if (stripe != null) {
                         if (!stripe.ensureConnected()) return ControllerResult.Failure("glyph service unavailable")
-                        if (value == "on") stripe.toggle() else stripe.turnOff()
+                        val zone = stripe.availableZones().let { zones ->
+                            "A".takeIf { it in zones } ?: zones.firstOrNull()
+                        }
+                        when (value) {
+                            "off" -> stripe.turnOff()
+                            "bedside" -> zone?.let(stripe::toggleZone) ?: GlyphResult.Unsupported
+                            "pulse" -> zone?.let { stripe.animateZone(it, periodMs = 1_500, cycles = 3) } ?: GlyphResult.Unsupported
+                            "on" -> stripe.toggle()
+                            else -> GlyphResult.Failure("Unknown Glyph step")
+                        }
                     } else {
                         if (matrix?.ensureConnected() != true) {
                             return ControllerResult.Failure("glyph service unavailable")
                         }
-                        // A clean ring beats a solid 625-dot slab.
-                        if (value == "on") matrix.displayProgressArc(100) else matrix.turnOff()
+                        when (value) {
+                            "off" -> matrix.turnOff()
+                            "bedside" -> matrix.displayProgressArc(100, brightness = 1024)
+                            "pulse" -> matrix.displayDesign(glyphPulseDesign())
+                            "on" -> matrix.displayProgressArc(100)
+                            else -> GlyphResult.Failure("Unknown Glyph step")
+                        }
                     }
                 return when (result) {
                     GlyphResult.Success -> {
@@ -376,7 +390,46 @@ object CycleActions {
 
             override fun format(value: String): String = value.replaceFirstChar { it.uppercase() }
 
-            override fun isOn(value: String): Boolean = value == "on"
+            override fun isOn(value: String): Boolean = value != "off"
+        }
+
+    private fun glyphPulseDesign(): GlyphFrameCodec.Design {
+        val size = 13
+        val rows = GlyphFrameCodec.rowWidths(size)
+        val frames = listOf(512, 2048, 4095, 2048, 512, 0).map { brightness ->
+            val pixels = IntArray(size * size)
+            rows.forEachIndexed { row, width ->
+                val first = row * size + (size - width) / 2
+                pixels.fill(brightness, first, first + width)
+            }
+            GlyphFrameCodec.Frame(pixels, 160)
+        }
+        return GlyphFrameCodec.Design(4, size, List(3) { frames }.flatten(), null, null, null)
+    }
+
+    val dnd =
+        object : CycleAction {
+            override val id = "dnd"
+            override val label = "DND"
+            override val iconRes = R.drawable.ic_tile_scene
+            override val defaultSteps = listOf("off", "priority", "total")
+            override val allowedValues = defaultSteps
+            override val stepsHint = ""
+
+            override fun permissionFix(context: Context) = policyAccessFix(context)
+
+            override suspend fun current(context: Context): String? =
+                AndroidDndController(context).getDndMode()?.name?.lowercase()
+
+            override suspend fun apply(context: Context, value: String): ControllerResult {
+                val mode = DndMode.entries.firstOrNull { it.name.equals(value, ignoreCase = true) }
+                    ?: return ControllerResult.Failure("Unknown DND step")
+                return AndroidDndController(context).setDnd(mode)
+            }
+
+            override fun format(value: String): String = value.replaceFirstChar { it.uppercase() }
+
+            override fun isOn(value: String): Boolean = value != "off"
         }
 
     /**
@@ -534,6 +587,7 @@ object CycleActions {
             ultraDim,
             mediaVolume,
             glyph,
+            dnd,
             scene,
             modeRunner,
         )

@@ -25,10 +25,10 @@ import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.padding
+import androidx.glance.color.ColorProvider
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider
 import com.tdvorak.nothingmodes.automation.quickactions.QuickActionTrigger
 import com.tdvorak.nothingmodes.engine.model.Automation
 import dagger.hilt.EntryPoints
@@ -81,10 +81,9 @@ private fun SingleAutomationWidgetContent(
     automation: Automation?,
     launchIntent: Intent?,
 ) {
-    val accent = ColorProvider(Color(0xFFD71921))
-    val surface = ColorProvider(Color(0xFF0D0D0D))
-    val onSurface = ColorProvider(Color(0xFFEAEAEA))
-    val onSurfaceVariant = ColorProvider(Color(0xFF7E7E7E))
+    val surface = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF111114))
+    val onSurface = ColorProvider(day = Color(0xFF111113), night = Color(0xFFF5F5F7))
+    val onSurfaceVariant = ColorProvider(day = Color(0xFF5A5A60), night = Color(0xFF8E8E95))
 
     if (automation == null) {
         val openAppModifier =
@@ -124,15 +123,18 @@ private fun SingleAutomationWidgetContent(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Icon circle — first letter of the name (black and white per Nothing aesthetic)
+        // Icon circle: use 1-char glyph if present, otherwise first letter of the name (never print raw slug IDs).
+        val badgeText =
+            automation.icon
+                .trim()
+                .takeIf { it.isNotEmpty() && it.codePointCount(0, it.length) == 1 }
+                ?: automation.name
+                    .firstOrNull()
+                    ?.uppercaseChar()
+                    ?.toString()
+                ?: "?"
         Text(
-            text =
-                automation.icon.ifBlank {
-                    automation.name
-                        .firstOrNull()
-                        ?.uppercaseChar()
-                        ?.toString() ?: "?"
-                },
+            text = badgeText,
             style =
                 TextStyle(
                     color = onSurface,

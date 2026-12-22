@@ -1,28 +1,30 @@
 package com.tdvorak.nothingmodes.ui.screens
 
-import android.content.Intent
-import android.net.Uri
-
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.tdvorak.nothingmodes.ui.theme.NothingShapes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,6 +37,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.navigation.NavController
@@ -56,7 +60,10 @@ import com.tdvorak.nothingmodes.engine.model.SettingsScreen
 import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.model.VolumeStream
 import com.tdvorak.nothingmodes.engine.model.actionDescription
+import com.tdvorak.nothingmodes.engine.model.canRestore
+import com.tdvorak.nothingmodes.engine.model.ungatedSelf
 import com.tdvorak.nothingmodes.engine.runtime.FeatureFlags
+import com.tdvorak.nothingmodes.ui.R
 import com.tdvorak.nothingmodes.ui.components.CatalogEntry
 import com.tdvorak.nothingmodes.ui.components.CatalogFilter
 import com.tdvorak.nothingmodes.ui.components.CatalogPickerContent
@@ -71,17 +78,12 @@ import com.tdvorak.nothingmodes.ui.theme.NothingListRow
 import com.tdvorak.nothingmodes.ui.theme.NothingSectionHeader
 import com.tdvorak.nothingmodes.ui.theme.NothingSpacing
 import com.tdvorak.nothingmodes.ui.theme.NothingTopBar
-import com.tdvorak.nothingmodes.ui.util.postActionResults
 import com.tdvorak.nothingmodes.ui.util.capabilityGaps
 import com.tdvorak.nothingmodes.ui.util.isHardwareBlocked
 import com.tdvorak.nothingmodes.ui.util.missingCapabilityHint
-import com.tdvorak.nothingmodes.ui.util.requirementBadges
 import com.tdvorak.nothingmodes.ui.util.popBackStackOr
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
-import com.tdvorak.nothingmodes.ui.R
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import com.tdvorak.nothingmodes.ui.util.postActionResults
+import com.tdvorak.nothingmodes.ui.util.requirementBadges
 
 private data class ActionItem(
     val label: String,
@@ -174,14 +176,14 @@ fun ActionCatalogScreen(navController: NavController) {
                     "Sound",
                     Icons.Outlined.DoNotDisturbOn,
                     Action.DndExceptions(),
-                    desc = "While active, silence every notification except the apps you allow — per-mode focus filtering.",
+                    desc = "While active, silence every notification except the apps you allow - per-mode focus filtering.",
                 ),
                 ActionItem(
                     "App usage limit",
                     "System",
                     Icons.Outlined.HourglassEmpty,
                     Action.AppUsageLimits(dailyMinutes = 30),
-                    desc = "While active, bounce out of the chosen app once its daily budget is spent — focus-mode app blocking.",
+                    desc = "While active, bounce out of the chosen app once its daily budget is spent - focus-mode app blocking.",
                 ),
                 ActionItem(
                     "Cleanup",
@@ -224,7 +226,7 @@ fun ActionCatalogScreen(navController: NavController) {
                 ActionItem("Set alarm", "Apps", Icons.Outlined.Alarm, Action.SetAlarm(7, 0)),
                 ActionItem("Set timer", "Apps", Icons.Outlined.Timer, Action.SetTimer(300)),
                 ActionItem("Open clock", "Apps", Icons.Outlined.AccessTime, Action.OpenClock()),
-                ActionItem("HTTP request", "Apps", Icons.Outlined.Http, Action.HttpRequest(), desc = "Fires a background HTTP request — webhooks, Home Assistant, IFTTT."),
+                ActionItem("HTTP request", "Apps", Icons.Outlined.Http, Action.HttpRequest(), desc = "Fires a background HTTP request - webhooks, Home Assistant, IFTTT."),
                 ActionItem("Show toast", "Apps", Icons.Outlined.Message, Action.ShowToast(""), desc = "Shows a short toast message."),
                 ActionItem("Speak text", "Apps", Icons.Outlined.RecordVoiceOver, Action.SpeakText(""), desc = "Speaks text aloud through text-to-speech."),
                 ActionItem("Shell command", "Advanced", Icons.Outlined.Terminal, Action.ShellCommand(""), desc = "Runs a shell command inside Shizuku."),
@@ -234,7 +236,7 @@ fun ActionCatalogScreen(navController: NavController) {
                 ActionItem("Speakerphone", "Sound", Icons.AutoMirrored.Outlined.VolumeUp, Action.SpeakerPhone(true), desc = "Routes call audio to the loudspeaker."),
                 ActionItem("Force stop app", "Advanced", Icons.Outlined.Block, Action.ForceStopApp(""), desc = "Force-stops an app. Needs Shizuku."),
                 ActionItem("Expand status bar", "Advanced", Icons.Outlined.UnfoldMore, Action.ExpandStatusBar, desc = "Expands the notification shade. Needs Shizuku."),
-                ActionItem("Send broadcast", "Advanced", Icons.Outlined.Send, Action.SendBroadcast(""), desc = "Sends a broadcast intent — interop with other apps and automations."),
+                ActionItem("Send broadcast", "Advanced", Icons.Outlined.Send, Action.SendBroadcast(""), desc = "Sends a broadcast intent - interop with other apps and automations."),
                 // Three Glyph rows total: the combined composer (every design
                 // type switchable inside its sheet), a plain on/off, and the
                 // flashlight group. Hardware-blocked twins (stripe vs matrix)
@@ -244,7 +246,7 @@ fun ActionCatalogScreen(navController: NavController) {
                     "Glyph",
                     Icons.Outlined.WbTwilight,
                     action = Action.GlyphIcon("check"),
-                    desc = "All Glyph output in one place — light designs, presets, animations, progress, countdown, music visualizer.",
+                    desc = "All Glyph output in one place - light designs, presets, animations, progress, countdown, music visualizer.",
                 ),
                 ActionItem(
                     "Glyph on/off",
@@ -273,7 +275,7 @@ fun ActionCatalogScreen(navController: NavController) {
                                     Action.SetGlyphMatrix(colors = List(625) { 0xFFFFFF.toInt() }),
                                 ),
                         ),
-                    desc = "Camera flashlight plus Glyph at full brightness — works face-down.",
+                    desc = "Camera flashlight plus Glyph at full brightness - works face-down.",
                 ),
                 ActionItem(
                     "Glyph flashlight",
@@ -288,14 +290,14 @@ fun ActionCatalogScreen(navController: NavController) {
                                     Action.SetGlyph(true),
                                 ),
                         ),
-                    desc = "Camera flashlight plus Glyph at full brightness — works face-down.",
+                    desc = "Camera flashlight plus Glyph at full brightness - works face-down.",
                 ),
                 ActionItem(
                     "Glyph interface",
                     "System",
                     Icons.Outlined.ToggleOn,
                     action = Action.SetGlyphInterface(true),
-                    desc = "Master switch for the Glyph interface — the LED light system on the back of Nothing phones. Off disables every Glyph feature device-wide. Needs Shizuku.",
+                    desc = "Master switch for the Glyph interface - the LED light system on the back of Nothing phones. Off disables every Glyph feature device-wide. Needs Shizuku.",
                 ),
                 ActionItem("Write setting", "Advanced", Icons.Outlined.Settings, Action.WriteSetting(SettingNamespace.GLOBAL, "animator_duration_scale", "1.0")),
                 ActionItem(
@@ -322,17 +324,21 @@ fun ActionCatalogScreen(navController: NavController) {
         remember(items, caps) {
             items.mapNotNull { item ->
                 val metaAction = item.action ?: return@mapNotNull null
-                val (subtitle, badges, blocked) = actionCatalogMeta(metaAction, caps)
-                if (blocked) {
+                val meta = actionCatalogMeta(metaAction, caps)
+                if (meta.blocked) {
                     null
                 } else {
                     CatalogEntry(
                         label = item.label,
-                        category = item.category,
+                        category = if (metaAction is Action.SetVariable) "Variables" else item.category,
                         icon = item.icon,
-                        description = item.desc ?: subtitle,
-                        badges = badges,
+                        description = item.desc ?: meta.subtitle,
+                        badges = meta.badges,
+                        ready = meta.ready,
+                        newEngine = metaAction is Action.SetVariable,
+                        playSafe = metaAction !is Action.LockScreen,
                         accent = item.category == "Glyph",
+                        reversible = metaAction.canRestore,
                     )
                 }
             }
@@ -341,20 +347,17 @@ fun ActionCatalogScreen(navController: NavController) {
     val actionFilters =
         remember {
             listOf(
-                CatalogFilter("No Shizuku") { "SHIZUKU" !in it.badges },
-                CatalogFilter("Needs Shizuku") { "SHIZUKU" in it.badges },
-                CatalogFilter("Needs setup") { it.badges.isNotEmpty() },
+                CatalogFilter("Ready", "Readiness") { it.ready },
+                CatalogFilter("Shizuku", "Readiness") { "SHIZUKU" in it.badges },
+                CatalogFilter("New Engine", "Readiness") { it.newEngine },
+                CatalogFilter("Reversible only") { it.reversible },
+                CatalogFilter("Play-safe only") { it.playSafe },
             )
         }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            NothingTopBar(
-                title = stringResource(R.string.picker_add_action),
-                onBack = { tryLeave() },
-            )
-        },
+        contentWindowInsets = WindowInsets.navigationBars,
     ) { padding ->
         Box(
             modifier =
@@ -362,16 +365,22 @@ fun ActionCatalogScreen(navController: NavController) {
                     .fillMaxSize()
                     .padding(padding),
         ) {
+            fun selectedIndex(entry: CatalogEntry): Int = selected.indexOfLast { configured ->
+                items.any { item -> item.label == entry.label && item.action?.let {
+                    it::class == configured.ungatedSelf()::class
+                } == true }
+            }
+
             CatalogPickerContent(
                 entries = catalogEntries,
                 onSelect = { entry ->
                     // Hardware-blocked rows never become catalog entries, so a
                     // label alone can point at the wrong twin (e.g. "Glyph light"
-                    // stripe vs matrix) — pick the first non-blocked match.
+                    // stripe vs matrix) - pick the first non-blocked match.
                     val actionItem =
                         items.firstOrNull {
                             it.label == entry.label && it.action != null &&
-                                !actionCatalogMeta(it.action!!, caps).third
+                                !actionCatalogMeta(it.action!!, caps).blocked
                         } ?: return@CatalogPickerContent
                     val action = actionItem.action ?: return@CatalogPickerContent
                     editingIndex = null
@@ -382,11 +391,21 @@ fun ActionCatalogScreen(navController: NavController) {
                         pendingAction = action
                     }
                 },
-                searchPlaceholder = stringResource(R.string.picker_find_action),
-                categoryOrder = listOf("Connections", "Display", "Sound", "System", "Apps", "Glyph", "Advanced"),
+                searchPlaceholder = "Search actions or capabilities",
+                categoryOrder = listOf("Connections", "Display", "Sound", "Glyph", "Variables", "System", "Apps", "Advanced"),
                 extraFilters = actionFilters,
-                horizontalPadding = NothingSpacing.md,
-                bottomPadding = 160.dp,
+                horizontalPadding = 20.dp,
+                bottomPadding = 96.dp,
+                quickLabels = listOf("Do not disturb", "Brightness", "Wait", "Set variable"),
+                flatRows = true,
+                header = { filter ->
+                    NothingTopBar(title = "Add actions", onBack = { tryLeave() }, trailing = filter)
+                },
+                isSelected = { selectedIndex(it) >= 0 },
+                onDeselect = { entry ->
+                    val index = selectedIndex(entry)
+                    if (index >= 0) selected = selected.filterIndexed { selectedPosition, _ -> selectedPosition != index }
+                },
                 selectedTray = {
                     if (selected.isNotEmpty()) {
                         NothingSectionHeader(text = stringResource(R.string.picker_selected))
@@ -415,12 +434,13 @@ fun ActionCatalogScreen(navController: NavController) {
                                         }
                                     },
                                     trailing = {
-                                        Text(
-                                            text = "[X]",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = NothingColors.accent,
-                                            fontFamily = NothingFonts.mono(),
-                                            modifier = Modifier.clickableNoRipple { selected = selected.filterIndexed { i, _ -> i != index } },
+                                        Icon(
+                                            imageVector = ImageVector.vectorResource(R.drawable.showcase_close),
+                                            contentDescription = "Remove",
+                                            tint = NothingColors.accent,
+                                            modifier = Modifier
+                                                .size(20.dp)
+                                                .clickableNoRipple { selected = selected.filterIndexed { i, _ -> i != index } },
                                         )
                                     },
                                 )
@@ -431,21 +451,47 @@ fun ActionCatalogScreen(navController: NavController) {
                 },
             )
 
-            // Sticky bottom bar — drawn on top of the list so content never shows through.
-            NothingBottomActionBar(
-                text =
-                    if (selected.isEmpty()) {
-                        stringResource(R.string.picker_select_at_least_one_action)
-                    } else {
-                        pluralStringResource(R.plurals.picker_add_n_actions, selected.size, selected.size)
-                    },
-                onClick = { commitSelection() },
-                enabled = selected.isNotEmpty(),
+            // Showcase .sticky-cta: gradient fade + full-width solid primary pill button.
+            val bg = MaterialTheme.colorScheme.background
+            Box(
                 modifier =
                     Modifier
                         .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .background(
+                            Brush.verticalGradient(
+                                0f to Color.Transparent,
+                                0.28f to bg.copy(alpha = 0.94f),
+                                0.55f to bg,
+                            ),
+                        ).navigationBarsPadding()
+                        .padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 18.dp)
                         .zIndex(1f),
-            )
+            ) {
+                val enabled = selected.isNotEmpty()
+                androidx.compose.material3.Surface(
+                    color = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                    shape = NothingShapes.pill,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(42.dp)
+                            .clickable(enabled = enabled) { commitSelection() },
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text =
+                                if (selected.isEmpty()) {
+                                    "Add actions to Builder"
+                                } else {
+                                    "Add ${selected.size} ${if (selected.size == 1) "action" else "actions"} to Builder"
+                                },
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
+                            color = if (enabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
         }
     }
 
@@ -502,10 +548,17 @@ fun ActionCatalogScreen(navController: NavController) {
     }
 }
 
+private data class ActionCatalogMeta(
+    val subtitle: String,
+    val badges: List<String>,
+    val blocked: Boolean,
+    val ready: Boolean,
+)
+
 private fun actionCatalogMeta(
     action: Action,
     caps: DeviceCapabilities,
-): Triple<String, List<String>, Boolean> {
+): ActionCatalogMeta {
     val required = CapabilityRequirements.derive(Trigger.Immediate, listOf(action))
     val resolution = CapabilityResolver(caps).resolve("", required)
     val badges = requirementBadges(required)
@@ -522,7 +575,7 @@ private fun actionCatalogMeta(
         } else {
             static
         }
-    return Triple(subtitle, badges, isHardwareBlocked(resolution.missing, caps))
+    return ActionCatalogMeta(subtitle, badges, isHardwareBlocked(resolution.missing, caps), resolution.canRun)
 }
 
 private fun Modifier.clickableNoRipple(onClick: () -> Unit): Modifier =

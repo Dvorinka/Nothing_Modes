@@ -1,5 +1,6 @@
 package com.tdvorak.nothingmodes.ui.screens
 
+import com.tdvorak.nothingmodes.ui.theme.NothingFilterChip
 import android.content.Context
 import android.content.Intent
 import android.media.ThumbnailUtils
@@ -8,9 +9,12 @@ import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,18 +27,21 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.AddToHomeScreen
-import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -49,10 +56,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
@@ -65,30 +74,51 @@ import com.tdvorak.nothingmodes.automation.lifecycle.ModeControlMath
 import com.tdvorak.nothingmodes.automation.lifecycle.startForegroundServiceSafely
 import com.tdvorak.nothingmodes.automation.quickactions.RunShortcutActivity
 import com.tdvorak.nothingmodes.capabilities.CapabilitiesCache
+import com.tdvorak.nothingmodes.data.community.CommunityApi
+import com.tdvorak.nothingmodes.engine.model.Action
 import com.tdvorak.nothingmodes.engine.model.Automation
 import com.tdvorak.nothingmodes.engine.model.AutomationStatus
-import com.tdvorak.nothingmodes.engine.model.AutomationType
 import com.tdvorak.nothingmodes.engine.model.CapabilityRequirements
-import com.tdvorak.nothingmodes.data.community.CommunityApi
 import com.tdvorak.nothingmodes.engine.model.EngineJson
-import com.tdvorak.nothingmodes.engine.model.actionDescription
 import com.tdvorak.nothingmodes.engine.model.affectedSettings
 import com.tdvorak.nothingmodes.engine.model.canRestore
-import com.tdvorak.nothingmodes.engine.model.hasStateLifecycle
-import com.tdvorak.nothingmodes.engine.model.supportsRestore
+import com.tdvorak.nothingmodes.engine.model.conditionGate
+import com.tdvorak.nothingmodes.engine.runtime.AutomationDiagnostics
 import com.tdvorak.nothingmodes.engine.runtime.AutomationStore
+import com.tdvorak.nothingmodes.engine.runtime.ConditionEvaluator
+import com.tdvorak.nothingmodes.engine.runtime.Engine
 import com.tdvorak.nothingmodes.engine.runtime.ImportExportService
+import com.tdvorak.nothingmodes.engine.runtime.PlannedActionDisposition
+import com.tdvorak.nothingmodes.engine.runtime.StateProvider
+import com.tdvorak.nothingmodes.ui.R
 import com.tdvorak.nothingmodes.ui.prefs.CreatorPreferences
+import com.tdvorak.nothingmodes.ui.theme.NothingBadgeTone
+import com.tdvorak.nothingmodes.ui.theme.NothingCard
+import com.tdvorak.nothingmodes.ui.theme.NothingCardCompact
 import com.tdvorak.nothingmodes.ui.theme.NothingCardLarge
+import com.tdvorak.nothingmodes.ui.theme.NothingCircleIconButton
 import com.tdvorak.nothingmodes.ui.theme.NothingColors
 import com.tdvorak.nothingmodes.ui.theme.NothingCompactPillButton
 import com.tdvorak.nothingmodes.ui.theme.NothingDivider
+import com.tdvorak.nothingmodes.ui.theme.NothingDiffPill
+import com.tdvorak.nothingmodes.ui.theme.NothingDragHandle
+import com.tdvorak.nothingmodes.ui.theme.NothingEditorialTab
+import com.tdvorak.nothingmodes.ui.theme.NothingEyebrow
 import com.tdvorak.nothingmodes.ui.theme.NothingFonts
 import com.tdvorak.nothingmodes.ui.theme.NothingIconCircle
 import com.tdvorak.nothingmodes.ui.theme.NothingListRow
+import com.tdvorak.nothingmodes.ui.theme.NothingMicroTag
 import com.tdvorak.nothingmodes.ui.theme.NothingPillButton
+import com.tdvorak.nothingmodes.ui.theme.NothingPopover
+import com.tdvorak.nothingmodes.ui.theme.NothingPopoverItem
+import com.tdvorak.nothingmodes.ui.theme.NothingPopoverLabel
+import com.tdvorak.nothingmodes.ui.theme.NothingPrimaryButton
+import com.tdvorak.nothingmodes.ui.theme.NothingPulsingDot
+import com.tdvorak.nothingmodes.ui.theme.NothingSecondaryButton
+import com.tdvorak.nothingmodes.ui.theme.NothingPodTone
 import com.tdvorak.nothingmodes.ui.theme.NothingSectionHeader
 import com.tdvorak.nothingmodes.ui.theme.NothingShapes
+import com.tdvorak.nothingmodes.ui.theme.NothingSignalRailItem
 import com.tdvorak.nothingmodes.ui.theme.NothingSpacing
 import com.tdvorak.nothingmodes.ui.theme.NothingStatusDot
 import com.tdvorak.nothingmodes.ui.theme.NothingToggle
@@ -101,6 +131,8 @@ import com.tdvorak.nothingmodes.ui.util.permissionHealth
 import com.tdvorak.nothingmodes.ui.util.rememberModePicture
 import com.tdvorak.nothingmodes.ui.util.rememberUnits
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.io.File
+import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -108,9 +140,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.JsonObject
-import java.io.File
-import javax.inject.Inject
 
 @HiltViewModel
 class AutomationDetailViewModel
@@ -120,9 +149,20 @@ class AutomationDetailViewModel
         private val store: AutomationStore,
         db: com.tdvorak.nothingmodes.data.NothingModesDatabase,
         private val modeActivationProvider: com.tdvorak.nothingmodes.engine.runtime.ModeActivationProvider,
+        private val stateProvider: StateProvider,
+        private val engine: Engine,
     ) : ViewModel() {
         private val _automation = MutableStateFlow<Automation?>(null)
         val automation: StateFlow<Automation?> = _automation.asStateFlow()
+
+        private val _diagnostics = MutableStateFlow<AutomationDiagnostics?>(null)
+        val diagnostics: StateFlow<AutomationDiagnostics?> = _diagnostics.asStateFlow()
+
+        private val _simulating = MutableStateFlow(false)
+        val simulating: StateFlow<Boolean> = _simulating.asStateFlow()
+
+        private val _liveScenario = MutableStateFlow(CircuitScenario(wifi = false, lowBattery = false, charging = false))
+        val liveScenario: StateFlow<CircuitScenario> = _liveScenario.asStateFlow()
 
         private val auditDao = db.auditDao()
         private val scheduledTimeAlarmDao = db.scheduledTimeAlarmDao()
@@ -136,9 +176,31 @@ class AutomationDetailViewModel
         private val _recentEvents = MutableStateFlow<List<AuditEntry>>(emptyList())
         val recentEvents: StateFlow<List<AuditEntry>> = _recentEvents.asStateFlow()
 
-        /** True while this mode is running — drives the in-app quick controls. */
+        /** True while this mode is running - drives the in-app quick controls. */
         private val _isActive = MutableStateFlow(false)
         val isActive: StateFlow<Boolean> = _isActive.asStateFlow()
+
+        private var simulationJob: kotlinx.coroutines.Job? = null
+
+        internal fun refreshDiagnostics(scenario: CircuitScenario = CircuitScenario()) {
+            val current = _automation.value ?: return
+            simulationJob?.cancel()
+            simulationJob = viewModelScope.launch {
+                _simulating.value = true
+                runCatching {
+                    val state = withContext(Dispatchers.IO) { stateProvider.read() }
+                    _liveScenario.value =
+                        CircuitScenario(
+                            wifi = state.wifiConnected,
+                            lowBattery = state.batteryLevel in 0..29,
+                            charging = state.isCharging,
+                        )
+                    val all = withContext(Dispatchers.IO) { store.all() }
+                    _diagnostics.value = engine.evaluateDiagnostics(current, scenario.applyTo(state, current), all)
+                }
+                _simulating.value = false
+            }
+        }
 
         private fun refreshActive(id: String) {
             viewModelScope.launch {
@@ -238,7 +300,7 @@ class AutomationDetailViewModel
             viewModelScope.launch { store.save(updated) }
         }
 
-        /** Clears an active pause — automatic fires resume at once. The
+        /** Clears an active pause - automatic fires resume at once. The
          *  service owns the notification state; the local copy is optimistic. */
         fun resume() {
             val current = _automation.value ?: return
@@ -278,7 +340,7 @@ class AutomationDetailViewModel
             context.startForegroundServiceSafely(intent)
         }
 
-        /** Pauses until just past the next scheduled fire — skips exactly one run. */
+        /** Pauses until just past the next scheduled fire - skips exactly one run. */
         fun skipNext() {
             val current = _automation.value ?: return
             val next = _nextFireAt.value ?: return
@@ -309,10 +371,11 @@ class AutomationDetailViewModel
                                 listOf(automation),
                             ).filter { it.isFailing }
                     }
+                    refreshDiagnostics()
                 }
             }
             viewModelScope.launch {
-                auditDao.observeForAutomation(id, limit = 6).collect { entities ->
+                auditDao.observeForAutomation(id, limit = 25).collect { entities ->
                     _recentEvents.value =
                         entities.map {
                             AuditEntry(
@@ -389,7 +452,7 @@ class AutomationDetailViewModel
         }
 
         /**
-         * Push this mode to the public catalog — POSTs an export bundle to
+         * Push this mode to the public catalog - POSTs an export bundle to
          * the website's /api/share (queues for admin review) and keeps a
          * local copy in "My templates" once accepted into the queue.
          */
@@ -489,7 +552,7 @@ class AutomationDetailViewModel
         }
     }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun AutomationDetailScreen(
     automationId: String,
@@ -505,36 +568,57 @@ fun AutomationDetailScreen(
     val shareResult by viewModel.shareResult.collectAsState()
     val recentEvents by viewModel.recentEvents.collectAsState()
     val missingGrants by viewModel.missingGrants.collectAsState()
+    val liveScenario by viewModel.liveScenario.collectAsState()
     val isActive by viewModel.isActive.collectAsState()
+    val diagnostics by viewModel.diagnostics.collectAsState()
+    val simulating by viewModel.simulating.collectAsState()
     val nextFireAt =
         viewModel.nextFireAt.collectAsState().value
             ?.takeIf { it > System.currentTimeMillis() }
     val context = androidx.compose.ui.platform.LocalContext.current
     var detailAction by remember { mutableStateOf<com.tdvorak.nothingmodes.engine.model.Action?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var showConflicts by remember { mutableStateOf(false) }
+    var showPauseMenu by remember { mutableStateOf(false) }
+    var selectedDetailTab by remember { mutableStateOf(0) }
+    var historyFilter by remember { mutableStateOf("All") }
+    var overviewScenario by remember { mutableStateOf(CircuitScenario()) }
+    var pinned by remember(automation?.id) { mutableStateOf(automation?.let { QuickDeckPrefs.isPinned(context, it.id.value) } ?: false) }
     var reportContext by remember { mutableStateOf<String?>(null) }
     val appLabel = rememberAppLabelResolver()
-    val appIconResolver = rememberAppIconResolver()
     val units = rememberUnits()
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             NothingTopBar(
-                title = if (automation?.type == AutomationType.ROUTINE) "Routine" else "Mode",
+                title = "",
                 onBack = onBack,
                 actions =
                     listOf(
-                        TopBarAction("Run", icon = Icons.Outlined.PlayArrow, accent = true, onClick = { viewModel.runNow() }),
-                        TopBarAction("Edit", icon = Icons.Outlined.Edit, onClick = onEdit),
+                        TopBarAction("Flow", icon = ImageVector.vectorResource(R.drawable.showcase_flow), inlineIcon = true, onClick = onGraph),
+                        TopBarAction("Edit", onClick = onEdit),
                     ),
                 overflowActions =
                     listOf(
-                        TopBarAction("Graph", icon = Icons.Filled.AccountTree, onClick = onGraph),
+                        TopBarAction(
+                            "Dry run check",
+                            icon = ImageVector.vectorResource(R.drawable.showcase_spark),
+                            onClick = {
+                                selectedDetailTab = 0
+                                viewModel.refreshDiagnostics(overviewScenario)
+                            },
+                        ),
+                        TopBarAction(
+                            "Conflicts & priority",
+                            icon = ImageVector.vectorResource(R.drawable.showcase_shield),
+                            onClick = { showConflicts = true },
+                        ),
+                        TopBarAction("Stop without restoring", enabled = isActive, onClick = viewModel::stop),
                         TopBarAction("Share", icon = Icons.Filled.Share, onClick = { viewModel.share() }),
-                        TopBarAction("Copy", icon = Icons.Filled.ContentCopy, onClick = { viewModel.duplicate(onBack) }),
+                        TopBarAction("Copy", icon = ImageVector.vectorResource(R.drawable.showcase_copy), onClick = { viewModel.duplicate(onBack) }),
                         TopBarAction("Home screen", icon = Icons.AutoMirrored.Filled.AddToHomeScreen, onClick = { viewModel.pinShortcut() }),
-                        TopBarAction("Delete", icon = Icons.Filled.Delete, accent = true, onClick = { confirmDelete = true }),
+                        TopBarAction("Delete", icon = ImageVector.vectorResource(R.drawable.showcase_trash), accent = true, onClick = { confirmDelete = true }),
                     ),
             )
         },
@@ -559,173 +643,199 @@ fun AutomationDetailScreen(
                         .fillMaxSize()
                         .padding(padding)
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = NothingSpacing.md),
+                        .padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
                 val pausedDeadline = data.pausedUntilMillis
-                LaunchedEffect(pausedDeadline) {
-                    while (pausedDeadline != null && pausedDeadline > System.currentTimeMillis()) {
+                LaunchedEffect(pausedDeadline, isActive, data.id.value) {
+                    while (isActive || (pausedDeadline != null && pausedDeadline > System.currentTimeMillis())) {
                         nowMillis = System.currentTimeMillis()
                         delay(1_000)
                     }
                     nowMillis = System.currentTimeMillis()
                 }
                 val pausedUntil = data.pausedUntilMillis?.takeIf { it > nowMillis }
+                val window = data.trigger as? com.tdvorak.nothingmodes.engine.model.Trigger.TimeWindow
+                val windowProgress = window?.let { activeWindowProgress(it, nowMillis) }
+                val heroReadout =
+                    when {
+                        pausedUntil != null -> "${((pausedUntil - nowMillis + 59_999L) / 60_000L).coerceAtLeast(1L)}M"
+                        isActive && windowProgress != null -> {
+                            val minutes = (windowProgress.first + 59L) / 60L
+                            "${minutes / 60}:${(minutes % 60).toString().padStart(2, '0')}"
+                        }
+                        isActive -> "LIVE"
+                        else -> "OFF"
+                    }
                 val statusText =
                     when {
-                        !data.enabled -> "Off"
-                        isActive -> "Active"
+                        !data.enabled -> "Disarmed"
                         pausedUntil != null -> "Paused"
+                        isActive -> "Active now"
                         else ->
                             when (data.status) {
-                                AutomationStatus.ARMED -> "On"
-                                AutomationStatus.DISABLED -> "Off"
+                                AutomationStatus.ARMED -> "Armed"
+                                AutomationStatus.DISABLED -> "Disarmed"
                                 AutomationStatus.PENDING_APPROVAL -> "Pending review"
                                 AutomationStatus.NEEDS_REVIEW -> "Needs review"
                             }
                     }
-                val statusColor =
-                    if (!data.enabled) {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    } else {
-                        when (data.status) {
-                            AutomationStatus.ARMED -> if (isActive) NothingColors.accent else MaterialTheme.colorScheme.primary
-                            AutomationStatus.DISABLED -> MaterialTheme.colorScheme.onSurfaceVariant
-                            AutomationStatus.PENDING_APPROVAL -> NothingColors.accent
-                            AutomationStatus.NEEDS_REVIEW -> NothingColors.accent
-                        }
+                val statusDotColor =
+                    when {
+                        !data.enabled -> MaterialTheme.colorScheme.outline
+                        pausedUntil != null -> NothingColors.warning
+                        isActive -> NothingColors.accent
+                        data.status == AutomationStatus.ARMED -> NothingColors.success
+                        else -> MaterialTheme.colorScheme.outline
                     }
 
-                NothingCardLarge(
-                    modifier = Modifier.padding(top = NothingSpacing.lg),
+                Column(
+                    Modifier.padding(top = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    val picture = rememberModePicture(data.pictureUri, maxDim = 1080)
-                    val typeLabel = if (data.type == AutomationType.ROUTINE) "Routine" else "Mode"
-                    if (picture != null) {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .height(196.dp)
-                                    .clip(NothingShapes.card),
-                        ) {
-                            Image(
-                                bitmap = picture,
-                                contentDescription = null,
-                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .fillMaxSize()
-                                        .background(
-                                            Brush.verticalGradient(
-                                                0f to Color.Transparent,
-                                                0.45f to Color.Black.copy(alpha = 0.08f),
-                                                1f to Color.Black.copy(alpha = 0.74f),
-                                            ),
-                                        ),
-                            )
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .align(Alignment.TopEnd)
-                                        .padding(NothingSpacing.md)
-                                        .clip(NothingShapes.pill)
-                                        .background(Color.Black.copy(alpha = 0.42f))
-                                        .padding(horizontal = 6.dp, vertical = 4.dp),
-                            ) {
-                                NothingToggle(
-                                    checked = data.enabled,
-                                    onCheckedChange = viewModel::setEnabled,
-                                    showLabels = false,
-                                )
-                            }
-                            Column(
-                                modifier =
-                                    Modifier
-                                        .align(Alignment.BottomStart)
-                                        .padding(NothingSpacing.lg),
-                            ) {
-                                Text(
-                                    text = data.name,
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    color = Color.White,
-                                    fontFamily = NothingFonts.sans(),
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                                Spacer(modifier = Modifier.height(NothingSpacing.xs))
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    NothingStatusDot(color = statusColor, size = 6f)
-                                    Spacer(modifier = Modifier.width(NothingSpacing.sm))
-                                    Text(
-                                        text = "$typeLabel · $statusText",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = Color.White.copy(alpha = 0.86f),
-                                        fontFamily = NothingFonts.mono(),
-                                    )
-                                }
-                            }
-                        }
-                    } else {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            NothingIconCircle(size = 52f) {
-                                Text(
-                                    text =
-                                        data.name
-                                            .firstOrNull()
-                                            ?.uppercaseChar()
-                                            ?.toString() ?: "?",
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    fontFamily = NothingFonts.mono(),
+                            NothingIconCircle(size = 48f) {
+                                Icon(
+                                    if (data.icon.isNotBlank()) iconForName(data.icon) else iconForTrigger(data.trigger),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
                                 )
                             }
-                            Spacer(modifier = Modifier.width(NothingSpacing.md))
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    text = data.name,
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    fontFamily = NothingFonts.sans(),
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                                Spacer(modifier = Modifier.height(NothingSpacing.xs))
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    NothingStatusDot(color = statusColor, size = 6f)
-                                    Spacer(modifier = Modifier.width(NothingSpacing.sm))
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    NothingPulsingDot(
+                                        color = statusDotColor,
+                                        size = 6f,
+                                        pulse = isActive && pausedUntil == null,
+                                    )
+                                    NothingEyebrow(statusText, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                if (isActive) {
                                     Text(
-                                        text = "$typeLabel · $statusText",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        fontFamily = NothingFonts.mono(),
+                                        text = heroReadout,
+                                        style = MaterialTheme.typography.displaySmall.copy(fontSize = 26.sp, lineHeight = 25.sp),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        fontFamily = NothingFonts.doto(),
                                     )
                                 }
                             }
-                            NothingToggle(
-                                checked = data.enabled,
-                                onCheckedChange = viewModel::setEnabled,
-                                showLabels = false,
+                        }
+                        NothingToggle(checked = data.enabled, onCheckedChange = viewModel::setEnabled, showLabels = false)
+                    }
+                    val picture = rememberModePicture(data.pictureUri, maxDim = 1080)
+                    if (picture != null) {
+                        Image(
+                            bitmap = picture,
+                            contentDescription = null,
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                            modifier = Modifier.fillMaxWidth().height(132.dp).clip(NothingShapes.card),
+                        )
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            text = data.name,
+                            style = MaterialTheme.typography.headlineLarge.copy(fontSize = 32.sp, lineHeight = 33.6.sp, letterSpacing = (-0.96).sp),
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text =
+                                data.actions
+                                    .take(3)
+                                    .joinToString(", ") { actionDescriptionWithGate(it, units) }
+                                    .ifBlank { triggerDescription(data.trigger, units, appLabel) },
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                        )
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        NothingPrimaryButton(
+                            text = if (isActive) "End & Restore" else "Start now",
+                            onClick = { if (isActive) viewModel.endNow() else viewModel.runNow() },
+                            icon = ImageVector.vectorResource(if (isActive) R.drawable.showcase_stop else R.drawable.showcase_play),
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (isActive && pausedUntil == null) {
+                            Box {
+                                Surface(
+                                    color = MaterialTheme.colorScheme.surfaceVariant,
+                                    shape = NothingShapes.pill,
+                                    modifier = Modifier.height(36.dp).clickable { showPauseMenu = true },
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        modifier = Modifier.padding(horizontal = 14.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = ImageVector.vectorResource(R.drawable.showcase_pause),
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.size(14.dp),
+                                        )
+                                        Text(
+                                            text = "Pause",
+                                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                        Icon(
+                                            imageVector = ImageVector.vectorResource(R.drawable.showcase_chev_down),
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.size(12.dp),
+                                        )
+                                    }
+                                }
+                                NothingPopover(showPauseMenu, { showPauseMenu = false }) {
+                                    NothingPopoverLabel("Pause active mode")
+                                    listOf("15m" to 15, "30m" to 30, "1h" to 60, "Today" to null).forEach { (label, minutes) ->
+                                        NothingPopoverItem(
+                                            label = "Pause $label",
+                                            onClick = {
+                                                showPauseMenu = false
+                                                viewModel.pauseRuns(minutes)
+                                            },
+                                            trailingIcon = ImageVector.vectorResource(R.drawable.showcase_clock),
+                                        )
+                                    }
+                                }
+                            }
+                        } else {
+                            NothingSecondaryButton(
+                                text = "Dry Run",
+                                onClick = {
+                                    selectedDetailTab = 0
+                                    viewModel.refreshDiagnostics(overviewScenario)
+                                },
+                                enabled = !simulating,
+                                icon = ImageVector.vectorResource(R.drawable.showcase_spark),
                             )
                         }
                     }
 
                     if (!data.enabled) {
-                        Spacer(modifier = Modifier.height(NothingSpacing.md))
+                        Spacer(modifier = Modifier.height(8.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             NothingStatusDot(color = NothingColors.accent, size = 6f)
                             Spacer(modifier = Modifier.width(NothingSpacing.sm))
                             Text(
                                 text =
                                     if (data.status == AutomationStatus.NEEDS_REVIEW) {
-                                        "Setup required — this shared template had private values removed. Fill them in, then enable."
+                                        "Setup required - this shared template had private values removed. Fill them in, then enable."
                                     } else {
-                                        "Disabled — open the editor to enable."
+                                        "Disabled - turn the switch on to arm it."
                                     },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = NothingColors.accent,
@@ -735,13 +845,13 @@ fun AutomationDetailScreen(
                     }
 
                     if (data.enabled && pausedUntil != null) {
-                        Spacer(modifier = Modifier.height(NothingSpacing.md))
+                        Spacer(modifier = Modifier.height(8.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             NothingStatusDot(color = NothingColors.accent, size = 6f)
                             Spacer(modifier = Modifier.width(NothingSpacing.sm))
                             Text(
                                 text =
-                                    "Paused — ${formatPauseRemaining(pausedUntil - nowMillis)} left · " +
+                                    "Paused - ${formatPauseRemaining(pausedUntil - nowMillis)} left · " +
                                         "automatic runs resume ${formatPauseEnd(pausedUntil)}.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = NothingColors.accent,
@@ -783,7 +893,7 @@ fun AutomationDetailScreen(
                     }
 
                     if (data.enabled && pausedUntil == null && nextFireAt != null) {
-                        Spacer(modifier = Modifier.height(NothingSpacing.md))
+                        Spacer(modifier = Modifier.height(8.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             NothingStatusDot(color = MaterialTheme.colorScheme.onSurfaceVariant, size = 6f)
                             Spacer(modifier = Modifier.width(NothingSpacing.sm))
@@ -802,396 +912,384 @@ fun AutomationDetailScreen(
                         }
                     }
 
-                    // In-app quick controls — the same actions as the optional
-                    // "Quick controls" notification, available without it.
-                    if (data.enabled && (isActive || pausedUntil == null)) {
-                        Spacer(modifier = Modifier.height(NothingSpacing.md))
-                        Text(
-                            text = "Quick controls",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(modifier = Modifier.height(NothingSpacing.xs))
-                        QuickControlsRow(
-                            isActive = isActive,
-                            canPause = pausedUntil == null,
-                            onEndNow = viewModel::endNow,
-                            onPause = viewModel::pauseRuns,
-                            onStop = viewModel::stop,
-                        )
+                }
+
+                Spacer(modifier = Modifier.height(NothingSpacing.md))
+
+                // 3-cell matte telemetry strip: Touches / Reliable / clickable Priority + Conflicts
+                val stats = remember(recentEvents) { computeExecutionStats(recentEvents) }
+                val avgLatencyMs = remember(recentEvents) {
+                    val values = recentEvents.map { it.latencyMillis }.filter { it > 0L }
+                    if (values.isEmpty()) 0L else values.average().toLong()
+                }
+                val touchCount = data.actions.size
+                val restoreCount = diagnostics?.restoredKeys?.size ?: plannedRestoreCount(data.actions)
+                val conflictCount = diagnostics?.conflicts?.size ?: 0
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
+                ) {
+                    TelemetryCell(
+                        label = "TOUCHES",
+                        value = "$touchCount",
+                        sub = "$restoreCount ${if (restoreCount == 1) "revert" else "reverts"}",
+                        modifier = Modifier.weight(1f),
+                    )
+                    TelemetryCell(
+                        label = "RELIABLE",
+                        value = if (stats.totalEvents == 0) "-" else String.format(java.util.Locale.getDefault(), "%.1f%%", stats.successRate * 100f),
+                        sub = if (avgLatencyMs > 0L) "${avgLatencyMs}ms avg" else "${stats.totalEvents} runs",
+                        valueColor = if (stats.errorCount > 0) NothingColors.accent else if (stats.totalEvents > 0) NothingColors.success else MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TelemetryCell(
+                        label = "PRIORITY",
+                        value = "P${data.priority}",
+                        sub = "Conflicts ->",
+                        valueColor = if (conflictCount > 0) NothingColors.warning else MaterialTheme.colorScheme.onSurface,
+                        onClick = { showConflicts = true },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(NothingSpacing.md))
+
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    listOf("Overview", "Visual Flow", "History").forEachIndexed { index, label ->
+                        NothingEditorialTab(label, selectedDetailTab == index, compact = true) { selectedDetailTab = index }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(NothingSpacing.xl))
+                Spacer(modifier = Modifier.height(NothingSpacing.md))
 
-                NothingCardLarge {
-                    NothingSectionHeader(text = "If")
-                    NothingListRow(
-                        title = triggerDescription(data.trigger, units, appLabel),
-                        subtitle = "Tap to reconfigure",
-                        onClick = onEdit,
-                        leading = {
-                            NothingIconCircle(size = 44f, accent = true) {
-                                val iconBitmap = appPackageOf(data.trigger)?.let(appIconResolver)
-                                if (iconBitmap != null) {
-                                    Image(
-                                        bitmap = iconBitmap,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(22.dp),
-                                    )
-                                } else {
-                                    Icon(
-                                        imageVector = iconForTrigger(data.trigger),
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurface,
-                                        modifier = Modifier.size(20.dp),
-                                    )
-                                }
-                            }
-                        },
+                if (selectedDetailTab == 1) {
+                    AutomationCircuit(
+                        automation = data,
+                        diagnostics = diagnostics,
+                        liveScenario = liveScenario,
+                        simulating = simulating,
+                        onSimulate = viewModel::refreshDiagnostics,
+                        onEditNodes = onGraph,
+                        onEdit = onEdit,
                     )
-
-                    NothingSectionHeader(text = "Only if")
-                    val conditionRows = flattenConditions(data.conditions)
-                    if (conditionRows.isEmpty()) {
-                        NothingDivider()
-                        Text(
-                            text = "Always — no extra conditions",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(vertical = NothingSpacing.md),
-                        )
-                    } else {
-                        conditionRows.forEach { condition ->
-                            NothingDivider()
-                            NothingListRow(
-                                title = conditionDescription(condition, units),
-                                subtitle = "Must hold while it runs",
-                                onClick = onEdit,
-                                leading = {
-                                    NothingIconCircle(size = 40f) {
-                                        val iconBitmap = appPackageOf(condition)?.let(appIconResolver)
-                                        if (iconBitmap != null) {
-                                            Image(
-                                                bitmap = iconBitmap,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(20.dp),
-                                            )
-                                        } else {
-                                            Icon(
-                                                imageVector = iconForCondition(condition),
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.size(20.dp),
-                                            )
-                                        }
-                                    }
-                                },
-                            )
+                    Spacer(modifier = Modifier.height(NothingSpacing.xxxl))
+                } else if (selectedDetailTab == 2) {
+                    val lastEnd = recentEvents.firstOrNull { it.kind == "MODE_DEACTIVATED" }
+                    val history = recentEvents.filter { entry ->
+                        when (historyFilter) {
+                            "Starts" -> entry.kind == "MODE_ACTIVATED" || entry.kind == "FIRED"
+                            "Restores" -> entry.kind == "MODE_DEACTIVATED"
+                            "Replays" -> entry.kind == "ACTION_REPLAYED"
+                            else -> true
                         }
                     }
-
-                    NothingSectionHeader(text = "Then")
-                    if (data.actions.isEmpty()) {
-                        NothingDivider()
+                    NothingCardCompact {
+                        NothingEyebrow("Last mode end")
                         Text(
-                            text = "No actions configured",
-                            style = MaterialTheme.typography.bodyMedium,
+                            lastEnd?.let { units.formatTimestamp(it.timestamp) } ?: "No mode end recorded",
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(vertical = NothingSpacing.md),
                         )
-                    } else {
-                        data.actions.forEach { action ->
-                            NothingDivider()
-                            NothingListRow(
-                                title = actionDescriptionWithGate(action, units),
-                                subtitle = actionFeatureDescription(action) ?: "Tap for details",
-                                onClick = { detailAction = action },
-                                leading = {
-                                    NothingIconCircle(size = 40f) {
-                                        val iconBitmap = appPackageOf(action)?.let(appIconResolver)
-                                        if (iconBitmap != null) {
-                                            Image(
-                                                bitmap = iconBitmap,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(20.dp),
-                                            )
-                                        } else {
-                                            Icon(
-                                                imageVector = iconForAction(action),
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.size(20.dp),
-                                            )
-                                        }
-                                    }
-                                },
-                            )
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    Row(
+                        Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        listOf("All", "Starts", "Restores", "Replays").forEach { label ->
+                            NothingFilterChip(label, label == historyFilter, { historyFilter = label })
                         }
                     }
-
-                    // Imported modes can carry endActions on non-lifecycle
-                    // triggers (e.g. a Manual MODE stopped via disable) — show
-                    // them whenever there is something to display.
-                    if (data.trigger.hasStateLifecycle || data.endActions.isNotEmpty()) {
-                        val restorable = data.actions.filter { it.canRestore }
-                        if (restorable.isNotEmpty() || data.endActions.isNotEmpty()) {
-                            Spacer(modifier = Modifier.height(NothingSpacing.md))
-                            NothingSectionHeader(text = "When it ends")
-                            restorable.forEach { action ->
-                                val endAction =
-                                    data.endActions.firstOrNull {
-                                        (it.affectedSettings intersect action.affectedSettings).isNotEmpty()
-                                    }
-                                val modeValue = actionDescriptionWithGate(action, units)
-                                val featureName = modeValue.substringBefore(':')
-                                val (title, subtitle) =
-                                    when {
-                                        endAction != null ->
-                                            actionDescriptionWithGate(endAction, units) to "While active: $modeValue"
-                                        action.supportsRestore ->
-                                            "$featureName: reverts to previous value" to
-                                                "While active: $modeValue"
-                                        else ->
-                                            "$featureName: keeps the new value" to
-                                                "While active: $modeValue"
-                                    }
-                                NothingDivider()
+                    Spacer(Modifier.height(8.dp))
+                    Column {
+                        if (history.isEmpty()) {
+                            Text(
+                                text = "No events match this view.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(vertical = NothingSpacing.md),
+                            )
+                        } else {
+                            history.forEachIndexed { index, entry ->
+                                if (index > 0) NothingDivider()
+                                val isFailure = entry.kind == "ACTION_FAILED" || entry.kind == "ERROR"
+                                val canReport = isReportableAuditEvent(entry.kind, entry.detail)
                                 NothingListRow(
-                                    title = title,
-                                    subtitle = subtitle,
-                                    onClick = onEdit,
+                                    title = auditKindLabel(entry.kind, entry.detail),
+                                    titleColor = if (isFailure) NothingColors.accent else null,
+                                    infoText = auditKindExplanation(entry.kind),
+                                    subtitle =
+                                        (if (entry.detail.isNotEmpty()) "${entry.detail} - " else "") +
+                                            units.formatTimestamp(entry.timestamp),
                                     leading = {
-                                        NothingIconCircle(size = 40f) {
+                                        val podTone =
+                                            when {
+                                                isFailure -> NothingPodTone.RED
+                                                entry.kind.startsWith("SUPPRESSED") -> NothingPodTone.AMBER
+                                                else -> NothingPodTone.DEFAULT
+                                            }
+                                        val iconRes =
+                                            when {
+                                                entry.kind == "ACTION_REPLAYED" -> R.drawable.showcase_lock
+                                                isFailure -> R.drawable.showcase_alert
+                                                entry.kind.startsWith("SUPPRESSED") -> R.drawable.showcase_shield
+                                                entry.kind == "MODE_DEACTIVATED" -> R.drawable.showcase_check_circle
+                                                entry.kind == "MODE_ACTIVATED" || entry.kind == "FIRED" -> R.drawable.showcase_bolt
+                                                else -> R.drawable.showcase_bell
+                                            }
+                                        val iconTint =
+                                            when (podTone) {
+                                                NothingPodTone.RED -> NothingColors.accent
+                                                NothingPodTone.AMBER -> NothingColors.warning
+                                                else -> MaterialTheme.colorScheme.onSurface
+                                            }
+                                        NothingIconCircle(size = 32f, tone = podTone) {
                                             Icon(
-                                                imageVector = iconForAction(action),
+                                                imageVector = ImageVector.vectorResource(iconRes),
                                                 contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.size(20.dp),
+                                                tint = iconTint,
+                                                modifier = Modifier.size(16.dp),
+                                            )
+                                        }
+                                    },
+                                    trailing = {
+                                        if (canReport) {
+                                            NothingCompactPillButton(
+                                                text = "Report",
+                                                onClick = {
+                                                    reportContext =
+                                                        auditReportContext(
+                                                            entry,
+                                                            data.name,
+                                                            units.formatTimestamp(entry.timestamp),
+                                                        )
+                                                },
+                                            )
+                                        } else {
+                                            Text(
+                                                text =
+                                                    java.time.format.DateTimeFormatter
+                                                        .ofPattern(if (units.clock12h) "h:mm a" else "HH:mm")
+                                                        .withZone(java.time.ZoneId.systemDefault())
+                                                        .format(java.time.Instant.ofEpochMilli(entry.timestamp)),
+                                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                fontFamily = NothingFonts.mono(),
                                             )
                                         }
                                     },
                                 )
                             }
-                            data.endActions.forEach { endAction ->
-                                val claimed =
-                                    data.actions.any {
-                                        it.canRestore &&
-                                            (it.affectedSettings intersect endAction.affectedSettings).isNotEmpty()
-                                    }
-                                if (!claimed) {
-                                    NothingDivider()
-                                    NothingListRow(
-                                        title = actionDescriptionWithGate(endAction, units),
-                                        subtitle = "Runs when it ends",
-                                        onClick = onEdit,
-                                        leading = {
-                                            NothingIconCircle(size = 40f) {
-                                                Icon(
-                                                    imageVector = iconForAction(endAction),
-                                                    contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    modifier = Modifier.size(20.dp),
-                                                )
-                                            }
-                                        },
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(NothingSpacing.xxxl))
+                } else {
+                    NothingCardCompact {
+                        val diag = diagnostics
+                        val ready = data.enabled && pausedUntil == null && missingGrants.isEmpty() && diag?.allConditionsMet == true
+                        val verdict = when {
+                            !data.enabled -> "Disabled"
+                            pausedUntil != null -> "Paused"
+                            missingGrants.isNotEmpty() -> "Blocked: grant"
+                            simulating || diag == null -> "Checking"
+                            ready -> "Ready to fire"
+                            else -> "Blocked: condition"
+                        }
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            NothingEyebrow("Will it fire now?")
+                            NothingMicroTag(verdict, tone = if (ready) NothingBadgeTone.GREEN else NothingBadgeTone.RED)
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        CircuitScenarioChips(overviewScenario, liveScenario) {
+                            overviewScenario = it
+                            viewModel.refreshDiagnostics(it)
+                        }
+                        if (diag != null || !data.enabled || missingGrants.isNotEmpty()) {
+                            val skipped = diag?.actions?.count { it.disposition == PlannedActionDisposition.SKIPPED_GATE } ?: 0
+                            val detailText =
+                                when {
+                                    ready && diag != null -> "Predicted: ${diag.actions.size - skipped} actions apply, $skipped gated skipped."
+                                    !data.enabled -> "Enable this mode before automatic firing."
+                                    missingGrants.isNotEmpty() -> "Grant the missing capability in Settings before enabling auto-fire."
+                                    pausedUntil != null -> "Automatic runs are skipped while paused."
+                                    diag != null -> "A condition is currently false; flip a chip above to simulate."
+                                    else -> "Checking current device state."
+                                }
+                            Text(
+                                detailText,
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 15.4.sp),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    val conditions = flattenConditions(data.conditions)
+                    val restorable = data.actions.filter { it.canRestore }
+                    val hasEnd = data.endTrigger != null || restorable.isNotEmpty() || data.endActions.isNotEmpty()
+                    NothingSignalRailItem(iconForTrigger(data.trigger), lineLit = true, onCardClick = onEdit) {
+                        NothingEyebrow("When trigger")
+                        Text(
+                            triggerDescription(data.trigger, units, appLabel),
+                            style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, lineHeight = 17.5.sp, fontWeight = FontWeight.SemiBold),
+                        )
+                        Text(
+                            "Snapshots $restoreCount ${if (restoreCount == 1) "setting" else "settings"} before applying.",
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 15.2.sp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    val conditionsMet = diagnostics?.allConditionsMet
+                    NothingSignalRailItem(
+                        icon = Icons.Outlined.Shield,
+                        iconTone = when (conditionsMet) {
+                            true -> NothingPodTone.GREEN
+                            false -> NothingPodTone.RED
+                            null -> NothingPodTone.DEFAULT
+                        },
+                        lineLit = conditionsMet == true,
+                        isLast = data.actions.isEmpty() && !hasEnd,
+                        onCardClick = onEdit,
+                    ) {
+                        NothingEyebrow("Only if (${conditionModeLabel(data.conditions)})")
+                        if (conditions.isEmpty()) {
+                            Text(
+                                "Always runs when triggered",
+                                style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp, lineHeight = 16.9.sp, fontWeight = FontWeight.Medium),
+                            )
+                        }
+                        conditions.forEach { condition ->
+                            Text(
+                                conditionDescription(condition, units),
+                                style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp, lineHeight = 16.9.sp, fontWeight = FontWeight.Medium),
+                            )
+                        }
+                    }
+                    data.actions.forEachIndexed { index, action ->
+                        val plan = diagnostics?.actions?.getOrNull(index)
+                        val skipped = plan?.disposition == PlannedActionDisposition.SKIPPED_GATE
+                        NothingSignalRailItem(
+                            icon = iconForAction(action),
+                            iconTone = if (skipped) NothingPodTone.AMBER else NothingPodTone.DEFAULT,
+                            isLast = index == data.actions.lastIndex && !hasEnd,
+                            onCardClick = { detailAction = action },
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    actionRailTitle(action, units),
+                                    style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, lineHeight = 17.5.sp, fontWeight = FontWeight.SemiBold),
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Text(
+                                    (index + 1).toString().padStart(2, '0'),
+                                    fontFamily = NothingFonts.mono(),
+                                    fontSize = 9.sp,
+                                    color = NothingColors.muted,
+                                )
+                            }
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                actionDiffLabel(action)?.let { NothingDiffPill(it) }
+                                action.conditionGate?.let { NothingMicroTag("IF: ${conditionDescription(it, units)}", tone = NothingBadgeTone.AMBER) }
+                                if (action.canRestore) NothingMicroTag("REVERT", tone = NothingBadgeTone.GREEN)
+                                if (skipped) NothingMicroTag("WILL SKIP", tone = NothingBadgeTone.AMBER)
+                            }
+                        }
+                    }
+                    if (hasEnd) {
+                        NothingSignalRailItem(
+                            icon = Icons.Outlined.CheckCircle,
+                            iconTone = NothingPodTone.GREEN,
+                            isLast = true,
+                            onCardClick = onEdit,
+                        ) {
+                            NothingEyebrow("When it ends")
+                            data.endTrigger?.let { trigger ->
+                                Text(triggerDescription(trigger, units, appLabel), style = MaterialTheme.typography.bodySmall)
+                            }
+                            if (restorable.isNotEmpty()) {
+                                Text(
+                                    "Restores $restoreCount ${if (restoreCount == 1) "setting" else "settings"} with read-back check",
+                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 16.9.sp, fontWeight = FontWeight.Medium),
+                                    color = NothingColors.success,
+                                )
+                            }
+                            data.endActions.forEach { action ->
+                                Text(actionDescriptionWithGate(action, units), style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    NothingCardCompact {
+                        NothingListRow(
+                            title = "Pin to Quick Deck",
+                            subtitle = "One-tap launch from any screen",
+                            leading = {
+                                NothingIconCircle(size = 32f) {
+                                    Icon(
+                                        imageVector = ImageVector.vectorResource(R.drawable.showcase_deck),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.size(16.dp),
                                     )
                                 }
-                            }
-                        }
+                            },
+                            trailing = {
+                                NothingToggle(pinned, onCheckedChange = {
+                                    pinned = QuickDeckPrefs.togglePin(context, data.id.value)
+                                })
+                            },
+                        )
+                        NothingDivider()
+                        NothingListRow(
+                            title = "Open Visual Flow circuit",
+                            subtitle = "Inspect gates, branches & simulate",
+                            leading = {
+                                NothingIconCircle(size = 32f) {
+                                    Icon(
+                                        imageVector = ImageVector.vectorResource(R.drawable.showcase_flow),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                }
+                            },
+                            trailing = {
+                                Icon(
+                                    imageVector = ImageVector.vectorResource(R.drawable.showcase_chev),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(15.dp),
+                                )
+                            },
+                            onClick = onGraph,
+                        )
                     }
-                }
-
-                // Why it may not fire — a verdict folded from current
-                // state, missing grants, and the last blocking audit row.
-                // The pause and disabled gates never write audit entries,
-                // so this card is the only place those skips surface.
-                run {
-                    val blocker = recentEvents.firstOrNull { isReportableAuditEvent(it.kind, it.detail) }
-                    val verdict: String
-                    val verdictDetail: String?
-                    val problem: Boolean
-                    when {
-                        !data.enabled -> {
-                            verdict = "Disabled"
-                            verdictDetail = "It will not run until you enable it."
-                            problem = true
-                        }
-                        pausedUntil != null -> {
-                            verdict = "Paused ${formatPauseEnd(pausedUntil)}"
-                            verdictDetail = "Automatic runs are skipped until then."
-                            problem = true
-                        }
-                        missingGrants.isNotEmpty() -> {
-                            verdict = "Missing grant"
-                            verdictDetail = "Required by this automation's trigger or actions."
-                            problem = true
-                        }
-                        blocker != null -> {
-                            verdict = "Last run blocked"
-                            verdictDetail =
-                                auditKindLabel(blocker.kind, blocker.detail) +
-                                    (if (blocker.detail.isNotEmpty()) " - ${blocker.detail}" else "") +
-                                    " - ${units.formatTimestamp(blocker.timestamp)}"
-                            problem = true
-                        }
-                        recentEvents.isEmpty() -> {
-                            verdict = "No trigger seen"
-                            verdictDetail = nextFireAt?.let { "Next scheduled run ${formatPauseEnd(it)}." }
-                            problem = false
-                        }
-                        else -> {
-                            verdict = "No blockers"
-                            verdictDetail =
-                                "Last event: ${auditKindLabel(recentEvents.first().kind, recentEvents.first().detail)} - " +
-                                    units.formatTimestamp(recentEvents.first().timestamp)
-                            problem = false
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(NothingSpacing.xl))
-
-                    NothingCardLarge {
-                        NothingSectionHeader(text = "Why it may not fire")
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            NothingStatusDot(
-                                color =
-                                    if (problem) {
-                                        NothingColors.accent
-                                    } else {
-                                        MaterialTheme.colorScheme.primary
-                                    },
-                                size = 6f,
-                            )
-                            Spacer(modifier = Modifier.width(NothingSpacing.sm))
-                            Text(
-                                text = verdict,
-                                style = MaterialTheme.typography.labelMedium,
-                                color =
-                                    if (problem) {
-                                        NothingColors.accent
-                                    } else {
-                                        MaterialTheme.colorScheme.primary
-                                    },
-                                fontFamily = NothingFonts.mono(),
-                            )
-                        }
-                        verdictDetail?.let {
-                            Spacer(modifier = Modifier.height(NothingSpacing.sm))
-                            Text(
-                                text = it,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        missingGrants.forEachIndexed { index, grant ->
-                            if (index == 0) {
-                                Spacer(modifier = Modifier.height(NothingSpacing.sm))
-                                NothingDivider()
-                            }
-                            NothingListRow(
-                                title = grant.label,
-                                titleColor = NothingColors.accent,
-                                subtitle = grant.detail,
-                                trailing = {
-                                    NothingCompactPillButton(text = "Fix", onClick = { grant.fix(context) })
-                                },
-                            )
-                        }
-                        if (problem) {
-                            Spacer(modifier = Modifier.height(NothingSpacing.md))
-                            NothingCompactPillButton(
-                                text = "Report this diagnosis",
-                                onClick = {
-                                    reportContext =
-                                        modeDiagnosticContext(
-                                            data,
-                                            verdict,
-                                            verdictDetail,
-                                            missingGrants,
-                                        )
-                                },
-                            )
-                        }
-                    }
-                }
-
-                if (recentEvents.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(NothingSpacing.xl))
-
-                    NothingCardLarge {
-                        NothingSectionHeader(text = "Recent activity")
-                        recentEvents.forEachIndexed { index, entry ->
-                            if (index > 0) NothingDivider()
-                            val isFailure = entry.kind == "ACTION_FAILED" || entry.kind == "ERROR"
-                            val canReport = isReportableAuditEvent(entry.kind, entry.detail)
-                            NothingListRow(
-                                title = auditKindLabel(entry.kind, entry.detail),
-                                titleColor = if (isFailure) NothingColors.accent else null,
-                                infoText = auditKindExplanation(entry.kind),
-                                subtitle =
-                                    (if (entry.detail.isNotEmpty()) "${entry.detail} · " else "") +
-                                        units.formatTimestamp(entry.timestamp),
-                                trailing = {
-                                    if (canReport) {
-                                        NothingCompactPillButton(
-                                            text = "Report",
-                                            onClick = {
-                                                reportContext =
-                                                    auditReportContext(
-                                                        entry,
-                                                        data.name,
-                                                        units.formatTimestamp(entry.timestamp),
-                                                    )
-                                            },
-                                        )
-                                    }
-                                },
-                            )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(NothingSpacing.xl))
-
-                NothingCardLarge {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        NothingIconCircle(size = 44f) {
-                            Icon(
-                                imageVector = Icons.Filled.Share,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(NothingSpacing.md))
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                text = "Share this automation",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Text(
-                                text = "Publish it to the public catalog after a quick review.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(NothingSpacing.lg))
-                    NothingPillButton(
-                        text = "Submit to public catalog",
-                        onClick = { viewModel.stageShare() },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
 
                 Spacer(modifier = Modifier.height(NothingSpacing.xxxl))
+                }
             }
         }
+    }
+
+    if (showConflicts) {
+        ConflictInspectorSheet(
+            automation = automation,
+            conflicts = diagnostics?.conflicts.orEmpty(),
+            onDismiss = { showConflicts = false },
+        )
     }
 
     reportContext?.let { contextText ->
@@ -1265,16 +1363,37 @@ internal fun modeDiagnosticContext(
                 automation.actions,
                 automation.conditions,
                 automation.endActions,
+                automation.endTrigger,
             ).sorted().joinToString(", ").ifBlank { "-" },
         "Missing grants: " + (missingGrants.takeIf { it.isNotEmpty() }?.joinToString(", ") { it.label } ?: "-"),
     ).joinToString("\n")
 
-/** Audit kinds that blocked or degraded a run — the raw material for the
+/** Audit kinds that blocked or degraded a run - the raw material for the
  *  "why it may not fire" verdict. Pause and disabled never reach the audit
  *  log (the engine skips them silently), so they aren't listed here. */
 private val BLOCKING_AUDIT_KINDS = REPORTABLE_AUDIT_KINDS
 
-/** Detail text for the action overview dialog — description plus requirement. */
+/** Compact target diff shown under action rail cards. Current values are not always readable without grants, so the left side intentionally stays generic. */
+private fun actionDiffLabel(action: com.tdvorak.nothingmodes.engine.model.Action): String? =
+    when (action) {
+        is com.tdvorak.nothingmodes.engine.model.Action.Conditional -> actionDiffLabel(action.action)
+        is com.tdvorak.nothingmodes.engine.model.Action.SetDnd -> "Current -> ${action.mode.name.enumLabel()}"
+        is com.tdvorak.nothingmodes.engine.model.Action.SetBrightness -> "Current -> ${((action.level * 100 + 127) / 255).coerceIn(0, 100)}%"
+        is com.tdvorak.nothingmodes.engine.model.Action.SetUltraDim -> "Current -> ${action.percent}%"
+        is com.tdvorak.nothingmodes.engine.model.Action.SetBatterySaver -> "Current -> ${if (action.on) "On" else "Off"}"
+        is com.tdvorak.nothingmodes.engine.model.Action.SetRinger -> "Current -> ${action.mode.enumLabel()}"
+        is com.tdvorak.nothingmodes.engine.model.Action.SetWifi -> "Current -> ${if (action.on) "On" else "Off"}"
+        is com.tdvorak.nothingmodes.engine.model.Action.SetBluetooth -> "Current -> ${if (action.on) "On" else "Off"}"
+        is com.tdvorak.nothingmodes.engine.model.Action.SetMobileData -> "Current -> ${if (action.on) "On" else "Off"}"
+        is com.tdvorak.nothingmodes.engine.model.Action.SetFlashlight -> "Current -> ${if (action.on) "On" else "Off"}"
+        is com.tdvorak.nothingmodes.engine.model.Action.SetExtraDim -> "Current -> ${if (action.on) "On" else "Off"}"
+        is com.tdvorak.nothingmodes.engine.model.Action.SetAutoBrightness -> "Current -> ${if (action.on) "On" else "Off"}"
+        is com.tdvorak.nothingmodes.engine.model.Action.SetGlyph -> "Current -> ${if (action.on) "On" else "Off"}"
+        is com.tdvorak.nothingmodes.engine.model.Action.SetGlyphInterface -> "Current -> ${if (action.on) "On" else "Off"}"
+        else -> null
+    }
+
+/** Detail text for the action overview dialog - description plus requirement. */
 private fun actionDetailText(action: com.tdvorak.nothingmodes.engine.model.Action): String {
     val lines = mutableListOf<String>()
     actionFeatureDescription(action)?.let { lines += it }
@@ -1294,7 +1413,7 @@ private fun formatPauseRemaining(remainingMillis: Long): String {
     }
 }
 
-/** "at 09:30" or "at 09:30 tomorrow" — matches the paused-card wording. */
+/** "at 09:30" or "at 09:30 tomorrow" - matches the paused-card wording. */
 private fun formatPauseEnd(untilMillis: Long): String {
     val zone = java.time.ZoneId.systemDefault()
     val time = java.time.ZonedDateTime.ofInstant(java.time.Instant.ofEpochMilli(untilMillis), zone)
@@ -1305,44 +1424,144 @@ private fun formatPauseEnd(untilMillis: Long): String {
 
 private const val SHORTCUT_ICON_PX = 192
 
-/** Two balanced columns; mono Nothing labels are too wide for one row. */
 @Composable
-private fun QuickControlsRow(
-    isActive: Boolean,
-    canPause: Boolean,
-    onEndNow: () -> Unit,
-    onPause: (Int?) -> Unit,
-    onStop: () -> Unit,
+private fun TelemetryCell(
+    label: String,
+    value: String,
+    sub: String,
+    modifier: Modifier = Modifier,
+    valueColor: Color = MaterialTheme.colorScheme.onSurface,
+    onClick: (() -> Unit)? = null,
 ) {
-    val controls: List<Triple<String, Boolean, () -> Unit>> =
-        buildList {
-            if (isActive) add(Triple("End now", true, onEndNow))
-            if (canPause) {
-                add(Triple("Pause 1h", false, { onPause(60) }))
-                add(Triple("Pause today", false, { onPause(null) }))
-            }
-            if (isActive) add(Triple("Stop", false, onStop))
-        }
-
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        shape = NothingShapes.railCard,
+        modifier = if (onClick != null) modifier.clickable(onClick = onClick) else modifier,
     ) {
-        controls.chunked(2).forEach { rowControls ->
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 0.72.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontFamily = NothingFonts.mono(),
+                maxLines = 1,
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, lineHeight = 20.sp, letterSpacing = (-0.34).sp, fontWeight = FontWeight.SemiBold),
+                color = valueColor,
+                fontFamily = NothingFonts.sans(),
+                maxLines = 1,
+            )
+            Text(
+                text = sub,
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp, lineHeight = 12.5.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontFamily = NothingFonts.sans(),
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ConflictInspectorSheet(
+    automation: Automation?,
+    conflicts: List<com.tdvorak.nothingmodes.engine.runtime.ConflictInfo>,
+    onDismiss: () -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+        shape = NothingShapes.dialog,
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        scrimColor = NothingColors.sheetScrim,
+        tonalElevation = 0.dp,
+        dragHandle = { NothingDragHandle() },
+    ) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp)
+                    .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(NothingSpacing.md),
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                rowControls.forEach { (text, active, action) ->
-                    NothingCompactPillButton(
-                        text = text,
-                        onClick = action,
-                        active = active,
-                        modifier = Modifier.weight(1f),
-                    )
+                Text(
+                    text = "Conflict inspector",
+                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp),
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                NothingCircleIconButton(
+                    icon = ImageVector.vectorResource(R.drawable.showcase_close),
+                    contentDescription = "Close",
+                    onClick = onDismiss,
+                    subtle = true,
+                    sizeDp = 30f,
+                )
+            }
+            Text(
+                text = "Current priority: P${automation?.priority ?: 0}. Higher priority wins when two enabled automations touch the same setting key.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (conflicts.isEmpty()) {
+                Text(
+                    text = "No overlapping enabled automations found.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = NothingColors.success,
+                )
+            } else {
+                conflicts.forEach { conflict ->
+                    androidx.compose.material3.Surface(
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        shape = NothingShapes.card,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(NothingSpacing.md),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text(
+                                    text = "${conflict.otherName} (P${conflict.otherPriority})",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                Text(
+                                    text = if (conflict.wins) "YOU WIN" else "OTHER WINS",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (conflict.wins) NothingColors.success else NothingColors.accent,
+                                    fontFamily = NothingFonts.mono(),
+                                )
+                            }
+                            Text(
+                                text = "Shared keys: ${conflict.keys.sorted().joinToString(", ")}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                 }
-                if (rowControls.size == 1) Spacer(modifier = Modifier.weight(1f))
             }
         }
     }
 }
+
+/** Two balanced columns; mono Nothing labels are too wide for one row. */

@@ -297,7 +297,7 @@ class RealActionExecutor(
             is Action.MediaControl -> mediaControl(action.command)
 
             // Extended actions (Phase 5)
-            is Action.SendSms -> sendSms(action.number, action.text)
+            is Action.SendSms -> sendSms(action.number, expandTemplates(context.substitutePayload(action.text), context))
             is Action.LockScreen -> if (action.force) lockScreen() else ActionResult.Failure("Detected: may not work on this device")
             is Action.SetLocationMode -> setLocationMode(action.mode, action, context)
             is Action.SetAutoSync -> setAutoSync(action.on, action, context)

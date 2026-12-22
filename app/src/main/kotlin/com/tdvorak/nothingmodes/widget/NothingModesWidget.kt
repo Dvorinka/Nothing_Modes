@@ -30,9 +30,10 @@ import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.text.FontWeight
+import androidx.glance.color.ColorProvider
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider
+import androidx.glance.unit.ColorProvider as GlanceColorProvider
 import com.tdvorak.nothingmodes.automation.quickactions.QuickActionTrigger
 import com.tdvorak.nothingmodes.engine.model.Automation
 import com.tdvorak.nothingmodes.engine.model.AutomationStatus
@@ -75,10 +76,11 @@ private fun NothingModesWidgetContent(
     automations: List<Automation>,
     launchIntent: Intent?,
 ) {
-    val accent = ColorProvider(Color(0xFFD71921))
-    val surface = ColorProvider(Color(0xFF0D0D0D))
-    val onSurface = ColorProvider(Color(0xFFEAEAEA))
-    val onSurfaceVariant = ColorProvider(Color(0xFF7E7E7E))
+    val accent = ColorProvider(day = Color(0xFFD71921), night = Color(0xFFD71921))
+    val surface = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF111114))
+    val surfaceRaised = ColorProvider(day = Color(0xFFEBEAE4), night = Color(0xFF1B1B20))
+    val onSurface = ColorProvider(day = Color(0xFF111113), night = Color(0xFFF5F5F7))
+    val onSurfaceVariant = ColorProvider(day = Color(0xFF5A5A60), night = Color(0xFF8E8E95))
 
     // Outer Box: clicking blank space or the title opens the app.
     val openAppModifier =
@@ -133,6 +135,7 @@ private fun NothingModesWidgetContent(
                         QuickActionItem(
                             automation = automation,
                             accent = accent,
+                            surfaceRaised = surfaceRaised,
                             onSurface = onSurface,
                         )
                     }
@@ -145,14 +148,15 @@ private fun NothingModesWidgetContent(
 @Composable
 private fun QuickActionItem(
     automation: Automation,
-    accent: ColorProvider,
-    onSurface: ColorProvider,
+    accent: GlanceColorProvider,
+    surfaceRaised: GlanceColorProvider,
+    onSurface: GlanceColorProvider,
 ) {
     Row(
         modifier =
             GlanceModifier
                 .fillMaxWidth()
-                .background(ColorProvider(Color(0xFF1A1A1A)))
+                .background(surfaceRaised)
                 .padding(12.dp)
                 .clickable(
                     actionRunCallback<RunAutomationAction>(

@@ -4,17 +4,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Shapes
 import androidx.compose.ui.unit.dp
 
-/**
- * Nothing Design System shape scale.
- *
- * Nothing OS uses razor-sharp surfaces. Most cards have a subtle radius;
- * small interactive tiles and bottom sheets stay technical and flat.
- *
- *   technical  → 4dp
- *   compact    → 8dp
- *   cards      → 8dp (small) / 12dp (large)
- *   buttons    → pill (999dp)
- */
 object NothingShapes {
     val shapes =
         Shapes(
@@ -27,12 +16,17 @@ object NothingShapes {
 
     val pill = RoundedCornerShape(999.dp)
     val technical = RoundedCornerShape(4.dp)
+    val microTag = RoundedCornerShape(6.dp)
+    val dayPill = RoundedCornerShape(10.dp)
     val compact = RoundedCornerShape(12.dp)
     val input = RoundedCornerShape(16.dp)
     val chip = RoundedCornerShape(16.dp)
     val iconChip = RoundedCornerShape(16.dp)
+    val popover = RoundedCornerShape(18.dp)
+    val railCard = RoundedCornerShape(18.dp)
+    val cardCompact = RoundedCornerShape(20.dp)
     val card = RoundedCornerShape(24.dp)
-    val cardLarge = RoundedCornerShape(32.dp)
-    val sheet = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
+    val cardLarge = RoundedCornerShape(28.dp)
+    val sheet = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     val dialog = RoundedCornerShape(28.dp)
 }

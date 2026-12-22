@@ -3,6 +3,7 @@ package com.tdvorak.nothingmodes.ui.screens
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,6 +14,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -21,10 +24,6 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.viewModelScope
-import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -35,12 +34,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.viewModelScope
 import com.tdvorak.nothingmodes.capabilities.CapabilityResolver
+import com.tdvorak.nothingmodes.capabilities.ClockCapabilityProbe
 import com.tdvorak.nothingmodes.capabilities.DeviceCapabilities
 import com.tdvorak.nothingmodes.capabilities.controllers.UltraDimController
 import com.tdvorak.nothingmodes.engine.model.Action
+import com.tdvorak.nothingmodes.engine.model.ActionErrorPolicy
 import com.tdvorak.nothingmodes.engine.model.AodMode
 import com.tdvorak.nothingmodes.engine.model.AodSchedule
+import com.tdvorak.nothingmodes.engine.model.CapabilityRequirements
+import com.tdvorak.nothingmodes.engine.model.ClockSection
+import com.tdvorak.nothingmodes.engine.model.Condition
 import com.tdvorak.nothingmodes.engine.model.DndMode
 import com.tdvorak.nothingmodes.engine.model.HttpMethod
 import com.tdvorak.nothingmodes.engine.model.LocationMode
@@ -48,19 +54,15 @@ import com.tdvorak.nothingmodes.engine.model.MediaCommand
 import com.tdvorak.nothingmodes.engine.model.MusicVisualizerStyles
 import com.tdvorak.nothingmodes.engine.model.NightMode
 import com.tdvorak.nothingmodes.engine.model.NothingFeatures
+import com.tdvorak.nothingmodes.engine.model.PrivacySensor
 import com.tdvorak.nothingmodes.engine.model.ScreenOrientation
 import com.tdvorak.nothingmodes.engine.model.SettingsScreen
-import com.tdvorak.nothingmodes.engine.model.CapabilityRequirements
-import com.tdvorak.nothingmodes.engine.model.ClockSection
-import com.tdvorak.nothingmodes.engine.model.Condition
-import com.tdvorak.nothingmodes.engine.model.PrivacySensor
 import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.model.VolumeStream
 import com.tdvorak.nothingmodes.engine.model.actionDescription
 import com.tdvorak.nothingmodes.engine.model.conditionGate
 import com.tdvorak.nothingmodes.engine.model.displayName
 import com.tdvorak.nothingmodes.engine.model.isGlyphAction
-import com.tdvorak.nothingmodes.engine.model.refreshRatePresets
 import com.tdvorak.nothingmodes.engine.model.screenTimeoutPresets
 import com.tdvorak.nothingmodes.engine.model.ungatedSelf
 import com.tdvorak.nothingmodes.engine.model.vibratePresets
@@ -70,24 +72,28 @@ import com.tdvorak.nothingmodes.ui.components.ContactNumberPickerButton
 import com.tdvorak.nothingmodes.ui.components.GlyphMatrixPreview
 import com.tdvorak.nothingmodes.ui.components.PermissionDisclosureDialog
 import com.tdvorak.nothingmodes.ui.components.PermissionGate
-import com.tdvorak.nothingmodes.ui.components.SpecialAccess
-import com.tdvorak.nothingmodes.ui.components.specialAccessDisclosure
-import com.tdvorak.nothingmodes.ui.components.combinedDisclosure
-import com.tdvorak.nothingmodes.ui.util.rememberUnits
 import com.tdvorak.nothingmodes.ui.components.RefreshRateSelector
+import com.tdvorak.nothingmodes.ui.components.SpecialAccess
 import com.tdvorak.nothingmodes.ui.components.WallpaperActionEditor
 import com.tdvorak.nothingmodes.ui.components.WriteSettingSelector
+import com.tdvorak.nothingmodes.ui.components.combinedDisclosure
+import com.tdvorak.nothingmodes.ui.components.specialAccessDisclosure
 import com.tdvorak.nothingmodes.ui.screens.MediaProjectionRequestActivity
-import com.tdvorak.nothingmodes.ui.theme.GeistSans
-import com.tdvorak.nothingmodes.ui.theme.NothingBottomActionBar
+import com.tdvorak.nothingmodes.ui.theme.NothingCardCompact
+import com.tdvorak.nothingmodes.ui.theme.NothingCircleIconButton
+import com.tdvorak.nothingmodes.ui.theme.NothingColors
 import com.tdvorak.nothingmodes.ui.theme.NothingDragHandle
 import com.tdvorak.nothingmodes.ui.theme.NothingEnumSelector
+import com.tdvorak.nothingmodes.ui.theme.NothingFilterChip
 import com.tdvorak.nothingmodes.ui.theme.NothingFonts
 import com.tdvorak.nothingmodes.ui.theme.NothingInput
 import com.tdvorak.nothingmodes.ui.theme.NothingPillButton
 import com.tdvorak.nothingmodes.ui.theme.NothingShapes
 import com.tdvorak.nothingmodes.ui.theme.NothingSpacing
 import com.tdvorak.nothingmodes.ui.theme.NothingToggle
+import com.tdvorak.nothingmodes.ui.util.rememberUnits
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -102,7 +108,10 @@ fun ActionConfigSheet(
     onOpenGlyphMuseum: (() -> Unit)? = null,
     endAction: Boolean = false,
 ) {
+    val initialPolicy = action as? Action.WithPolicy
     var current by remember(action) { mutableStateOf(action.ungatedSelf()) }
+    var onErrorPolicy by remember(action) { mutableStateOf(initialPolicy?.onError ?: ActionErrorPolicy.CONTINUE) }
+    var stepDelayMs by remember(action) { mutableStateOf(initialPolicy?.delayMs ?: 0L) }
     val initialGate = action.conditionGate
     var gateConditions by remember(action) { mutableStateOf(gateConditionRows(initialGate)) }
     var gateMode by remember(action) {
@@ -114,14 +123,22 @@ fun ActionConfigSheet(
 
     fun currentGate(): Condition? = combineGateConditions(gateConditions, gateMode)
 
+    fun wrapWithPolicy(base: Action): Action =
+        if (onErrorPolicy == ActionErrorPolicy.CONTINUE && stepDelayMs == 0L) {
+            base
+        } else {
+            Action.WithPolicy(action = base, onError = onErrorPolicy, delayMs = stepDelayMs)
+        }
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        shape = NothingShapes.sheet,
+        shape = NothingShapes.dialog,
+        modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
         containerColor = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
         tonalElevation = 0.dp,
-        scrimColor = Color.Black.copy(alpha = 0.8f),
+        scrimColor = NothingColors.sheetScrim,
         dragHandle = { NothingDragHandle() },
     ) {
         Column(
@@ -132,15 +149,22 @@ fun ActionConfigSheet(
                     .padding(bottom = NothingSpacing.xl)
                     .verticalScroll(rememberScrollState()),
         ) {
-            Text(
-                text = actionTitle(current),
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontFamily = GeistSans,
-                modifier = Modifier.padding(bottom = NothingSpacing.sm),
-            )
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = actionTitle(current),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                NothingCircleIconButton(Icons.Outlined.Close, "Close", onDismiss, subtle = true)
+            }
+            Spacer(Modifier.height(8.dp))
 
-            // Requirement note — tells the user upfront what this action needs.
+            // Requirement note - tells the user upfront what this action needs.
             // When everything is already satisfied, show what it does instead
             // of a stale "Needs …" claim.
             val gatedCurrent = current.withConditionGate(currentGate())
@@ -164,12 +188,12 @@ fun ActionConfigSheet(
                 )
             }
 
-            // Combined glyph composer — one sheet for every design type.
+            // Combined glyph composer - one sheet for every design type.
             // Switching types swaps `current` to that variant's defaults; the
             // per-type editor below and the live preview follow automatically.
             if (current.isGlyphAction) {
                 val designTypes = remember(caps) { glyphDesignTypes(caps) }
-                // Hardware without glyph support filters the list to empty —
+                // Hardware without glyph support filters the list to empty -
                 // hide the selector entirely rather than crash on .first().
                 if (designTypes.isNotEmpty()) {
                     NothingEnumSelector(
@@ -199,31 +223,39 @@ fun ActionConfigSheet(
             )
 
             Spacer(modifier = Modifier.height(NothingSpacing.md))
-            ActionGateEditor(
-                conditions = gateConditions,
-                endAction = endAction,
-                mode = gateMode,
-                onModeChange = { gateMode = it },
-                onAdd = { condition ->
-                    gateEditorIndex = null
-                    gateEditorCondition = condition
-                },
-                onEdit = { index ->
-                    gateEditorIndex = index
-                    gateEditorCondition = gateConditions.getOrNull(index)
-                },
-                onRemove = { index ->
-                    gateConditions = gateConditions.filterIndexed { i, _ -> i != index }
-                },
-            )
-            Spacer(modifier = Modifier.height(NothingSpacing.md))
-
-            NothingBottomActionBar(
-                primaryText = "Done",
-                onPrimaryClick = { onDone(current.withConditionGate(currentGate())) },
-                secondaryText = "Cancel",
-                onSecondaryClick = onDismiss,
-                containerColor = MaterialTheme.colorScheme.surface,
+            NothingCardCompact {
+                ActionGateEditor(
+                    conditions = gateConditions,
+                    endAction = endAction,
+                    mode = gateMode,
+                    onModeChange = { gateMode = it },
+                    onAdd = { condition ->
+                        gateEditorIndex = null
+                        gateEditorCondition = condition
+                    },
+                    onEdit = { index ->
+                        gateEditorIndex = index
+                        gateEditorCondition = gateConditions.getOrNull(index)
+                    },
+                    onRemove = { index ->
+                        gateConditions = gateConditions.filterIndexed { i, _ -> i != index }
+                    },
+                )
+            }
+            Spacer(Modifier.height(14.dp))
+            NothingCardCompact {
+                StepPolicyEditor(
+                    onError = onErrorPolicy,
+                    delayMs = stepDelayMs,
+                    onErrorChange = { onErrorPolicy = it },
+                    onDelayChange = { stepDelayMs = it },
+                )
+            }
+            Spacer(Modifier.height(14.dp))
+            NothingPillButton(
+                text = "Done",
+                onClick = { onDone(wrapWithPolicy(current.withConditionGate(currentGate()))) },
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }
@@ -432,6 +464,14 @@ fun ActionConfigContent(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = NothingFonts.mono(),
             )
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(15, 25, 50).forEach { preset ->
+                    val level = (preset * 255 + 50) / 100
+                    NothingFilterChip("$preset%", a.level == level, { onActionChange(a.copy(level = level)) }, onCard = true)
+                }
+                NothingFilterChip("Auto", false, { onActionChange(Action.SetAutoBrightness(on = true)) }, onCard = true)
+            }
             Spacer(modifier = Modifier.height(NothingSpacing.xs))
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -569,7 +609,7 @@ fun ActionConfigContent(
             if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
                 Spacer(modifier = Modifier.height(NothingSpacing.xs))
                 Text(
-                    text = "Live dim controls — the ±10% notification, slider panel and turn-off action — need the notification permission.",
+                    text = "Live dim controls - the ±10% notification, slider panel and turn-off action - need the notification permission.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = NothingFonts.mono(),
@@ -814,7 +854,7 @@ fun ActionConfigContent(
                         onValueChange = { onActionChange(a.copy(pkg = it.takeIf { it.isNotBlank() })) },
                         label = "Package name",
                         placeholder = "com.android.vending",
-                        infoText = "The app's package id — shown in Settings → Apps → (app) → App details, or in its Play Store URL.",
+                        infoText = "The app's package id - shown in Settings → Apps → (app) → App details, or in its Play Store URL.",
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -848,7 +888,7 @@ fun ActionConfigContent(
                         onActionChange(a.copy(preset = it))
                     }
                 },
-                infoText = "A named glyph animation shipped with the app — flashes once when the action runs.",
+                infoText = "A named glyph animation shipped with the app - flashes once when the action runs.",
             )
         }
 
@@ -859,6 +899,8 @@ fun ActionConfigContent(
                 label = "Text",
                 modifier = Modifier.fillMaxWidth(),
             )
+            Spacer(modifier = Modifier.height(NothingSpacing.xs))
+            TokenChipRow(onInsert = { tok -> onActionChange(a.copy(text = a.text + tok)) })
         }
 
         is Action.GlyphScrollingText -> {
@@ -868,6 +910,8 @@ fun ActionConfigContent(
                 label = "Scrolling text",
                 modifier = Modifier.fillMaxWidth(),
             )
+            Spacer(modifier = Modifier.height(NothingSpacing.xs))
+            TokenChipRow(onInsert = { tok -> onActionChange(a.copy(text = a.text + tok)) })
         }
 
         is Action.GlyphIcon -> {
@@ -945,6 +989,8 @@ fun ActionConfigContent(
                 label = "Text to copy",
                 modifier = Modifier.fillMaxWidth(),
             )
+            Spacer(modifier = Modifier.height(NothingSpacing.xs))
+            TokenChipRow(onInsert = { tok -> onActionChange(a.copy(text = a.text + tok)) })
         }
 
         is Action.SetVariable -> {
@@ -961,6 +1007,8 @@ fun ActionConfigContent(
                 label = "Value (supports {tokens})",
                 modifier = Modifier.fillMaxWidth(),
             )
+            Spacer(modifier = Modifier.height(NothingSpacing.xs))
+            TokenChipRow(onInsert = { tok -> onActionChange(a.copy(value = a.value + tok)) })
         }
 
         is Action.WithPolicy -> {
@@ -1021,6 +1069,8 @@ fun ActionConfigContent(
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(modifier = Modifier.height(NothingSpacing.xs))
+            TokenChipRow(onInsert = { tok -> onActionChange(a.copy(url = a.url + tok)) })
+            Spacer(modifier = Modifier.height(NothingSpacing.xs))
             Text(
                 text = "A request to a device on your Wi-Fi stays on that network. It is not uploaded.",
                 style = MaterialTheme.typography.bodySmall,
@@ -1035,7 +1085,7 @@ fun ActionConfigContent(
                 placeholder = "Authorization: Bearer ...",
                 singleLine = false,
                 modifier = Modifier.fillMaxWidth(),
-                infoText = "One Name: value pair per line. Header values can carry tokens — they are stripped from shared exports.",
+                infoText = "One Name: value pair per line. Header values can carry tokens - they are stripped from shared exports.",
             )
             Spacer(modifier = Modifier.height(NothingSpacing.sm))
             NothingInput(
@@ -1045,6 +1095,8 @@ fun ActionConfigContent(
                 singleLine = false,
                 modifier = Modifier.fillMaxWidth(),
             )
+            Spacer(modifier = Modifier.height(NothingSpacing.xs))
+            TokenChipRow(onInsert = { tok -> onActionChange(a.copy(body = a.body + tok)) })
         }
 
         is Action.ShellCommand -> {
@@ -1064,12 +1116,8 @@ fun ActionConfigContent(
                 label = "Message",
                 modifier = Modifier.fillMaxWidth(),
             )
-            Text(
-                text = "Placeholders: %title, %text, %sender, %package (from the firing notification/SMS).",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            Spacer(modifier = Modifier.height(NothingSpacing.xs))
+            TokenChipRow(onInsert = { tok -> onActionChange(a.copy(message = a.message + tok)) })
         }
 
         is Action.SpeakText -> {
@@ -1079,12 +1127,8 @@ fun ActionConfigContent(
                 label = "Text to speak",
                 modifier = Modifier.fillMaxWidth(),
             )
-            Text(
-                text = "Placeholders: %title, %text, %sender, %package (from the firing notification/SMS).",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            Spacer(modifier = Modifier.height(NothingSpacing.xs))
+            TokenChipRow(onInsert = { tok -> onActionChange(a.copy(text = a.text + tok)) })
         }
 
         is Action.RunMode -> {
@@ -1165,7 +1209,7 @@ fun ActionConfigContent(
 
         is Action.PeriodicCleanup -> {
             HelpText(
-                text = "Runs when the automation fires — pair it with a repeating time trigger for weekly or monthly maintenance. Storage review scans for rarely used apps and stale downloads, then posts a review sheet when something is worth cleaning. Nothing is deleted without your confirmation.",
+                text = "Runs when the automation fires - pair it with a repeating time trigger for weekly or monthly maintenance. Storage review scans for rarely used apps and stale downloads, then posts a review sheet when something is worth cleaning. Nothing is deleted without your confirmation.",
             )
             Spacer(modifier = Modifier.height(NothingSpacing.sm))
             BooleanRow(
@@ -1223,6 +1267,8 @@ fun ActionConfigContent(
                 singleLine = false,
                 modifier = Modifier.fillMaxWidth(),
             )
+            Spacer(modifier = Modifier.height(NothingSpacing.xs))
+            TokenChipRow(onInsert = { tok -> onActionChange(a.copy(text = a.text + tok)) })
             Spacer(modifier = Modifier.height(NothingSpacing.sm))
             NothingEnumSelector(
                 label = "Glyph pattern (optional)",
@@ -1388,7 +1434,7 @@ fun ActionConfigContent(
                     onActionChange(a.copy(channels = list.ifEmpty { null }))
                 },
                 label = "LED zones (comma separated, blank = all)",
-                infoText = "Glyph strip zones, numbered per Nothing's zone map (0–4 on Phone 1/2). Blank lights every zone.",
+                infoText = "Glyph strip zones, numbered per Nothing's zone map (0-4 on Phone 1/2). Blank lights every zone.",
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -1433,7 +1479,7 @@ fun ActionConfigContent(
                         onActionChange(a.copy(colors = list.ifEmpty { null }, restore = false))
                     },
                     label = "Colors (comma separated hex, row-major)",
-                    infoText = "625 hex colors for the 25x25 LED matrix, listed left-to-right, top row first — e.g. #FF0000 for red. Blank cells count as off.",
+                    infoText = "625 hex colors for the 25x25 LED matrix, listed left-to-right, top row first - e.g. #FF0000 for red. Blank cells count as off.",
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -1464,7 +1510,7 @@ fun ActionConfigContent(
                 checked = a.reverse,
                 onChange = { onActionChange(a.copy(reverse = it)) },
             )
-            HelpText(text = "Reverse fill empties the bar from the top instead of filling from the bottom — use for draining progress.")
+            HelpText(text = "Reverse fill empties the bar from the top instead of filling from the bottom - use for draining progress.")
         }
 
         is Action.GlyphAnimate -> {
@@ -1511,7 +1557,7 @@ fun ActionConfigContent(
                     val list = text.split(",").mapNotNull { it.trim().toIntOrNull() }
                     onActionChange(a.copy(channels = list.ifEmpty { null }))
                 },
-                label = "Advanced — raw LED zone numbers (overrides the zone above)",
+                label = "Advanced - raw LED zone numbers (overrides the zone above)",
                 infoText = "Comma-separated zone indices per Nothing's zone map (0-4 on Phone 1/2). Leave blank to use the named zone picker above.",
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -1812,6 +1858,16 @@ fun ActionConfigContent(
         }
 
         is Action.SetTimer -> {
+            val ctx = LocalContext.current
+            val timerWarning = remember(ctx) { ClockCapabilityProbe.timerExtrasWarning(ctx) }
+            timerWarning?.let { warning ->
+                Text(
+                    text = warning,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = NothingColors.warning,
+                    modifier = Modifier.padding(bottom = NothingSpacing.sm),
+                )
+            }
             val customLabel = "Custom"
             val selected = waitPresets.firstOrNull { it.second == a.seconds * 1_000L }?.first ?: customLabel
             var customSecs by remember(a.seconds) { mutableStateOf(a.seconds.toString()) }
@@ -1873,11 +1929,11 @@ fun ActionConfigContent(
 }
 
 /** All glyph design types as (label, default action) pairs, filtered to what
- *  this hardware can render — stripe-only types are dropped on matrix phones
+ *  this hardware can render - stripe-only types are dropped on matrix phones
  *  and vice versa, same rule as the catalog rows. */
 internal fun glyphDesignTypes(caps: DeviceCapabilities): List<Pair<String, Action>> {
     val resolver = CapabilityResolver(caps)
-    // Studio-first: raw text/icon/number/matrix rows were dropped — a saved
+    // Studio-first: raw text/icon/number/matrix rows were dropped - a saved
     // or imported design (Glyph Studio, Glyph Museum) covers them better.
     return listOf(
         "Design" to Action.GlyphIcon("check"),
@@ -1888,7 +1944,7 @@ internal fun glyphDesignTypes(caps: DeviceCapabilities): List<Pair<String, Actio
         "Music visualizer" to Action.GlyphMusic(),
         "Light stripe" to Action.SetGlyph(true),
         "Light" to Action.SetGlyphMatrix(colors = List(625) { 0xFFFFFF.toInt() }),
-        // Torch plus glyph at full brightness — a flashlight that works face-down.
+        // Torch plus glyph at full brightness - a flashlight that works face-down.
         "Flashlight" to
             Action.Group(
                 name = "Glyph flashlight",
@@ -1949,14 +2005,14 @@ private fun GlyphSheetExtras(
     }
 }
 
-/** Display label for a canonical glyph preset name — "charging_start" → "Charging start". */
+/** Display label for a canonical glyph preset name - "charging_start" → "Charging start". */
 internal fun glyphPresetLabel(name: String): String =
     name.split('_').joinToString(" ") { part ->
         if (part.equals("dnd", true) || part.equals("aod", true)) part.uppercase()
         else part.replaceFirstChar { it.uppercase() }
     }
 
-/** Named glyph presets understood by the executor's presetFor() — canonical names only. */
+/** Named glyph presets understood by the executor's presetFor() - canonical names only. */
 internal val GLYPH_PRESET_NAMES =
     listOf(
         "sleep",
@@ -2355,7 +2411,7 @@ internal fun MusicStyleSelector(
     }
 }
 
-/** Real device maximum for a stream — Media/Ring/Alarm/Notification differ. */
+/** Real device maximum for a stream - Media/Ring/Alarm/Notification differ. */
 internal fun streamMaxLevel(
     context: android.content.Context,
     stream: VolumeStream,
@@ -2373,7 +2429,7 @@ internal fun streamMaxLevel(
     }.getOrNull() ?: 15
 }
 
-/** Volume level as a percentage slider — shared by actions and conditions. */
+/** Volume level as a percentage slider - shared by actions and conditions. */
 @Composable
 internal fun VolumePercentSlider(
     stream: VolumeStream,
@@ -2495,4 +2551,111 @@ internal fun AutomationSelector(
         options = options.map { it.name },
         onSelect = { sel -> options.firstOrNull { it.name == sel }?.let { onSelect(it.id) } },
     )
+}
+
+private val TEMPLATE_TOKEN_OPTIONS =
+    listOf(
+        "{trigger.title}",
+        "{trigger.sender}",
+        "{battery.level}",
+        "{wifi.ssid}",
+        "{time}",
+        "{active_modes}",
+    )
+
+private val STEP_DELAY_OPTIONS_MS = listOf(0L, 1_000L, 3_000L, 5_000L, 10_000L)
+
+@Composable
+private fun TokenChipRow(
+    onInsert: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(NothingSpacing.xs),
+    ) {
+        TEMPLATE_TOKEN_OPTIONS.forEach { token ->
+            NothingFilterChip(
+                text = token,
+                selected = false,
+                onClick = { onInsert(token) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun StepPolicyEditor(
+    onError: ActionErrorPolicy,
+    delayMs: Long,
+    onErrorChange: (ActionErrorPolicy) -> Unit,
+    onDelayChange: (Long) -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = "STEP POLICY",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            fontFamily = NothingFonts.mono(),
+        )
+        Text(
+            text = "Delay before running and behavior if this step fails.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontFamily = NothingFonts.mono(),
+            modifier = Modifier.padding(top = 2.dp, bottom = NothingSpacing.sm),
+        )
+        Text(
+            text = "ON ERROR",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontFamily = NothingFonts.mono(),
+            modifier = Modifier.padding(bottom = NothingSpacing.xs),
+        )
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(NothingSpacing.xs),
+        ) {
+            listOf(
+                ActionErrorPolicy.CONTINUE to "Continue",
+                ActionErrorPolicy.RETRY_ONCE to "Retry once",
+                ActionErrorPolicy.STOP to "Stop",
+            ).forEach { (policy, label) ->
+                NothingFilterChip(
+                    text = label,
+                    selected = onError == policy,
+                    onClick = { onErrorChange(policy) },
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(NothingSpacing.sm))
+        Text(
+            text = "DELAY BEFORE STEP",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontFamily = NothingFonts.mono(),
+            modifier = Modifier.padding(bottom = NothingSpacing.xs),
+        )
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(NothingSpacing.xs),
+        ) {
+            STEP_DELAY_OPTIONS_MS.forEach { ms ->
+                NothingFilterChip(
+                    text = "${ms / 1_000L}s",
+                    selected = delayMs == ms,
+                    onClick = { onDelayChange(ms) },
+                )
+            }
+        }
+    }
 }

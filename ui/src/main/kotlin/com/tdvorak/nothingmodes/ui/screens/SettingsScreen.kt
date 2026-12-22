@@ -1,50 +1,82 @@
 package com.tdvorak.nothingmodes.ui.screens
 
+import com.tdvorak.nothingmodes.ui.theme.SpaceGrotesk
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
+import android.provider.Settings as AndroidSettings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.app.ActivityCompat
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Downloading
 import androidx.compose.material.icons.filled.NewReleases
 import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.DataObject
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DownloadForOffline
 import androidx.compose.material.icons.outlined.Downloading
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.SystemUpdate
+import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.app.ActivityCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -55,64 +87,78 @@ import androidx.lifecycle.viewModelScope
 import com.tdvorak.nothingmodes.automation.lifecycle.PersistentMonitorService
 import com.tdvorak.nothingmodes.capabilities.CapabilitiesCache
 import com.tdvorak.nothingmodes.capabilities.DeviceCapabilities
+import com.tdvorak.nothingmodes.capabilities.ShizukuCapabilityStatus
 import com.tdvorak.nothingmodes.data.crash.CrashReporting
 import com.tdvorak.nothingmodes.data.prefs.NotificationPreferences
 import com.tdvorak.nothingmodes.engine.model.CreatorProfile
 import com.tdvorak.nothingmodes.engine.runtime.AutomationStore
+import com.tdvorak.nothingmodes.engine.runtime.EncryptedBackupCodec
 import com.tdvorak.nothingmodes.engine.runtime.FeatureFlags
 import com.tdvorak.nothingmodes.engine.runtime.ImportExportService
 import com.tdvorak.nothingmodes.engine.runtime.ImportResult
+import com.tdvorak.nothingmodes.engine.runtime.VariableStore
 import com.tdvorak.nothingmodes.shizuku.ShizukuGateway
 import com.tdvorak.nothingmodes.shizuku.ShizukuGatewayStatus
 import com.tdvorak.nothingmodes.shizuku.ShizukuPermissionResult
+import com.tdvorak.nothingmodes.ui.R
 import com.tdvorak.nothingmodes.ui.components.NotifyRulesEditor
 import com.tdvorak.nothingmodes.ui.components.PermissionDisclosureDialog
 import com.tdvorak.nothingmodes.ui.components.SpecialAccess
 import com.tdvorak.nothingmodes.ui.components.permissionDisclosure
 import com.tdvorak.nothingmodes.ui.components.specialAccessDisclosure
 import com.tdvorak.nothingmodes.ui.prefs.CreatorPreferences
-import com.tdvorak.nothingmodes.ui.util.openSystemSettings
-import com.tdvorak.nothingmodes.ui.util.UnitSystem
-import com.tdvorak.nothingmodes.ui.util.UnitsManager
+import com.tdvorak.nothingmodes.ui.theme.LocalNothingDark
+import com.tdvorak.nothingmodes.ui.theme.NothingBadgeTone
 import com.tdvorak.nothingmodes.ui.theme.NothingCard
+import com.tdvorak.nothingmodes.ui.theme.NothingCardCompact
 import com.tdvorak.nothingmodes.ui.theme.NothingCardLarge
 import com.tdvorak.nothingmodes.ui.theme.NothingColors
+import com.tdvorak.nothingmodes.ui.theme.NothingCircleIconButton
+import com.tdvorak.nothingmodes.ui.theme.NothingCompactPillButton
+import com.tdvorak.nothingmodes.ui.theme.NothingDestructiveButton
 import com.tdvorak.nothingmodes.ui.theme.NothingDivider
+import com.tdvorak.nothingmodes.ui.theme.NothingDragHandle
+import com.tdvorak.nothingmodes.ui.theme.NothingEditorialHeader
+import com.tdvorak.nothingmodes.ui.theme.NothingEditorialTab
 import com.tdvorak.nothingmodes.ui.theme.NothingEnumSelector
+import com.tdvorak.nothingmodes.ui.theme.NothingEyebrow
 import com.tdvorak.nothingmodes.ui.theme.NothingFonts
 import com.tdvorak.nothingmodes.ui.theme.NothingGhostButton
+import com.tdvorak.nothingmodes.ui.theme.NothingIconCircle
 import com.tdvorak.nothingmodes.ui.theme.NothingInfoRow
 import com.tdvorak.nothingmodes.ui.theme.NothingInput
 import com.tdvorak.nothingmodes.ui.theme.NothingLabel
 import com.tdvorak.nothingmodes.ui.theme.NothingListRow
+import com.tdvorak.nothingmodes.ui.theme.NothingMicroTag
 import com.tdvorak.nothingmodes.ui.theme.NothingPillButton
+import com.tdvorak.nothingmodes.ui.theme.NothingPopover
+import com.tdvorak.nothingmodes.ui.theme.NothingPopoverItem
 import com.tdvorak.nothingmodes.ui.theme.NothingRedDot
 import com.tdvorak.nothingmodes.ui.theme.NothingSecondaryButton
 import com.tdvorak.nothingmodes.ui.theme.NothingSectionHeader
 import com.tdvorak.nothingmodes.ui.theme.NothingSegmentedBar
-import com.tdvorak.nothingmodes.ui.theme.NothingSegmentedControl
+import com.tdvorak.nothingmodes.ui.theme.NothingShapes
 import com.tdvorak.nothingmodes.ui.theme.NothingSpacing
 import com.tdvorak.nothingmodes.ui.theme.NothingStatusDot
 import com.tdvorak.nothingmodes.ui.theme.NothingToggle
-import com.tdvorak.nothingmodes.ui.util.openAppPermissionPage
-import com.tdvorak.nothingmodes.ui.theme.NothingTopBar
 import com.tdvorak.nothingmodes.ui.theme.ThemeManager
+import com.tdvorak.nothingmodes.ui.util.UnitSystem
+import com.tdvorak.nothingmodes.ui.util.UnitsManager
+import com.tdvorak.nothingmodes.ui.util.openAppPermissionPage
+import com.tdvorak.nothingmodes.ui.util.openSystemSettings
+import com.tdvorak.nothingmodes.ui.util.permissionHealth
 import com.tdvorak.nothingmodes.update.UpdateInfo
 import com.tdvorak.nothingmodes.update.UpdateStatus
 import com.tdvorak.nothingmodes.update.UpdateViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
-import com.tdvorak.nothingmodes.ui.R
+import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import javax.inject.Inject
-import android.provider.Settings as AndroidSettings
 
 @HiltViewModel
 class SettingsViewModel
@@ -121,6 +167,7 @@ class SettingsViewModel
         @ApplicationContext private val context: android.content.Context,
         private val shizukuGateway: ShizukuGateway,
         private val store: AutomationStore,
+        private val variableStore: VariableStore,
     ) : ViewModel() {
         private val importExportService =
             ImportExportService(
@@ -129,6 +176,7 @@ class SettingsViewModel
                     runCatching {
                         context.packageManager.getPackageInfo(context.packageName, 0).versionName
                     }.getOrNull().orEmpty(),
+                variableStore = variableStore,
             )
 
         private val _capabilities = MutableStateFlow<DeviceCapabilities?>(null)
@@ -146,15 +194,49 @@ class SettingsViewModel
         private val _exportReady = MutableStateFlow<String?>(null)
         val exportReady: StateFlow<String?> = _exportReady.asStateFlow()
 
+        private val _pendingEncryptedImport = MutableStateFlow<String?>(null)
+        val pendingEncryptedImport: StateFlow<String?> = _pendingEncryptedImport.asStateFlow()
+
+        private val _variables = MutableStateFlow<Map<String, String>>(variableStore.all())
+        val variables: StateFlow<Map<String, String>> = _variables.asStateFlow()
+
+        private val _healthSummary = MutableStateFlow(0 to 0)
+        val healthSummary: StateFlow<Pair<Int, Int>> = _healthSummary.asStateFlow()
+
         fun detect(context: android.content.Context) {
             // Show the cached snapshot instantly, then refresh in the background.
             CapabilitiesCache.peek()?.let { _capabilities.value = it }
             viewModelScope.launch {
                 val caps = CapabilitiesCache.refresh(context)
                 val status = withContext(Dispatchers.IO) { shizukuGateway.status() }
+                val rows = permissionHealth(context, caps, store.all())
                 _capabilities.value = caps
                 _shizukuStatus.value = status
+                _healthSummary.value = rows.count { it.granted } to rows.size
+                _variables.value = variableStore.all()
             }
+        }
+
+        fun refreshVariables() {
+            _variables.value = variableStore.all()
+        }
+
+        fun setVariable(
+            name: String,
+            value: String,
+        ) {
+            variableStore.set(name, value)
+            refreshVariables()
+        }
+
+        fun removeVariable(name: String) {
+            variableStore.remove(name)
+            refreshVariables()
+        }
+
+        fun clearVariables() {
+            variableStore.clear()
+            refreshVariables()
         }
 
         fun requestShizukuPermission() {
@@ -164,18 +246,54 @@ class SettingsViewModel
             }
         }
 
-        fun export() {
+        fun export(passphrase: String? = null) {
             viewModelScope.launch {
-                // Local backup path — keep every field, nothing is scrubbed.
-                val result = withContext(Dispatchers.IO) { importExportService.exportBackup() }
-                _exportReady.value = result.json
+                // Local backup path - keep every field, nothing is scrubbed.
+                val payload =
+                    withContext(Dispatchers.IO) {
+                        val raw = importExportService.exportBackup().json
+                        if (!passphrase.isNullOrEmpty()) {
+                            EncryptedBackupCodec.encrypt(raw, passphrase)
+                        } else {
+                            raw
+                        }
+                    }
+                _exportReady.value = payload
             }
         }
 
         fun import(json: String) {
             viewModelScope.launch {
                 _importResult.value = withContext(Dispatchers.IO) { importExportService.import(json) }
+                refreshVariables()
             }
+        }
+
+        fun decryptAndImport(passphrase: String) {
+            val payload = _pendingEncryptedImport.value ?: return
+            _pendingEncryptedImport.value = null
+            viewModelScope.launch {
+                val result =
+                    withContext(Dispatchers.IO) {
+                        runCatching { EncryptedBackupCodec.decrypt(payload, passphrase) }
+                            .fold(
+                                onSuccess = { decrypted -> importExportService.import(decrypted) },
+                                onFailure = { err ->
+                                    ImportResult(
+                                        imported = 0,
+                                        skipped = 0,
+                                        errors = listOf("Decrypt failed: ${err.message ?: "wrong passphrase"}"),
+                                    )
+                                },
+                            )
+                    }
+                _importResult.value = result
+                refreshVariables()
+            }
+        }
+
+        fun dismissPendingEncryptedImport() {
+            _pendingEncryptedImport.value = null
         }
 
         fun clearExportReady() {
@@ -200,13 +318,17 @@ class SettingsViewModel
 
         fun readImportFromFile(uri: Uri) {
             viewModelScope.launch {
-                val json =
+                val raw =
                     withContext(Dispatchers.IO) {
                         context.contentResolver.openInputStream(uri)?.use { input ->
                             input.readBytes().toString(Charsets.UTF_8)
                         }
-                    }
-                if (json != null) import(json)
+                    } ?: return@launch
+                if (EncryptedBackupCodec.isEncrypted(raw)) {
+                    _pendingEncryptedImport.value = raw
+                } else {
+                    import(raw)
+                }
             }
         }
     }
@@ -233,9 +355,14 @@ fun SettingsScreen(
     val permissionResult by viewModel.permissionResult.collectAsState()
     val importResult by viewModel.importResult.collectAsState()
     val exportReady by viewModel.exportReady.collectAsState()
+    val pendingEncryptedImport by viewModel.pendingEncryptedImport.collectAsState()
+    val variables by viewModel.variables.collectAsState()
+    val healthSummary by viewModel.healthSummary.collectAsState()
     val updateInfo by updateViewModel.updateInfo.collectAsState()
     val updateStatus by updateViewModel.updateStatus.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
+    var showVariablesSheet by remember { mutableStateOf(false) }
+    var showEncryptExportDialog by remember { mutableStateOf(false) }
 
     // Re-detect on resume so permission grants in system settings are reflected.
     DisposableEffect(lifecycleOwner) {
@@ -249,7 +376,7 @@ fun SettingsScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    // One launcher serves every runtime permission row — the contract takes
+    // One launcher serves every runtime permission row - the contract takes
     // the permission string at launch() time. If the system dialog can no
     // longer be shown (permanently denied), send the user to that
     // permission's page instead of doing nothing.
@@ -306,31 +433,236 @@ fun SettingsScreen(
             if (uri != null) viewModel.readImportFromFile(uri)
         }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        bottomBar = bottomBar,
-        topBar = {
-            NothingTopBar(
-                title = stringResource(R.string.screen_settings),
-                onBack = onBack,
-            )
-        },
-    ) { padding ->
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-        ) {
-            Column(
+    Box(Modifier.fillMaxSize()) {
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            topBar = {
+                NothingEditorialHeader {
+                    NothingEditorialTab(stringResource(R.string.screen_settings))
+                }
+            },
+        ) { padding ->
+            Box(
                 modifier =
                     Modifier
                         .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = NothingSpacing.md),
+                        .padding(padding),
             ) {
-                Spacer(modifier = Modifier.height(NothingSpacing.md))
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 20.dp)
+                            .padding(bottom = 112.dp),
+                ) {
+                    Spacer(modifier = Modifier.height(12.dp))
 
+                    caps?.let { capabilities ->
+                        val packageInfo =
+                            remember {
+                                runCatching {
+                                    context.packageManager.getPackageInfo(context.packageName, 0)
+                                }.getOrNull()
+                            }
+                        val versionName = packageInfo?.versionName ?: "unknown"
+                        val versionCode =
+                            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                                packageInfo?.longVersionCode?.toString() ?: "?"
+                            } else {
+                                @Suppress("DEPRECATION")
+                                packageInfo?.versionCode?.toString() ?: "?"
+                            }
+
+                        DevicePassportCard(capabilities)
+                        Spacer(Modifier.height(14.dp))
+                        var showGrants by rememberSaveable { mutableStateOf(false) }
+                        NothingCardCompact {
+                            val (granted, total) = healthSummary
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                NothingEyebrow("Permissions")
+                                Text(
+                                    "$granted/$total",
+                                    style = MaterialTheme.typography.displaySmall.copy(fontSize = 24.sp),
+                                    fontFamily = NothingFonts.doto(),
+                                    color = if (granted < total) NothingColors.accent else MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
+                            if (total > 0) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    repeat(total) { index ->
+                                        Box(
+                                            Modifier.weight(1f).height(7.dp).clip(NothingShapes.pill)
+                                                .background(if (index < granted) NothingColors.success else NothingColors.accent),
+                                        )
+                                    }
+                                }
+                            }
+                            Text(
+                                text = if (showGrants) "Hide grant details" else "Inspect $total grants",
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium),
+                                color = NothingColors.accent,
+                                modifier = Modifier.clickable { showGrants = !showGrants }.padding(vertical = 2.dp),
+                            )
+                        }
+                        Spacer(Modifier.height(14.dp))
+                        NothingCardCompact {
+                            ThemeSection()
+                            val unitsManager = remember { UnitsManager.get(context) }
+                            val unitSystem by unitsManager.system.collectAsState()
+                            var unitsMenuOpen by remember { mutableStateOf(false) }
+                            Row(
+                                Modifier.fillMaxWidth().padding(top = 12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text("Measurement units", style = MaterialTheme.typography.bodySmall)
+                                Box {
+                                    Surface(
+                                        color = MaterialTheme.colorScheme.surfaceVariant,
+                                        shape = NothingShapes.pill,
+                                        modifier = Modifier.clickable { unitsMenuOpen = true },
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                        ) {
+                                            Text(
+                                                text = unitSystem.label,
+                                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, fontFamily = SpaceGrotesk),
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                            )
+                                            Icon(
+                                                imageVector = ImageVector.vectorResource(R.drawable.showcase_chev_down),
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(12.dp),
+                                            )
+                                        }
+                                    }
+                                    NothingPopover(unitsMenuOpen, { unitsMenuOpen = false }) {
+                                        UnitSystem.entries.forEach { entry ->
+                                            NothingPopoverItem(
+                                                label = entry.label,
+                                                checked = entry == unitSystem,
+                                                onClick = {
+                                                    unitsManager.set(entry)
+                                                    unitsMenuOpen = false
+                                                },
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(14.dp))
+                        val crashEnabled by CrashReporting.enabled.collectAsState()
+                        NothingCardCompact {
+                            NothingListRow(
+                                title = "Variables & Backup",
+                                subtitle = "${variables.size} live tokens + JSON export",
+                                leading = {
+                                    NothingIconCircle(size = 32f) {
+                                        Icon(
+                                            imageVector = ImageVector.vectorResource(R.drawable.showcase_code),
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.size(15.dp),
+                                        )
+                                    }
+                                },
+                                trailing = {
+                                    Icon(
+                                        imageVector = ImageVector.vectorResource(R.drawable.showcase_chev),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(15.dp),
+                                    )
+                                },
+                                onClick = {
+                                    viewModel.refreshVariables()
+                                    showVariablesSheet = true
+                                },
+                            )
+                            NothingDivider()
+                            NothingListRow(
+                                title = "Silence monitor channel",
+                                subtitle = "Keep FGS alive, quiet shade banner",
+                                leading = {
+                                    NothingIconCircle(size = 32f) {
+                                        Icon(
+                                            imageVector = ImageVector.vectorResource(R.drawable.showcase_bell),
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.size(15.dp),
+                                        )
+                                    }
+                                },
+                                trailing = {
+                                    Icon(
+                                        imageVector = ImageVector.vectorResource(R.drawable.showcase_chev),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(15.dp),
+                                    )
+                                },
+                                onClick = { openMonitorChannelSettings(context) },
+                            )
+                            NothingDivider()
+                            NothingListRow(
+                                title = "Crash reports (opt-in)",
+                                subtitle = if (crashEnabled) "Anonymous reports enabled" else "Disabled by default",
+                                leading = {
+                                    NothingIconCircle(size = 32f) {
+                                        Icon(
+                                            imageVector = ImageVector.vectorResource(R.drawable.showcase_archive),
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.size(15.dp),
+                                        )
+                                    }
+                                },
+                                trailing = {
+                                    NothingToggle(
+                                        checked = crashEnabled,
+                                        onCheckedChange = { CrashReporting.setEnabled(it) },
+                                    )
+                                },
+                            )
+                            NothingDivider()
+                            NothingListRow(
+                                title = "Guide, privacy & about",
+                                subtitle = "Nothing Modes v$versionName",
+                                leading = {
+                                    NothingIconCircle(size = 32f) {
+                                        Icon(
+                                            imageVector = ImageVector.vectorResource(R.drawable.showcase_help),
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.size(15.dp),
+                                        )
+                                    }
+                                },
+                                trailing = {
+                                    Icon(
+                                        imageVector = ImageVector.vectorResource(R.drawable.showcase_chev),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(15.dp),
+                                    )
+                                },
+                                onClick = onGuide,
+                            )
+                        }
+                        Spacer(Modifier.height(14.dp))
                 val prefs = remember { context.getSharedPreferences("nothing_modes", android.content.Context.MODE_PRIVATE) }
                 val isPlay = remember { context.distributionFlavor() == "play" }
                 var playBannerDismissed by remember {
@@ -343,34 +675,11 @@ fun SettingsScreen(
                             prefs.edit().putBoolean("play_build_banner_dismissed", true).apply()
                         },
                     )
-                    Spacer(modifier = Modifier.height(NothingSpacing.lg))
+                    Spacer(modifier = Modifier.height(14.dp))
                 }
 
-                caps?.let { capabilities ->
-                    // ── Device ────────────────────────────────────────────────
-                    NothingSectionHeader(text = "Device")
-                    NothingCard {
-                        NothingInfoRow(label = "Name", value = capabilities.deviceName.ifEmpty { "Unknown" })
-                        NothingDivider()
-                        NothingInfoRow(label = "Model", value = capabilities.deviceModel)
-                        NothingDivider()
-                        NothingInfoRow(
-                            label = "Android",
-                            value = androidVersionName(capabilities.androidVersion),
-                        )
-                        NothingDivider()
-                        NothingInfoRow(
-                            label = "Nothing Device",
-                            value = if (capabilities.isNothingDevice) "Yes" else "No",
-                            valueColor =
-                                if (capabilities.isNothingDevice) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                        )
-                    }
 
+                    if (showGrants) {
                     // ── Permissions ───────────────────────────────────────────
                     val restrictedMissing =
                         android.os.Build.VERSION.SDK_INT >= 33 &&
@@ -382,7 +691,7 @@ fun SettingsScreen(
                             )
 
                     // Play-distribution installs are exempt from Android 13+
-                    // restricted settings — showing the sideload steps there is
+                    // restricted settings - showing the sideload steps there is
                     // the confusing case reported by testers.
                     val playInstall = remember { context.distributionFlavor() == "play" }
                     if (restrictedMissing && !playInstall) {
@@ -630,7 +939,7 @@ fun SettingsScreen(
                         Text(
                             text =
                                 "Shizuku is a free companion app that lets Nothing Modes change " +
-                                    "things Android normally blocks — dark mode, airplane mode, " +
+                                    "things Android normally blocks - dark mode, airplane mode, " +
                                     "mobile data and more. Optional: everything that doesn't need " +
                                     "it keeps working without it.",
                             style = MaterialTheme.typography.bodySmall,
@@ -768,28 +1077,26 @@ fun SettingsScreen(
                         permissionResult?.let { result ->
                             val resultText =
                                 when (result) {
-                                    ShizukuPermissionResult.GRANTED -> "[ GRANTED ]"
-                                    ShizukuPermissionResult.DENIED -> "[ DENIED ]"
-                                    ShizukuPermissionResult.RATIONALE_REQUIRED -> "[ RATIONALE REQUIRED ]"
-                                    ShizukuPermissionResult.UNAVAILABLE -> "[ UNAVAILABLE ]"
+                                    ShizukuPermissionResult.GRANTED -> "Granted"
+                                    ShizukuPermissionResult.DENIED -> "Denied"
+                                    ShizukuPermissionResult.RATIONALE_REQUIRED -> "Rationale required"
+                                    ShizukuPermissionResult.UNAVAILABLE -> "Unavailable"
                                 }
-                            val resultColor =
+                            val resultTone =
                                 when (result) {
-                                    ShizukuPermissionResult.GRANTED -> MaterialTheme.colorScheme.primary
-                                    else -> NothingColors.accent
+                                    ShizukuPermissionResult.GRANTED -> NothingBadgeTone.GREEN
+                                    else -> NothingBadgeTone.RED
                                 }
-                            Text(
+                            NothingMicroTag(
                                 text = resultText,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = resultColor,
-                                fontFamily = NothingFonts.mono(),
+                                tone = resultTone,
                                 modifier = Modifier.padding(top = NothingSpacing.xs),
                             )
                         }
                     }
 
                     // ── Device Admin ──────────────────────────────────────────
-                    // Play flavor strips the admin receiver — hide the dead section.
+                    // Play flavor strips the admin receiver - hide the dead section.
                     if (FeatureFlags.enableLockScreen) {
                         NothingSectionHeader(text = "Device Admin")
                         NothingCard {
@@ -845,14 +1152,36 @@ fun SettingsScreen(
                         )
                     }
 
+                    }
+
+                    // Collapsible container for secondary settings & about so the main view stays 1:1 with showcase.
+                    var showMoreSettings by rememberSaveable { mutableStateOf(false) }
+                    var showFeedback by remember { mutableStateOf(false) }
+                    NothingCardCompact {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().clickable { showMoreSettings = !showMoreSettings }.padding(vertical = 2.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            NothingEyebrow("More settings & about")
+                            Icon(
+                                imageVector = ImageVector.vectorResource(if (showMoreSettings) R.drawable.showcase_up else R.drawable.showcase_chev_down),
+                                contentDescription = if (showMoreSettings) "Collapse" else "Expand",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(14.dp),
+                            )
+                        }
+                    }
+
+                    if (showMoreSettings) {
                     // ── Notifications ─────────────────────────────────────────
-                    NothingSectionHeader(text = "Notifications")
+                    NothingSectionHeader(text = "Default notification rules")
                     NothingCardLarge {
                         val notificationPrefs = remember { NotificationPreferences(context) }
                         var defaultRules by remember { mutableStateOf(notificationPrefs.getDefaultRules()) }
 
                         Text(
-                            text = "When a mode should notify you — the default for modes that haven't set their own timing.",
+                            text = "When a mode should notify you - the default for modes that haven't set their own timing.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontFamily = NothingFonts.mono(),
@@ -866,15 +1195,6 @@ fun SettingsScreen(
                             },
                         )
                     }
-                    NothingCard {
-                        NothingListRow(
-                            title = "Silence monitoring alert",
-                            subtitle =
-                                "\"Watching your saved triggers\" is required while triggers run. " +
-                                    "Open channel settings to hide it — modes keep firing.",
-                            onClick = { openMonitorChannelSettings(context) },
-                        )
-                    }
 
                     // ── Quick settings tiles & widgets ────────────────────────
                     NothingSectionHeader(text = "Quick settings")
@@ -883,79 +1203,22 @@ fun SettingsScreen(
                             title = "Tiles & cycle controls",
                             subtitle =
                                 "Ultra dim, screen timeout, brightness and custom " +
-                                    "tap-to-cycle tiles for the shade — plus the cycle widget.",
+                                    "tap-to-cycle tiles for the shade - plus the cycle widget.",
                             onClick = onQuickSettings,
                         )
                     }
 
-                    // ── Theme ─────────────────────────────────────────────────
-                    NothingSectionHeader(text = "Theme")
-                    NothingCard {
-                        ThemeSection()
-                    }
-
-                    // ── Units ─────────────────────────────────────────────────
-                    NothingSectionHeader(text = "Units")
-                    NothingCard {
-                        val unitsManager = remember { UnitsManager.get(context) }
-                        val unitSystem by unitsManager.system.collectAsState()
-                        NothingEnumSelector(
-                            label = "Measurement system",
-                            value = unitSystem.label,
-                            options = UnitSystem.entries.map { it.label },
-                            onSelect = { label ->
-                                UnitSystem.entries.firstOrNull { it.label == label }
-                                    ?.let { unitsManager.set(it) }
-                            },
-                            infoText =
-                                "Freedom units: miles, feet, Fahrenheit, and the 12-hour clock. " +
-                                    "Metric: meters, Celsius, and 24-hour time. " +
-                                    "System default follows your device locale.",
-                        )
-                    }
-
-                    // ── Backup ────────────────────────────────────────────────
-                    NothingSectionHeader(text = "Backup")
-                    NothingCard {
-                        Text(
-                            text = "Export modes to JSON or import from backup.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(bottom = NothingSpacing.md),
-                        )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
-                        ) {
-                            NothingSecondaryButton(
-                                text = "Export",
-                                onClick = {
-                                    viewModel.export()
-                                    exportLauncher.launch("nothing-modes-export.json")
-                                },
-                                modifier = Modifier.weight(1f),
-                            )
-                            NothingSecondaryButton(
-                                text = "Import",
-                                onClick = { importLauncher.launch(arrayOf("application/json")) },
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                        importResult?.let { result ->
-                            Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                    importResult?.let { result ->
+                        Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                        NothingCardCompact {
                             Text(
-                                text = "Imported: ${result.imported}  Skipped: ${result.skipped}",
+                                text = "Imported: ${result.imported} - Skipped: ${result.skipped}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 fontFamily = NothingFonts.mono(),
                             )
                             result.errors.forEach { error ->
-                                Text(
-                                    text = "[ ERROR: $error ]",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = NothingColors.accent,
-                                    fontFamily = NothingFonts.mono(),
-                                )
+                                NothingMicroTag(error, tone = NothingBadgeTone.RED, modifier = Modifier.padding(top = 4.dp))
                             }
                             NothingGhostButton(
                                 text = "Dismiss",
@@ -986,13 +1249,13 @@ fun SettingsScreen(
                                 value = profile.handle,
                                 onValueChange = { profile = profile.copy(handle = it) },
                                 label = "Handle",
-                                placeholder = "@handle — shown publicly",
+                                placeholder = "@handle - shown publicly",
                             )
                             NothingInput(
                                 value = profile.email,
                                 onValueChange = { profile = profile.copy(email = it) },
                                 label = "Email",
-                                placeholder = "Private — decision notice only",
+                                placeholder = "Private - decision notice only",
                             )
                             NothingInput(
                                 value = profile.github,
@@ -1025,30 +1288,12 @@ fun SettingsScreen(
                         }
                     }
 
-                    // ── Privacy ───────────────────────────────────────────────
-                    NothingSectionHeader(text = "Privacy")
-                    NothingCard {
-                        val crashEnabled by CrashReporting.enabled.collectAsState()
-                        NothingListRow(
-                            title = "Crash & error reports",
-                            subtitle =
-                                "Off by default. Sends anonymous crash reports to the developer's own server — no third-party SDKs.",
-                            trailing = {
-                                NothingToggle(
-                                    checked = crashEnabled,
-                                    onCheckedChange = { CrashReporting.setEnabled(it) },
-                                )
-                            },
-                        )
-                    }
-
                     // ── Feedback ──────────────────────────────────────────────
-                    var showFeedback by remember { mutableStateOf(false) }
                     NothingSectionHeader(text = "Feedback")
                     NothingCard {
                         NothingListRow(
                             title = "Send feedback",
-                            subtitle = "Bug report or idea — goes straight to the developer's inbox.",
+                            subtitle = "Bug report or idea - goes straight to the developer's inbox.",
                             onClick = { showFeedback = true },
                         )
                     }
@@ -1097,20 +1342,6 @@ fun SettingsScreen(
                     }
 
                     // ── About ─────────────────────────────────────────────────
-                    val packageInfo =
-                        remember {
-                            runCatching {
-                                context.packageManager.getPackageInfo(context.packageName, 0)
-                            }.getOrNull()
-                        }
-                    val versionName = packageInfo?.versionName ?: "unknown"
-                    val versionCode =
-                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-                            packageInfo?.longVersionCode?.toString() ?: "?"
-                        } else {
-                            @Suppress("DEPRECATION")
-                            packageInfo?.versionCode?.toString() ?: "?"
-                        }
                     NothingSectionHeader(text = "About")
                     NothingCardLarge {
                         NothingInfoRow(label = "Version", value = versionName)
@@ -1159,14 +1390,19 @@ fun SettingsScreen(
                             },
                         )
                     }
+                    }
 
-                    Spacer(modifier = Modifier.height(NothingSpacing.xxxl))
+                    Spacer(modifier = Modifier.height(NothingSpacing.lg))
 
                     if (showFeedback) {
                         FeedbackDialog(onDismiss = { showFeedback = false })
                     }
                 }
             }
+        }
+        }
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+            bottomBar()
         }
     }
 
@@ -1201,6 +1437,51 @@ fun SettingsScreen(
                 disclosurePermission = null
                 pendingPermission = null
             },
+        )
+    }
+
+    if (showVariablesSheet) {
+        VariablesInspectorSheet(
+            variables = variables,
+            importResult = importResult,
+            onSet = viewModel::setVariable,
+            onRemove = viewModel::removeVariable,
+            onClear = viewModel::clearVariables,
+            onExportPlain = {
+                viewModel.export(null)
+                exportLauncher.launch("nothing-modes-export.json")
+            },
+            onExportEncrypted = {
+                showVariablesSheet = false
+                showEncryptExportDialog = true
+            },
+            onImportBackup = { importLauncher.launch(arrayOf("*/*")) },
+            onDismissImportResult = { viewModel.clearImportResult() },
+            onDismiss = { showVariablesSheet = false },
+        )
+    }
+
+    if (showEncryptExportDialog) {
+        PassphraseDialog(
+            title = "Encrypt backup",
+            subtitle = "Protect this backup with AES-256-GCM. Save the passphrase - lost passphrases cannot be recovered.",
+            confirmLabel = "Encrypt",
+            onConfirm = { passphrase ->
+                showEncryptExportDialog = false
+                viewModel.export(passphrase)
+                exportLauncher.launch("nothing-modes-backup.nmenc")
+            },
+            onDismiss = { showEncryptExportDialog = false },
+        )
+    }
+
+    if (pendingEncryptedImport != null) {
+        PassphraseDialog(
+            title = "Unlock encrypted backup",
+            subtitle = "Enter the passphrase used when this backup was exported.",
+            confirmLabel = "Decrypt",
+            onConfirm = { passphrase -> viewModel.decryptAndImport(passphrase) },
+            onDismiss = { viewModel.dismissPendingEncryptedImport() },
         )
     }
 }
@@ -1459,7 +1740,7 @@ private fun openAppInfo(context: android.content.Context) {
     )
 }
 
-/** The monitor alert can't be removed while the service runs — the channel page is where it can be silenced. */
+/** The monitor alert can't be removed while the service runs - the channel page is where it can be silenced. */
 private fun openMonitorChannelSettings(context: android.content.Context) {
     runCatching {
         context.startActivity(
@@ -1595,8 +1876,8 @@ private fun PermissionRow(
                 Spacer(modifier = Modifier.padding(end = 6.dp))
                 Text(
                     text = if (granted) "GRANTED" else "NOT GRANTED",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (granted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (granted) MaterialTheme.colorScheme.onSurfaceVariant else NothingColors.accent,
                     fontFamily = NothingFonts.mono(),
                 )
                 Text(
@@ -1606,10 +1887,10 @@ private fun PermissionRow(
                         } else if (isRuntime) {
                             "GRANT"
                         } else {
-                            "MANAGE"
+                            "FIX"
                         },
                     style = MaterialTheme.typography.labelSmall,
-                    color = NothingColors.accent,
+                    color = if (granted) MaterialTheme.colorScheme.onSurfaceVariant else NothingColors.accent,
                     modifier =
                         Modifier
                             .clickable {
@@ -1627,23 +1908,355 @@ private fun PermissionRow(
 
 @Composable
 private fun ThemeSection() {
-    val themeManager = ThemeManager.instance
-    val mode by themeManager.mode.collectAsState()
-    val modes = ThemeManager.ThemeMode.entries.toList()
-    val labels = modes.map { it.name.lowercase().replaceFirstChar { c -> c.uppercase() } }
-    val selectedIndex = modes.indexOf(mode)
+    val manager = ThemeManager.instance
+    val mode by manager.mode.collectAsState()
+    val isDark = LocalNothingDark.current
 
-    NothingSegmentedControl(
-        segments = labels,
-        selectedIndex = selectedIndex,
-        onSelected = { index -> themeManager.setMode(modes[index]) },
-        modifier = Modifier.padding(vertical = NothingSpacing.sm),
-    )
-    Text(
-        text = "Pure Nothing interface: OLED Dark, Warm Paper Light, or follow system.",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    NothingEyebrow("Appearance (pure Nothing)")
+    Spacer(Modifier.height(12.dp))
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        listOf(ThemeManager.ThemeMode.DARK, ThemeManager.ThemeMode.LIGHT).forEach { entry ->
+            val dark = entry == ThemeManager.ThemeMode.DARK
+            val selected =
+                if (mode == ThemeManager.ThemeMode.SYSTEM) dark == isDark
+                else entry == mode
+            val previewBg = if (dark) Color.Black else Color(0xFFF3F3EF)
+            val previewInk = if (dark) Color.White else Color(0xFF111114)
+            val previewSurface = if (dark) Color(0xFF111114) else Color.White
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(NothingShapes.railCard)
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .border(1.5.dp, if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent, NothingShapes.railCard)
+                    .clickable { manager.setMode(entry) }
+                    .padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(10.dp)).background(previewBg).padding(8.dp),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Box(Modifier.fillMaxWidth(0.45f).height(6.dp).clip(NothingShapes.pill).background(previewInk))
+                    Box(Modifier.fillMaxWidth().height(14.dp).clip(RoundedCornerShape(6.dp)).background(previewSurface))
+                }
+                Text(if (dark) "OLED Dark" else "Warm Paper", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+    Row(
+        Modifier.fillMaxWidth().padding(top = 12.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("Follow system", style = MaterialTheme.typography.bodySmall)
+        val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
+        NothingToggle(
+            checked = mode == ThemeManager.ThemeMode.SYSTEM,
+            onCheckedChange = { checked ->
+                manager.setMode(
+                    if (checked) ThemeManager.ThemeMode.SYSTEM
+                    else if (systemDark) ThemeManager.ThemeMode.DARK else ThemeManager.ThemeMode.LIGHT,
+                )
+            },
+            showLabels = false,
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DevicePassportCard(capabilities: DeviceCapabilities) {
+    val context = LocalContext.current
+    val ink = MaterialTheme.colorScheme.onSurface
+    NothingCardCompact {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Canvas(Modifier.size(width = 38.dp, height = 58.dp)) {
+                drawRoundRect(
+                    ink, Offset(3.dp.toPx(), 2.dp.toPx()), Size(32.dp.toPx(), 54.dp.toPx()),
+                    CornerRadius(8.dp.toPx()), style = Stroke(1.35.dp.toPx()),
+                )
+                if (capabilities.isNothingDevice) {
+                    listOf(12 to 12, 20 to 12, 12 to 20).forEach { (x, y) ->
+                        drawCircle(ink, 2.8.dp.toPx(), Offset(x.dp.toPx(), y.dp.toPx()), style = Stroke(1.35.dp.toPx()))
+                    }
+                    drawCircle(ink, 4.5.dp.toPx(), Offset(27.dp.toPx(), 13.dp.toPx()), style = Stroke(1.35.dp.toPx()))
+                    drawRoundRect(
+                        ink.copy(alpha = 0.45f), Offset(8.dp.toPx(), 34.dp.toPx()), Size(22.dp.toPx(), 14.dp.toPx()),
+                        CornerRadius(4.dp.toPx()), style = Stroke(1.35.dp.toPx()),
+                    )
+                    drawCircle(NothingColors.accent, 1.3.dp.toPx(), Offset(28.dp.toPx(), 44.dp.toPx()))
+                } else {
+                    drawCircle(ink, 1.7.dp.toPx(), Offset(19.dp.toPx(), 8.dp.toPx()))
+                    drawRoundRect(
+                        ink.copy(alpha = 0.45f), Offset(13.dp.toPx(), 49.dp.toPx()), Size(12.dp.toPx(), 2.dp.toPx()),
+                        CornerRadius(1.dp.toPx()), style = Stroke(1.1.dp.toPx()),
+                    )
+                }
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                val titleText = capabilities.deviceName.ifEmpty { capabilities.deviceModel.ifEmpty { "Android device" } }
+                val modelPart =
+                    if (capabilities.deviceModel.isNotEmpty() && capabilities.deviceModel != titleText) {
+                        capabilities.deviceModel
+                    } else {
+                        android.os.Build.MANUFACTURER.replaceFirstChar { it.uppercase() }.takeIf { it.isNotBlank() }
+                    }
+                val subtitleText =
+                    listOfNotNull(
+                        modelPart,
+                        androidVersionName(capabilities.androidVersion),
+                        context.distributionFlavor().replaceFirstChar { it.uppercase() },
+                    ).joinToString(" - ")
+                Text(
+                    titleText,
+                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp),
+                )
+                Text(
+                    subtitleText,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    if (capabilities.isNothingDevice) NothingMicroTag("Nothing device")
+                    NothingMicroTag(
+                        "Shizuku",
+                        tone =
+                            when (capabilities.shizukuStatus) {
+                                ShizukuCapabilityStatus.AUTHORIZED -> NothingBadgeTone.GREEN
+                                ShizukuCapabilityStatus.RUNNING_NOT_AUTHORIZED,
+                                ShizukuCapabilityStatus.INSTALLED_NOT_RUNNING,
+                                -> NothingBadgeTone.AMBER
+                                else -> NothingBadgeTone.NEUTRAL
+                            },
+                    )
+                    if (capabilities.hasGlyphMatrix && capabilities.glyphMatrixSize > 0) {
+                        NothingMicroTag("${capabilities.glyphMatrixSize}x${capabilities.glyphMatrixSize} matrix", tone = NothingBadgeTone.GREEN)
+                    }
+                    if (capabilities.hasGlyphLightStripe) NothingMicroTag("Light stripe", tone = NothingBadgeTone.GREEN)
+                    NothingMicroTag("FGS", tone = NothingBadgeTone.GREEN)
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun VariablesInspectorSheet(
+    variables: Map<String, String>,
+    importResult: ImportResult?,
+    onSet: (String, String) -> Unit,
+    onRemove: (String) -> Unit,
+    onClear: () -> Unit,
+    onExportPlain: () -> Unit,
+    onExportEncrypted: () -> Unit,
+    onImportBackup: () -> Unit,
+    onDismissImportResult: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var name by remember { mutableStateOf("") }
+    var value by remember { mutableStateOf("") }
+    var editing by remember { mutableStateOf(false) }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+        shape = NothingShapes.dialog,
+        containerColor = MaterialTheme.colorScheme.surface,
+        scrimColor = NothingColors.sheetScrim,
+        dragHandle = { NothingDragHandle() },
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().navigationBarsPadding().verticalScroll(rememberScrollState())
+                .padding(start = 18.dp, end = 18.dp, bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "Variables & Backup",
+                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp),
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                )
+                NothingCircleIconButton(ImageVector.vectorResource(R.drawable.showcase_close), "Close", onDismiss, subtle = true, sizeDp = 30f)
+            }
+            Text(
+                text = "Use {var_<name>} tokens in templates and conditions.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (variables.isEmpty()) {
+                Text("No variables stored.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                Column {
+                    variables.entries.sortedBy { it.key }.forEachIndexed { index, (key, stored) ->
+                        if (index > 0) NothingDivider()
+                        Row(
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                name = key
+                                value = stored
+                                editing = true
+                            }.padding(vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                key,
+                                Modifier.weight(1f),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontFamily = NothingFonts.mono(),
+                            )
+                            Text(
+                                stored,
+                                Modifier.weight(1f),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontFamily = NothingFonts.mono(),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            NothingCircleIconButton(
+                                ImageVector.vectorResource(R.drawable.showcase_trash),
+                                "Delete $key",
+                                { onRemove(key) },
+                                sizeDp = 26f,
+                                tint = NothingColors.accent,
+                            )
+                        }
+                    }
+                }
+            }
+            if (editing) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NothingInput(name, { name = it }, "Name", Modifier.weight(1f), placeholder = "mode_flag")
+                    NothingInput(value, { value = it }, "Value", Modifier.weight(1f), placeholder = "on")
+                }
+                NothingPillButton(
+                    text = "Save variable",
+                    enabled = name.isNotBlank(),
+                    onClick = {
+                        onSet(name.trim(), value)
+                        editing = false
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            } else {
+                NothingCompactPillButton("+ Add variable", {
+                    name = ""
+                    value = ""
+                    editing = true
+                }, active = true)
+            }
+            if (variables.isNotEmpty()) {
+                NothingDestructiveButton("Clear all variables", onClear, Modifier.fillMaxWidth())
+            }
+            NothingDivider()
+            NothingEyebrow("Backup & restore")
+            Text(
+                text = "Export modes as plain JSON or encrypted with a passphrase (AES-256-GCM).",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                NothingSecondaryButton("Export JSON", onExportPlain, modifier = Modifier.weight(1f))
+                NothingSecondaryButton("Encrypted", onExportEncrypted, modifier = Modifier.weight(1f))
+            }
+            NothingSecondaryButton("Import backup", onImportBackup, modifier = Modifier.fillMaxWidth())
+            importResult?.let { result ->
+                Text(
+                    text = "Imported: ${result.imported} - Skipped: ${result.skipped}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontFamily = NothingFonts.mono(),
+                )
+                result.errors.forEach { error ->
+                    NothingMicroTag(error, tone = NothingBadgeTone.RED)
+                }
+                NothingGhostButton("Dismiss", onDismissImportResult)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PassphraseDialog(
+    title: String,
+    subtitle: String,
+    confirmLabel: String,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var passphrase by remember { mutableStateOf("") }
+    BasicAlertDialog(
+        onDismissRequest = onDismiss,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = NothingSpacing.md),
+    ) {
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            shape = NothingShapes.dialog,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(modifier = Modifier.padding(NothingSpacing.lg)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Outlined.Lock,
+                        contentDescription = null,
+                        tint = NothingColors.accent,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(NothingSpacing.xs))
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontFamily = SpaceGrotesk,
+                    )
+                }
+                Spacer(modifier = Modifier.height(NothingSpacing.xs))
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(modifier = Modifier.height(NothingSpacing.md))
+                NothingInput(
+                    value = passphrase,
+                    onValueChange = { passphrase = it },
+                    label = "Passphrase",
+                    visualTransformation = PasswordVisualTransformation(),
+                )
+                Spacer(modifier = Modifier.height(NothingSpacing.lg))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
+                ) {
+                    NothingGhostButton(
+                        text = "Cancel",
+                        onClick = onDismiss,
+                        modifier = Modifier.weight(1f),
+                    )
+                    NothingPillButton(
+                        text = confirmLabel,
+                        enabled = passphrase.isNotEmpty(),
+                        onClick = { onConfirm(passphrase) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -1757,8 +2370,9 @@ private fun PlayBuildBanner(onDismiss: () -> Unit) {
 
 /** SDK int → "Android 16 (API 36)" style label for the About card. */
 private fun androidVersionName(sdk: Int): String {
-    val name =
+    val version =
         when (sdk) {
+            37 -> "17"
             36 -> "16"
             35 -> "15"
             34 -> "14"
@@ -1769,5 +2383,5 @@ private fun androidVersionName(sdk: Int): String {
             29 -> "10"
             else -> null
         }
-    return if (name != null) "$name (API $sdk)" else "API $sdk"
+    return if (version != null) "Android $version (API $sdk)" else "Android API $sdk"
 }

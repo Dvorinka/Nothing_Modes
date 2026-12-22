@@ -1,5 +1,7 @@
 package com.tdvorak.nothingmodes.ui.theme
 
+import android.app.Activity
+import android.content.ContextWrapper
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -7,10 +9,13 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 
 /**
  * Pure Nothing Modes 3.0 color palette.
@@ -132,6 +137,61 @@ object NothingColors {
         @ReadOnlyComposable
         get() = if (LocalNothingDark.current) Color(0xFF57575F) else Color(0xFF9C9CA4)
 
+    val dockBg: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = if (LocalNothingDark.current) Color(0xFF141418) else Color(0xFFFFFFFF)
+
+    val sheetScrim: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = if (LocalNothingDark.current) Color(0xB8000000) else Color(0x6B111114)
+
+    val popoverBg: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = if (LocalNothingDark.current) Color(0xFF18181D) else Color(0xFFFFFFFF)
+
+    val switchOffTrack: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = if (LocalNothingDark.current) Color(0xFF27272E) else Color(0xFFD9D9D1)
+
+    val switchOffThumb: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = if (LocalNothingDark.current) Color(0xFF8A8A94) else Color(0xFF6E6E76)
+
+    val invSub: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = if (LocalNothingDark.current) Color(0xFF5A5A63) else Color(0xFF9B9BA3)
+
+    val invPill: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = if (LocalNothingDark.current) Color(0xFFECECE7) else Color(0xFF25252C)
+
+    val invDotOff: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = if (LocalNothingDark.current) Color(0x2409090B) else Color(0x33FFFFFF)
+
+    val dotGrid: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = if (LocalNothingDark.current) Color(0x17FFFFFF) else Color(0x17000000)
+
+    val line: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = if (LocalNothingDark.current) Color(0x14FFFFFF) else Color(0x14000000)
+
+    val lineStrong: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = if (LocalNothingDark.current) Color(0x29FFFFFF) else Color(0x29000000)
+
     val interactive = accent
     val interactiveLight = accent
 }
@@ -141,6 +201,21 @@ fun NothingModesTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            var ctx = view.context
+            while (ctx is ContextWrapper) {
+                if (ctx is Activity) break
+                ctx = ctx.baseContext
+            }
+            val window = (ctx as? Activity)?.window ?: return@SideEffect
+            WindowCompat.getInsetsController(window, view).apply {
+                isAppearanceLightStatusBars = !darkTheme
+                isAppearanceLightNavigationBars = !darkTheme
+            }
+        }
+    }
     CompositionLocalProvider(LocalNothingDark provides darkTheme) {
         MaterialTheme(
             colorScheme = if (darkTheme) NothingDark else NothingLight,

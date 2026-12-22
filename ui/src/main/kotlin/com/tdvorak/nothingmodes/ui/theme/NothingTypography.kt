@@ -2,9 +2,11 @@ package com.tdvorak.nothingmodes.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.tdvorak.nothingmodes.ui.R
@@ -15,34 +17,38 @@ import com.tdvorak.nothingmodes.ui.R
  * - Body / UI / Headings: Space Grotesk (bundled variable font)
  * - Micro-labels / Data / Timestamps: Space Mono (regular + bold, tabular numerals)
  */
-val GeistSans =
-    FontFamily(
-        Font(R.font.geist_sans_light, FontWeight.Light),
-        Font(R.font.geist_sans_regular, FontWeight.Normal),
-        Font(R.font.geist_sans_medium, FontWeight.Medium),
-        Font(R.font.geist_sans_bold, FontWeight.Bold),
-    )
-
-val GeistMono =
-    FontFamily(
-        Font(R.font.geist_mono_regular, FontWeight.Normal),
-        Font(R.font.geist_mono_bold, FontWeight.Bold),
-    )
-
+@OptIn(ExperimentalTextApi::class)
 val Doto =
     FontFamily(
-        Font(R.font.doto, FontWeight.Normal),
-        Font(R.font.doto, FontWeight.Medium),
-        Font(R.font.doto, FontWeight.SemiBold),
-        Font(R.font.doto, FontWeight.Bold),
+        Font(R.font.doto, FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
+        Font(R.font.doto, FontWeight.Medium, variationSettings = FontVariation.Settings(FontVariation.weight(500))),
+        Font(R.font.doto, FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(600))),
+        Font(R.font.doto, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700))),
     )
 
+@OptIn(ExperimentalTextApi::class)
 val SpaceGrotesk =
     FontFamily(
-        Font(R.font.space_grotesk, FontWeight.Normal),
-        Font(R.font.space_grotesk, FontWeight.Medium),
-        Font(R.font.space_grotesk, FontWeight.SemiBold),
-        Font(R.font.space_grotesk, FontWeight.Bold),
+        Font(
+            R.font.space_grotesk,
+            weight = FontWeight.Normal,
+            variationSettings = FontVariation.Settings(FontVariation.weight(400)),
+        ),
+        Font(
+            R.font.space_grotesk,
+            weight = FontWeight.Medium,
+            variationSettings = FontVariation.Settings(FontVariation.weight(500)),
+        ),
+        Font(
+            R.font.space_grotesk,
+            weight = FontWeight.SemiBold,
+            variationSettings = FontVariation.Settings(FontVariation.weight(600)),
+        ),
+        Font(
+            R.font.space_grotesk,
+            weight = FontWeight.Bold,
+            variationSettings = FontVariation.Settings(FontVariation.weight(700)),
+        ),
     )
 
 val SpaceMono =
@@ -59,8 +65,8 @@ object NothingTypography {
                     fontFamily = Doto,
                     fontWeight = FontWeight.Bold,
                     fontSize = 64.sp,
-                    lineHeight = 64.sp,
-                    letterSpacing = (-2.0).sp,
+                    lineHeight = 61.4.sp,
+                    letterSpacing = (-2.56).sp,
                     fontFeatureSettings = "tnum",
                 ),
             displayMedium =
@@ -68,8 +74,8 @@ object NothingTypography {
                     fontFamily = Doto,
                     fontWeight = FontWeight.Bold,
                     fontSize = 48.sp,
-                    lineHeight = 48.sp,
-                    letterSpacing = (-1.5).sp,
+                    lineHeight = 46.1.sp,
+                    letterSpacing = (-1.92).sp,
                     fontFeatureSettings = "tnum",
                 ),
             displaySmall =
@@ -77,8 +83,8 @@ object NothingTypography {
                     fontFamily = Doto,
                     fontWeight = FontWeight.Bold,
                     fontSize = 32.sp,
-                    lineHeight = 36.sp,
-                    letterSpacing = (-1.0).sp,
+                    lineHeight = 30.7.sp,
+                    letterSpacing = (-1.28).sp,
                     fontFeatureSettings = "tnum",
                 ),
             headlineLarge =
