@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.hardware.camera2.CameraManager
+import android.os.BatteryManager
 import android.os.Build
 import android.os.IBinder
 import android.telephony.PhoneStateListener
@@ -17,6 +18,7 @@ import androidx.core.content.ContextCompat
 import com.tdvorak.nothingmodes.automation.R
 import com.tdvorak.nothingmodes.capabilities.controllers.SecureSurfacePolicy
 import com.tdvorak.nothingmodes.capabilities.controllers.UltraDimController
+import com.tdvorak.nothingmodes.capabilities.controllers.batteryChargingState
 import com.tdvorak.nothingmodes.engine.model.ScreenState
 import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.phone.PhoneNumberFormatter
@@ -147,6 +149,7 @@ class PersistentMonitorService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        ForegroundServiceTracker.markNotForeground(this)
         unregisterReceivers()
         unregisterTorchCallback()
         unregisterCallStateListener()
@@ -177,22 +180,21 @@ class PersistentMonitorService : Service() {
                 ) {
                     when (intent.action) {
                         Intent.ACTION_BATTERY_CHANGED -> {
-                            val level = intent.getIntExtra("level", -1)
-                            val scale = intent.getIntExtra("scale", 100)
-                            val percent = if (scale > 0) (level * 100) / scale else -1
-                            val status = intent.getIntExtra("status", -1)
-                            val isCharging = status == 2 || status == 3 // BATTERY_STATUS_CHARGING or FULL
+                            val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+                            val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
+                            val percent = if (level >= 0 && scale > 0) (level * 100) / scale else -1
+                            val plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0)
                             val source =
-                                when (intent.getIntExtra("plugged", -1)) {
-                                    1 -> "ac"
-                                    2 -> "usb"
-                                    4 -> "wireless"
-                                    8 -> "dock"
+                                when (plugged) {
+                                    BatteryManager.BATTERY_PLUGGED_AC -> "ac"
+                                    BatteryManager.BATTERY_PLUGGED_USB -> "usb"
+                                    BatteryManager.BATTERY_PLUGGED_WIRELESS -> "wireless"
+                                    BatteryManager.BATTERY_PLUGGED_DOCK -> "dock"
                                     else -> "unknown"
                                 }
-                            val temperature = intent.getIntExtra("temperature", -1) / 10.0f
-                            val plugged = intent.getIntExtra("plugged", 0)
+                            val temperature = intent.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1) / 10.0f
 
+                            deviceStateMonitor?.onBatteryChanged(intent)
                             dispatchChargerTransition(context, plugged, source)
 
                             if (percent >= 0) {
@@ -200,7 +202,7 @@ class PersistentMonitorService : Service() {
                                     Intent(context, AutomationService::class.java).apply {
                                         action = AutomationService.ACTION_BATTERY_CHANGED
                                         putExtra(AutomationService.EXTRA_BATTERY_LEVEL, percent)
-                                        putExtra(AutomationService.EXTRA_BATTERY_CHARGING, isCharging)
+                                        putExtra(AutomationService.EXTRA_BATTERY_CHARGING, intent.batteryChargingState() == true)
                                         putExtra(EXTRA_BATTERY_SOURCE, source)
                                         putExtra(EXTRA_BATTERY_TEMP, temperature)
                                     }
@@ -408,12 +410,6 @@ class PersistentMonitorService : Service() {
                 putExtra(EXTRA_CHARGER_SOURCE, source)
             }
         context.startForegroundServiceSafely(serviceIntent)
-        // Same edge as a device-state change so DeviceState triggers can
-        // bind "charging" without a dedicated charger trigger.
-        deviceStateMonitor?.emitExternal(
-            com.tdvorak.nothingmodes.engine.model.DeviceStateKeys.CHARGING_STATUS,
-            if (isConnected) "charging" else "discharging",
-        )
     }
 
     private fun unregisterReceivers() {

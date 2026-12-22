@@ -1,10 +1,6 @@
 package com.tdvorak.nothingmodes
 
 import android.app.Application
-import android.content.Intent
-import com.tdvorak.nothingmodes.automation.lifecycle.PersistentMonitorService
-import com.tdvorak.nothingmodes.automation.lifecycle.startForegroundServiceSafely
-import com.tdvorak.nothingmodes.automation.scheduler.ExactAlarmSync
 import com.tdvorak.nothingmodes.capabilities.controllers.UltraDimController
 import com.tdvorak.nothingmodes.data.crash.CrashReporting
 import com.tdvorak.nothingmodes.data.dao.DraftDao
@@ -50,12 +46,6 @@ class NothingModesApplication : Application() {
         UltraDimController.restorePersistedState(this)
         UltraDimNotifier.sync(this)
         // Seed automations removed — user starts with a clean slate.
-        // Re-arm alarms as exact when the grant arrived after scheduling —
-        // a SCHEDULE_EXACT_ALARM grant leaves previously armed alarms inexact
-        // until something reschedules them.
-        ExactAlarmSync.onAppAlive(this)
-        // Start persistent monitor on fresh install (not just on boot)
-        startForegroundServiceSafely(Intent(this, PersistentMonitorService::class.java))
         // Reap cropped wallpapers orphaned by deleted automations, replaced
         // crops, or edits abandoned before the first save.
         appScope.launch {

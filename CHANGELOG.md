@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- Charging status follows Android's battery state even when the cable stays connected. Read Aloud reports speech engine errors promptly instead of waiting for a timeout.
+- Location triggers and conditions share the same system switch readout. If neither Android's location API nor its settings fallback can read the switch, the app no longer reports it as off.
+- Start the background monitor from boot, time-change broadcasts, and activity resume. Skip notification-trigger dispatch when Android does not allow a foreground-service start. Keep the automation service in the foreground when a newer operation is queued.
+
 ## [0.20.0]
 
 ### Added

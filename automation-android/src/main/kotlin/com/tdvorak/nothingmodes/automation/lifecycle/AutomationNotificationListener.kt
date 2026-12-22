@@ -112,7 +112,15 @@ class AutomationNotificationListener : NotificationListenerService() {
                 // gives the listener (no public conversation-id extra exists).
                 sbn.groupKey?.let { putExtra(EXTRA_CONVERSATION_ID, it) }
             }
-        startForegroundServiceSafely(intent)
+        if (ForegroundServiceTracker.canRedispatchFromCurrentProcess(this)) {
+            startForegroundServiceSafely(intent)
+        } else {
+            // A cached process woken only by the notification listener has no
+            // background-foreground-service-start exemption. Starting anyway
+            // makes startForeground() fail later and Android reports
+            // DidNotStartInTime; dropping the edge is the only safe outcome.
+            Log.w(TAG, "Notification trigger dropped from $pkg: no foreground-service-start exemption")
+        }
         // getActiveNotifications() is a binder call. Running it here holds
         // the main looper, so AutomationService cannot reach startForeground()
         // inside the FGS deadline (DidNotStartInTime on Android 15 / Xiaomi).

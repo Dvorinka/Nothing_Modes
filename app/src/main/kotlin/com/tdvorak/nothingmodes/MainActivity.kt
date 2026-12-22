@@ -19,6 +19,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.rememberNavController
+import com.tdvorak.nothingmodes.automation.lifecycle.PersistentMonitorService
+import com.tdvorak.nothingmodes.automation.lifecycle.startForegroundServiceSafely
 import com.tdvorak.nothingmodes.automation.scheduler.ExactAlarmSync
 import com.tdvorak.nothingmodes.data.community.CommunityApi
 import com.tdvorak.nothingmodes.data.crash.CrashReporting
@@ -168,6 +170,9 @@ class MainActivity : ComponentActivity() {
         // Catches the grant given via the "Alarms & reminders" deep-link while
         // this process stayed alive — onCreate never re-runs on return.
         ExactAlarmSync.onAppAlive(this)
+        // Application.onCreate is not a foreground-service-start exemption,
+        // even when the process is about to show this activity. onResume is.
+        startForegroundServiceSafely(Intent(this, PersistentMonitorService::class.java))
     }
 
     override fun onNewIntent(intent: Intent) {

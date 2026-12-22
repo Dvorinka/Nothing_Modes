@@ -66,13 +66,11 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
-import kotlin.coroutines.resume
 
 /**
  * Real ActionExecutor that maps typed actions to Android API controllers.
@@ -1606,41 +1604,46 @@ class RealActionExecutor(
     private suspend fun speakText(text: String): ActionResult {
         if (text.isBlank()) return ActionResult.Failure("empty text")
         return withTimeoutOrNull(30_000) {
-            suspendCancellableCoroutine<ActionResult> { cont ->
-                // Nullable var — the OnInit lambda can't reference a val still
-                // being initialized; it's always assigned before OnInit fires.
-                var tts: TextToSpeech? = null
-                tts =
-                    TextToSpeech(context) { status ->
-                        val engine = tts
-                        if (status == TextToSpeech.SUCCESS && engine != null) {
-                            engine.setOnUtteranceProgressListener(
-                                object : UtteranceProgressListener() {
-                                    override fun onStart(utteranceId: String?) = Unit
+            val initialized = CompletableDeferred<Int>()
+            val engine =
+                runCatching { TextToSpeech(context) { initialized.complete(it) } }.getOrElse { e ->
+                    return@withTimeoutOrNull ActionResult.Failure(e.message ?: "TTS unavailable")
+                }
+            try {
+                if (initialized.await() != TextToSpeech.SUCCESS) {
+                    return@withTimeoutOrNull ActionResult.Failure("TTS init failed")
+                }
+                val result = CompletableDeferred<ActionResult>()
+                val listener =
+                    object : UtteranceProgressListener() {
+                        override fun onStart(utteranceId: String?) = Unit
 
-                                    override fun onDone(utteranceId: String?) {
-                                        engine.shutdown()
-                                        cont.resume(ActionResult.Success)
-                                    }
+                        override fun onDone(utteranceId: String?) {
+                            result.complete(ActionResult.Success)
+                        }
 
-                                    override fun onError(utteranceId: String?, errorCode: Int) {
-                                        engine.shutdown()
-                                        cont.resume(ActionResult.Failure("TTS error $errorCode"))
-                                    }
+                        override fun onError(utteranceId: String?, errorCode: Int) {
+                            result.complete(ActionResult.Failure("TTS error $errorCode"))
+                        }
 
-                                    @Deprecated("Deprecated in API 21")
-                                    override fun onError(utteranceId: String?) = Unit
-                                },
-                            )
-                            engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "nm-speak-${System.nanoTime()}")
-                        } else {
-                            cont.resume(ActionResult.Failure("TTS init failed"))
+                        @Deprecated("Deprecated in API 21")
+                        override fun onError(utteranceId: String?) {
+                            result.complete(ActionResult.Failure("TTS error"))
+                        }
+
+                        override fun onStop(utteranceId: String?, interrupted: Boolean) {
+                            result.complete(ActionResult.Failure("TTS stopped"))
                         }
                     }
-                cont.invokeOnCancellation {
-                    tts?.stop()
-                    tts?.shutdown()
+                if (engine.setOnUtteranceProgressListener(listener) != TextToSpeech.SUCCESS) {
+                    return@withTimeoutOrNull ActionResult.Failure("TTS could not register listener")
                 }
+                if (engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "nm-speak-${System.nanoTime()}") != TextToSpeech.SUCCESS) {
+                    return@withTimeoutOrNull ActionResult.Failure("TTS could not queue speech")
+                }
+                result.await()
+            } finally {
+                engine.shutdown()
             }
         } ?: ActionResult.Failure("TTS timed out")
     }

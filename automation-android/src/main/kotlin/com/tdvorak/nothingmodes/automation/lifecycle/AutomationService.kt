@@ -107,7 +107,7 @@ class AutomationService : Service() {
         // is Hilt injection on this thread. Promote first. Doing it after
         // injection is what still produced
         // ForegroundServiceDidNotStartInTimeException on a cold start.
-        // onStartCommand re-asserts after maybeStop() drops foreground.
+        // onStartCommand also promotes if the first attempt was rejected.
         createNotificationChannel()
         if (!promoteToForeground()) {
             android.util.Log.w("AutomationService", "Foreground promotion failed at create; retry in onStartCommand")
@@ -188,16 +188,14 @@ class AutomationService : Service() {
     }
 
     private fun maybeStop() {
-        // Job completions run on Dispatchers.IO — read under the same lock
-        // that guards add/remove or a finishing job can stop a service that
-        // just picked up new work.
+        // Run on the main looper with onStartCommand. The start ID leaves
+        // the service foreground if Android has queued a newer dispatch.
         val idle =
             synchronized(activeJobs) {
                 inFlightCommands == 0 && activeJobs.isEmpty()
             }
-        if (idle) {
-            stopForeground(STOP_FOREGROUND_REMOVE)
-            stopSelf(lastStartId)
+        if (idle && stopSelfResult(lastStartId)) {
+            ForegroundServiceTracker.markNotForeground(this)
         }
     }
 
@@ -1166,13 +1164,14 @@ class AutomationService : Service() {
             synchronized(activeJobs) {
                 activeJobs.remove(job)
             }
-            maybeStop()
+            progressHandler.post { maybeStop() }
         }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        ForegroundServiceTracker.markNotForeground(this)
         scope.cancel()
         super.onDestroy()
     }
