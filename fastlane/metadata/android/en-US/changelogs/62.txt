@@ -1,0 +1,1 @@
+Fixes foreground-service stalls that could make automation unreliable, corrects Permission Health reliability warnings, and explains write-setting policy rejections clearly - v0.20.2.

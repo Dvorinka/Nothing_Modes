@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.2]
+
+### Fixed
+- Foreground-service promotion no longer repeats blocking foreground-start work for services that are already foreground. Automation redispatches use the ordinary service path after initial promotion, and delayed progress-notification posting now runs off the main thread to avoid foreground-service stalls.
+- Permission Health no longer counts battery optimization or the keep-alive notification as hard blockers when they only affect background reliability. Posting notifications remains required only for modes that explicitly use Show notification actions.
+- Write-setting execution failures now report the specific rejected setting key or value shape instead of the generic policy rejection message.
+
 ## [0.20.1]
 
 ### Fixed
