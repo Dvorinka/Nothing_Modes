@@ -23,6 +23,7 @@ internal object ForegroundServicePromoter {
         notificationId: Int,
         notification: Notification,
     ): Boolean {
+        if (ForegroundServiceTracker.isForeground(service.javaClass.name)) return true
         val type =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE

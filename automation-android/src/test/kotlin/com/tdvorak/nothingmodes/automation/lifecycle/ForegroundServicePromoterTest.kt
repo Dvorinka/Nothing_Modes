@@ -49,6 +49,28 @@ class ForegroundServicePromoterTest {
     }
 
     @Test
+    fun `already foreground promotion does not repeat the binder call`() {
+        notificationManager.createNotificationChannel(
+            NotificationChannel(CHANNEL_ID, "Background", NotificationManager.IMPORTANCE_LOW),
+        )
+        val service = Robolectric.setupService(TestService::class.java)
+        val notification =
+            NotificationCompat
+                .Builder(service, CHANNEL_ID)
+                .setContentTitle("Background")
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .build()
+        try {
+            assertTrue(ForegroundServicePromoter.promoteSpecialUse(service, NOTIFICATION_ID, notification))
+            assertTrue(ForegroundServicePromoter.promoteSpecialUse(service, NOTIFICATION_ID + 1, notification))
+
+            assertEquals(NOTIFICATION_ID, shadowOf(service).lastForegroundNotificationId)
+        } finally {
+            ForegroundServiceTracker.markNotForeground(service)
+        }
+    }
+
+    @Test
     fun `successful promotion marks the process eligible for service redispatch`() {
         notificationManager.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, "Background", NotificationManager.IMPORTANCE_LOW),

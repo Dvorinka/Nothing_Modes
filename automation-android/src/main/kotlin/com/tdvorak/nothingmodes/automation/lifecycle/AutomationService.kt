@@ -1216,8 +1216,10 @@ class AutomationService : Service() {
     private fun scheduleProgressNotification(): Runnable {
         val runnable =
             Runnable {
-                val notification = buildProgressNotification()
-                getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, notification)
+                scope.launch {
+                    val notification = buildProgressNotification()
+                    getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, notification)
+                }
             }
         synchronized(pendingProgress) {
             pendingProgress.add(runnable)
