@@ -89,17 +89,18 @@ fun permissionHealth(
             CapabilityRequirements.derive(it.trigger, it.actions, it.conditions, it.endActions)
         }
 
-    // Automations that need zero background monitoring (pure manual toast/vibrate etc.)
-    // should not flag Battery Optimization or Post Notifications as failing grants.
+    // Battery optimization and the monitoring notification improve background
+    // reliability but do not stop the automation engine itself. Explicit Show
+    // notification actions still hard-require POST_NOTIFICATIONS.
     val backgroundAffectedModes =
         enabled
             .filterNot { it.trigger is Trigger.Manual && CapabilityIds.ACTION_SHOW_NOTIFICATION !in requiredByMode[it].orEmpty() }
             .map { it.name }
-    val notificationAffectedModes =
+    val notificationActionModes =
         enabled
-            .filter {
-                it.trigger !is Trigger.Manual || CapabilityIds.ACTION_SHOW_NOTIFICATION in requiredByMode[it].orEmpty()
-            }.map { it.name }
+            .filter { CapabilityIds.ACTION_SHOW_NOTIFICATION in requiredByMode[it].orEmpty() }
+            .map { it.name }
+    val notificationAffectedModes = notificationActionModes.ifEmpty { backgroundAffectedModes }
 
     fun affectedBy(ids: Set<String>): List<String> =
         requiredByMode.filter { (_, required) -> required.any { it in ids } }.keys.map { it.name }
@@ -159,21 +160,23 @@ fun permissionHealth(
             ),
             PermissionHealth(
                 label = "Battery optimization",
-                detail = "Exempting the app keeps alarms, receivers and monitors alive in the background.",
+                detail = "Can reduce OEM background delays for alarms, receivers, and monitors; automations still run without it.",
                 granted = isIgnoringBatteryOptimizations(context),
                 affectedModes = backgroundAffectedModes,
                 fixLabel = "Exclude app",
                 fix = { ctx ->
                     openSystemSettings(ctx, appIntent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS))
                 },
+                degradedOnly = true,
             ),
             PermissionHealth(
                 label = "Post notifications",
-                detail = "Shows the keep-alive notification and output from Show notification actions.",
+                detail = "Shows the keep-alive notification and output from Show notification actions. Background automations still run without it.",
                 granted = caps.hasPostNotifications,
                 affectedModes = notificationAffectedModes,
                 fixLabel = "Allow notifications",
                 fix = { ctx -> openAppPermissionPage(ctx, Manifest.permission.POST_NOTIFICATIONS) },
+                degradedOnly = notificationActionModes.isEmpty(),
             ),
             PermissionHealth(
                 label = "Location",
