@@ -20,6 +20,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.tdvorak.nothingmodes.capabilities.CapabilitiesCache
 import com.tdvorak.nothingmodes.nothing.GlyphToysBridge
 import com.tdvorak.nothingmodes.nothing.NothingGlyphMatrixProvider
 import com.tdvorak.nothingmodes.nothing.NothingGlyphProvider
@@ -69,6 +72,11 @@ fun GlyphPreviewScreen(
     var systemInstalled by remember { mutableStateOf(toysBridge.isGlyphSystemInstalled()) }
     var systemToys by remember { mutableStateOf(toysBridge.listSystemToys()) }
     var activeAodToy by remember { mutableStateOf(toysBridge.activeAodToy()) }
+    val capabilities by CapabilitiesCache.current.collectAsState()
+    LaunchedEffect(Unit) { runCatching { CapabilitiesCache.refresh(context) } }
+    val hasGlyphHardware =
+        capabilities?.let { it.hasGlyphLightStripe || it.hasGlyphMatrix }
+            ?: viewModel.glyphAvailable
 
     // Refresh when the user returns from the system Glyph settings.
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -101,6 +109,24 @@ fun GlyphPreviewScreen(
                     bottom = NothingSpacing.xxxl,
                 ),
         ) {
+            if (!hasGlyphHardware) {
+                item {
+                    NothingSectionHeader(text = "No Glyph hardware")
+                    NothingCard {
+                        Text(
+                            text = "Glyph tools are hidden on this phone.",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = "Glyph Preview, the Glyph painter and the Light-Stripe Zone Editor only appear on Nothing phones with a Glyph light strip or matrix.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = NothingSpacing.sm),
+                        )
+                    }
+                }
+            } else {
             // ── System Glyph Toys integration ──────────────────────────────
             item {
                 NothingSectionHeader(text = "Glyph Toys (system)")
@@ -272,6 +298,7 @@ fun GlyphPreviewScreen(
                         modifier = Modifier.padding(top = NothingSpacing.sm),
                     )
                 }
+            }
             }
         }
     }

@@ -200,6 +200,21 @@ fun StudioHubScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val installedIds by viewModel.installedIds.collectAsState()
     var tab by rememberSaveable { mutableStateOf(StudioTab.CONTROLS) }
+    var hasGlyphHardware by remember {
+        mutableStateOf(
+            CapabilitiesCache
+                .peek()
+                ?.let { it.hasGlyphLightStripe || it.hasGlyphMatrix },
+        )
+    }
+    LaunchedEffect(Unit) {
+        val caps = runCatching { CapabilitiesCache.refresh(context) }.getOrNull()
+        hasGlyphHardware = caps?.let { it.hasGlyphLightStripe || it.hasGlyphMatrix }
+    }
+    val showGlyphTab = hasGlyphHardware == true
+    LaunchedEffect(showGlyphTab) {
+        if (!showGlyphTab && tab == StudioTab.GLYPH) tab = StudioTab.CONTROLS
+    }
     var glyphFrames by rememberSaveable {
         mutableStateOf(ArrayList(listOf(studioGlyphFrame("Sleep"), studioGlyphFrame("Battery"), studioGlyphFrame("Pulse"))))
     }
@@ -214,9 +229,11 @@ fun StudioHubScreen(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        StudioTab.entries.forEach { entry ->
-                            NothingEditorialTab(entry.label, tab == entry) { tab = entry }
-                        }
+                        StudioTab.entries
+                            .filter { it != StudioTab.GLYPH || showGlyphTab }
+                            .forEach { entry ->
+                                NothingEditorialTab(entry.label, tab == entry) { tab = entry }
+                            }
                     }
                 }
             },
@@ -225,15 +242,20 @@ fun StudioHubScreen(
                 when (tab) {
                     StudioTab.CONTROLS ->
                         StudioControlsTab(cycleControls)
-                    StudioTab.GLYPH ->
-                        StudioGlyphTab(
-                            context = context,
-                            frames = glyphFrames,
-                            onFramesChanged = { glyphFrames = ArrayList(it) },
-                            onGlyphEditor = onGlyphEditor,
-                            onGlyphPreview = onGlyphPreview,
-                            onMessage = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } },
-                        )
+                    StudioTab.GLYPH -> {
+                        if (showGlyphTab) {
+                            StudioGlyphTab(
+                                context = context,
+                                frames = glyphFrames,
+                                onFramesChanged = { glyphFrames = ArrayList(it) },
+                                onGlyphEditor = onGlyphEditor,
+                                onGlyphPreview = onGlyphPreview,
+                                onMessage = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } },
+                            )
+                        } else {
+                            StudioControlsTab(cycleControls)
+                        }
+                    }
                     StudioTab.TEMPLATES ->
                         StudioTemplatesTab(
                             installedIds = installedIds,
@@ -290,6 +312,33 @@ private fun StudioGlyphTab(
     val provider = remember(context) { NothingGlyphProvider(context) }
     DisposableEffect(provider) {
         onDispose { provider.unInit() }
+    }
+
+    // Hardware gate: never render the Glyph painter or zone editor on a phone
+    // without Glyph lights, even if this route is reached directly.
+    if (!hardware.isMatrix && !hardware.isLightStripe) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 112.dp),
+        ) {
+            item {
+                NothingCard {
+                    Text(
+                        text = "Glyph tools are hidden on this phone",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontFamily = SpaceGrotesk,
+                    )
+                    Text(
+                        text = "Glyph preview and the Light-Stripe Zone Editor only apply on Nothing phones with Glyph lights.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+            }
+        }
+        return
     }
 
     var frameIndex by rememberSaveable { mutableIntStateOf(0) }
@@ -491,7 +540,8 @@ private fun StudioGlyphTab(
             }
         }
 
-        // Visual Light-Stripe Zone Editor (Phone 1 / 2 / 2a / 3a / 4a / 4b).
+        // Visual Light-Stripe Zone Editor — light-stripe hardware only.
+        if (hardware.isLightStripe) {
         item {
             NothingCard {
                 Text(
@@ -501,12 +551,7 @@ private fun StudioGlyphTab(
                     fontFamily = SpaceGrotesk,
                 )
                 Text(
-                    text =
-                        if (hardware.isLightStripe) {
-                            "Tap zones A-E to preview channels and test on this device."
-                        } else {
-                            "Simulate light-stripe zones for Phone (1/2/2a/3a/4a/4b). Live stripe output requires light-stripe hardware."
-                        },
+                    text = "Tap zones A-E to preview channels and test the light strip on this device.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 2.dp, bottom = NothingSpacing.sm),
@@ -610,6 +655,7 @@ private fun StudioGlyphTab(
                     )
                 }
             }
+        }
         }
     }
 }

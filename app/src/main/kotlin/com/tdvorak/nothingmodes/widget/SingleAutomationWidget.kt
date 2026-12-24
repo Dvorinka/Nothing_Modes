@@ -31,7 +31,6 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.tdvorak.nothingmodes.automation.quickactions.QuickActionTrigger
 import com.tdvorak.nothingmodes.engine.model.Automation
-import dagger.hilt.EntryPoints
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -42,34 +41,36 @@ class SingleAutomationWidget : GlanceAppWidget() {
         context: Context,
         id: GlanceId,
     ) {
-        val entryPoint = EntryPoints.get(context.applicationContext, WidgetEntryPoint::class.java)
-        val store = entryPoint.automationStore()
-
-        // Read the configured automation ID from SharedPreferences.
-        // The config activity keys entries by the integer appWidgetId, so
-        // resolve it from the GlanceId — the GlanceId's toString() does not
-        // match and would never find the configured automation.
-        val prefs = context.getSharedPreferences("single_widget_prefs", Context.MODE_PRIVATE)
-        val appWidgetId =
-            runCatching {
-                GlanceAppWidgetManager(context).getAppWidgetId(id)
-            }.getOrDefault(AppWidgetManager.INVALID_APPWIDGET_ID)
-        val automationId = prefs.getString("widget_$appWidgetId", null)
-
-        val automation =
-            withContext(Dispatchers.IO) {
+        var automation: Automation? = null
+        var launchIntent: Intent? = null
+        runCatching {
+            // Read the configured automation ID from SharedPreferences.
+            // The config activity keys entries by the integer appWidgetId, so
+            // resolve it from the GlanceId — the GlanceId's toString() does not
+            // match and would never find the configured automation.
+            val prefs = context.getSharedPreferences("single_widget_prefs", Context.MODE_PRIVATE)
+            val appWidgetId =
                 runCatching {
-                    automationId?.let {
-                        store.get(
-                            com.tdvorak.nothingmodes.engine.model
-                                .AutomationId(it),
-                        )
-                    }
-                }.getOrNull()
-            }
+                    GlanceAppWidgetManager(context).getAppWidgetId(id)
+                }.getOrDefault(AppWidgetManager.INVALID_APPWIDGET_ID)
+            val automationId = runCatching { prefs.getString("widget_$appWidgetId", null) }.getOrNull()
 
-        val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            automation =
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                        automationId?.let {
+                            widgetEntryPoint(context)?.automationStore()?.get(
+                                com.tdvorak.nothingmodes.engine.model
+                                    .AutomationId(it),
+                            )
+                        }
+                    }.getOrNull()
+                }
+            launchIntent = launchIntentFor(context)
+        }
 
+        // Always reach provideContent, even if prefs/Hilt fail above — the
+        // widget renders its tap-to-open fallback instead of hanging on loading.
         provideContent {
             SingleAutomationWidgetContent(automation, launchIntent)
         }

@@ -796,6 +796,8 @@ data class CircuitScenario(
     val wifi: Boolean? = null,
     val lowBattery: Boolean? = null,
     val charging: Boolean? = null,
+    /** Simulated local time-of-day in minutes (0..1439); null = live clock. */
+    val timeMinutes: Int? = null,
 ) {
     fun applyTo(state: DeviceState, automation: Automation): DeviceState {
         val wifiSsid = sequenceOf(automation.conditions)
@@ -816,7 +818,150 @@ data class CircuitScenario(
                 null -> state.batteryLevel
             },
             isCharging = charging ?: state.isCharging,
+            now = simulatedNowMillis(timeMinutes) ?: state.now,
         )
+    }
+}
+
+/** Epoch millis for a simulated local wall-clock minute today, or null for live time. */
+internal fun simulatedNowMillis(timeMinutes: Int?): Long? {
+    if (timeMinutes == null) return null
+    val zone = java.time.ZoneId.systemDefault()
+    val day = java.time.LocalDate.now(zone)
+    val hour = (timeMinutes / 60).coerceIn(0, 23)
+    val minute = (timeMinutes % 60).coerceIn(0, 59)
+    return java.time.ZonedDateTime.of(day, java.time.LocalTime.of(hour, minute), zone)
+        .toInstant()
+        .toEpochMilli()
+}
+
+internal fun currentLocalMinutes(zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): Int {
+    val now = java.time.LocalTime.now(zone)
+    return now.hour * 60 + now.minute
+}
+
+internal fun simulatedLocalDateTime(timeMinutes: Int?): java.time.LocalDateTime {
+    val zone = java.time.ZoneId.systemDefault()
+    val day = java.time.LocalDate.now(zone)
+    return if (timeMinutes == null) {
+        java.time.LocalDateTime.now(zone)
+    } else {
+        day.atTime((timeMinutes / 60).coerceIn(0, 23), (timeMinutes % 60).coerceIn(0, 59))
+    }
+}
+
+private fun parseMinutesOfDay(text: String): Int? =
+    runCatching {
+        val t = java.time.LocalTime.parse(text.padStart(5, '0'), java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+        t.hour * 60 + t.minute
+    }.getOrNull()
+
+private fun timeWindowContainsMinutes(
+    startText: String,
+    endText: String,
+    nowMinutes: Int,
+): Boolean? {
+    val start = parseMinutesOfDay(startText) ?: return null
+    val end = parseMinutesOfDay(endText) ?: return null
+    return if (start <= end) nowMinutes >= start && nowMinutes < end else nowMinutes >= start || nowMinutes < end
+}
+
+internal fun formatMinutesOfDay(minutes: Int): String =
+    "%02d:%02d".format(((minutes % 1440) + 1440) % 1440 / 60, ((minutes % 1440) + 1440) % 1440 % 60)
+
+/** Simulated minute inside the window (used for the "test in window" chip). */
+internal fun windowInsideMinutes(startText: String, endText: String): Int? {
+    val start = parseMinutesOfDay(startText) ?: return null
+    val end = parseMinutesOfDay(endText) ?: return null
+    val length = if (start <= end) end - start else (1440 - start) + end
+    if (length <= 1) return null
+    return (start + (length / 2).coerceAtLeast(1)) % 1440
+}
+
+/** Simulated minute outside the window (used for the "test outside" chip). */
+internal fun windowOutsideMinutes(startText: String, endText: String): Int? {
+    val start = parseMinutesOfDay(startText) ?: return null
+    val end = parseMinutesOfDay(endText) ?: return null
+    for (offset in 1..1440) {
+        val candidate = (end + offset) % 1440
+        if (timeWindowContainsMinutes(startText, endText, candidate) == false) return candidate
+    }
+    return null
+}
+
+data class CircuitTimeWindow(
+    val startLocal: String,
+    val endLocal: String,
+    val source: String,
+)
+
+/** First time window the simulation can jump into, from trigger or conditions. */
+internal fun circuitTimeWindowOf(automation: Automation): CircuitTimeWindow? {
+    (automation.trigger as? Trigger.TimeWindow)?.let {
+        return CircuitTimeWindow(it.startLocal, it.endLocal, "trigger")
+    }
+    return firstTimeWindowCondition(automation.conditions)?.let {
+        CircuitTimeWindow(it.startLocal, it.endLocal, "condition")
+    }
+}
+
+private fun firstTimeWindowCondition(condition: Condition?): Condition.TimeWindow? =
+    when (condition) {
+        is Condition.TimeWindow -> condition
+        is Condition.And -> condition.all.firstNotNullOfOrNull(::firstTimeWindowCondition)
+        is Condition.Or -> condition.any.firstNotNullOfOrNull(::firstTimeWindowCondition)
+        is Condition.Not -> firstTimeWindowCondition(condition.cond)
+        else -> null
+    }
+
+/**
+ * Whether the trigger is satisfied by the simulated state right now. Pure
+ * state/time triggers get a real true/false verdict; event triggers that the
+ * simulator cannot observe return null (unknown) so they never paint a false
+ * red. Time windows use the exact engine matcher, including overnight wrap.
+ */
+internal fun circuitTriggerPass(
+    trigger: Trigger,
+    scenario: CircuitScenario,
+    live: CircuitScenario,
+): Boolean? {
+    val minutes = scenario.timeMinutes ?: live.timeMinutes
+    return when (trigger) {
+        is Trigger.TimeWindow -> {
+            val now =
+                if (minutes != null) {
+                    simulatedLocalDateTime(minutes)
+                } else {
+                    java.time.LocalDateTime.now(
+                        runCatching { java.time.ZoneId.of(trigger.tz) }.getOrDefault(java.time.ZoneId.systemDefault()),
+                    )
+                }
+            runCatching {
+                com.tdvorak.nothingmodes.engine.runtime.TriggerMatcher().isWindowActive(
+                    trigger,
+                    now,
+                    runCatching { java.time.ZoneId.of(trigger.tz) }.getOrDefault(java.time.ZoneId.systemDefault()),
+                )
+            }.getOrNull()
+        }
+        is Trigger.Time -> {
+            // Only verdictable when the user explicitly simulates a clock;
+            // live "now" is almost never exactly on the scheduled minute.
+            val simulated = scenario.timeMinutes ?: return null
+            val scheduled = trigger.at?.let(::parseMinutesOfDay) ?: return null
+            scheduled == simulated
+        }
+        Trigger.Manual, Trigger.Immediate -> true
+        is Trigger.WifiConnected -> {
+            val wifi = scenario.wifi ?: live.wifi ?: return null
+            when {
+                !wifi -> false
+                trigger.ssid.isNullOrBlank() -> true
+                else -> null
+            }
+        }
+        is Trigger.ChargerConnected -> (scenario.charging ?: live.charging)?.let { it == trigger.connected }
+        else -> null
     }
 }
 
@@ -864,6 +1009,26 @@ internal fun circuitConditionPass(
         is Condition.WifiConnected -> wifi
         is Condition.BatteryLevel -> batteryLevel?.let { compareCircuitValue(it, condition.op, condition.level.toDouble()) }
         is Condition.Charging -> charging?.let { it == condition.isCharging }
+        is Condition.TimeWindow -> {
+            val nowMinutes =
+                scenario.timeMinutes
+                    ?: live.timeMinutes
+                    ?: runCatching {
+                        currentLocalMinutes(java.time.ZoneId.of(condition.tz))
+                    }.getOrNull()
+            nowMinutes?.let { timeWindowContainsMinutes(condition.startLocal, condition.endLocal, it) }
+        }
+        is Condition.DayOfWeekCondition -> {
+            val day =
+                (
+                    if (scenario.timeMinutes != null || live.timeMinutes != null) {
+                        simulatedLocalDateTime(scenario.timeMinutes ?: live.timeMinutes)
+                    } else {
+                        java.time.ZonedDateTime.now(java.time.ZoneId.systemDefault()).toLocalDateTime()
+                    }
+                ).dayOfWeek
+            engineDayOfWeek(day)?.let { it in condition.days }
+        }
         is Condition.And -> {
             val parts = condition.all.map { circuitConditionPass(it, scenario, live) }
             when {
@@ -885,6 +1050,18 @@ internal fun circuitConditionPass(
     }
 }
 
+
+private fun engineDayOfWeek(day: java.time.DayOfWeek): com.tdvorak.nothingmodes.engine.model.DayOfWeek? =
+    when (day) {
+        java.time.DayOfWeek.MONDAY -> com.tdvorak.nothingmodes.engine.model.DayOfWeek.MONDAY
+        java.time.DayOfWeek.TUESDAY -> com.tdvorak.nothingmodes.engine.model.DayOfWeek.TUESDAY
+        java.time.DayOfWeek.WEDNESDAY -> com.tdvorak.nothingmodes.engine.model.DayOfWeek.WEDNESDAY
+        java.time.DayOfWeek.THURSDAY -> com.tdvorak.nothingmodes.engine.model.DayOfWeek.THURSDAY
+        java.time.DayOfWeek.FRIDAY -> com.tdvorak.nothingmodes.engine.model.DayOfWeek.FRIDAY
+        java.time.DayOfWeek.SATURDAY -> com.tdvorak.nothingmodes.engine.model.DayOfWeek.SATURDAY
+        java.time.DayOfWeek.SUNDAY -> com.tdvorak.nothingmodes.engine.model.DayOfWeek.SUNDAY
+        else -> null
+    }
 
 private enum class CircuitToggleKind { WIFI, BATTERY, CHARGING }
 
@@ -1000,6 +1177,7 @@ internal fun actionRailTitle(
         else -> actionDescriptionWithGate(unwrapped, units).substringBefore(':')
     }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AutomationCircuit(
     automation: Automation,
@@ -1062,12 +1240,14 @@ internal fun AutomationCircuit(
     val gateToggleKind = circuitToggleKind(globalCondition)
     val branchToggleKind = circuitToggleKind(firstGate)
     val simulationOn = flowStep >= 0
-    val triggerLit = simulationOn && flowStep >= 0
-    val conditionLit = simulationOn && flowStep >= 1
-    val applyLit = simulationOn && flowStep >= 2 && gatePassVisual
-    val branchLit = simulationOn && flowStep >= 3 && gatePassVisual && branchPassVisual != false
-    val branchSkipped = simulationOn && flowStep >= 3 && gatePassVisual && branchPassVisual == false
-    val restoreLit = simulationOn && flowStep >= 4 && gatePassVisual
+    val triggerPass = circuitTriggerPass(automation.trigger, scenario, liveScenario)
+    val triggerBlocked = triggerPass == false
+    val triggerLit = simulationOn && flowStep >= 0 && !triggerBlocked
+    val conditionLit = simulationOn && flowStep >= 1 && !triggerBlocked
+    val applyLit = simulationOn && flowStep >= 2 && !triggerBlocked && gatePassVisual && branchPassVisual != false
+    val branchLit = simulationOn && flowStep >= 3 && !triggerBlocked && gatePassVisual && branchPassVisual != false
+    val branchSkipped = simulationOn && flowStep >= 3 && !triggerBlocked && gatePassVisual && branchPassVisual == false
+    val restoreLit = simulationOn && flowStep >= 4 && !triggerBlocked && gatePassVisual && branchPassVisual != false
 
     fun resetFlowSimulation() {
         flowRunning = false
@@ -1084,12 +1264,36 @@ internal fun AutomationCircuit(
 
     LaunchedEffect(flowGeneration) {
         if (!flowRunning) return@LaunchedEffect
+        // A failed trigger stops the flow right there — never let the green
+        // trace run past a red trigger and pretend the actions will apply.
+        if (circuitTriggerPass(automation.trigger, scenario, liveScenario) == false) {
+            delay(420)
+            flowStep = 1
+            flowRunning = false
+            return@LaunchedEffect
+        }
         repeat(5) {
             delay(360)
             flowStep += 1
         }
         flowRunning = false
     }
+
+    val simTimeText = formatMinutesOfDay(scenario.timeMinutes ?: liveScenario.timeMinutes ?: currentLocalMinutes())
+    val verdict =
+        when {
+            triggerPass == false -> "Trigger NOT met at $simTimeText — this flow will not fire."
+            !gatePassVisual -> "Only-if gate fails at $simTimeText — the flow stops before Apply."
+            branchPassVisual == false -> "Gate passes at $simTimeText; gated steps will be skipped."
+            triggerPass == true -> "Trigger met at $simTimeText. Gate and steps are ready."
+            else -> "Event trigger — evaluated live, not by the simulator."
+        }
+    val verdictColor =
+        when {
+            triggerPass == false || !gatePassVisual -> NothingColors.accent
+            triggerPass == null -> MaterialTheme.colorScheme.onSurfaceVariant
+            else -> NothingColors.success
+        }
     val inspectorK = when (stage) {
         CircuitStage.TRIGGER -> "TRIGGER NODE"
         CircuitStage.GATE -> "CONDITION GATE (${conditionModeLabel(globalCondition)})"
@@ -1162,10 +1366,30 @@ internal fun AutomationCircuit(
                     active -> liveWire
                     else -> idleWire
                 }
-            val triggerWire = traceColor(triggerLit, skipped = false)
-            val gateWire = traceColor(conditionLit && gatePassVisual, conditionLit && !gatePassVisual)
-            val branchWire = traceColor(branchLit, branchSkipped)
-            val restoreWire = traceColor(restoreLit, skipped = false)
+            val failWire = NothingColors.accent
+            val triggerWire =
+                when {
+                    triggerBlocked -> failWire
+                    triggerLit -> liveWire
+                    else -> idleWire
+                }
+            val gateWire =
+                when {
+                    conditionLit && !gatePassVisual -> failWire
+                    conditionLit && gatePassVisual -> liveWire
+                    else -> idleWire
+                }
+            val branchWire =
+                when {
+                    branchSkipped -> skipWire
+                    branchLit -> liveWire
+                    else -> idleWire
+                }
+            val restoreWire =
+                when {
+                    restoreLit -> liveWire
+                    else -> idleWire
+                }
 
             BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(330f / 336f)) {
                 val xScale = maxWidth.value / 330f
@@ -1196,8 +1420,26 @@ internal fun AutomationCircuit(
                 }
                 CircuitNode(
                     "TRIGGER", trigger, stage == CircuitStage.TRIGGER,
-                    signal = if (triggerLit) NothingColors.accent else NothingColors.success,
-                    borderColor = if (triggerLit) NothingColors.success else Color.Transparent,
+                    signal =
+                        when {
+                            triggerPass == false -> NothingColors.accent
+                            triggerPass == true -> NothingColors.success
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                    borderColor =
+                        when {
+                            triggerBlocked -> NothingColors.accent
+                            triggerLit -> NothingColors.success
+                            triggerPass == false -> NothingColors.accent
+                            else -> Color.Transparent
+                        },
+                    subline =
+                        when (triggerPass) {
+                            false -> "NOT MET"
+                            true -> "MET"
+                            null -> null
+                        },
+                    sublineColor = if (triggerBlocked) NothingColors.accent else NothingColors.success,
                     modifier = Modifier.offset((36 * xScale).dp, (8 * xScale).dp).size((148 * xScale).dp, (46 * xScale).dp),
                 ) { stage = CircuitStage.TRIGGER }
                 CircuitNode(
@@ -1206,7 +1448,8 @@ internal fun AutomationCircuit(
                     borderColor =
                         when {
                             conditionLit && gatePassVisual -> NothingColors.success
-                            conditionLit && !gatePassVisual -> NothingColors.warning
+                            conditionLit && !gatePassVisual -> NothingColors.accent
+                            !triggerBlocked && !gatePassVisual -> NothingColors.accent
                             else -> Color.Transparent
                         },
                     modifier = Modifier.offset((26 * xScale).dp, (80 * xScale).dp).size((168 * xScale).dp, (52 * xScale).dp),
@@ -1264,20 +1507,48 @@ internal fun AutomationCircuit(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 NothingEyebrow(inspectorK)
-                val predictedApply =
+                val rawApply =
                     if (diagnostics != null) {
                         willApply
                     } else {
                         primaryActions.size + if (branchPassVisual == false) 0 else gatedActions.size
                     }
-                val predictedSkip =
+                val rawSkip =
                     if (diagnostics != null) {
                         willSkip
                     } else {
                         if (branchPassVisual == false) gatedActions.size else 0
                     }
-                NothingMicroTag(if (predictedSkip == 0) "$predictedApply STEPS ACTIVE" else "$predictedApply ACTIVE / $predictedSkip SKIP")
+                val predictedApply = if (triggerBlocked) 0 else rawApply
+                val predictedSkip =
+                    if (triggerBlocked) {
+                        automation.actions.size
+                    } else if (branchPassVisual == false && diagnostics == null) {
+                        rawSkip
+                    } else {
+                        rawSkip
+                    }
+                NothingMicroTag(
+                    when {
+                        triggerBlocked -> "BLOCKED AT TRIGGER"
+                        predictedSkip == 0 -> "$predictedApply STEPS ACTIVE"
+                        else -> "$predictedApply ACTIVE / $predictedSkip SKIP"
+                    },
+                    tone =
+                        when {
+                            triggerBlocked -> NothingBadgeTone.RED
+                            predictedSkip > 0 -> NothingBadgeTone.AMBER
+                            else -> NothingBadgeTone.GREEN
+                        },
+                )
             }
+            Text(
+                verdict,
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                color = verdictColor,
+                fontFamily = NothingFonts.mono(),
+                modifier = Modifier.padding(bottom = 4.dp),
+            )
             Text(
                 inspectorTitle,
                 style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold),
@@ -1326,12 +1597,31 @@ internal fun AutomationCircuit(
             )
         }
         if (includeSimulationState) {
+            val timeWindow = remember(automation.id.value, automation.trigger, automation.conditions) {
+                circuitTimeWindowOf(automation)
+            }
+            val insideMinutes = timeWindow?.let { windowInsideMinutes(it.startLocal, it.endLocal) }
+            val outsideMinutes = timeWindow?.let { windowOutsideMinutes(it.startLocal, it.endLocal) }
             NothingCardCompact {
-                NothingEyebrow("Simulation state")
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    NothingEyebrow("Simulation state")
+                    NothingMicroTag(
+                        text = "Time ${formatMinutesOfDay(scenario.timeMinutes ?: liveScenario.timeMinutes ?: currentLocalMinutes())}",
+                        tone = if (scenario.timeMinutes != null) NothingBadgeTone.AMBER else NothingBadgeTone.NEUTRAL,
+                    )
+                }
                 Spacer(Modifier.height(6.dp))
                 val wifi = scenario.wifi ?: liveScenario.wifi ?: false
                 val lowBattery = scenario.lowBattery ?: liveScenario.lowBattery ?: false
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                val charging = scenario.charging ?: liveScenario.charging ?: false
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
                     NothingFilterChip(
                         text = if (wifi) "Wi-Fi: Home" else "Wi-Fi: Away",
                         selected = false,
@@ -1353,6 +1643,82 @@ internal fun AutomationCircuit(
                         },
                         onCard = true,
                         tone = if (lowBattery) NothingBadgeTone.AMBER else NothingBadgeTone.NEUTRAL,
+                    )
+                    NothingFilterChip(
+                        text = if (charging) "Charging: YES" else "Charging: NO",
+                        selected = false,
+                        onClick = {
+                            scenario = scenario.copy(charging = !charging)
+                            resetFlowSimulation()
+                            onSimulate(scenario)
+                        },
+                        onCard = true,
+                        tone = if (charging) NothingBadgeTone.GREEN else NothingBadgeTone.NEUTRAL,
+                    )
+                }
+                if (timeWindow != null) {
+                    Spacer(Modifier.height(8.dp))
+                    NothingEyebrow("Simulated time (${timeWindow.source})")
+                    Spacer(Modifier.height(4.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        NothingFilterChip(
+                            text = "Now",
+                            selected = scenario.timeMinutes == null,
+                            onClick = {
+                                scenario = scenario.copy(timeMinutes = null)
+                                resetFlowSimulation()
+                                onSimulate(scenario)
+                            },
+                            onCard = true,
+                        )
+                        insideMinutes?.let { minutes ->
+                            val inWindow =
+                                timeWindowContainsMinutes(timeWindow.startLocal, timeWindow.endLocal, minutes) == true
+                            NothingFilterChip(
+                                text = "Test ${formatMinutesOfDay(minutes)} (inside)",
+                                selected = scenario.timeMinutes == minutes,
+                                onClick = {
+                                    scenario = scenario.copy(timeMinutes = minutes)
+                                    resetFlowSimulation()
+                                    onSimulate(scenario)
+                                },
+                                onCard = true,
+                                tone = if (inWindow) NothingBadgeTone.GREEN else NothingBadgeTone.NEUTRAL,
+                            )
+                        }
+                        outsideMinutes?.let { minutes ->
+                            NothingFilterChip(
+                                text = "Test ${formatMinutesOfDay(minutes)} (outside)",
+                                selected = scenario.timeMinutes == minutes,
+                                onClick = {
+                                    scenario = scenario.copy(timeMinutes = minutes)
+                                    resetFlowSimulation()
+                                    onSimulate(scenario)
+                                },
+                                onCard = true,
+                                tone = if (scenario.timeMinutes == minutes) NothingBadgeTone.RED else NothingBadgeTone.NEUTRAL,
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text =
+                            "Window ${timeWindow.startLocal}–${timeWindow.endLocal}. " +
+                                "Currently: ${if (triggerPass == false) "outside / not met" else "met"}.",
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                        color = if (triggerPass == false) NothingColors.accent else NothingColors.success,
+                        fontFamily = NothingFonts.mono(),
+                    )
+                } else if (triggerPass == false) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = "Trigger is not met in this simulated state.",
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                        color = NothingColors.accent,
+                        fontFamily = NothingFonts.mono(),
                     )
                 }
             }

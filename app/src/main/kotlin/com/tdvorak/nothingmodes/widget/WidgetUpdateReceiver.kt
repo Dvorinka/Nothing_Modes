@@ -24,6 +24,10 @@ class WidgetUpdateReceiver : BroadcastReceiver() {
             try {
                 runCatching { NothingModesWidget().updateAll(context) }
                 runCatching { SingleAutomationWidget().updateAll(context) }
+                runCatching { CycleWidget().updateAll(context) }
+                runCatching { UltraDimWidget().updateAll(context) }
+                runCatching { ScreenTimeoutWidget().updateAll(context) }
+                runCatching { BrightnessWidget().updateAll(context) }
             } finally {
                 pending.finish()
             }

@@ -9,6 +9,16 @@ import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import com.tdvorak.nothingmodes.R
 import com.tdvorak.nothingmodes.capabilities.controllers.UltraDimController
+import com.tdvorak.nothingmodes.quicksettings.cycle.CycleActions
+import com.tdvorak.nothingmodes.quicksettings.cycle.CycleEngine
+import com.tdvorak.nothingmodes.quicksettings.cycle.CycleSpec
+import com.tdvorak.nothingmodes.quicksettings.cycle.CycleTilePrefs
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Quick Settings tile for the ultra-dim overlay. Each tap cycles
@@ -51,16 +61,30 @@ class UltraDimTileService : TileService() {
             // A paused dimmer is already at the level the user chose; tapping
             // the tile is the escape hatch back to exactly that level.
             UltraDimController.resumePause(this)
+            updateTile()
         } else {
-            val current = UltraDimController.percent
-            val next = steps.firstOrNull { it > current } ?: 0
-            if (next == 0) {
-                UltraDimController.hide(this)
-            } else {
-                UltraDimController.show(this, next)
+            // Same cycle engine as the other tiles so long-press edits
+            // (steps, reset, full editor) take effect here too.
+            scope.launch {
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                        val key = CycleTilePrefs.builtinKey(CycleActions.ultraDim.id)
+                        val spec =
+                            CycleTilePrefs.load(this@UltraDimTileService, key)
+                                ?: CycleSpec(CycleActions.ultraDim.id, CycleActions.ultraDim.defaultSteps)
+                        CycleEngine.advance(this@UltraDimTileService, spec, key)
+                    }
+                }
+                updateTile()
             }
         }
-        updateTile()
+    }
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    override fun onDestroy() {
+        scope.cancel()
+        super.onDestroy()
     }
 
     private fun formatPauseMinutes(remainingMillis: Long): String =

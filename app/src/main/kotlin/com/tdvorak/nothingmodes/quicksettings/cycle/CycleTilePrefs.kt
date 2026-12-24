@@ -80,6 +80,7 @@ object CycleTilePrefs {
         listOf(
             ScreenTimeoutTileService::class.java,
             BrightnessTileService::class.java,
+            com.tdvorak.nothingmodes.quicksettings.UltraDimTileService::class.java,
         )
 
     private fun prefs(context: Context): SharedPreferences =

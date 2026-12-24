@@ -30,6 +30,7 @@ import com.tdvorak.nothingmodes.capabilities.controllers.UltraDimController
 import com.tdvorak.nothingmodes.quicksettings.cycle.CycleActions
 import com.tdvorak.nothingmodes.quicksettings.cycle.CycleEngine
 import com.tdvorak.nothingmodes.quicksettings.cycle.CycleSpec
+import com.tdvorak.nothingmodes.quicksettings.cycle.CycleTilePrefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -43,15 +44,16 @@ class UltraDimWidget : GlanceAppWidget() {
         context: Context,
         id: GlanceId,
     ) {
-        val action = CycleActions.ultraDim
-        val spec = CycleSpec(action.id, action.defaultSteps)
-        val permissionFix = action.permissionFix(context)
-
         var main: String? = null
         var hint: String? = null
-        if (permissionFix == null) {
-            withContext(Dispatchers.IO) {
-                runCatching {
+        var permissionFix: Intent? = null
+        runCatching {
+            val action = CycleActions.ultraDim
+            permissionFix = action.permissionFix(context)
+            if (permissionFix == null) {
+                withContext(Dispatchers.IO) {
+                    val key = CycleTilePrefs.builtinKey(action.id)
+                    val spec = CycleTilePrefs.load(context, key) ?: CycleSpec(action.id, action.defaultSteps)
                     val current = action.current(context)
                     val next = CycleEngine.nextValue(current, spec.steps)
                     main = current?.let { action.format(it) }
@@ -146,7 +148,9 @@ class UltraDimWidgetAction : ActionCallback {
                 if (UltraDimController.isTimedPauseActive) {
                     UltraDimController.resumePause(context)
                 } else {
-                    CycleEngine.advance(context, CycleSpec(action.id, action.defaultSteps))
+                    val key = CycleTilePrefs.builtinKey(action.id)
+                    val spec = CycleTilePrefs.load(context, key) ?: CycleSpec(action.id, action.defaultSteps)
+                    CycleEngine.advance(context, spec, key)
                 }
             }
         }

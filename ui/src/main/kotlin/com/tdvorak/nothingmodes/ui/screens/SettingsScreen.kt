@@ -1175,13 +1175,13 @@ fun SettingsScreen(
 
                     if (showMoreSettings) {
                     // ── Notifications ─────────────────────────────────────────
-                    NothingSectionHeader(text = "Default notification rules")
+                    NothingSectionHeader(text = "Default notifications")
                     NothingCardLarge {
                         val notificationPrefs = remember { NotificationPreferences(context) }
                         var defaultRules by remember { mutableStateOf(notificationPrefs.getDefaultRules()) }
 
                         Text(
-                            text = "When a mode should notify you - the default for modes that haven't set their own timing.",
+                            text = "Quick controls are on by default — a quiet card in the shade to pause, stop or end a mode. No 'mode ran' pop-up. Add extra heads-ups below only if you want them, or remove Controls to silence everything.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontFamily = NothingFonts.mono(),
@@ -1310,11 +1310,14 @@ fun SettingsScreen(
                             title = "Setup Guide",
                             onClick = onOnboarding,
                         )
-                        NothingDivider()
-                        NothingListRow(
-                            title = "Glyph Preview",
-                            onClick = onGlyphPreview,
-                        )
+                        val glyphCaps = caps
+                        if (glyphCaps?.hasGlyphLightStripe == true || glyphCaps?.hasGlyphMatrix == true) {
+                            NothingDivider()
+                            NothingListRow(
+                                title = "Glyph Preview",
+                                onClick = onGlyphPreview,
+                            )
+                        }
                         NothingDivider()
                         NothingListRow(
                             title = "Notification Log",

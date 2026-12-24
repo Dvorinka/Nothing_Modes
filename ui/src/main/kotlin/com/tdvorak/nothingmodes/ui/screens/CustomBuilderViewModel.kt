@@ -165,6 +165,9 @@ class CustomBuilderViewModel
         private val _dryRunDiagnostics = MutableStateFlow<AutomationDiagnostics?>(null)
         val dryRunDiagnostics: StateFlow<AutomationDiagnostics?> = _dryRunDiagnostics.asStateFlow()
 
+        private val _dryRunTriggerPass = MutableStateFlow<Boolean?>(null)
+        val dryRunTriggerPass: StateFlow<Boolean?> = _dryRunTriggerPass.asStateFlow()
+
         private val _allAutomations = MutableStateFlow<List<Automation>>(emptyList())
         val allAutomations: StateFlow<List<Automation>> = _allAutomations.asStateFlow()
 
@@ -184,6 +187,7 @@ class CustomBuilderViewModel
 
         fun clearDryRun() {
             _dryRunDiagnostics.value = null
+            _dryRunTriggerPass.value = null
         }
 
         fun runDryRun() {
@@ -209,6 +213,12 @@ class CustomBuilderViewModel
                     val all = withContext(Dispatchers.IO) { store.all() }
                     _allAutomations.value = all
                     _dryRunDiagnostics.value = engine.evaluateDiagnostics(candidate, live, all)
+                    _dryRunTriggerPass.value =
+                        circuitTriggerPass(
+                            candidate.trigger,
+                            CircuitScenario(timeMinutes = currentLocalMinutes()),
+                            CircuitScenario(),
+                        )
                 }
             }
         }
@@ -416,6 +426,48 @@ class CustomBuilderViewModel
 
         fun updateType(type: AutomationType) {
             _state.value = _state.value.copy(type = type, typeChosen = true)
+        }
+
+        fun useAutoType() {
+            val s = _state.value
+            val next = s.copy(type = s.derivedType(), typeChosen = false)
+            mutateState(next)
+        }
+
+        /**
+         * Smart split: save the current steps as a reusable Routine and
+         * replace them in this automation with one Run routine step. The
+         * caller's state stays dirty so Save still persists the wrapper link.
+         */
+        fun splitActionsIntoRoutine(onDone: (String) -> Unit) {
+            val s = _state.value
+            val routineActions = s.actions
+            if (routineActions.size < 2) return
+            viewModelScope.launch {
+                runCatching {
+                    val routineId = AutomationId("auto-routine-${System.currentTimeMillis()}")
+                    val routineName = "${s.name.ifBlank { "Untitled" }} steps"
+                    val routine =
+                        Automation(
+                            id = routineId,
+                            name = routineName,
+                            type = AutomationType.ROUTINE,
+                            createdBy = CreatedBy.USER,
+                            status = AutomationStatus.ARMED,
+                            trigger = Trigger.Manual,
+                            actions = routineActions,
+                            enabled = true,
+                            quickAction = true,
+                            priority = s.priority,
+                            tags = s.tags,
+                            schemaVersion = requiredSchemaVersion(routineActions, emptyList(), s.tags, null),
+                        )
+                    store.save(routine)
+                    WidgetRefreshHelper.refresh(context)
+                    mutateState(s.copy(actions = listOf(Action.RunMode(routineId.value))))
+                    onDone("Routine \"$routineName\" saved — save this automation to link it")
+                }.onFailure { _saveError.value = it.message ?: "Could not split into a routine" }
+            }
         }
 
         /** Apply the creation sheet's Mode/Routine choice once to a pristine new builder. */

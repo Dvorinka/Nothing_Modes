@@ -98,6 +98,30 @@ class CircuitPresentationTest {
     }
 
     @Test
+    fun `time window trigger is met inside the overnight window and red outside`() {
+        val trigger = Trigger.TimeWindow("22:00", "06:50", "UTC")
+        assertEquals(true, circuitTriggerPass(trigger, CircuitScenario(timeMinutes = 22 * 60 + 30), CircuitScenario()))
+        assertEquals(true, circuitTriggerPass(trigger, CircuitScenario(timeMinutes = 6 * 60 + 49), CircuitScenario()))
+        assertEquals(false, circuitTriggerPass(trigger, CircuitScenario(timeMinutes = 14 * 60), CircuitScenario()))
+        assertEquals(false, circuitTriggerPass(trigger, CircuitScenario(timeMinutes = 6 * 60 + 50), CircuitScenario()))
+    }
+
+    @Test
+    fun `time window condition evaluates simulated time`() {
+        val condition = Condition.TimeWindow("22:00", "06:50", "UTC")
+        assertEquals(true, circuitConditionPass(condition, CircuitScenario(timeMinutes = 23 * 60), CircuitScenario()))
+        assertEquals(false, circuitConditionPass(condition, CircuitScenario(timeMinutes = 12 * 60), CircuitScenario()))
+    }
+
+    @Test
+    fun `time window test chips pick an inside and an outside minute`() {
+        val inside = windowInsideMinutes("22:00", "06:50")!!
+        val outside = windowOutsideMinutes("22:00", "06:50")!!
+        assertEquals(true, circuitConditionPass(Condition.TimeWindow("22:00", "06:50", "UTC"), CircuitScenario(timeMinutes = inside), CircuitScenario()))
+        assertEquals(false, circuitConditionPass(Condition.TimeWindow("22:00", "06:50", "UTC"), CircuitScenario(timeMinutes = outside), CircuitScenario()))
+    }
+
+    @Test
     fun `time window trigger type label reads Time window`() {
         assertEquals("Time window", triggerTypeLabel(Trigger.TimeWindow("06:00", "18:00", "UTC"), testUnits()))
     }

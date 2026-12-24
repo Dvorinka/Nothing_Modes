@@ -70,6 +70,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -92,6 +93,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import com.tdvorak.nothingmodes.capabilities.CapabilitiesCache
 import com.tdvorak.nothingmodes.capabilities.CapabilityResolver
 import com.tdvorak.nothingmodes.capabilities.DeviceCapabilities
+import com.tdvorak.nothingmodes.data.prefs.NotificationPreferences
 import com.tdvorak.nothingmodes.engine.model.Action
 import com.tdvorak.nothingmodes.engine.model.ActionErrorPolicy
 import com.tdvorak.nothingmodes.engine.model.Automation
@@ -103,6 +105,7 @@ import com.tdvorak.nothingmodes.engine.model.CapabilityRequirements
 import com.tdvorak.nothingmodes.engine.model.Condition
 import com.tdvorak.nothingmodes.engine.model.CreatedBy
 import com.tdvorak.nothingmodes.engine.model.DayOfWeek
+import com.tdvorak.nothingmodes.engine.model.NotifyRule
 import com.tdvorak.nothingmodes.engine.model.ScreenState
 import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.model.actionDescription
@@ -156,6 +159,7 @@ import com.tdvorak.nothingmodes.ui.util.collectBuilderResult
 import com.tdvorak.nothingmodes.ui.util.numericStateLabel
 import com.tdvorak.nothingmodes.ui.util.rememberUnits
 import com.tdvorak.nothingmodes.ui.util.requirementBadges
+import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import sh.calvin.reorderable.ReorderableColumn
@@ -187,8 +191,10 @@ fun CustomAutomationBuilderScreen(
     val pendingDraft by viewModel.pendingDraft.collectAsState()
     val canUndo by viewModel.canUndo.collectAsState()
     val dryRunDiagnostics by viewModel.dryRunDiagnostics.collectAsState()
+    val dryRunTriggerPass by viewModel.dryRunTriggerPass.collectAsState()
     val allAutomations by viewModel.allAutomations.collectAsState()
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var tagsText by rememberSaveable(automationId) { mutableStateOf("") }
     var pinnedToDeck by remember(automationId) {
         mutableStateOf(automationId?.let { QuickDeckPrefs.isPinned(context, it) } ?: false)
@@ -374,12 +380,17 @@ fun CustomAutomationBuilderScreen(
                             },
                         )
                     }
+                    val type = state.effectiveType()
+                    val typeAdvice =
+                        remember(state.trigger, state.endActions) {
+                            adviseAutomationType(state.trigger, state.endActions)
+                        }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        val type = state.effectiveType()
+                        NothingFilterChip("Auto", !state.typeChosen, { viewModel.useAutoType() })
                         NothingFilterChip("Mode", type == AutomationType.MODE, { viewModel.updateType(AutomationType.MODE) })
                         NothingFilterChip("Routine", type == AutomationType.ROUTINE, { viewModel.updateType(AutomationType.ROUTINE) })
                         Spacer(Modifier.weight(1f))
@@ -387,6 +398,51 @@ fun CustomAutomationBuilderScreen(
                             NothingMicroTag(
                                 text = if (resolution.canRun) "Ready on phone" else "Needs setup",
                                 tone = if (resolution.canRun) NothingBadgeTone.GREEN else NothingBadgeTone.AMBER,
+                            )
+                        }
+                    }
+                    if (!state.typeChosen) {
+                        Text(
+                            text = typeAdvice.reason,
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontFamily = NothingFonts.mono(),
+                        )
+                    }
+                    val split =
+                        remember(state.name, state.actions, type) {
+                            splitSuggestion(state.name, state.actions, type)
+                        }
+                    if (split != null) {
+                        NothingCardCompact(Modifier.fillMaxWidth()) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                NothingEyebrow("Smart split")
+                                NothingMicroTag("${split.actionCount} reusable steps", tone = NothingBadgeTone.AMBER)
+                            }
+                            Spacer(Modifier.height(3.dp))
+                            Text(
+                                text = "Reuse these steps as a routine",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                text = split.detail,
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            NothingCompactPillButton(
+                                text = "Split into routine",
+                                onClick = {
+                                    viewModel.splitActionsIntoRoutine { msg ->
+                                        scope.launch { snackbarHostState.showSnackbar(msg) }
+                                    }
+                                },
+                                active = true,
                             )
                         }
                     }
@@ -1045,9 +1101,19 @@ fun CustomAutomationBuilderScreen(
                             fontFamily = NothingFonts.mono(),
                             modifier = Modifier.padding(top = 10.dp, bottom = 4.dp),
                         )
+                        val defaultNotifySummary =
+                            remember {
+                                val defaults = NotificationPreferences(context).getDefaultRules()
+                                when {
+                                    defaults.isEmpty() -> "Default: notifications off"
+                                    defaults.all { it == NotifyRule.Controls } -> "Default: quick controls only"
+                                    else -> "Default: ${defaults.size} rule${if (defaults.size == 1) "" else "s"} - adding one below overrides the default"
+                                }
+                            }
                         NotifyRulesEditor(
                             rules = state.notifyRules,
                             onChange = viewModel::updateNotifyRules,
+                            emptyLabel = defaultNotifySummary,
                         )
                     }
                 }
@@ -1081,10 +1147,11 @@ fun CustomAutomationBuilderScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            if (!diag.allConditionsMet) NothingRedDot(size = 7f)
-                            if (!diag.allConditionsMet) Spacer(modifier = Modifier.width(NothingSpacing.sm))
+                            val dryRunBlocked = !diag.allConditionsMet || dryRunTriggerPass == false
+                            if (dryRunBlocked) NothingRedDot(size = 7f)
+                            if (dryRunBlocked) Spacer(modifier = Modifier.width(NothingSpacing.sm))
                             Text(
-                                text = if (diag.allConditionsMet) "Dry run: ready to fire" else "Dry run: blocked",
+                                text = if (!dryRunBlocked) "Dry run: ready to fire" else "Dry run: blocked",
                                 style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp),
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurface,
@@ -1100,6 +1167,16 @@ fun CustomAutomationBuilderScreen(
                         )
                     }
                     Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                    dryRunTriggerPass?.let { pass ->
+                        Text(
+                            text = if (pass) "TRIGGER  MET" else "TRIGGER  NOT MET — will not fire right now",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (pass) MaterialTheme.colorScheme.onSurface else NothingColors.accent,
+                            fontFamily = NothingFonts.mono(),
+                            modifier = Modifier.padding(vertical = 2.dp),
+                        )
+                        Spacer(modifier = Modifier.height(NothingSpacing.xs))
+                    }
                     if (diag.conditions.isNotEmpty()) {
                         Text(
                             text = "CONDITIONS",

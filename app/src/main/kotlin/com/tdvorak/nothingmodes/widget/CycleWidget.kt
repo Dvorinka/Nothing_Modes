@@ -49,46 +49,47 @@ class CycleWidget : GlanceAppWidget() {
         context: Context,
         id: GlanceId,
     ) {
-        val appWidgetId =
-            runCatching {
-                GlanceAppWidgetManager(context).getAppWidgetId(id)
-            }.getOrDefault(AppWidgetManager.INVALID_APPWIDGET_ID)
-
-        val key = CycleTilePrefs.widgetKey(appWidgetId)
-        val spec = CycleTilePrefs.load(context, key)
-        val action = spec?.let { CycleActions.byId(it.actionId) }
-        val ready = action != null && action.permissionFix(context) == null
-
-        // Resolve display strings here — Glance content is not suspend-friendly.
+        var appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
+        var label = "CYCLE"
         var main: String? = null
         var hint: String? = null
-        if (spec != null && action != null && ready) {
-            withContext(Dispatchers.IO) {
-                runCatching {
+        var action: com.tdvorak.nothingmodes.quicksettings.cycle.CycleAction? = null
+        runCatching {
+            appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
+            val key = CycleTilePrefs.widgetKey(appWidgetId)
+            val spec = CycleTilePrefs.load(context, key)
+            val resolvedAction = spec?.let { CycleActions.byId(it.actionId) }
+            action = resolvedAction
+            label = resolvedAction?.label?.uppercase() ?: "CYCLE"
+            val ready = resolvedAction != null && resolvedAction.permissionFix(context) == null
+
+            // Resolve display strings here — Glance content is not suspend-friendly.
+            if (spec != null && resolvedAction != null && ready) {
+                withContext(Dispatchers.IO) {
                     val steps = CycleEngine.steps(context, spec)
-                    val current = action.current(context) ?: CycleTilePrefs.cursor(context, key)
+                    val current = resolvedAction.current(context) ?: CycleTilePrefs.cursor(context, key)
                     val next = CycleEngine.nextValue(current, steps)
-                    if (action.showsNext) {
-                        main = next?.let { action.describe(context, it) } ?: "None armed"
+                    if (resolvedAction.showsNext) {
+                        main = next?.let { resolvedAction.describe(context, it) } ?: "None armed"
                         hint = if (next != null) "tap to run" else null
                     } else {
-                        main = current?.let { action.describe(context, it) }
+                        main = current?.let { resolvedAction.describe(context, it) }
                         hint =
-                            if (action == CycleActions.ultraDim && UltraDimController.isTimedPauseActive) {
+                            if (resolvedAction == CycleActions.ultraDim && UltraDimController.isTimedPauseActive) {
                                 val minutes = ((UltraDimController.pauseRemainingMillis() + 59_999L) / 60_000L).coerceAtLeast(1L)
                                 "paused - ${minutes}m left"
                             } else {
-                                next?.let { "next: ${action.describe(context, it)}" }
+                                next?.let { "next: ${resolvedAction.describe(context, it)}" }
                             }
                     }
                 }
             }
         }
-        val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+        val launchIntent = launchIntentFor(context)
 
         provideContent {
             CycleWidgetContent(
-                label = action?.label?.uppercase() ?: "CYCLE",
+                label = label,
                 main = main,
                 hint = hint,
                 action = action,
@@ -114,13 +115,23 @@ private fun CycleWidgetContent(
     val accent = ColorProvider(day = Color(0xFFD71921), night = Color(0xFFD71921))
     val context = androidx.glance.LocalContext.current
 
-    // Unconfigured or permission-blocked widgets open the app instead of
-    // pretending a tap did something.
+    // Unconfigured widgets open their own config activity instead of a dead
+    // tap; permission-blocked ones open the fix, configured ones run.
     val tapModifier =
         when {
             action == null ->
-                launchIntent?.let { GlanceModifier.clickable(actionStartActivity(it)) }
-                    ?: GlanceModifier
+                if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                    GlanceModifier.clickable(
+                        actionStartActivity(
+                            Intent(context, CycleWidgetConfigActivity::class.java)
+                                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                        ),
+                    )
+                } else {
+                    launchIntent?.let { GlanceModifier.clickable(actionStartActivity(it)) }
+                        ?: GlanceModifier
+                }
             else -> {
                 val fix = action.permissionFix(context)
                 if (fix != null) {

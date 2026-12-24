@@ -37,7 +37,6 @@ import androidx.glance.unit.ColorProvider as GlanceColorProvider
 import com.tdvorak.nothingmodes.automation.quickactions.QuickActionTrigger
 import com.tdvorak.nothingmodes.engine.model.Automation
 import com.tdvorak.nothingmodes.engine.model.AutomationStatus
-import dagger.hilt.EntryPoints
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -48,12 +47,12 @@ class NothingModesWidget : GlanceAppWidget() {
         context: Context,
         id: GlanceId,
     ) {
-        val entryPoint = EntryPoints.get(context.applicationContext, WidgetEntryPoint::class.java)
-        val store = entryPoint.automationStore()
-
+        // Every step is defensive: a throw before provideContent leaves the
+        // launcher stuck on the Glance loading layout forever.
         val automations =
             withContext(Dispatchers.IO) {
                 runCatching {
+                    val store = widgetEntryPoint(context)?.automationStore() ?: return@runCatching emptyList()
                     store
                         .all()
                         .filter {
@@ -63,7 +62,7 @@ class NothingModesWidget : GlanceAppWidget() {
                 }.getOrDefault(emptyList())
             }
 
-        val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+        val launchIntent = launchIntentFor(context)
 
         provideContent {
             NothingModesWidgetContent(automations, launchIntent)
