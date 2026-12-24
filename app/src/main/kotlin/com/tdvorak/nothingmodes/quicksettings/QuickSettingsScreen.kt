@@ -1,8 +1,5 @@
 package com.tdvorak.nothingmodes.quicksettings
 
-import com.tdvorak.nothingmodes.ui.theme.NothingToggle
-import com.tdvorak.nothingmodes.ui.theme.NothingShapes
-import com.tdvorak.nothingmodes.ui.theme.NothingDragHandle
 import androidx.compose.ui.draw.clip
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.ModalBottomSheet
@@ -16,9 +13,11 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.provider.Settings
+import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,14 +34,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.WbSunny
-import androidx.compose.material.icons.outlined.Settings as SettingsIcon
 import androidx.compose.material3.Icon as ComposeIcon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -57,7 +58,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.tdvorak.nothingmodes.R
+import com.tdvorak.nothingmodes.capabilities.CapabilityDetector
 import com.tdvorak.nothingmodes.capabilities.controllers.ControllerResult
 import com.tdvorak.nothingmodes.quicksettings.cycle.BrightnessTileService
 import com.tdvorak.nothingmodes.quicksettings.cycle.CycleAction
@@ -75,17 +80,24 @@ import com.tdvorak.nothingmodes.ui.theme.NothingCircleIconButton
 import com.tdvorak.nothingmodes.ui.theme.NothingColors
 import com.tdvorak.nothingmodes.ui.theme.NothingCompactPillButton
 import com.tdvorak.nothingmodes.ui.theme.NothingDivider
+import com.tdvorak.nothingmodes.ui.theme.NothingDragHandle
 import com.tdvorak.nothingmodes.ui.theme.NothingEyebrow
 import com.tdvorak.nothingmodes.ui.theme.NothingFonts
 import com.tdvorak.nothingmodes.ui.theme.NothingIconCircle
 import com.tdvorak.nothingmodes.ui.theme.NothingListRow
 import com.tdvorak.nothingmodes.ui.theme.NothingRedDot
 import com.tdvorak.nothingmodes.ui.theme.NothingSectionHeader
+import com.tdvorak.nothingmodes.ui.theme.NothingShapes
 import com.tdvorak.nothingmodes.ui.theme.NothingSpacing
 import com.tdvorak.nothingmodes.ui.theme.NothingStatusDot
 import com.tdvorak.nothingmodes.ui.theme.NothingTopBar
+import com.tdvorak.nothingmodes.ui.theme.NothingToggle
+import com.tdvorak.nothingmodes.widget.BrightnessWidgetReceiver
 import com.tdvorak.nothingmodes.widget.CycleWidgetConfigActivity
 import com.tdvorak.nothingmodes.widget.CycleWidgetReceiver
+import com.tdvorak.nothingmodes.widget.NothingModesWidgetReceiver
+import com.tdvorak.nothingmodes.widget.ScreenTimeoutWidgetReceiver
+import com.tdvorak.nothingmodes.widget.UltraDimWidgetReceiver
 import java.util.concurrent.Executor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -100,10 +112,26 @@ private data class TileInfo(
     val editKey: String? = null,
 )
 
+private data class WidgetInfo(
+    val label: String,
+    val description: String,
+    val receiver: Class<*>,
+)
+
 /** Catalog of every surface the app offers in Quick Settings and the launcher. */
 @Composable
 fun QuickSettingsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var refreshTick by remember { mutableIntStateOf(0) }
+    DisposableEffect(lifecycleOwner) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) refreshTick++
+            }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     val tiles =
         listOf(
@@ -112,6 +140,7 @@ fun QuickSettingsScreen(onBack: () -> Unit) {
                 "Dims below the hardware minimum. Taps cycle 25% -> 50% -> 75% -> off. A persistent notification follows while a mode owns it.",
                 UltraDimTileService::class.java,
                 R.drawable.ic_tile_ultra_dim,
+                editKey = CycleTilePrefs.builtinKey(CycleActions.ultraDim.id),
             ),
             TileInfo(
                 "Screen timeout",
@@ -129,13 +158,45 @@ fun QuickSettingsScreen(onBack: () -> Unit) {
             ),
         )
 
+    val widgets =
+        listOf(
+            WidgetInfo(
+                "Quick actions",
+                "A list of armed modes - tap a row to run it.",
+                NothingModesWidgetReceiver::class.java,
+            ),
+            WidgetInfo(
+                "Cycle control",
+                "Pick any cycle action and its steps, like a Quick Settings tile on your home screen.",
+                CycleWidgetReceiver::class.java,
+            ),
+            WidgetInfo(
+                "Ultra dim",
+                "One tap cycles dim levels; shows the current level.",
+                UltraDimWidgetReceiver::class.java,
+            ),
+            WidgetInfo(
+                "Screen timeout",
+                "One tap cycles the timeout steps you picked for the tile.",
+                ScreenTimeoutWidgetReceiver::class.java,
+            ),
+            WidgetInfo(
+                "Brightness",
+                "One tap cycles the brightness steps you picked for the tile.",
+                BrightnessWidgetReceiver::class.java,
+            ),
+        )
+
+    val refreshed = refreshTick
     val widgetIds =
-        runCatching {
-            context
-                .getSystemService(AppWidgetManager::class.java)
-                ?.getAppWidgetIds(ComponentName(context, CycleWidgetReceiver::class.java))
-                ?.toList()
-        }.getOrNull().orEmpty()
+        remember(refreshed) {
+            runCatching {
+                context
+                    .getSystemService(AppWidgetManager::class.java)
+                    ?.getAppWidgetIds(ComponentName(context, CycleWidgetReceiver::class.java))
+                    ?.toList()
+            }.getOrNull().orEmpty()
+        }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -171,7 +232,9 @@ fun QuickSettingsScreen(onBack: () -> Unit) {
                 text =
                     "Tiles live in the system shade: pull down twice, tap the edit " +
                         "(pencil) icon and drag a tile up. Each tap on a cycle tile " +
-                        "applies the next step, then wraps around.",
+                        "applies the next step, then wraps around. Hold any tile to " +
+                        "open its small edit menu - toggle steps, add it to the shade " +
+                        "or pin a matching home widget right there.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -181,12 +244,22 @@ fun QuickSettingsScreen(onBack: () -> Unit) {
             NothingCard {
                 tiles.forEachIndexed { index, tile ->
                     if (index > 0) NothingDivider()
+                    val spec = tile.editKey?.let { CycleTilePrefs.load(context, it) }
+                    val summary =
+                        tile.editKey?.let { key ->
+                            val action = spec?.let { CycleActions.byId(it.actionId) }
+                            if (action != null && !action.usesDynamicSteps) {
+                                tile.description + " Steps: " + spec.steps.joinToString(" -> ") { action.format(it) }
+                            } else {
+                                tile.description
+                            }
+                        } ?: tile.description
                     NothingListRow(
                         title = tile.label,
-                        subtitle = tile.description,
+                        subtitle = summary,
                         onClick =
                             tile.editKey?.let { key ->
-                                { openTileEditor(context, key, tile.label) }
+                                { openTileEditor(context, key, tile.label, quick = true) }
                             },
                         leading = {
                             NothingIconCircle(size = 40f) {
@@ -205,17 +278,49 @@ fun QuickSettingsScreen(onBack: () -> Unit) {
 
             NothingSectionHeader(text = "Custom tiles")
             NothingCard {
+                val freeSlot = (1..CycleTilePrefs.SLOT_COUNT).firstOrNull { slot ->
+                    CycleTilePrefs.load(context, CycleTilePrefs.tileKey(slot)) == null
+                }
+                NothingListRow(
+                    title = "New custom tile",
+                    subtitle =
+                        if (freeSlot != null) {
+                            "Pick any cycle action - DND, scene, media volume, a mode runner - and add it straight to the shade."
+                        } else {
+                            "All ${CycleTilePrefs.SLOT_COUNT} custom slots are in use. Tap a slot to edit it."
+                        },
+                    onClick = {
+                        val slot = freeSlot ?: 1
+                        openTileEditor(
+                            context,
+                            CycleTilePrefs.tileKey(slot),
+                            "New custom tile",
+                            addToShade = true,
+                        )
+                    },
+                    trailing = {
+                        NothingCompactPillButton(text = "New", onClick = {
+                            val slot = freeSlot ?: 1
+                            openTileEditor(
+                                context,
+                                CycleTilePrefs.tileKey(slot),
+                                "New custom tile",
+                                addToShade = true,
+                            )
+                        })
+                    },
+                )
                 for (slot in 1..CycleTilePrefs.SLOT_COUNT) {
-                    if (slot > 1) NothingDivider()
+                    NothingDivider()
                     val spec = CycleTilePrefs.load(context, CycleTilePrefs.tileKey(slot))
                     val action = spec?.let { CycleActions.byId(it.actionId) }
                     NothingListRow(
-                        title = "Custom tile $slot",
+                        title = action?.label ?: "Custom tile $slot",
                         subtitle =
                             when {
                                 spec == null || action == null ->
-                                    "Not set. Tap to pick an action and steps."
-                                action.usesDynamicSteps -> action.label
+                                    "Empty slot. Tap to pick an action and steps."
+                                action.usesDynamicSteps -> "Cycles armed manual automations"
                                 else ->
                                     action.label +
                                         " - " +
@@ -226,16 +331,17 @@ fun QuickSettingsScreen(onBack: () -> Unit) {
                                 context,
                                 CycleTilePrefs.tileKey(slot),
                                 "Custom tile $slot",
+                                quick = true,
                             )
                         },
                         trailing = {
                             AddTileButton(
                                 context,
                                 TileInfo(
-                                    "Custom tile $slot",
+                                    action?.label ?: "Custom tile $slot",
                                     "",
                                     CycleTilePrefs.customTileClasses()[slot - 1],
-                                    R.drawable.ic_tile_cycle,
+                                    action?.iconRes ?: R.drawable.ic_tile_cycle,
                                 ),
                             )
                         },
@@ -245,18 +351,24 @@ fun QuickSettingsScreen(onBack: () -> Unit) {
 
             NothingSectionHeader(text = "Home screen")
             NothingCard {
-                NothingListRow(
-                    title = "Cycle widget",
-                    subtitle =
-                        "Same tap-to-cycle engine on your home screen. Pin it, " +
-                            "then pick the action and steps.",
-                    trailing = { PinWidgetButton(context) },
-                    onClick = { pinCycleWidget(context) },
-                )
+                widgets.forEachIndexed { index, widget ->
+                    if (index > 0) NothingDivider()
+                    NothingListRow(
+                        title = widget.label,
+                        subtitle = widget.description,
+                        trailing = {
+                            NothingCompactPillButton(
+                                text = "Pin",
+                                onClick = { pinWidget(context, widget.receiver, widget.label) },
+                            )
+                        },
+                        onClick = { pinWidget(context, widget.receiver, widget.label) },
+                    )
+                }
                 widgetIds.forEachIndexed { index, id ->
                     NothingDivider()
                     NothingListRow(
-                        title = "Cycle widget ${index + 1}",
+                        title = "Cycle control ${index + 1}",
                         subtitle =
                             CycleTilePrefs
                                 .load(context, CycleTilePrefs.widgetKey(id))
@@ -283,18 +395,31 @@ internal fun ShowcaseCycleControls(
     onOpenQuickSettings: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    val actions = remember { listOf(CycleActions.screenTimeout, CycleActions.brightness, CycleActions.glyph, CycleActions.dnd) }
+    val caps = remember {
+        runCatching { CapabilityDetector(context.applicationContext).detect() }.getOrNull()
+    }
+    val hasGlyph = caps == null || caps.hasGlyphLightStripe || caps.hasGlyphMatrix
+    val actions =
+        remember(hasGlyph) {
+            listOf(
+                CycleActions.screenTimeout,
+                CycleActions.brightness,
+                CycleActions.ultraDim,
+            ) + (if (hasGlyph) listOf(CycleActions.glyph) else emptyList()) +
+                listOf(CycleActions.dnd)
+        }
     Column(
         Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             NothingEyebrow("Quick Settings tiles")
-            NothingEyebrow("Tap cycle - gear edit", color = NothingColors.muted)
+            NothingEyebrow("Tap cycle - hold to edit", color = NothingColors.muted)
         }
         actions.chunked(2).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 row.forEach { action -> ShowcaseCycleTile(action, Modifier.weight(1f)) }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
             }
         }
         if (showWidget) {
@@ -321,12 +446,12 @@ internal fun ShowcaseCycleControls(
                         }
                         Column {
                             Text(
-                                text = "Home widget preview",
+                                text = "Home widgets",
                                 style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
                             Text(
-                                text = "Glance 2x2: live controls + Ultra Dim",
+                                text = "Live controls, Ultra dim, Timeout, Brightness + cycle",
                                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
@@ -335,7 +460,9 @@ internal fun ShowcaseCycleControls(
                         }
                     }
                     Spacer(Modifier.width(8.dp))
-                    NothingCompactPillButton("Pin", { pinCycleWidget(context) })
+                    NothingCompactPillButton("Pin", {
+                        pinWidget(context, CycleWidgetReceiver::class.java, "Cycle control")
+                    })
                 }
             }
         }
@@ -358,7 +485,7 @@ private fun ShowcaseCycleTile(action: CycleAction, modifier: Modifier = Modifier
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
                 steps = CycleTilePrefs.load(context, key)?.steps ?: action.defaultSteps
-                scope.launch { current = withContext(Dispatchers.IO) { action.current(context) } }
+                scope.launch { current = withContext(Dispatchers.IO) { runCatching { action.current(context) }.getOrNull() } }
             }
         }
         lifecycle.addObserver(observer)
@@ -370,6 +497,7 @@ private fun ShowcaseCycleTile(action: CycleAction, modifier: Modifier = Modifier
         when (action.id) {
             "screen_timeout" -> "TIMEOUT"
             "brightness" -> "BRIGHT"
+            "ultra_dim" -> "DIM"
             "glyph" -> "GLYPH"
             "dnd" -> "DND"
             else -> action.label.uppercase()
@@ -587,11 +715,15 @@ private fun openTileEditor(
     context: Context,
     key: String,
     title: String,
+    quick: Boolean = false,
+    addToShade: Boolean = false,
 ) {
     context.startActivity(
         Intent(context, TileConfigActivity::class.java)
             .putExtra(TileConfigActivity.EXTRA_KEY, key)
-            .putExtra(TileConfigActivity.EXTRA_TITLE, title),
+            .putExtra(TileConfigActivity.EXTRA_TITLE, title)
+            .putExtra(TileConfigActivity.EXTRA_QUICK, quick)
+            .putExtra(TileConfigActivity.EXTRA_ADD_TO_SHADE, addToShade),
     )
 }
 
@@ -617,19 +749,24 @@ private fun AddTileButton(
     )
 }
 
-@Composable
-private fun PinWidgetButton(context: Context) {
-    NothingCompactPillButton(text = "Pin", onClick = { pinCycleWidget(context) })
-}
-
-private fun pinCycleWidget(context: Context) {
-    val awm = context.getSystemService(AppWidgetManager::class.java) ?: return
-    if (!awm.isRequestPinAppWidgetSupported) return
+private fun pinWidget(
+    context: Context,
+    receiver: Class<*>,
+    label: String,
+) {
+    val awm = context.getSystemService(AppWidgetManager::class.java)
+    if (awm == null || !awm.isRequestPinAppWidgetSupported) {
+        Toast
+            .makeText(
+                context,
+                "Launcher doesn't support one-tap pinning — add $label from the home screen widget picker.",
+                Toast.LENGTH_LONG,
+            ).show()
+        return
+    }
     runCatching {
-        awm.requestPinAppWidget(
-            ComponentName(context, CycleWidgetReceiver::class.java),
-            null,
-            null,
-        )
+        awm.requestPinAppWidget(ComponentName(context, receiver), null, null)
+    }.onFailure {
+        Toast.makeText(context, "Could not pin $label", Toast.LENGTH_SHORT).show()
     }
 }

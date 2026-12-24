@@ -81,6 +81,8 @@
     <string name="create_mode_or_routine">Create mode or routine</string>
     <string name="create_title">Create</string>
     <string name="create_subtitle">Modes change how your phone behaves. Routines automate what your phone does.</string>
+    <string name="create_auto_title">Auto-detect</string>
+    <string name="create_auto_subtitle">Let the builder pick Mode or Routine from the trigger and steps - override it anytime.</string>
     <string name="create_mode_title">Create mode</string>
     <string name="create_mode_subtitle">Set up a device profile that stays active until it ends or you turn it off.</string>
     <string name="create_routine_title">Create routine</string>

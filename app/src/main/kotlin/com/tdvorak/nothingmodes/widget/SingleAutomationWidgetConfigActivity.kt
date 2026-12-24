@@ -95,10 +95,12 @@ class SingleAutomationWidgetConfigActivity : ComponentActivity() {
                 WidgetConfigScreen(
                     onPick = { automationId ->
                         // Save the selected automation ID for this widget.
+                        // Commit synchronously: the update below must read the
+                        // new id, never the stale prefs from an apply() race.
                         getSharedPreferences("single_widget_prefs", MODE_PRIVATE)
                             .edit()
                             .putString("widget_$appWidgetId", automationId)
-                            .apply()
+                            .commit()
 
                         val resultValue = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
                         setResult(RESULT_OK, resultValue)

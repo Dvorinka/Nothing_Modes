@@ -6,52 +6,122 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.core.content.IntentCompat
+import androidx.lifecycle.lifecycleScope
+import com.tdvorak.nothingmodes.automation.widget.WidgetRefreshHelper
 import com.tdvorak.nothingmodes.quicksettings.cycle.CycleActions
 import com.tdvorak.nothingmodes.quicksettings.cycle.CycleSpec
 import com.tdvorak.nothingmodes.quicksettings.cycle.CycleSpecEditorScreen
 import com.tdvorak.nothingmodes.quicksettings.cycle.CycleTilePrefs
+import com.tdvorak.nothingmodes.ui.theme.NothingModesThemeDynamic
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Editor for one tile's cycle spec — a custom Quick Settings slot or a
  * built-in tile override. Opened from the Quick settings screen, when the
  * user taps an unconfigured custom tile, or via a tile long-press
  * (QS_TILE_PREFERENCES carries the tile's ComponentName in the extras).
+ *
+ * A long-press opens the compact [TileQuickEditSheet] so the tile can be
+ * edited in place; the full editor stays one tap away.
  */
 class TileConfigActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (routeNonCycleTile()) return
         val key = intent.getStringExtra(EXTRA_KEY) ?: keyForTileComponent()
         if (key.isNullOrBlank()) {
             finish()
             return
         }
+        val title = intent.getStringExtra(EXTRA_TITLE) ?: titleFor(key)
+        val hasExistingSpec =
+            CycleTilePrefs.load(this, key) != null ||
+                CycleActions.all.any { CycleTilePrefs.builtinKey(it.id) == key }
+        val openQuick =
+            hasExistingSpec &&
+                (
+                    intent.getBooleanExtra(EXTRA_QUICK, false) ||
+                        (
+                            intent.action == QS_TILE_PREFERENCES_ACTION &&
+                                intent.getStringExtra(EXTRA_KEY) == null
+                        )
+                )
+        val addToShade = intent.getBooleanExtra(EXTRA_ADD_TO_SHADE, false)
+
         enableEdgeToEdge()
         setContent {
-            CycleSpecEditorScreen(
-                title = intent.getStringExtra(EXTRA_TITLE) ?: titleFor(key),
-                initial = CycleTilePrefs.load(this, key) ?: defaultSpecFor(key),
-                onSave = { spec ->
-                    CycleTilePrefs.save(this, key, spec)
-                    finish()
-                },
-                onBack = { finish() },
-            )
+            NothingModesThemeDynamic {
+                var fullEditor by remember { mutableStateOf(!openQuick) }
+                val initial = remember {
+                    CycleTilePrefs.load(this@TileConfigActivity, key)
+                }
+                if (fullEditor) {
+                    CycleSpecEditorScreen(
+                        title = title,
+                        initial = initial,
+                        onSave = { spec ->
+                            saveAndFinish(key, spec, addToShade)
+                        },
+                        onBack = { finish() },
+                    )
+                } else {
+                    val action = CycleActions.byId(initial?.actionId ?: defaultActionId(key))
+                    if (action == null) {
+                        finish()
+                    } else {
+                        var currentValue by remember { mutableStateOf<String?>(null) }
+                        androidx.compose.runtime.LaunchedEffect(action) {
+                            currentValue =
+                                runCatching {
+                                    withContext(Dispatchers.IO) {
+                                        action.current(this@TileConfigActivity) ?: initial?.steps?.firstOrNull()
+                                    }
+                                }.getOrNull()
+                        }
+                        TileQuickEditSheet(
+                            title = title,
+                            action = action,
+                            key = key,
+                            currentSpec = initial,
+                            currentValue = currentValue,
+                            onDismiss = { finish() },
+                            onSave = { spec -> saveAndFinish(key, spec, addToShade) },
+                            onOpenFullEditor = { fullEditor = true },
+                        )
+                    }
+                }
+            }
         }
     }
 
-    /** Tiles outside the cycle system forward to their own settings screen. */
-    private fun routeNonCycleTile(): Boolean {
-        if (intent.getStringExtra(EXTRA_KEY) != null) return false
-        val target =
-            when (tileComponent()?.className?.substringAfterLast('.')) {
-                "UltraDimTileService" -> Intent(this, DimAdjustActivity::class.java)
-                else -> return false
+    private fun saveAndFinish(
+        key: String,
+        spec: CycleSpec?,
+        addToShade: Boolean = false,
+    ) {
+        CycleTilePrefs.save(this, key, spec)
+        WidgetRefreshHelper.refresh(this)
+        if (addToShade) {
+            val action =
+                spec?.let { CycleActions.byId(it.actionId) }
+                    ?: CycleActions.byId(defaultActionId(key))
+                    ?: CycleActions.screenTimeout
+            requestTileAdd(this, key, action)
+        }
+        // Save is async on disk only; in-memory prefs already updated, so the
+        // listening refresh above sees the new spec immediately.
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) {
+                runCatching { CycleTilePrefs.load(this@TileConfigActivity, key) }
             }
-        startActivity(target)
-        finish()
-        return true
+            finish()
+        }
     }
 
     /** The ComponentName the system attaches to QS_TILE_PREFERENCES. */
@@ -63,6 +133,7 @@ class TileConfigActivity : ComponentActivity() {
         when (tileComponent()?.className?.substringAfterLast('.')) {
             "ScreenTimeoutTileService" -> CycleTilePrefs.builtinKey(CycleActions.screenTimeout.id)
             "BrightnessTileService" -> CycleTilePrefs.builtinKey(CycleActions.brightness.id)
+            "UltraDimTileService" -> CycleTilePrefs.builtinKey(CycleActions.ultraDim.id)
             else ->
                 Regex("""CustomCycleTileService(\d+)""")
                     .matchEntire(tileComponent()?.className?.substringAfterLast('.') ?: "")
@@ -72,6 +143,20 @@ class TileConfigActivity : ComponentActivity() {
                     ?.takeIf { it in 1..CycleTilePrefs.SLOT_COUNT }
                     ?.let { CycleTilePrefs.tileKey(it) }
         }
+
+    private fun defaultActionId(key: String): String =
+        CycleActions
+            .all
+            .firstOrNull { CycleTilePrefs.builtinKey(it.id) == key }
+            ?.id
+            ?: Regex("""tile_slot_(\d+)""")
+                .matchEntire(key)
+                ?.groupValues
+                ?.get(1)
+                ?.toIntOrNull()
+                ?.takeIf { it in 1..CycleTilePrefs.SLOT_COUNT }
+                ?.let { CycleActions.screenTimeout.id }
+            ?: CycleActions.screenTimeout.id
 
     private fun titleFor(key: String): String =
         CycleActions
@@ -83,15 +168,11 @@ class TileConfigActivity : ComponentActivity() {
                 ?.let { "Custom tile ${it.groupValues[1]}" }
             ?: "Custom tile"
 
-    /** Built-in slots fall back to their shipping defaults in the editor. */
-    private fun defaultSpecFor(key: String) =
-        CycleActions
-            .all
-            .firstOrNull { CycleTilePrefs.builtinKey(it.id) == key }
-            ?.let { CycleSpec(it.id, it.defaultSteps) }
-
     companion object {
+        private const val QS_TILE_PREFERENCES_ACTION = "android.service.quicksettings.action.QS_TILE_PREFERENCES"
         const val EXTRA_KEY = "key"
         const val EXTRA_TITLE = "title"
+        const val EXTRA_QUICK = "quick_edit"
+        const val EXTRA_ADD_TO_SHADE = "add_to_shade"
     }
 }

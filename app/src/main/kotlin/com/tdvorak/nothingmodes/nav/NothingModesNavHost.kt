@@ -94,7 +94,7 @@ object Routes {
     const val QUICK_SETTINGS = "quick_settings"
     const val TEMPLATES = "templates"
 
-    fun createAutomation(type: AutomationType) = "create?type=${type.name}"
+    fun createAutomation(type: AutomationType? = null) = if (type == null) "create" else "create?type=${type.name}"
 
     fun automationDetail(id: String) = "automation/$id"
 

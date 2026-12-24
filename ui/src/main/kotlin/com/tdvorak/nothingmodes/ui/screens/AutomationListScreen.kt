@@ -476,7 +476,7 @@ fun AutomationListScreen(
     onGraphClick: (String) -> Unit = onAutomationClick,
     onQuickSettingsClick: () -> Unit = {},
     cycleControls: @Composable () -> Unit = {},
-    onCreateClick: (AutomationType) -> Unit = {},
+    onCreateClick: (AutomationType?) -> Unit = {},
     onTemplatesClick: () -> Unit = {},
     onGuideClick: () -> Unit = {},
     onHealthClick: () -> Unit = {},
@@ -1163,7 +1163,7 @@ private fun HomeOrganizeMenu(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CreateAutomationSheet(
-    onCreate: (AutomationType) -> Unit,
+    onCreate: (AutomationType?) -> Unit,
     onTemplates: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -1192,6 +1192,11 @@ private fun CreateAutomationSheet(
                 NothingCircleIconButton(ImageVector.vectorResource(R.drawable.showcase_close), "Close", onDismiss, subtle = true)
             }
             listOf(
+                Triple<AutomationType?, Int, Int>(
+                    null,
+                    R.string.create_auto_title,
+                    R.string.create_auto_subtitle,
+                ),
                 Triple(AutomationType.MODE, R.string.create_mode_title, R.string.create_mode_subtitle),
                 Triple(AutomationType.ROUTINE, R.string.create_routine_title, R.string.create_routine_subtitle),
             ).forEach { (type, title, subtitle) ->
@@ -1208,8 +1213,11 @@ private fun CreateAutomationSheet(
                         leading = {
                             NothingIconCircle(size = 38f) {
                                 Icon(
-                                    if (type == AutomationType.MODE) ImageVector.vectorResource(R.drawable.showcase_layers)
-                                    else ImageVector.vectorResource(R.drawable.showcase_bolt),
+                                    when (type) {
+                                        AutomationType.MODE -> ImageVector.vectorResource(R.drawable.showcase_layers)
+                                        AutomationType.ROUTINE -> ImageVector.vectorResource(R.drawable.showcase_bolt)
+                                        null -> ImageVector.vectorResource(R.drawable.showcase_spark)
+                                    },
                                     contentDescription = null,
                                     modifier = Modifier.size(18.dp),
                                 )

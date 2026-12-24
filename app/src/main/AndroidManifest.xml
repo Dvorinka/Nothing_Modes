@@ -128,7 +128,11 @@
         <activity
             android:name=".widget.SingleAutomationWidgetConfigActivity"
             android:exported="true"
-            android:theme="@style/Theme.NothingModes" />
+            android:theme="@style/Theme.NothingModes">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
 
         <receiver
             android:name=".widget.SingleAutomationWidgetReceiver"
@@ -272,7 +276,11 @@
         <activity
             android:name=".widget.CycleWidgetConfigActivity"
             android:exported="true"
-            android:theme="@style/Theme.NothingModes" />
+            android:theme="@style/Theme.NothingModes">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
 
         <receiver
             android:name=".widget.CycleWidgetReceiver"
@@ -297,6 +305,32 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/ultra_dim_widget_info" />
+        </receiver>
+
+        <!-- Ready-made screen timeout cycle widget: same steps as the tile. -->
+        <receiver
+            android:name=".widget.ScreenTimeoutWidgetReceiver"
+            android:exported="true"
+            android:label="Screen timeout">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/screen_timeout_widget_info" />
+        </receiver>
+
+        <!-- Ready-made brightness cycle widget: same steps as the tile. -->
+        <receiver
+            android:name=".widget.BrightnessWidgetReceiver"
+            android:exported="true"
+            android:label="Brightness">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/brightness_widget_info" />
         </receiver>
 
         <!-- Floating intensity panel for the ultra-dim notification. -->

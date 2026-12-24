@@ -220,6 +220,7 @@ fun ActionConfigSheet(
             ActionConfigContent(
                 action = current,
                 onActionChange = { current = it },
+                caps = caps,
             )
 
             Spacer(modifier = Modifier.height(NothingSpacing.md))
@@ -392,6 +393,7 @@ private fun ActionGateEditor(
 fun ActionConfigContent(
     action: Action,
     onActionChange: (Action) -> Unit,
+    caps: DeviceCapabilities = DeviceCapabilities(),
 ) {
     // Glyph actions get a live matrix preview at the top of the sheet.
     if (action.isGlyphAction) {
@@ -1015,6 +1017,7 @@ fun ActionConfigContent(
             ActionConfigContent(
                 action = a.action,
                 onActionChange = { updated -> onActionChange(a.copy(action = updated)) },
+                caps = caps,
             )
         }
 
@@ -1426,17 +1429,19 @@ fun ActionConfigContent(
                 checked = a.on,
                 onChange = { onActionChange(a.copy(on = it)) },
             )
-            Spacer(modifier = Modifier.height(NothingSpacing.sm))
-            NothingInput(
-                value = a.channels?.joinToString(",") ?: "",
-                onValueChange = { text ->
-                    val list = text.split(",").mapNotNull { it.trim().toIntOrNull() }
-                    onActionChange(a.copy(channels = list.ifEmpty { null }))
-                },
-                label = "LED zones (comma separated, blank = all)",
-                infoText = "Glyph strip zones, numbered per Nothing's zone map (0-4 on Phone 1/2). Blank lights every zone.",
-                modifier = Modifier.fillMaxWidth(),
-            )
+            if (caps.hasGlyphLightStripe) {
+                Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                NothingInput(
+                    value = a.channels?.joinToString(",") ?: "",
+                    onValueChange = { text ->
+                        val list = text.split(",").mapNotNull { it.trim().toIntOrNull() }
+                        onActionChange(a.copy(channels = list.ifEmpty { null }))
+                    },
+                    label = "LED zones (comma separated, blank = all)",
+                    infoText = "Glyph strip zones, numbered per Nothing's zone map (0-4 on Phone 1/2). Blank lights every zone.",
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
 
         is Action.SetGlyphMatrix -> {
@@ -1514,13 +1519,15 @@ fun ActionConfigContent(
         }
 
         is Action.GlyphAnimate -> {
-            NothingEnumSelector(
-                label = "Zone",
-                value = a.zone ?: "All",
-                options = listOf("All", "A", "B", "C", "D", "E"),
-                onSelect = { onActionChange(a.copy(zone = if (it == "All") null else it)) },
-            )
-            Spacer(modifier = Modifier.height(NothingSpacing.sm))
+            if (caps.hasGlyphLightStripe) {
+                NothingEnumSelector(
+                    label = "Zone",
+                    value = a.zone ?: "All",
+                    options = listOf("All", "A", "B", "C", "D", "E"),
+                    onSelect = { onActionChange(a.copy(zone = if (it == "All") null else it)) },
+                )
+                Spacer(modifier = Modifier.height(NothingSpacing.sm))
+            }
             NothingEnumSelector(
                 label = "Blink speed",
                 value = blinkPresets.firstOrNull { it.second == a.periodMs }?.first ?: "Custom",

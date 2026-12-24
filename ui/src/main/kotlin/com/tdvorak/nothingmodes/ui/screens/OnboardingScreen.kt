@@ -216,7 +216,7 @@ fun OnboardingScreen(
                 NothingCard {
                     NothingListRow(
                         title = "Optional feature permissions",
-                        subtitle = "Brightness, Do Not Disturb, notifications, places, app triggers, Glyph, and Shizuku.",
+                        subtitle = "Brightness, Do Not Disturb, notifications, places, app triggers, Glyph, and Shizuku. Glyph and Light-Stripe editors stay hidden on phones without that hardware.",
                         onClick = { optionalSetupOpen = !optionalSetupOpen },
                         trailing = {
                             NothingCompactPillButton(

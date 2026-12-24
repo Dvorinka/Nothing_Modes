@@ -25,8 +25,9 @@ import com.tdvorak.nothingmodes.engine.runtime.ActionResult
 import com.tdvorak.nothingmodes.engine.runtime.failureLabel
 
 /**
- * Posts per-mode heads-up notifications.
- * OFF by default; explicit per-mode rules win over the global default.
+ * Posts per-mode notifications: quiet quick controls by default, optional
+ * heads-ups only when a mode (or the global default) opts in.
+ * Explicit per-mode rules win over the global default.
  */
 class ModeNotificationHelper(
     context: Context,
@@ -365,7 +366,7 @@ class ModeNotificationHelper(
             NotificationCompat
                 .Builder(context, CONTROLS_CHANNEL_ID)
                 .setContentTitle(
-                    (if (ongoing) "Active · " else "Ran · ") + automation.name.ifBlank { "Untitled" },
+                    if (ongoing) "Active · ${automation.name.ifBlank { "Untitled" }}" else "Quick controls · ${automation.name.ifBlank { "Untitled" }}",
                 )
                 .setSmallIcon(R.drawable.ic_notification)
                 .setLargeIcon(appIcon())
@@ -399,7 +400,7 @@ class ModeNotificationHelper(
                 )
         } else {
             builder
-                .setContentText("Pause or stop future runs from here")
+                .setContentText("Pause future runs or stop this automation from here")
                 .setAutoCancel(true)
         }
 

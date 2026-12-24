@@ -47,6 +47,7 @@ fun NotifyRulesEditor(
     rules: List<NotifyRule>,
     onChange: (List<NotifyRule>) -> Unit,
     modifier: Modifier = Modifier,
+    emptyLabel: String = "Off — mode runs silently.",
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -96,7 +97,7 @@ fun NotifyRulesEditor(
 
         if (rules.isEmpty()) {
             Text(
-                text = "Off — mode runs silently.",
+                text = emptyLabel,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = NothingFonts.mono(),

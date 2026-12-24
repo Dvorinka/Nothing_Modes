@@ -20,6 +20,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import com.tdvorak.nothingmodes.capabilities.CapabilityDetector
 import com.tdvorak.nothingmodes.ui.theme.NothingCard
 import com.tdvorak.nothingmodes.ui.theme.NothingCheckbox
 import com.tdvorak.nothingmodes.ui.theme.NothingDivider
@@ -47,8 +49,23 @@ fun CycleSpecEditorScreen(
     onSave: (CycleSpec?) -> Unit,
     onBack: () -> Unit,
 ) {
-    var actionId by remember { mutableStateOf(initial?.actionId ?: CycleActions.screenTimeout.id) }
-    val action = CycleActions.byId(actionId) ?: CycleActions.screenTimeout
+    val context = LocalContext.current
+    // Hardware-gated: the Glyph cycle action is only offered on phones whose
+    // lights actually exist. Other actions with missing permissions remain
+    // visible — the tile opens the permission fix when tapped.
+    val availableActions =
+        remember(context) {
+            val caps = runCatching { CapabilityDetector(context.applicationContext).detect() }.getOrNull()
+            val hasGlyph = caps == null || caps.hasGlyphLightStripe || caps.hasGlyphMatrix
+            CycleActions.all.filter { hasGlyph || it.id != CycleActions.glyph.id }
+        }
+    var actionId by remember {
+        mutableStateOf(
+            initial?.actionId?.takeIf { id -> availableActions.any { it.id == id } }
+                ?: availableActions.first().id,
+        )
+    }
+    val action = availableActions.firstOrNull { it.id == actionId } ?: availableActions.first()
     var selected by remember { mutableStateOf(initial?.steps?.toSet() ?: action.defaultSteps.toSet()) }
     var stepsText by remember {
         mutableStateOf(initial?.steps?.joinToString(", ") { action.format(it) } ?: "")
@@ -72,9 +89,9 @@ fun CycleSpecEditorScreen(
                     NothingEnumSelector(
                         label = "Action",
                         value = action.label,
-                        options = CycleActions.all.map { it.label },
+                        options = availableActions.map { it.label },
                         onSelect = { label ->
-                            CycleActions.all.firstOrNull { it.label == label }?.let { picked ->
+                            availableActions.firstOrNull { it.label == label }?.let { picked ->
                                 actionId = picked.id
                                 selected = picked.defaultSteps.toSet()
                                 stepsText = ""

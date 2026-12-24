@@ -73,16 +73,22 @@ import com.tdvorak.nothingmodes.automation.lifecycle.AutomationService
 import com.tdvorak.nothingmodes.automation.lifecycle.ModeControlMath
 import com.tdvorak.nothingmodes.automation.lifecycle.startForegroundServiceSafely
 import com.tdvorak.nothingmodes.automation.quickactions.RunShortcutActivity
+import com.tdvorak.nothingmodes.automation.widget.WidgetRefreshHelper
 import com.tdvorak.nothingmodes.capabilities.CapabilitiesCache
 import com.tdvorak.nothingmodes.data.community.CommunityApi
 import com.tdvorak.nothingmodes.engine.model.Action
 import com.tdvorak.nothingmodes.engine.model.Automation
+import com.tdvorak.nothingmodes.engine.model.AutomationId
 import com.tdvorak.nothingmodes.engine.model.AutomationStatus
+import com.tdvorak.nothingmodes.engine.model.AutomationType
 import com.tdvorak.nothingmodes.engine.model.CapabilityRequirements
+import com.tdvorak.nothingmodes.engine.model.CreatedBy
 import com.tdvorak.nothingmodes.engine.model.EngineJson
+import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.model.affectedSettings
 import com.tdvorak.nothingmodes.engine.model.canRestore
 import com.tdvorak.nothingmodes.engine.model.conditionGate
+import com.tdvorak.nothingmodes.engine.model.requiredSchemaVersion
 import com.tdvorak.nothingmodes.engine.runtime.AutomationDiagnostics
 import com.tdvorak.nothingmodes.engine.runtime.AutomationStore
 import com.tdvorak.nothingmodes.engine.runtime.ConditionEvaluator
@@ -494,6 +500,40 @@ class AutomationDetailViewModel
                         CommunityApi.SubmitResult.Failed(e.message ?: "submit failed")
                 }
                 _sharing.value = false
+            }
+        }
+
+        /** Smart split: move the steps into a new Routine and call it from here. */
+        fun splitIntoRoutine(onDone: (String) -> Unit) {
+            val current = _automation.value ?: return
+            if (current.actions.size < 2) return
+            viewModelScope.launch {
+                runCatching {
+                    val routineId = AutomationId("auto-routine-${System.currentTimeMillis()}")
+                    val routineName = "${current.name.ifBlank { "Untitled" }} steps"
+                    val routine =
+                        Automation(
+                            id = routineId,
+                            name = routineName,
+                            type = AutomationType.ROUTINE,
+                            createdBy = CreatedBy.USER,
+                            status = AutomationStatus.ARMED,
+                            trigger = Trigger.Manual,
+                            actions = current.actions,
+                            enabled = true,
+                            quickAction = true,
+                            priority = current.priority,
+                            tags = current.tags,
+                            schemaVersion = requiredSchemaVersion(current.actions, emptyList(), current.tags, null),
+                        )
+                    store.save(routine)
+                    val updated = current.copy(actions = listOf(Action.RunMode(routineId.value)))
+                    store.save(updated)
+                    _automation.value = updated
+                    WidgetRefreshHelper.refresh(context)
+                    refreshDiagnostics()
+                    onDone("Split into \"$routineName\" — this automation now calls it")
+                }.onFailure { onDone(it.message ?: "Could not split into a routine") }
             }
         }
 
@@ -974,6 +1014,7 @@ fun AutomationDetailScreen(
                         onSimulate = viewModel::refreshDiagnostics,
                         onEditNodes = onGraph,
                         onEdit = onEdit,
+                        includeSimulationState = true,
                     )
                     Spacer(modifier = Modifier.height(NothingSpacing.xxxl))
                 } else if (selectedDetailTab == 2) {
@@ -1087,6 +1128,41 @@ fun AutomationDetailScreen(
                     }
                     Spacer(modifier = Modifier.height(NothingSpacing.xxxl))
                 } else {
+                    val split = remember(data.name, data.actions, data.type) { splitSuggestion(data) }
+                    if (split != null) {
+                        NothingCardCompact {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                NothingEyebrow("Smart split")
+                                NothingMicroTag("${split.actionCount} reusable steps", tone = NothingBadgeTone.AMBER)
+                            }
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = "Reuse these steps as a routine",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                text = split.detail,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            NothingCompactPillButton(
+                                text = "Split into routine",
+                                onClick = {
+                                    viewModel.splitIntoRoutine { msg ->
+                                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                    }
+                                },
+                                active = true,
+                            )
+                        }
+                        Spacer(Modifier.height(12.dp))
+                    }
                     NothingCardCompact {
                         val diag = diagnostics
                         val ready = data.enabled && pausedUntil == null && missingGrants.isEmpty() && diag?.allConditionsMet == true
