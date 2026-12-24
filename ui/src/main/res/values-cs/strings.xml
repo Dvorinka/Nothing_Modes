@@ -86,6 +86,8 @@
     <string name="create_mode_or_routine">Vytvořit režim nebo rutinu</string>
     <string name="create_title">Vytvořit</string>
     <string name="create_subtitle">Režimy mění, jak se telefon chová. Rutiny automatizují, co telefon dělá.</string>
+    <string name="create_auto_title">Automaticky rozpoznat</string>
+    <string name="create_auto_subtitle">Nechte tvůrce vybrat režim nebo rutinu podle spouštěče a kroků - kdykoli to můžete změnit.</string>
     <string name="create_mode_title">Vytvořit režim</string>
     <string name="create_mode_subtitle">Nastavte profil zařízení, který zůstane aktivní, dokud neskončí nebo ho nevypnete.</string>
     <string name="create_routine_title">Vytvořit rutinu</string>
