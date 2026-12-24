@@ -1,0 +1,1 @@
+Reliable home widgets plus new Screen timeout and Brightness widgets, Quick Settings long-press editing, time-aware flow simulation with red NOT MET triggers, quick-controls notifications by default, Auto type detection and Smart split into routines, and hardware-gated Glyph/Light-Stripe editors - v0.21.0.

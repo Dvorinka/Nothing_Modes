@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.21.0]
+
+### Added
+- Reliable Glance home widgets that always render instead of sticking on the loading layout, plus dedicated Screen timeout and Brightness widgets and one-tap pinning for every widget from Quick settings.
+- Compact Quick Settings long-press editor with step toggles, Reset, Full editor, Add to Quick Settings and Pin home widget, plus a New custom tile flow.
+- Time-aware flow simulation with `Now` / inside / outside time chips, red `NOT MET` triggers whose downstream steps are blocked, and trigger status in Dry Run.
+- Auto Mode/Routine detection with an Auto creation option and builder chip, explainable advice, and Smart split into reusable Routines from the builder or saved automation Overview.
+- Hardware-gated Glyph and Light-Stripe editors, hidden on phones without the matching hardware.
+
+### Changed
+- Default notifications now post quick controls only; the "Mode ran" report is no longer sent by default. Settings and the builder explain the default and per-mode overrides.
+- The Light-Stripe Zone Editor only appears on light-stripe hardware; Glyph Preview, the Studio Glyph tab, the Glyph cycle action and Glyph action fields stay hidden without Glyph lights.
+- Refreshed Guide, Onboarding and Glyph Preview copy for the new flows.
+
+### Fixed
+- Home-screen widgets no longer hang on the Glance loading layout when Hilt or prefs are cold, and unconfigured Cycle widgets open their configuration screen.
+- SingleAutomationWidget config writes are committed synchronously so the update reads the new selection.
+
 ## [0.20.2]
 
 ### Fixed
