@@ -1,5 +1,7 @@
 package com.tdvorak.nothingmodes.widget
 
+import com.tdvorak.nothingmodes.quicksettings.cycle.localizedFormat
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
@@ -56,13 +58,13 @@ class UltraDimWidget : GlanceAppWidget() {
                     val spec = CycleTilePrefs.load(context, key) ?: CycleSpec(action.id, action.defaultSteps)
                     val current = action.current(context)
                     val next = CycleEngine.nextValue(current, spec.steps)
-                    main = current?.let { action.format(it) }
+                    main = current?.let { action.localizedFormat(context, it) }
                     hint =
                         if (UltraDimController.isTimedPauseActive) {
                             val minutes = ((UltraDimController.pauseRemainingMillis() + 59_999L) / 60_000L).coerceAtLeast(1L)
-                            "paused - ${minutes}m left"
+                            context.getString(StringsR.string.widget_paused_mins, minutes.toInt())
                         } else {
-                            next?.let { "next: ${action.format(it)}" }
+                            next?.let { context.getString(StringsR.string.widget_next, action.localizedFormat(context, it)) }
                         }
                 }
             }
@@ -84,6 +86,8 @@ private fun UltraDimWidgetContent(
     hint: String?,
     permissionFix: Intent?,
 ) {
+    val context = androidx.glance.LocalContext.current
+    val offLabel = context.getString(StringsR.string.state_off)
     val surface = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF111114))
     val onSurface = ColorProvider(day = Color(0xFF111113), night = Color(0xFFF5F5F7))
     val onSurfaceVariant = ColorProvider(day = Color(0xFF5A5A60), night = Color(0xFF8E8E95))
@@ -110,14 +114,14 @@ private fun UltraDimWidgetContent(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "DIM",
+                text = context.getString(StringsR.string.qs_short_dim),
                 style = TextStyle(color = onSurfaceVariant, fontSize = 11.sp),
             )
             Text(
-                text = main ?: if (permissionFix != null) "Setup" else "-",
+                text = main ?: context.getString(if (permissionFix != null) StringsR.string.widget_setup else StringsR.string.qs_tap),
                 style =
                     TextStyle(
-                        color = if (main != null && main != "Off") accent else onSurface,
+                        color = if (main != null && main != offLabel) accent else onSurface,
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
                     ),

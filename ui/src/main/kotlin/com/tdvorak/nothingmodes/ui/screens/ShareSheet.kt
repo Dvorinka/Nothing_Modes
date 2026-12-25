@@ -14,7 +14,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import com.tdvorak.nothingmodes.data.community.CommunityApi
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import com.tdvorak.nothingmodes.engine.model.CreatorProfile
 import com.tdvorak.nothingmodes.ui.theme.NothingColors
 import com.tdvorak.nothingmodes.ui.theme.NothingFonts
@@ -52,62 +54,62 @@ fun ShareSheet(
                 .padding(NothingSpacing.lg)
                 .navigationBarsPadding(),
     ) {
-        NothingLabel(text = "Publish to community library")
+        NothingLabel(text = stringResource(StringsR.string.share_header))
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
         Text(
-            text = "Goes to review before it's public. Your handle is shown as author; email stays private.",
+            text = stringResource(StringsR.string.share_subtitle),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(modifier = Modifier.height(NothingSpacing.md))
 
-        NothingInput(value = title, onValueChange = { title = it }, label = "Title")
+        NothingInput(value = title, onValueChange = { title = it }, label = stringResource(StringsR.string.share_title_label))
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
         NothingInput(
             value = description,
             onValueChange = { description = it },
-            label = "Description (optional)",
+            label = stringResource(StringsR.string.share_desc_label),
         )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
         NothingInput(
             value = displayName,
             onValueChange = { displayName = it },
-            label = "Display name",
-            placeholder = "Your name or alias",
+            label = stringResource(StringsR.string.share_display_name),
+            placeholder = stringResource(StringsR.string.share_display_name_ph),
         )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
         NothingInput(
             value = handle,
             onValueChange = { handle = it },
-            label = "Handle",
-            placeholder = "@you",
+            label = stringResource(StringsR.string.share_handle),
+            placeholder = stringResource(StringsR.string.share_handle_ph),
         )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
         NothingInput(
             value = email,
             onValueChange = { email = it },
-            label = "Email (private — decision notice)",
-            placeholder = "optional",
+            label = stringResource(StringsR.string.share_email),
+            placeholder = stringResource(StringsR.string.share_optional_ph),
         )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
         NothingInput(
             value = github,
             onValueChange = { github = it },
-            label = "GitHub (optional)",
-            placeholder = "username or URL",
+            label = stringResource(StringsR.string.share_github),
+            placeholder = stringResource(StringsR.string.share_github_ph),
         )
 
         when (result) {
             is CommunityApi.SubmitResult.Queued -> {
                 Spacer(modifier = Modifier.height(NothingSpacing.md))
                 Text(
-                    text = "Submitted — pending review.",
+                    text = stringResource(StringsR.string.share_queued),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 result.findings.filter { it.severity != "info" }.forEach { f ->
                     Text(
-                        text = "• ${f.detail}",
+                        text = "- ${f.detail}",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontFamily = NothingFonts.mono(),
@@ -116,10 +118,10 @@ fun ShareSheet(
             }
             is CommunityApi.SubmitResult.Rejected -> {
                 Spacer(modifier = Modifier.height(NothingSpacing.md))
-                NothingLabel(text = "Rejected by safety check")
+                NothingLabel(text = stringResource(StringsR.string.share_rejected))
                 result.findings.forEach { f ->
                     Text(
-                        text = "• ${f.detail}",
+                        text = "- ${f.detail}",
                         style = MaterialTheme.typography.labelSmall,
                         color = NothingColors.accent,
                         fontFamily = NothingFonts.mono(),
@@ -129,7 +131,7 @@ fun ShareSheet(
             is CommunityApi.SubmitResult.Duplicate -> {
                 Spacer(modifier = Modifier.height(NothingSpacing.md))
                 Text(
-                    text = "Identical content already submitted.",
+                    text = stringResource(StringsR.string.share_duplicate),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -148,11 +150,13 @@ fun ShareSheet(
         Spacer(modifier = Modifier.height(NothingSpacing.lg))
         NothingPrimaryButton(
             text =
-                when {
-                    sharing -> "Submitting…"
-                    result is CommunityApi.SubmitResult.Queued -> "Done"
-                    else -> "Submit for review"
-                },
+                stringResource(
+                    when {
+                        sharing -> StringsR.string.share_submitting
+                        result is CommunityApi.SubmitResult.Queued -> StringsR.string.action_done
+                        else -> StringsR.string.share_submit
+                    },
+                ),
             onClick = {
                 if (result is CommunityApi.SubmitResult.Queued) {
                     onDismiss()

@@ -1,5 +1,7 @@
 package com.tdvorak.nothingmodes.ui.components
 
+import com.tdvorak.nothingmodes.strings.R as StringsR
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -79,14 +81,14 @@ fun GlyphMatrixPreview(
     Column(modifier = modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = "MATRIX PREVIEW",
+                text = stringResource(StringsR.string.glyph_matrix_preview),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = NothingFonts.mono(),
             )
             if (animated) {
                 Text(
-                    text = "  • LIVE",
+                    text = "  • " + stringResource(StringsR.string.glyph_matrix_live),
                     style = MaterialTheme.typography.labelSmall,
                     color = NothingColors.accent,
                     fontFamily = NothingFonts.mono(),

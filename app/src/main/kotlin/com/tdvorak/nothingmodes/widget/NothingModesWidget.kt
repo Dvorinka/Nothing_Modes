@@ -1,5 +1,6 @@
 package com.tdvorak.nothingmodes.widget
 
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
@@ -75,6 +76,7 @@ private fun NothingModesWidgetContent(
     automations: List<Automation>,
     launchIntent: Intent?,
 ) {
+    val context = androidx.glance.LocalContext.current
     val accent = ColorProvider(day = Color(0xFFD71921), night = Color(0xFFD71921))
     val surface = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF111114))
     val surfaceRaised = ColorProvider(day = Color(0xFFEBEAE4), night = Color(0xFF1B1B20))
@@ -101,7 +103,7 @@ private fun NothingModesWidgetContent(
             modifier = GlanceModifier.fillMaxWidth(),
         ) {
             Text(
-                text = "NOTHING MODES",
+                text = context.getString(StringsR.string.glyph_prev_owner_nm),
                 style =
                     TextStyle(
                         color = accent,
@@ -113,7 +115,7 @@ private fun NothingModesWidgetContent(
 
             if (automations.isEmpty()) {
                 Text(
-                    text = "No automations yet. Tap to open.",
+                    text = context.getString(StringsR.string.widget_no_automations),
                     style =
                         TextStyle(
                             color = onSurfaceVariant,
@@ -151,6 +153,7 @@ private fun QuickActionItem(
     surfaceRaised: GlanceColorProvider,
     onSurface: GlanceColorProvider,
 ) {
+    val context = androidx.glance.LocalContext.current
     Row(
         modifier =
             GlanceModifier
@@ -166,12 +169,12 @@ private fun QuickActionItem(
     ) {
         Column(modifier = GlanceModifier.defaultWeight()) {
             Text(
-                text = automation.name.ifBlank { "Untitled" },
+                text = automation.name.ifBlank { context.getString(StringsR.string.notif_untitled) },
                 style = TextStyle(color = onSurface, fontSize = 13.sp),
             )
         }
         Text(
-            text = "RUN",
+            text = context.getString(StringsR.string.widget_run),
             style = TextStyle(color = accent, fontSize = 11.sp, fontWeight = FontWeight.Medium),
         )
     }

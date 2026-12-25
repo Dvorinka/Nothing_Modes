@@ -1,5 +1,6 @@
 package com.tdvorak.nothingmodes.automation.lifecycle
 
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -98,7 +99,7 @@ class AppLimitEnforcer(
         val nm = notificationManager ?: return
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "App usage limits", NotificationManager.IMPORTANCE_HIGH),
+                NotificationChannel(CHANNEL_ID, context.getString(StringsR.string.app_limit_channel), NotificationManager.IMPORTANCE_HIGH),
             )
         }
         @Suppress("DEPRECATION")
@@ -120,8 +121,8 @@ class AppLimitEnforcer(
             NotificationCompat
                 .Builder(context, CHANNEL_ID)
                 .setSmallIcon(com.tdvorak.nothingmodes.automation.R.drawable.ic_notification)
-                .setContentTitle("$label paused by an active mode")
-                .setContentText("Daily limit of ${budgetMin}min reached. The mode ends the limit when it turns off.")
+                .setContentTitle(context.getString(StringsR.string.app_limit_paused_title, label))
+                .setContentText(context.getString(StringsR.string.app_limit_reached_text, budgetMin))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setAutoCancel(true)
                 .apply { openApp?.let { setContentIntent(it) } }

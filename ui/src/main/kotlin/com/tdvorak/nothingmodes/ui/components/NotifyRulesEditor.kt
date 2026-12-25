@@ -1,5 +1,8 @@
 package com.tdvorak.nothingmodes.ui.components
 
+import com.tdvorak.nothingmodes.strings.R as StringsR
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -47,7 +50,7 @@ fun NotifyRulesEditor(
     rules: List<NotifyRule>,
     onChange: (List<NotifyRule>) -> Unit,
     modifier: Modifier = Modifier,
-    emptyLabel: String = "Off — mode runs silently.",
+    emptyLabel: String? = null,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -78,7 +81,7 @@ fun NotifyRulesEditor(
     Column(modifier = modifier) {
         if (rules.isNotEmpty() && blocked) {
             Text(
-                text = "Notifications are blocked — these heads-ups cannot reach you. Tap to open settings.",
+                text = stringResource(StringsR.string.notify_blocked),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
                 fontFamily = NothingFonts.mono(),
@@ -97,7 +100,7 @@ fun NotifyRulesEditor(
 
         if (rules.isEmpty()) {
             Text(
-                text = emptyLabel,
+                text = emptyLabel ?: stringResource(StringsR.string.notify_empty_default),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = NothingFonts.mono(),
@@ -126,7 +129,7 @@ fun NotifyRulesEditor(
             val hasControls = rules.contains(NotifyRule.Controls)
 
             AddRuleChip(
-                text = "+ Early",
+                text = stringResource(StringsR.string.notify_add_before),
                 onClick = {
                     val next = rules.toMutableList()
                     if (!hasBefore) next.add(NotifyRule.Before(15))
@@ -135,19 +138,19 @@ fun NotifyRulesEditor(
                 modifier = Modifier.weight(1f),
             )
             AddRuleChip(
-                text = "+ On start",
+                text = stringResource(StringsR.string.notify_add_start),
                 onClick = { onChange(rules + NotifyRule.OnTrigger) },
                 modifier = Modifier.weight(1f),
                 enabled = !hasOnTrigger,
             )
             AddRuleChip(
-                text = "+ On end",
+                text = stringResource(StringsR.string.notify_add_end),
                 onClick = { onChange(rules + NotifyRule.OnEnd) },
                 modifier = Modifier.weight(1f),
                 enabled = !hasOnEnd,
             )
             AddRuleChip(
-                text = "+ Controls",
+                text = stringResource(StringsR.string.notify_add_controls),
                 onClick = { onChange(rules + NotifyRule.Controls) },
                 modifier = Modifier.weight(1f),
                 enabled = !hasControls,
@@ -200,16 +203,16 @@ private fun NotifyRuleRow(
     NothingListRow(
         title =
             when (rule) {
-                is NotifyRule.Before -> "Before it fires"
-                is NotifyRule.OnTrigger -> "When it triggers"
-                is NotifyRule.OnEnd -> "When it ends"
-                is NotifyRule.Controls -> "Quick controls"
+                is NotifyRule.Before -> stringResource(StringsR.string.notify_before_fires)
+                is NotifyRule.OnTrigger -> stringResource(StringsR.string.notify_when_triggers)
+                is NotifyRule.OnEnd -> stringResource(StringsR.string.notify_when_ends)
+                is NotifyRule.Controls -> stringResource(StringsR.string.notify_quick_controls)
             },
         subtitle =
             when (rule) {
-                is NotifyRule.Before -> "${rule.minutes} minutes before"
-                is NotifyRule.Controls -> "End, pause or stop from the shade"
-                else -> "One heads-up"
+                is NotifyRule.Before -> pluralStringResource(StringsR.plurals.notify_minutes_before, rule.minutes, rule.minutes)
+                is NotifyRule.Controls -> stringResource(StringsR.string.notify_controls_sub)
+                else -> stringResource(StringsR.string.notify_one_headsup)
             },
         onClick = {},
         trailing = {
@@ -222,7 +225,7 @@ private fun NotifyRuleRow(
                             custom = it
                             it.toIntOrNull()?.coerceIn(1, 1440)?.let { m -> onUpdate(NotifyRule.Before(m)) }
                         },
-                        label = "min",
+                        label = stringResource(StringsR.string.notify_min_short),
                         modifier = Modifier.width(80.dp),
                     )
                     Spacer(modifier = Modifier.width(NothingSpacing.sm))

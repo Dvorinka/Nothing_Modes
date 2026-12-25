@@ -14,18 +14,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import com.tdvorak.nothingmodes.engine.model.Action
 import com.tdvorak.nothingmodes.engine.model.SettingNamespace
 import com.tdvorak.nothingmodes.engine.model.WriteSettingPolicy
-import com.tdvorak.nothingmodes.ui.screens.enumByLabel
-import com.tdvorak.nothingmodes.ui.screens.enumLabel
-import com.tdvorak.nothingmodes.ui.screens.enumLabelList
+import com.tdvorak.nothingmodes.strings.R as StringsR
+import com.tdvorak.nothingmodes.ui.screens.localizedEnumLabel
 import com.tdvorak.nothingmodes.ui.theme.NothingColors
-import com.tdvorak.nothingmodes.ui.theme.NothingEnumSelector
 import com.tdvorak.nothingmodes.ui.theme.NothingFilterChip
 import com.tdvorak.nothingmodes.ui.theme.NothingFonts
 import com.tdvorak.nothingmodes.ui.theme.NothingInput
 import com.tdvorak.nothingmodes.ui.theme.NothingSpacing
+import com.tdvorak.nothingmodes.ui.theme.NothingTypedSelector
 
 internal val writeSettingPresets =
     listOf(
@@ -44,14 +45,24 @@ fun WriteSettingSelector(
     onChange: (Action.WriteSetting) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val customLabel = "Custom"
+    val context = LocalContext.current
+    val localizedPresets =
+        listOf(
+            stringResource(StringsR.string.ws_custom) to null,
+            stringResource(StringsR.string.ws_anim_05) to Action.WriteSetting(SettingNamespace.GLOBAL, "animator_duration_scale", "0.5"),
+            stringResource(StringsR.string.ws_anim_10) to Action.WriteSetting(SettingNamespace.GLOBAL, "animator_duration_scale", "1.0"),
+            stringResource(StringsR.string.ws_font_10) to Action.WriteSetting(SettingNamespace.GLOBAL, "font_scale", "1.0"),
+            stringResource(StringsR.string.ws_font_125) to Action.WriteSetting(SettingNamespace.GLOBAL, "font_scale", "1.25"),
+            stringResource(StringsR.string.ws_show_taps) to Action.WriteSetting(SettingNamespace.SYSTEM, "show_touches", "1"),
+            stringResource(StringsR.string.ws_hide_taps) to Action.WriteSetting(SettingNamespace.SYSTEM, "show_touches", "0"),
+        )
     // "Custom" maps to null in the preset list - remember the explicit choice so
     // the raw editors can be reached even when the action currently matches one.
     var forceCustom by androidx.compose.runtime.remember {
         androidx.compose.runtime.mutableStateOf(false)
     }
-    val presetMatch = writeSettingPresets.firstOrNull { it.second == action }?.first
-    val selected = if (forceCustom) customLabel else presetMatch ?: customLabel
+    val presetMatch = localizedPresets.firstOrNull { it.second == action }
+    val selected = if (forceCustom) localizedPresets.first() else presetMatch ?: localizedPresets.first()
     val suggestions =
         androidx.compose.runtime.remember(action.key, action.namespace) {
             val q = action.key.trim()
@@ -71,23 +82,24 @@ fun WriteSettingSelector(
             }
         }
     Column(modifier = modifier) {
-        NothingEnumSelector(
-            label = "Preset",
-            value = selected,
-            options = writeSettingPresets.map { it.first },
-            onSelect = { label ->
-                if (label == customLabel) {
+        NothingTypedSelector(
+            label = stringResource(StringsR.string.ws_preset),
+            selected = selected,
+            options = localizedPresets,
+            optionLabel = { it.first },
+            onSelect = { pair ->
+                if (pair.second == null) {
                     forceCustom = true
                 } else {
                     forceCustom = false
-                    writeSettingPresets.firstOrNull { it.first == label }?.second?.let { onChange(it) }
+                    onChange(pair.second!!)
                 }
             },
         )
-        if (selected == customLabel) {
+        if (selected.second == null) {
             Spacer(modifier = Modifier.height(NothingSpacing.sm))
             Text(
-                text = "Verified Nothing OS / Android keys (tap to fill):",
+                text = stringResource(StringsR.string.ws_verified_keys_hint),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -114,33 +126,34 @@ fun WriteSettingSelector(
             }
             Spacer(modifier = Modifier.height(NothingSpacing.sm))
             Text(
-                text = "Custom key/value. Global/secure writes need Shizuku; system writes need Write Settings permission.",
+                text = stringResource(StringsR.string.ws_custom_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = NothingFonts.mono(),
             )
             Spacer(modifier = Modifier.height(NothingSpacing.sm))
-            NothingEnumSelector(
-                label = "Namespace",
-                value = action.namespace.name.enumLabel(),
-                options = enumLabelList<SettingNamespace>(),
-                onSelect = { onChange(action.copy(namespace = enumByLabel<SettingNamespace>(it))) },
-                infoText = "System = per-user settings. Secure/Global = device-wide - these need Shizuku.",
+            NothingTypedSelector(
+                label = stringResource(StringsR.string.ws_namespace),
+                selected = action.namespace,
+                options = SettingNamespace.entries,
+                optionLabel = { localizedEnumLabel(context, it) },
+                onSelect = { onChange(action.copy(namespace = it)) },
+                infoText = stringResource(StringsR.string.ws_namespace_info),
             )
             Spacer(modifier = Modifier.height(NothingSpacing.sm))
             NothingInput(
                 value = action.key,
                 onValueChange = { onChange(action.copy(key = it)) },
-                label = "Key",
-                infoText = "The Android settings key to write, e.g. animator_duration_scale or peak_refresh_rate.",
+                label = stringResource(StringsR.string.ws_key),
+                infoText = stringResource(StringsR.string.ws_key_info),
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(modifier = Modifier.height(NothingSpacing.sm))
             NothingInput(
                 value = action.value,
                 onValueChange = { onChange(action.copy(value = it)) },
-                label = "Value",
-                infoText = "The value to write - usually a number or 0/1 for on/off.",
+                label = stringResource(StringsR.string.ws_value),
+                infoText = stringResource(StringsR.string.ws_value_info),
                 modifier = Modifier.fillMaxWidth(),
             )
             validationWarning?.let { warning ->

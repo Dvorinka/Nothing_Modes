@@ -26,6 +26,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -116,7 +119,7 @@ fun PermissionHealthScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             NothingTopBar(
-                title = "Permission health",
+                title = stringResource(StringsR.string.ph_title),
                 onBack = onBack,
             )
         },
@@ -154,16 +157,16 @@ fun PermissionHealthScreen(
                         ) {
                             Column {
                                 Text(
-                                    text = "$grantedCount / ${rows.size} granted",
+                                    text = stringResource(StringsR.string.ph_granted_summary, grantedCount, rows.size),
                                     style = MaterialTheme.typography.titleLarge,
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )
                                 Text(
                                     text =
                                         if (failingCount == 0) {
-                                            "All required permissions ready"
+                                            stringResource(StringsR.string.ph_all_ready)
                                         } else {
-                                            "$failingCount required permission(s) missing"
+                                            pluralStringResource(StringsR.plurals.ph_missing_summary, failingCount, failingCount)
                                         },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -228,11 +231,13 @@ private fun HealthRow(
                 Spacer(modifier = Modifier.width(NothingSpacing.xs))
                 Text(
                     text =
-                        when {
-                            row.granted -> "GRANTED"
-                            row.degradedOnly -> "OPTIONAL"
-                            else -> "MISSING"
-                        },
+                        stringResource(
+                            when {
+                                row.granted -> StringsR.string.ph_status_granted
+                                row.degradedOnly -> StringsR.string.ph_status_optional
+                                else -> StringsR.string.ph_status_missing
+                            },
+                        ),
                     style = MaterialTheme.typography.labelSmall,
                     color =
                         if (row.granted) {
@@ -251,10 +256,14 @@ private fun HealthRow(
             Spacer(modifier = Modifier.height(NothingSpacing.sm))
             val shown = row.affectedModes.take(3)
             val extra = row.affectedModes.size - shown.size
+            val joined = shown.joinToString(", ")
             NothingLabel(
                 text =
-                    "Affects: " + shown.joinToString(", ") +
-                        if (extra > 0) " +$extra more" else "",
+                    if (extra > 0) {
+                        stringResource(StringsR.string.ph_affects_more, joined, extra)
+                    } else {
+                        stringResource(StringsR.string.ph_affects, joined)
+                    },
                 color = if (row.isFailing) NothingColors.accent else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -272,7 +281,7 @@ private fun HealthRow(
                     modifier = Modifier.weight(1f),
                 )
                 NothingGhostButton(
-                    text = "Report",
+                    text = stringResource(StringsR.string.ph_report),
                     onClick = onReport,
                 )
             }

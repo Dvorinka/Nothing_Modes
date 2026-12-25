@@ -1,5 +1,6 @@
 package com.tdvorak.nothingmodes.ui.screens
 
+import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
@@ -63,6 +64,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -94,6 +97,7 @@ import com.tdvorak.nothingmodes.engine.runtime.Engine
 import com.tdvorak.nothingmodes.engine.runtime.PlannedActionDisposition
 import com.tdvorak.nothingmodes.engine.runtime.PrivacyScrubber
 import com.tdvorak.nothingmodes.engine.runtime.StateProvider
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import com.tdvorak.nothingmodes.ui.theme.NothingBadgeTone
 import com.tdvorak.nothingmodes.ui.theme.NothingCard
 import com.tdvorak.nothingmodes.ui.theme.NothingCardCompact
@@ -186,11 +190,11 @@ class AutomationGraphViewModel
         }
     }
 
-private enum class Lane(val label: String) {
-    WHEN("WHEN"),
-    ONLY_IF("ONLY IF"),
-    THEN("THEN"),
-    ON_END("ON END"),
+private enum class Lane(val labelRes: Int) {
+    WHEN(StringsR.string.graph_lane_when),
+    ONLY_IF(StringsR.string.graph_lane_only_if),
+    THEN(StringsR.string.graph_lane_then),
+    ON_END(StringsR.string.graph_lane_on_end),
 }
 
 private sealed interface NodeKind {
@@ -235,6 +239,7 @@ private data class Graph(
 )
 
 private fun buildGraph(
+    context: Context,
     automation: Automation,
     units: DisplayUnits,
     appLabel: (String) -> String,
@@ -247,8 +252,8 @@ private fun buildGraph(
             id = "trigger",
             lane = Lane.WHEN,
             row = 0,
-            title = "WHEN",
-            subtitle = triggerDescription(automation.trigger, units, appLabel),
+            title = context.getString(StringsR.string.graph_lane_when),
+            subtitle = localizedTriggerDescription(context, automation.trigger, units, appLabel),
             icon = iconForTrigger(automation.trigger),
             kind = NodeKind.Trigger,
             needsSetup = PrivacyScrubber.missingFields(automation.trigger).isNotEmpty(),
@@ -267,16 +272,16 @@ private fun buildGraph(
                 indent = path.size,
                 title =
                     when (cond) {
-                        is Condition.And -> "ALL OF"
-                        is Condition.Or -> "ANY OF"
-                        is Condition.Not -> "NOT"
-                        else -> "IF"
+                        is Condition.And -> context.getString(StringsR.string.graph_node_all_of)
+                        is Condition.Or -> context.getString(StringsR.string.graph_node_any_of)
+                        is Condition.Not -> context.getString(StringsR.string.graph_node_not)
+                        else -> context.getString(StringsR.string.graph_node_if)
                     },
                 subtitle =
                     if (cond is Condition.And || cond is Condition.Or || cond is Condition.Not) {
                         ""
                     } else {
-                        conditionDescription(cond, units)
+                        localizedConditionDescription(context, cond, units)
                     },
                 icon = iconForCondition(cond),
                 kind = NodeKind.ConditionNode(path),
@@ -296,8 +301,8 @@ private fun buildGraph(
                 id = "act_$i",
                 lane = Lane.THEN,
                 row = i,
-                title = (action.ungatedSelf() as? Action.Group)?.name?.uppercase() ?: "THEN",
-                subtitle = actionDescriptionWithGate(action, units),
+                title = (action.ungatedSelf() as? Action.Group)?.name?.uppercase() ?: context.getString(StringsR.string.graph_lane_then),
+                subtitle = localizedActionDescriptionWithGate(context, action, units),
                 icon = iconForAction(action),
                 kind = NodeKind.ActionNode(i, end = false),
                 needsSetup = PrivacyScrubber.missingFields(action).isNotEmpty(),
@@ -312,8 +317,8 @@ private fun buildGraph(
                 id = "end_$i",
                 lane = Lane.ON_END,
                 row = i,
-                title = "ON END",
-                subtitle = actionDescriptionWithGate(action, units),
+                title = context.getString(StringsR.string.graph_lane_on_end),
+                subtitle = localizedActionDescriptionWithGate(context, action, units),
                 icon = iconForAction(action),
                 kind = NodeKind.ActionNode(i, end = true),
                 needsSetup = PrivacyScrubber.missingFields(action).isNotEmpty(),
@@ -481,19 +486,19 @@ fun AutomationGraphScreen(
     val data = automation
     val diagnostics by viewModel.diagnostics.collectAsState()
     val liveScenario by viewModel.liveScenario.collectAsState()
-    val graph = remember(data, units) { data?.let { buildGraph(it, units, appLabel) } }
+    val graph = remember(data, units, context) { data?.let { buildGraph(context, it, units, appLabel) } }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             NothingTopBar(
-                title = data?.let { "${it.name} Flow" } ?: "Flow",
+                title = data?.let { stringResource(StringsR.string.graph_title_named, it.name) } ?: stringResource(StringsR.string.detail_flow),
                 centerTitle = true,
                 onBack = { if (showEditor) showEditor = false else onBack() },
                 actions = if (showEditor) {
-                    listOf(TopBarAction("Simulate") { viewModel.simulate() })
+                    listOf(TopBarAction(stringResource(StringsR.string.graph_simulate)) { viewModel.simulate() })
                 } else {
-                    listOf(TopBarAction("Edit", onClick = onEdit))
+                    listOf(TopBarAction(stringResource(StringsR.string.detail_edit), onClick = onEdit))
                 },
             )
         },
@@ -501,7 +506,7 @@ fun AutomationGraphScreen(
         if (data == null || graph == null) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
                 Text(
-                    "Loading...",
+                    stringResource(StringsR.string.detail_loading),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = NothingFonts.mono(),
@@ -653,7 +658,7 @@ fun AutomationGraphScreen(
 
                 Lane.entries.forEach { lane ->
                     Text(
-                        text = lane.label,
+                        text = stringResource(lane.labelRes),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontFamily = NothingFonts.mono(),
@@ -782,11 +787,11 @@ fun AutomationGraphScreen(
                         }
                         pendingDelete = null
                     },
-                ) { Text("Delete") }
+                ) { Text(stringResource(StringsR.string.action_delete)) }
             },
-            dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text(stringResource(StringsR.string.action_cancel)) } },
             icon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
-            title = { Text("Remove node?") },
+            title = { Text(stringResource(StringsR.string.graph_remove_node_title)) },
             text = { Text(node.subtitle.ifBlank { node.title }) },
         )
     }
@@ -1091,21 +1096,21 @@ internal fun CircuitScenarioChips(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         NothingFilterChip(
-            text = if (wifi) "Home Wi-Fi: ON" else "Home Wi-Fi: OFF",
+            text = stringResource(if (wifi) StringsR.string.graph_chip_wifi_home_on else StringsR.string.graph_chip_wifi_home_off),
             selected = false,
             onClick = { onChange(scenario.copy(wifi = !wifi)) },
             onCard = true,
             tone = if (wifi) NothingBadgeTone.GREEN else NothingBadgeTone.RED,
         )
         NothingFilterChip(
-            text = if (lowBattery) "Battery < 30%: YES" else "Battery < 30%: NO",
+            text = stringResource(if (lowBattery) StringsR.string.graph_chip_battery_low_yes else StringsR.string.graph_chip_battery_low_no),
             selected = false,
             onClick = { onChange(scenario.copy(lowBattery = !lowBattery)) },
             onCard = true,
             tone = if (lowBattery) NothingBadgeTone.AMBER else NothingBadgeTone.NEUTRAL,
         )
         NothingFilterChip(
-            text = if (charging) "Charging: YES" else "Charging: NO",
+            text = stringResource(if (charging) StringsR.string.graph_chip_charging_yes else StringsR.string.graph_chip_charging_no),
             selected = false,
             onClick = { onChange(scenario.copy(charging = !charging)) },
             onCard = true,
@@ -1125,56 +1130,77 @@ private enum class CircuitStage(val label: String) {
     RESTORE("Restore loop"),
 }
 
-internal fun conditionModeLabel(condition: Condition?): String =
+internal fun conditionModeLabel(
+    condition: Condition?,
+    context: Context? = null,
+): String =
     when {
-        condition is Condition.Or -> "ANY"
-        condition is Condition.Not && condition.cond is Condition.Or -> "NONE"
-        else -> "ALL"
+        condition is Condition.Or -> context?.getString(StringsR.string.graph_mode_any) ?: "ANY"
+        condition is Condition.Not && condition.cond is Condition.Or -> context?.getString(StringsR.string.graph_mode_none) ?: "NONE"
+        else -> context?.getString(StringsR.string.graph_mode_all) ?: "ALL"
     }
 
-private fun circuitConditionTitle(condition: Condition, units: DisplayUnits): String =
+private fun circuitConditionTitle(
+    context: Context,
+    condition: Condition,
+    units: DisplayUnits,
+): String =
     when (condition) {
-        is Condition.WifiConnected -> condition.ssid?.let { "$it Wi-Fi connected" } ?: conditionDescription(condition, units)
-        else -> conditionDescription(condition, units)
+        is Condition.WifiConnected ->
+            condition.ssid?.let { context.getString(StringsR.string.graph_wifi_ssid_connected, it) }
+                ?: localizedConditionDescription(context, condition, units)
+        else -> localizedConditionDescription(context, condition, units)
     }
 
 /** Short type name used inside circuit nodes and the inspector. */
 internal fun circuitActionDisplayName(
     action: Action,
     units: DisplayUnits,
+    context: Context? = null,
 ): String =
     when (val unwrapped = action.ungatedSelf()) {
-        is Action.SetDnd -> "DND"
-        is Action.SetBrightness -> "Brightness"
-        is Action.SetUltraDim -> "Ultra Dim"
-        is Action.SetBatterySaver -> "Battery Saver"
-        is Action.Group -> unwrapped.name.ifBlank { "Group" }
-        else -> actionDescriptionWithGate(unwrapped, units).substringBefore(':')
+        is Action.SetDnd -> context?.getString(StringsR.string.graph_act_dnd) ?: "DND"
+        is Action.SetBrightness -> context?.getString(StringsR.string.graph_act_brightness) ?: "Brightness"
+        is Action.SetUltraDim -> context?.getString(StringsR.string.graph_act_ultra_dim) ?: "Ultra Dim"
+        is Action.SetBatterySaver -> context?.getString(StringsR.string.graph_act_battery_saver) ?: "Battery Saver"
+        is Action.Group -> unwrapped.name.ifBlank { context?.getString(StringsR.string.graph_act_group) ?: "Group" }
+        else ->
+            (if (context != null) localizedActionDescriptionWithGate(context, unwrapped, units) else actionDescriptionWithGate(unwrapped, units))
+                .substringBefore(':')
     }
 
 /** Compact value-forward label used when several actions share one circuit tile. */
 internal fun circuitActionNodeLabel(
     action: Action,
     units: DisplayUnits,
+    context: Context? = null,
 ): String =
     when (val unwrapped = action.ungatedSelf()) {
-        is Action.SetDnd -> "DND"
+        is Action.SetDnd -> context?.getString(StringsR.string.graph_act_dnd) ?: "DND"
         is Action.SetBrightness -> "${((unwrapped.level * 100 + 127) / 255).coerceIn(0, 100)}%"
-        is Action.SetUltraDim -> if (unwrapped.percent <= 0) "Dim off" else "Dim ${unwrapped.percent}%"
-        else -> circuitActionDisplayName(unwrapped, units)
+        is Action.SetUltraDim ->
+            if (unwrapped.percent <= 0) {
+                context?.getString(StringsR.string.graph_dim_off) ?: "Dim off"
+            } else {
+                context?.getString(StringsR.string.graph_dim_percent, unwrapped.percent) ?: "Dim ${unwrapped.percent}%"
+            }
+        else -> circuitActionDisplayName(unwrapped, units, context)
     }
 
 /** Showcase-style rail title: type first, values carried by diff and gate pills. */
 internal fun actionRailTitle(
     action: Action,
     units: DisplayUnits,
+    context: Context? = null,
 ): String =
     when (val unwrapped = action.ungatedSelf()) {
-        is Action.SetDnd -> "Do Not Disturb"
-        is Action.SetBrightness -> "Brightness"
-        is Action.SetUltraDim -> "Ultra Dim"
-        is Action.SetBatterySaver -> "Battery Saver"
-        else -> actionDescriptionWithGate(unwrapped, units).substringBefore(':')
+        is Action.SetDnd -> context?.getString(StringsR.string.graph_act_dnd_full) ?: "Do Not Disturb"
+        is Action.SetBrightness -> context?.getString(StringsR.string.graph_act_brightness) ?: "Brightness"
+        is Action.SetUltraDim -> context?.getString(StringsR.string.graph_act_ultra_dim) ?: "Ultra Dim"
+        is Action.SetBatterySaver -> context?.getString(StringsR.string.graph_act_battery_saver) ?: "Battery Saver"
+        else ->
+            (if (context != null) localizedActionDescriptionWithGate(context, unwrapped, units) else actionDescriptionWithGate(unwrapped, units))
+                .substringBefore(':')
     }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -1189,6 +1215,7 @@ internal fun AutomationCircuit(
     onEditNodes: () -> Unit,
     includeSimulationState: Boolean = false,
 ) {
+    val context = LocalContext.current
     val units = rememberUnits()
     val appLabel = rememberAppLabelResolver()
     val gatedActions = automation.actions.filter { it.conditionGate != null }
@@ -1196,32 +1223,32 @@ internal fun AutomationCircuit(
     val willApply = diagnostics?.actions.orEmpty().count { it.disposition == PlannedActionDisposition.APPLY }
     val willSkip = diagnostics?.actions.orEmpty().count { it.disposition == PlannedActionDisposition.SKIPPED_GATE }
     val restoreCount = diagnostics?.restoredKeys?.size ?: plannedRestoreCount(automation.actions)
-    val trigger = triggerDescription(automation.trigger, units, appLabel)
-    val condition = automation.conditions?.let { conditionDescription(it, units) } ?: "Always"
+    val trigger = localizedTriggerDescription(context, automation.trigger, units, appLabel)
+    val condition = automation.conditions?.let { localizedConditionDescription(context, it, units) } ?: stringResource(StringsR.string.graph_always)
     val primaryActions = automation.actions.filter { it.conditionGate == null }
     val applyTitle = when (primaryActions.size) {
-        0 -> "No unconditional steps"
-        1 -> actionDescriptionWithGate(primaryActions.first(), units)
-        else -> "${primaryActions.size} unconditional steps"
+        0 -> stringResource(StringsR.string.graph_no_unconditional_steps)
+        1 -> localizedActionDescriptionWithGate(context, primaryActions.first(), units)
+        else -> stringResource(StringsR.string.graph_n_unconditional_steps, primaryActions.size)
     }
     val branchTitle = when (gatedActions.size) {
-        0 -> "No gated steps"
-        1 -> circuitActionDisplayName(gatedActions.first().ungatedSelf(), units)
-        else -> "${gatedActions.size} gated steps"
+        0 -> stringResource(StringsR.string.graph_no_gated_steps)
+        1 -> circuitActionDisplayName(gatedActions.first().ungatedSelf(), units, context)
+        else -> stringResource(StringsR.string.graph_n_gated_steps, gatedActions.size)
     }
-    val restoreTitle = "Restore $restoreCount ${if (restoreCount == 1) "setting" else "settings"}"
-    val restoreNodeTitle = "Read-back $restoreCount ${if (restoreCount == 1) "setting" else "settings"}"
+    val restoreTitle = pluralStringResource(StringsR.plurals.graph_restore_n_settings, restoreCount, restoreCount)
+    val restoreNodeTitle = pluralStringResource(StringsR.plurals.graph_readback_n_settings, restoreCount, restoreCount)
     val applyNodeTitle =
         when (primaryActions.size) {
-            0 -> "No unconditional steps"
-            1 -> circuitActionNodeLabel(primaryActions.first(), units)
-            else -> primaryActions.joinToString(" + ") { circuitActionNodeLabel(it, units) }
+            0 -> stringResource(StringsR.string.graph_no_unconditional_steps)
+            1 -> circuitActionNodeLabel(primaryActions.first(), units, context)
+            else -> primaryActions.joinToString(" + ") { circuitActionNodeLabel(it, units, context) }
         }
     val firstGate = gatedActions.firstNotNullOfOrNull { it.conditionGate }
     val globalCondition = automation.conditions
     val branchGateMicro =
         firstGate?.let {
-            val description = conditionDescription(it, units).uppercase()
+            val description = localizedConditionDescription(context, it, units).uppercase()
             if (it is Condition.BatteryLevel) description.replace("BATTERY", "BAT") else description
         }
     var scenario by remember(automation.id.value) { mutableStateOf(CircuitScenario()) }
@@ -1282,11 +1309,11 @@ internal fun AutomationCircuit(
     val simTimeText = formatMinutesOfDay(scenario.timeMinutes ?: liveScenario.timeMinutes ?: currentLocalMinutes())
     val verdict =
         when {
-            triggerPass == false -> "Trigger NOT met at $simTimeText — this flow will not fire."
-            !gatePassVisual -> "Only-if gate fails at $simTimeText — the flow stops before Apply."
-            branchPassVisual == false -> "Gate passes at $simTimeText; gated steps will be skipped."
-            triggerPass == true -> "Trigger met at $simTimeText. Gate and steps are ready."
-            else -> "Event trigger — evaluated live, not by the simulator."
+            triggerPass == false -> stringResource(StringsR.string.graph_verdict_trigger_not_met, simTimeText)
+            !gatePassVisual -> stringResource(StringsR.string.graph_verdict_gate_failed, simTimeText)
+            branchPassVisual == false -> stringResource(StringsR.string.graph_verdict_branch_skipped, simTimeText)
+            triggerPass == true -> stringResource(StringsR.string.graph_verdict_ready, simTimeText)
+            else -> stringResource(StringsR.string.graph_verdict_event_live)
         }
     val verdictColor =
         when {
@@ -1295,25 +1322,25 @@ internal fun AutomationCircuit(
             else -> NothingColors.success
         }
     val inspectorK = when (stage) {
-        CircuitStage.TRIGGER -> "TRIGGER NODE"
-        CircuitStage.GATE -> "CONDITION GATE (${conditionModeLabel(globalCondition)})"
-        CircuitStage.APPLY -> "ACTION 01-${primaryActions.size.coerceAtLeast(1).toString().padStart(2, '0')}"
-        CircuitStage.BRANCH -> "BRANCH GATE"
-        CircuitStage.RESTORE -> "LIFECYCLE RESTORE LOOP"
+        CircuitStage.TRIGGER -> stringResource(StringsR.string.graph_insp_k_trigger)
+        CircuitStage.GATE -> stringResource(StringsR.string.graph_insp_k_gate, conditionModeLabel(globalCondition, context))
+        CircuitStage.APPLY -> stringResource(StringsR.string.graph_node_action_n, primaryActions.size.coerceAtLeast(1).toString().padStart(2, '0'))
+        CircuitStage.BRANCH -> stringResource(StringsR.string.graph_insp_k_branch)
+        CircuitStage.RESTORE -> stringResource(StringsR.string.graph_insp_k_restore)
     }
     val inspectorTitle = when (stage) {
         CircuitStage.TRIGGER -> trigger
-        CircuitStage.GATE -> globalCondition?.let { circuitConditionTitle(it, units) } ?: condition
-        CircuitStage.APPLY -> primaryActions.joinToString { circuitActionDisplayName(it, units) }.ifBlank { applyTitle }
-        CircuitStage.BRANCH -> firstGate?.let { "ONLY IF ${conditionDescription(it, units)}" } ?: branchTitle
-        CircuitStage.RESTORE -> "Read-back Verify ($restoreCount)"
+        CircuitStage.GATE -> globalCondition?.let { circuitConditionTitle(context, it, units) } ?: condition
+        CircuitStage.APPLY -> primaryActions.joinToString { circuitActionDisplayName(it, units, context) }.ifBlank { applyTitle }
+        CircuitStage.BRANCH -> firstGate?.let { stringResource(StringsR.string.graph_insp_branch_title, localizedConditionDescription(context, it, units)) } ?: branchTitle
+        CircuitStage.RESTORE -> stringResource(StringsR.string.graph_insp_restore_title, restoreCount)
     }
     val inspectorDesc = when (stage) {
-        CircuitStage.TRIGGER -> "Creates a pre-mode snapshot of $restoreCount Android Settings keys before execution."
-        CircuitStage.GATE -> "Click the LED or button below to flip the simulated state and watch the circuit re-route live."
-        CircuitStage.APPLY -> "Applies the unconditional pipeline in order, with restore metadata captured before writes."
-        CircuitStage.BRANCH -> "Evaluates per-action condition independently. Solid YES applies the branch; dashed NO skips cleanly."
-        CircuitStage.RESTORE -> "On window end, restores original values and checks Android Settings read-back for drift."
+        CircuitStage.TRIGGER -> stringResource(StringsR.string.graph_insp_desc_trigger, restoreCount)
+        CircuitStage.GATE -> stringResource(StringsR.string.graph_insp_desc_gate)
+        CircuitStage.APPLY -> stringResource(StringsR.string.graph_insp_desc_apply)
+        CircuitStage.BRANCH -> stringResource(StringsR.string.graph_insp_desc_branch)
+        CircuitStage.RESTORE -> stringResource(StringsR.string.graph_insp_desc_restore)
     }
 
     fun toggleCircuitState(kind: CircuitToggleKind) {
@@ -1342,9 +1369,9 @@ internal fun AutomationCircuit(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            NothingEyebrow("Tap LED nodes to test", Modifier.weight(1f), showRedDot = true)
+            NothingEyebrow(stringResource(StringsR.string.graph_tap_led_hint), Modifier.weight(1f), showRedDot = true)
             NothingCompactPillButton(
-                text = if (flowRunning) "Running..." else "Simulate Flow",
+                text = stringResource(if (flowRunning) StringsR.string.graph_running else StringsR.string.graph_simulate_flow),
                 onClick = { startFlowSimulation() },
                 active = true,
                 enabled = !flowRunning && !simulating,
@@ -1419,7 +1446,7 @@ internal fun AutomationCircuit(
                     trace(listOf(40 to 286, 18 to 286, 18 to 28, 36 to 28), restoreWire, dashed = true, width = 1.4f)
                 }
                 CircuitNode(
-                    "TRIGGER", trigger, stage == CircuitStage.TRIGGER,
+                    stringResource(StringsR.string.graph_node_trigger), trigger, stage == CircuitStage.TRIGGER,
                     signal =
                         when {
                             triggerPass == false -> NothingColors.accent
@@ -1435,15 +1462,15 @@ internal fun AutomationCircuit(
                         },
                     subline =
                         when (triggerPass) {
-                            false -> "NOT MET"
-                            true -> "MET"
+                            false -> stringResource(StringsR.string.graph_node_not_met)
+                            true -> stringResource(StringsR.string.graph_node_met)
                             null -> null
                         },
                     sublineColor = if (triggerBlocked) NothingColors.accent else NothingColors.success,
                     modifier = Modifier.offset((36 * xScale).dp, (8 * xScale).dp).size((148 * xScale).dp, (46 * xScale).dp),
                 ) { stage = CircuitStage.TRIGGER }
                 CircuitNode(
-                    "ONLY IF (${if (gatePassVisual) "TRUE" else "FALSE"})", condition, stage == CircuitStage.GATE,
+                    stringResource(if (gatePassVisual) StringsR.string.graph_node_only_if_true else StringsR.string.graph_node_only_if_false), condition, stage == CircuitStage.GATE,
                     signal = if (gatePassVisual) NothingColors.success else NothingColors.accent,
                     borderColor =
                         when {
@@ -1458,14 +1485,14 @@ internal fun AutomationCircuit(
                     gateToggleKind?.let { kind -> toggleCircuitState(kind) }
                 }
                 CircuitNode(
-                    "01-${primaryActions.size.coerceAtLeast(1).toString().padStart(2, '0')} APPLY", applyNodeTitle, stage == CircuitStage.APPLY,
+                    stringResource(StringsR.string.graph_node_apply_n, primaryActions.size.coerceAtLeast(1).toString().padStart(2, '0')), applyNodeTitle, stage == CircuitStage.APPLY,
                     signal = restoreWire,
                     borderColor = if (applyLit) NothingColors.success else Color.Transparent,
                     subline =
                         when {
-                            restoreCount > 0 && primaryActions.any { it.ungatedSelf() is Action.SetUltraDim } -> "SWIPE-REPOST / REVERT"
-                            restoreCount > 0 -> "REVERT / READ-BACK"
-                            else -> "ONE-WAY APPLY"
+                            restoreCount > 0 && primaryActions.any { it.ungatedSelf() is Action.SetUltraDim } -> stringResource(StringsR.string.graph_sub_swipe_revert)
+                            restoreCount > 0 -> stringResource(StringsR.string.graph_sub_revert_readback)
+                            else -> stringResource(StringsR.string.graph_sub_one_way)
                         },
                     sublineColor = NothingColors.success,
                     showDot = false,
@@ -1473,7 +1500,7 @@ internal fun AutomationCircuit(
                 ) { stage = CircuitStage.APPLY }
                 if (gatedActions.isNotEmpty()) {
                     CircuitNode(
-                        if (branchPassVisual == false) "SKIP NO" else "YES BRANCH", branchTitle, stage == CircuitStage.BRANCH,
+                        stringResource(if (branchPassVisual == false) StringsR.string.graph_node_skip_no else StringsR.string.graph_node_yes_branch), branchTitle, stage == CircuitStage.BRANCH,
                         signal = if (branchPassVisual == false) NothingColors.warning else NothingColors.success,
                         borderColor =
                             when {
@@ -1481,7 +1508,7 @@ internal fun AutomationCircuit(
                                 branchLit -> NothingColors.success
                                 else -> Color.Transparent
                             },
-                        subline = branchGateMicro?.let { "IF $it" },
+                        subline = branchGateMicro?.let { stringResource(StringsR.string.detail_if_prefix, it) },
                         titleSize = 10.5f,
                         modifier = Modifier.offset((206 * xScale).dp, (156 * xScale).dp).size((114 * xScale).dp, (58 * xScale).dp),
                     ) {
@@ -1490,7 +1517,7 @@ internal fun AutomationCircuit(
                     }
                 }
                 CircuitNode(
-                    "RESTORE LOOP", restoreNodeTitle, stage == CircuitStage.RESTORE,
+                    stringResource(StringsR.string.graph_node_restore_loop), restoreNodeTitle, stage == CircuitStage.RESTORE,
                     signal = NothingColors.success,
                     borderColor = if (restoreLit) NothingColors.success else Color.Transparent,
                     labelColor = NothingColors.success,
@@ -1530,9 +1557,9 @@ internal fun AutomationCircuit(
                     }
                 NothingMicroTag(
                     when {
-                        triggerBlocked -> "BLOCKED AT TRIGGER"
-                        predictedSkip == 0 -> "$predictedApply STEPS ACTIVE"
-                        else -> "$predictedApply ACTIVE / $predictedSkip SKIP"
+                        triggerBlocked -> stringResource(StringsR.string.graph_tag_blocked_trigger)
+                        predictedSkip == 0 -> stringResource(StringsR.string.graph_tag_steps_active, predictedApply)
+                        else -> stringResource(StringsR.string.graph_tag_active_skip, predictedApply, predictedSkip)
                     },
                     tone =
                         when {
@@ -1563,30 +1590,30 @@ internal fun AutomationCircuit(
                     CircuitStage.GATE -> {
                         if (gateToggleKind != null && globalCondition != null) {
                             NothingCompactPillButton(
-                                "Toggle ${circuitConditionTitle(globalCondition, units).removeSuffix(" connected")}",
+                                stringResource(StringsR.string.graph_btn_toggle, circuitConditionTitle(context, globalCondition, units)),
                                 onClick = { toggleCircuitState(gateToggleKind) },
                                 active = true,
                             )
                         } else {
-                            NothingCompactPillButton("Configure gate", onEditNodes, active = true)
+                            NothingCompactPillButton(stringResource(StringsR.string.graph_btn_configure_gate), onEditNodes, active = true)
                         }
                     }
                     CircuitStage.BRANCH -> {
                         if (branchToggleKind != null && firstGate != null) {
                             NothingCompactPillButton(
-                                "Toggle ${conditionDescription(firstGate, units)}",
+                                stringResource(StringsR.string.graph_btn_toggle, localizedConditionDescription(context, firstGate, units)),
                                 onClick = { toggleCircuitState(branchToggleKind) },
                                 active = true,
                             )
                         } else {
-                            NothingCompactPillButton("Configure branch", onEditNodes, active = true)
+                            NothingCompactPillButton(stringResource(StringsR.string.graph_btn_configure_branch), onEditNodes, active = true)
                         }
                     }
-                    CircuitStage.TRIGGER -> NothingCompactPillButton("Edit trigger", onEditNodes, active = true)
-                    CircuitStage.APPLY -> NothingCompactPillButton("Configure step", onEditNodes, active = true)
-                    CircuitStage.RESTORE -> NothingCompactPillButton("View Conflicts", { showConflicts = true }, active = true)
+                    CircuitStage.TRIGGER -> NothingCompactPillButton(stringResource(StringsR.string.graph_btn_edit_trigger), onEditNodes, active = true)
+                    CircuitStage.APPLY -> NothingCompactPillButton(stringResource(StringsR.string.graph_btn_configure_step), onEditNodes, active = true)
+                    CircuitStage.RESTORE -> NothingCompactPillButton(stringResource(StringsR.string.graph_btn_view_conflicts), { showConflicts = true }, active = true)
                 }
-                NothingCompactPillButton("Open Builder", onEdit)
+                NothingCompactPillButton(stringResource(StringsR.string.graph_btn_open_builder), onEdit)
             }
         }
         if (showConflicts) {
@@ -1608,9 +1635,9 @@ internal fun AutomationCircuit(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    NothingEyebrow("Simulation state")
+                    NothingEyebrow(stringResource(StringsR.string.graph_sim_state))
                     NothingMicroTag(
-                        text = "Time ${formatMinutesOfDay(scenario.timeMinutes ?: liveScenario.timeMinutes ?: currentLocalMinutes())}",
+                        text = stringResource(StringsR.string.graph_sim_time_tag, formatMinutesOfDay(scenario.timeMinutes ?: liveScenario.timeMinutes ?: currentLocalMinutes())),
                         tone = if (scenario.timeMinutes != null) NothingBadgeTone.AMBER else NothingBadgeTone.NEUTRAL,
                     )
                 }
@@ -1623,7 +1650,7 @@ internal fun AutomationCircuit(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     NothingFilterChip(
-                        text = if (wifi) "Wi-Fi: Home" else "Wi-Fi: Away",
+                        text = stringResource(if (wifi) StringsR.string.graph_sim_wifi_home else StringsR.string.graph_sim_wifi_away),
                         selected = false,
                         onClick = {
                             scenario = scenario.copy(wifi = !wifi)
@@ -1634,7 +1661,7 @@ internal fun AutomationCircuit(
                         tone = if (wifi) NothingBadgeTone.GREEN else NothingBadgeTone.RED,
                     )
                     NothingFilterChip(
-                        text = if (lowBattery) "Battery: 22%" else "Battery: 74%",
+                        text = stringResource(if (lowBattery) StringsR.string.graph_sim_battery_low else StringsR.string.graph_sim_battery_high),
                         selected = false,
                         onClick = {
                             scenario = scenario.copy(lowBattery = !lowBattery)
@@ -1645,7 +1672,7 @@ internal fun AutomationCircuit(
                         tone = if (lowBattery) NothingBadgeTone.AMBER else NothingBadgeTone.NEUTRAL,
                     )
                     NothingFilterChip(
-                        text = if (charging) "Charging: YES" else "Charging: NO",
+                        text = stringResource(if (charging) StringsR.string.graph_chip_charging_yes else StringsR.string.graph_chip_charging_no),
                         selected = false,
                         onClick = {
                             scenario = scenario.copy(charging = !charging)
@@ -1658,14 +1685,22 @@ internal fun AutomationCircuit(
                 }
                 if (timeWindow != null) {
                     Spacer(Modifier.height(8.dp))
-                    NothingEyebrow("Simulated time (${timeWindow.source})")
+                    val sourceLabel =
+                        stringResource(
+                            if (timeWindow.source == "trigger") {
+                                StringsR.string.graph_sim_source_trigger
+                            } else {
+                                StringsR.string.graph_sim_source_condition
+                            },
+                        )
+                    NothingEyebrow(stringResource(StringsR.string.graph_sim_time_source, sourceLabel))
                     Spacer(Modifier.height(4.dp))
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         NothingFilterChip(
-                            text = "Now",
+                            text = stringResource(StringsR.string.graph_sim_now),
                             selected = scenario.timeMinutes == null,
                             onClick = {
                                 scenario = scenario.copy(timeMinutes = null)
@@ -1678,7 +1713,7 @@ internal fun AutomationCircuit(
                             val inWindow =
                                 timeWindowContainsMinutes(timeWindow.startLocal, timeWindow.endLocal, minutes) == true
                             NothingFilterChip(
-                                text = "Test ${formatMinutesOfDay(minutes)} (inside)",
+                                text = stringResource(StringsR.string.graph_sim_test_inside, formatMinutesOfDay(minutes)),
                                 selected = scenario.timeMinutes == minutes,
                                 onClick = {
                                     scenario = scenario.copy(timeMinutes = minutes)
@@ -1691,7 +1726,7 @@ internal fun AutomationCircuit(
                         }
                         outsideMinutes?.let { minutes ->
                             NothingFilterChip(
-                                text = "Test ${formatMinutesOfDay(minutes)} (outside)",
+                                text = stringResource(StringsR.string.graph_sim_test_outside, formatMinutesOfDay(minutes)),
                                 selected = scenario.timeMinutes == minutes,
                                 onClick = {
                                     scenario = scenario.copy(timeMinutes = minutes)
@@ -1706,8 +1741,18 @@ internal fun AutomationCircuit(
                     Spacer(Modifier.height(6.dp))
                     Text(
                         text =
-                            "Window ${timeWindow.startLocal}–${timeWindow.endLocal}. " +
-                                "Currently: ${if (triggerPass == false) "outside / not met" else "met"}.",
+                            stringResource(
+                                StringsR.string.graph_sim_window_status,
+                                timeWindow.startLocal,
+                                timeWindow.endLocal,
+                                stringResource(
+                                    if (triggerPass == false) {
+                                        StringsR.string.graph_sim_outside_not_met
+                                    } else {
+                                        StringsR.string.graph_sim_met
+                                    },
+                                ),
+                            ),
                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
                         color = if (triggerPass == false) NothingColors.accent else NothingColors.success,
                         fontFamily = NothingFonts.mono(),
@@ -1715,7 +1760,7 @@ internal fun AutomationCircuit(
                 } else if (triggerPass == false) {
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = "Trigger is not met in this simulated state.",
+                        text = stringResource(StringsR.string.graph_sim_trigger_not_met),
                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
                         color = NothingColors.accent,
                         fontFamily = NothingFonts.mono(),
@@ -1835,7 +1880,7 @@ private fun GraphNodeBox(
             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                 Icon(
                     Icons.Outlined.Add,
-                    contentDescription = "Add",
+                    contentDescription = stringResource(StringsR.string.graph_add),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp),
                 )
@@ -1866,7 +1911,7 @@ private fun GraphNodeBox(
                         )
                         if (node.needsSetup) {
                             Text(
-                                text = "SETUP",
+                                text = stringResource(StringsR.string.graph_setup_badge),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = NothingColors.accent,
                                 fontFamily = NothingFonts.mono(),

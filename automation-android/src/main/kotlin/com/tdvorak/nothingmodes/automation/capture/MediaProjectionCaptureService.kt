@@ -1,5 +1,6 @@
 package com.tdvorak.nothingmodes.automation.capture
 
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import android.app.Activity
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -108,9 +109,9 @@ class MediaProjectionCaptureService : Service() {
         nm.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_ID,
-                "Audio capture",
+                getString(StringsR.string.capture_channel_name),
                 NotificationManager.IMPORTANCE_MIN,
-            ).apply { description = "Active while playback capture is available" },
+            ).apply { description = getString(StringsR.string.capture_channel_desc) },
         )
 
         val stopIntent =
@@ -125,10 +126,10 @@ class MediaProjectionCaptureService : Service() {
             NotificationCompat
                 .Builder(this, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle("Audio capture active")
-                .setContentText("Used for the Glyph music visualizer.")
+                .setContentTitle(getString(StringsR.string.capture_active_title))
+                .setContentText(getString(StringsR.string.capture_active_text))
                 .setOngoing(true)
-                .addAction(0, "Stop", stopIntent)
+                .addAction(0, getString(StringsR.string.cfg_policy_stop), stopIntent)
                 .build()
 
         return runCatching {

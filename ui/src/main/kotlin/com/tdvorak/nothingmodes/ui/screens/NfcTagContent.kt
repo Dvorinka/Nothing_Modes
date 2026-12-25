@@ -1,5 +1,7 @@
 package com.tdvorak.nothingmodes.ui.screens
 
+import com.tdvorak.nothingmodes.strings.R as StringsR
+import androidx.compose.ui.res.stringResource
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -53,7 +55,7 @@ internal fun NfcTagContent(
             adapter.enableReaderMode(
                 activity,
                 { tag ->
-                    val result = writeUri(tag, uri)
+                    val result = writeUri(context, tag, uri)
                     activity.runOnUiThread {
                         status = result
                         writing = false
@@ -70,16 +72,15 @@ internal fun NfcTagContent(
     Column {
         HelpText(
             text =
-                "Write the tag once, then tap the phone on it to run this. " +
-                    "Any writable NFC sticker or card works. The screen must be on and unlocked.",
+                stringResource(StringsR.string.nfc_write_help),
         )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
         when {
-            adapter == null -> HelpText(text = "This phone has no NFC.")
-            !adapter.isEnabled -> HelpText(text = "NFC is off. Turn it on in Settings to write or read tags.")
+            adapter == null -> HelpText(text = stringResource(StringsR.string.nfc_no_nfc))
+            !adapter.isEnabled -> HelpText(text = stringResource(StringsR.string.nfc_disabled))
             else ->
                 NothingPrimaryButton(
-                    text = if (writing) "Hold a tag to the back of the phone…" else "Write to tag",
+                    text = stringResource(if (writing) StringsR.string.nfc_hold_tag else StringsR.string.nfc_write_tag),
                     onClick = {
                         status = null
                         writing = !writing
@@ -93,12 +94,13 @@ internal fun NfcTagContent(
             HelpText(text = it)
         }
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
-        HelpText(text = "Tag id: ${trigger.tagId}")
+        HelpText(text = stringResource(StringsR.string.nfc_tag_id, trigger.tagId))
     }
 }
 
 /** Writes a single URI record; formats blank tags. Returns a status line. */
 private fun writeUri(
+    context: Context,
     tag: Tag,
     uri: String,
 ): String {
@@ -109,20 +111,20 @@ private fun writeUri(
             ndef.use {
                 it.connect()
                 when {
-                    !it.isWritable -> return "This tag is read-only."
-                    it.maxSize < message.byteArrayLength -> return "This tag is too small."
+                    !it.isWritable -> return context.getString(StringsR.string.nfc_read_only)
+                    it.maxSize < message.byteArrayLength -> return context.getString(StringsR.string.nfc_too_small)
                 }
                 it.writeNdefMessage(message)
             }
         } else {
-            val formatable = NdefFormatable.get(tag) ?: return "This tag does not support NDEF."
+            val formatable = NdefFormatable.get(tag) ?: return context.getString(StringsR.string.nfc_no_ndef)
             formatable.use {
                 it.connect()
                 it.format(message)
             }
         }
-        "Tag written. Tap it to run this."
-    }.getOrElse { "Write failed: ${it.message ?: "move the tag and try again"}" }
+        context.getString(StringsR.string.nfc_written)
+    }.getOrElse { context.getString(StringsR.string.nfc_write_failed, it.message ?: context.getString(StringsR.string.nfc_move_tag)) }
 }
 
 private fun Context.findActivity(): Activity? {

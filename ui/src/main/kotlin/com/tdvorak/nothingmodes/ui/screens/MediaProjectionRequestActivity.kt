@@ -10,6 +10,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import com.tdvorak.nothingmodes.automation.capture.MediaProjectionCaptureService
 import com.tdvorak.nothingmodes.nothing.MediaProjectionHolder
+import com.tdvorak.nothingmodes.strings.AppLocales
 import com.tdvorak.nothingmodes.ui.components.PermissionDisclosureDialog
 import com.tdvorak.nothingmodes.ui.components.audioCaptureDisclosure
 import com.tdvorak.nothingmodes.ui.theme.NothingModesTheme
@@ -45,9 +46,13 @@ class MediaProjectionRequestActivity : ComponentActivity() {
             finish()
         }
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocales.wrapContext(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val copy = audioCaptureDisclosure()
+        val copy = audioCaptureDisclosure(this)
         setContent {
             NothingModesTheme {
                 PermissionDisclosureDialog(

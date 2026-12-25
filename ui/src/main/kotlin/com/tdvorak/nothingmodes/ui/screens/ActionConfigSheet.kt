@@ -1,5 +1,10 @@
 package com.tdvorak.nothingmodes.ui.screens
 
+import com.tdvorak.nothingmodes.capabilities.localizedActionDescription
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.tdvorak.nothingmodes.strings.R as StringsR
+
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.clickable
@@ -91,6 +96,7 @@ import com.tdvorak.nothingmodes.ui.theme.NothingPillButton
 import com.tdvorak.nothingmodes.ui.theme.NothingShapes
 import com.tdvorak.nothingmodes.ui.theme.NothingSpacing
 import com.tdvorak.nothingmodes.ui.theme.NothingToggle
+import com.tdvorak.nothingmodes.ui.theme.NothingTypedSelector
 import com.tdvorak.nothingmodes.ui.util.rememberUnits
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -120,6 +126,7 @@ fun ActionConfigSheet(
     var gateEditorIndex by remember { mutableStateOf<Int?>(null) }
     var gateEditorCondition by remember { mutableStateOf<Condition?>(null) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetContext = LocalContext.current
 
     fun currentGate(): Condition? = combineGateConditions(gateConditions, gateMode)
 
@@ -155,12 +162,12 @@ fun ActionConfigSheet(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = actionTitle(current),
+                    text = localizedActionTitle(sheetContext, current),
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f),
                 )
-                NothingCircleIconButton(Icons.Outlined.Close, "Close", onDismiss, subtle = true)
+                NothingCircleIconButton(Icons.Outlined.Close, stringResource(StringsR.string.action_close), onDismiss, subtle = true)
             }
             Spacer(Modifier.height(8.dp))
 
@@ -172,11 +179,11 @@ fun ActionConfigSheet(
             val canRun = CapabilityResolver(caps).resolve("", required).canRun
             val subtitle =
                 if (canRun) {
-                    actionFeatureDescription(current)
-                        ?: actionRequirementHint(current)
-                        ?: actionDescription(current)
+                    localizedActionFeatureDescription(sheetContext, current)
+                        ?: localizedActionRequirementHint(sheetContext, current)
+                        ?: localizedActionDescription(sheetContext, current)
                 } else {
-                    actionRequirementHint(current)
+                    localizedActionRequirementHint(sheetContext, current)
                 }
             subtitle?.let { hint ->
                 Text(
@@ -192,12 +199,12 @@ fun ActionConfigSheet(
             // Switching types swaps `current` to that variant's defaults; the
             // per-type editor below and the live preview follow automatically.
             if (current.isGlyphAction) {
-                val designTypes = remember(caps) { glyphDesignTypes(caps) }
+                val designTypes = remember(caps, sheetContext) { glyphDesignTypes(sheetContext, caps) }
                 // Hardware without glyph support filters the list to empty -
                 // hide the selector entirely rather than crash on .first().
                 if (designTypes.isNotEmpty()) {
                     NothingEnumSelector(
-                        label = "Design type",
+                        label = stringResource(StringsR.string.cfg_design_type),
                         value = designTypes.firstOrNull { it.second::class == current::class }?.first
                             ?: designTypes.first().first,
                         options = designTypes.map { it.first },
@@ -254,7 +261,7 @@ fun ActionConfigSheet(
             }
             Spacer(Modifier.height(14.dp))
             NothingPillButton(
-                text = "Done",
+                text = stringResource(StringsR.string.action_done),
                 onClick = { onDone(wrapWithPolicy(current.withConditionGate(currentGate()))) },
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -313,16 +320,15 @@ private fun ActionGateEditor(
     onRemove: (Int) -> Unit,
 ) {
     val units = rememberUnits()
+    val gateContext = LocalContext.current
     val items = remember { conditionCatalogItems() }
     val gateTimingText =
-        if (endAction) {
-            "Checked when this automation ends. If false, only this end action is skipped; the mode or routine still ends normally."
-        } else {
-            "Checked once when this automation starts. If false, only this action is skipped; the mode or routine still runs."
-        }
+        stringResource(
+            if (endAction) StringsR.string.cfg_gate_end_desc else StringsR.string.cfg_gate_start_desc,
+        )
 
     Text(
-        text = "ONLY IF",
+        text = stringResource(StringsR.string.graph_lane_only_if),
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.primary,
         fontFamily = NothingFonts.mono(),
@@ -345,7 +351,7 @@ private fun ActionGateEditor(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = conditionDescription(condition, units),
+                text = localizedConditionDescription(gateContext, condition, units),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 fontFamily = NothingFonts.mono(),
@@ -365,12 +371,14 @@ private fun ActionGateEditor(
     }
 
     if (conditions.size > 1) {
+        val allLabel = stringResource(StringsR.string.cfg_reqs_all)
+        val anyLabel = stringResource(StringsR.string.cfg_reqs_any)
         NothingEnumSelector(
-            label = "Requirements are met when",
-            value = if (mode == ConditionMode.ANY) "Any requirement is true" else "All requirements are true",
-            options = listOf("All requirements are true", "Any requirement is true"),
+            label = stringResource(StringsR.string.cfg_reqs_met_when),
+            value = if (mode == ConditionMode.ANY) anyLabel else allLabel,
+            options = listOf(allLabel, anyLabel),
             onSelect = { selected ->
-                onModeChange(if (selected == "Any requirement is true") ConditionMode.ANY else ConditionMode.ALL)
+                onModeChange(if (selected == anyLabel) ConditionMode.ANY else ConditionMode.ALL)
             },
             modifier = Modifier.fillMaxWidth(),
         )
@@ -378,14 +386,14 @@ private fun ActionGateEditor(
     }
 
     NothingEnumSelector(
-        label = if (conditions.isEmpty()) "Add requirement" else "Add another requirement",
-        value = "Choose a type",
+        label = stringResource(if (conditions.isEmpty()) StringsR.string.cfg_add_req else StringsR.string.cfg_add_another_req),
+        value = stringResource(StringsR.string.cfg_choose_type),
         options = items.map { it.label },
         onSelect = { label ->
             items.firstOrNull { it.label == label }?.let { onAdd(it.condition) }
         },
         modifier = Modifier.fillMaxWidth(),
-        infoText = "These requirements gate only this action. Use the automation-level ONLY IF section when the whole mode or routine should not run.",
+        infoText = stringResource(StringsR.string.cfg_req_info),
     )
 }
 
@@ -395,6 +403,7 @@ fun ActionConfigContent(
     onActionChange: (Action) -> Unit,
     caps: DeviceCapabilities = DeviceCapabilities(),
 ) {
+    val contentContext = LocalContext.current
     // Glyph actions get a live matrix preview at the top of the sheet.
     if (action.isGlyphAction) {
         GlyphMatrixPreview(
@@ -405,7 +414,7 @@ fun ActionConfigContent(
     when (val a = action) {
         is Action.SetWifi -> {
             BooleanRow(
-                label = "Wi-Fi enabled",
+                label = stringResource(StringsR.string.cfg_wifi_enabled),
                 checked = a.on,
                 onChange = { onActionChange(a.copy(on = it)) },
             )
@@ -413,14 +422,14 @@ fun ActionConfigContent(
 
         is Action.SetBluetooth -> {
             BooleanRow(
-                label = "Bluetooth enabled",
+                label = stringResource(StringsR.string.cfg_bt_enabled),
                 checked = a.on,
                 onChange = { onActionChange(a.copy(on = it)) },
             )
             // Explicit revert (#77): snapshot-restore is the default; turning
             // this off leaves Bluetooth as-is when the mode/routine ends.
             BooleanRow(
-                label = "Revert when it ends",
+                label = stringResource(StringsR.string.cfg_revert_when_ends),
                 checked = a.restore,
                 onChange = { onActionChange(a.copy(restore = it)) },
             )
@@ -434,7 +443,7 @@ fun ActionConfigContent(
 
         is Action.SetMobileData -> {
             BooleanRow(
-                label = "Mobile data enabled",
+                label = stringResource(StringsR.string.cfg_mobile_data_enabled),
                 checked = a.on,
                 onChange = { onActionChange(a.copy(on = it)) },
             )
@@ -442,18 +451,20 @@ fun ActionConfigContent(
 
         is Action.SetAirplaneMode -> {
             BooleanRow(
-                label = "Airplane mode enabled",
+                label = stringResource(StringsR.string.cfg_airplane_enabled),
                 checked = a.on,
                 onChange = { onActionChange(a.copy(on = it)) },
             )
         }
 
         is Action.SetDarkMode -> {
-            NothingEnumSelector(
-                label = "Dark mode",
-                value = a.mode.name.enumLabel(),
-                options = enumLabelList<NightMode>(),
-                onSelect = { onActionChange(a.copy(mode = enumByLabel<NightMode>(it))) },
+            val ctx = LocalContext.current
+            NothingTypedSelector(
+                label = stringResource(StringsR.string.ds_dark_mode),
+                selected = a.mode,
+                options = NightMode.entries,
+                optionLabel = { localizedEnumLabel(ctx, it) },
+                onSelect = { onActionChange(a.copy(mode = it)) },
             )
         }
 
@@ -461,7 +472,7 @@ fun ActionConfigContent(
             // Percentage slider (0-100) mapped to 0-255 internally.
             val percent = (a.level.toFloat() / 255f * 100f).toInt().coerceIn(0, 100)
             Text(
-                text = "BRIGHTNESS",
+                text = stringResource(StringsR.string.cfg_brightness_upper),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = NothingFonts.mono(),
@@ -470,9 +481,9 @@ fun ActionConfigContent(
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(15, 25, 50).forEach { preset ->
                     val level = (preset * 255 + 50) / 100
-                    NothingFilterChip("$preset%", a.level == level, { onActionChange(a.copy(level = level)) }, onCard = true)
+                    NothingFilterChip(stringResource(StringsR.string.cfg_n_percent, preset), a.level == level, { onActionChange(a.copy(level = level)) }, onCard = true)
                 }
-                NothingFilterChip("Auto", false, { onActionChange(Action.SetAutoBrightness(on = true)) }, onCard = true)
+                NothingFilterChip(stringResource(StringsR.string.enum_night_auto), false, { onActionChange(Action.SetAutoBrightness(on = true)) }, onCard = true)
             }
             Spacer(modifier = Modifier.height(NothingSpacing.xs))
             Row(
@@ -481,7 +492,7 @@ fun ActionConfigContent(
                 horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
             ) {
                 Text(
-                    text = "$percent%",
+                    text = stringResource(StringsR.string.cfg_n_percent, percent),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                     fontFamily = NothingFonts.mono(),
@@ -500,7 +511,7 @@ fun ActionConfigContent(
 
         is Action.SetAutoBrightness -> {
             BooleanRow(
-                label = "Auto brightness enabled",
+                label = stringResource(StringsR.string.cfg_auto_brightness_enabled),
                 checked = a.on,
                 onChange = { onActionChange(a.copy(on = it)) },
             )
@@ -508,7 +519,7 @@ fun ActionConfigContent(
 
         is Action.SetExtraDim -> {
             BooleanRow(
-                label = "Extra dim enabled",
+                label = stringResource(StringsR.string.cfg_extra_dim_enabled),
                 checked = a.on,
                 onChange = { onActionChange(a.copy(on = it)) },
             )
@@ -521,13 +532,13 @@ fun ActionConfigContent(
             val enabled = a.percent > 0
             val level = if (enabled) a.percent else 50
             BooleanRow(
-                label = "Ultra dim overlay",
+                label = stringResource(StringsR.string.cfg_ultra_dim_overlay),
                 checked = enabled,
                 onChange = { on -> onActionChange(a.copy(percent = if (on) level else 0)) },
             )
             if (enabled) {
                 Text(
-                    text = "DIMMING INTENSITY",
+                    text = stringResource(StringsR.string.cfg_dimming_intensity),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = NothingFonts.mono(),
@@ -539,7 +550,7 @@ fun ActionConfigContent(
                     horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
                 ) {
                     Text(
-                        text = "$level%",
+                        text = stringResource(StringsR.string.cfg_n_percent, level),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary,
                         fontFamily = NothingFonts.mono(),
@@ -553,13 +564,13 @@ fun ActionConfigContent(
                     )
                 }
                 Text(
-                    text = "Without the optional accessibility dim service, Android 12+ may cap the overlay near 80%. With usage access, Ultra Dim pauses itself in secure apps such as Google Play so taps keep working.",
+                    text = stringResource(StringsR.string.cfg_ultra_dim_a11y_note),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             BooleanRow(
-                label = "Revert when it ends",
+                label = stringResource(StringsR.string.cfg_revert_when_ends),
                 checked = a.restore,
                 onChange = { onActionChange(a.copy(restore = it)) },
             )
@@ -568,11 +579,13 @@ fun ActionConfigContent(
             var showOverlayDisclosure by remember { mutableStateOf(false) }
             NothingPillButton(
                 text =
-                    when {
-                        previewing -> "Previewing…"
-                        canOverlay -> "Preview on screen"
-                        else -> "Grant overlay permission"
-                    },
+                    stringResource(
+                        when {
+                            previewing -> StringsR.string.cfg_previewing
+                            canOverlay -> StringsR.string.cfg_preview_on_screen
+                            else -> StringsR.string.cfg_grant_overlay
+                        },
+                    ),
                 onClick = {
                     if (!canOverlay) {
                         showOverlayDisclosure = true
@@ -588,7 +601,7 @@ fun ActionConfigContent(
                 },
             )
             if (showOverlayDisclosure) {
-                val copy = specialAccessDisclosure(SpecialAccess.OVERLAY)
+                val copy = specialAccessDisclosure(SpecialAccess.OVERLAY, context)
                 PermissionDisclosureDialog(
                     title = copy.title,
                     body = copy.body,
@@ -602,7 +615,7 @@ fun ActionConfigContent(
             if (!canOverlay) {
                 Spacer(modifier = Modifier.height(NothingSpacing.xs))
                 Text(
-                    text = "The overlay needs the \"Display over other apps\" permission to dim the screen.",
+                    text = stringResource(StringsR.string.cfg_overlay_perm_note),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = NothingFonts.mono(),
@@ -611,14 +624,14 @@ fun ActionConfigContent(
             if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
                 Spacer(modifier = Modifier.height(NothingSpacing.xs))
                 Text(
-                    text = "Live dim controls - the ±10% notification, slider panel and turn-off action - need the notification permission.",
+                    text = stringResource(StringsR.string.cfg_live_dim_controls_note),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = NothingFonts.mono(),
                 )
                 Spacer(modifier = Modifier.height(NothingSpacing.xs))
                 NothingPillButton(
-                    text = "Enable dim controls",
+                    text = stringResource(StringsR.string.cfg_enable_dim_controls),
                     onClick = {
                         runCatching {
                             context.startActivity(
@@ -635,10 +648,10 @@ fun ActionConfigContent(
         is Action.SetScreenTimeout -> {
             val selected = screenTimeoutPresets.firstOrNull { it.second == a.timeoutMs }?.first
             NothingEnumSelector(
-                label = "Timeout",
+                label = stringResource(StringsR.string.cfg_timeout),
                 value = selected ?: a.timeoutMs.toString(),
                 options = screenTimeoutPresets.map { it.first },
-                infoText = "How long the screen stays on before it sleeps.",
+                infoText = stringResource(StringsR.string.cfg_timeout_info),
                 onSelect = { label ->
                     screenTimeoutPresets.firstOrNull { it.first == label }?.let {
                         onActionChange(a.copy(timeoutMs = it.second))
@@ -649,7 +662,7 @@ fun ActionConfigContent(
 
         is Action.SetStayAwake -> {
             BooleanRow(
-                label = "Stay awake while charging",
+                label = stringResource(StringsR.string.cfg_stay_awake),
                 checked = a.on,
                 onChange = { onActionChange(a.copy(on = it)) },
             )
@@ -664,22 +677,26 @@ fun ActionConfigContent(
         }
 
         is Action.SetAlwaysOnDisplay -> {
+            val ctx = LocalContext.current
             Column {
-                NothingEnumSelector(
-                    label = "AOD mode",
-                    value = a.mode.name.enumLabel(),
-                    options = enumLabelList<AodMode>(),
-                    onSelect = { onActionChange(a.copy(mode = enumByLabel<AodMode>(it))) },
-                    infoText = "Off, tap-to-show, always on, or on a daily schedule. Schedule needs the hours below.",
+                NothingTypedSelector(
+                    label = stringResource(StringsR.string.cfg_aod_mode),
+                    selected = a.mode,
+                    options = AodMode.entries,
+                    optionLabel = { localizedEnumLabel(ctx, it) },
+                    onSelect = { onActionChange(a.copy(mode = it)) },
+                    infoText = stringResource(StringsR.string.cfg_aod_mode_info),
                 )
                 Text(
                     text =
-                        when (a.mode) {
-                            AodMode.OFF -> "AOD is turned off."
-                            AodMode.TAP_TO_SHOW -> "Screen lights up when tapped while dozing."
-                            AodMode.ALWAYS_ON -> "Screen stays on at all times."
-                            AodMode.SCHEDULE -> "AOD is active only within the hours below."
-                        },
+                        stringResource(
+                            when (a.mode) {
+                                AodMode.OFF -> StringsR.string.cfg_aod_off_desc
+                                AodMode.TAP_TO_SHOW -> StringsR.string.cfg_aod_tap_desc
+                                AodMode.ALWAYS_ON -> StringsR.string.cfg_aod_always_desc
+                                AodMode.SCHEDULE -> StringsR.string.cfg_aod_schedule_desc
+                            },
+                        ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = NothingFonts.mono(),
@@ -688,7 +705,7 @@ fun ActionConfigContent(
                 if (a.mode == AodMode.SCHEDULE) {
                     Spacer(modifier = Modifier.height(NothingSpacing.sm))
                     Text(
-                        text = "Start",
+                        text = stringResource(StringsR.string.cfg_start),
                         style = MaterialTheme.typography.labelMedium,
                     )
                     Row(modifier = Modifier.fillMaxWidth()) {
@@ -704,7 +721,7 @@ fun ActionConfigContent(
                                     ),
                                 )
                             },
-                            label = "Hour",
+                            label = stringResource(StringsR.string.cfg_hour),
                             modifier = Modifier.weight(1f),
                         )
                         Spacer(modifier = Modifier.width(NothingSpacing.sm))
@@ -720,13 +737,13 @@ fun ActionConfigContent(
                                     ),
                                 )
                             },
-                            label = "Minute",
+                            label = stringResource(StringsR.string.cfg_minute),
                             modifier = Modifier.weight(1f),
                         )
                     }
                     Spacer(modifier = Modifier.height(NothingSpacing.sm))
                     Text(
-                        text = "End",
+                        text = stringResource(StringsR.string.cfg_end),
                         style = MaterialTheme.typography.labelMedium,
                     )
                     Row(modifier = Modifier.fillMaxWidth()) {
@@ -742,7 +759,7 @@ fun ActionConfigContent(
                                     ),
                                 )
                             },
-                            label = "Hour",
+                            label = stringResource(StringsR.string.cfg_hour),
                             modifier = Modifier.weight(1f),
                         )
                         Spacer(modifier = Modifier.width(NothingSpacing.sm))
@@ -758,7 +775,7 @@ fun ActionConfigContent(
                                     ),
                                 )
                             },
-                            label = "Minute",
+                            label = stringResource(StringsR.string.cfg_minute),
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -768,7 +785,7 @@ fun ActionConfigContent(
 
         is Action.SetDnd -> {
             NothingEnumSelector(
-                label = "DND mode",
+                label = stringResource(StringsR.string.cfg_dnd_mode),
                 value = a.mode.displayName(),
                 options = DndMode.entries.map { it.displayName() },
                 onSelect = { sel ->
@@ -789,7 +806,7 @@ fun ActionConfigContent(
         is Action.Vibrate -> {
             val selected = vibratePresets.firstOrNull { it.second == a.durationMs }?.first
             NothingEnumSelector(
-                label = "Duration",
+                label = stringResource(StringsR.string.cfg_duration),
                 value = selected ?: a.durationMs.toString(),
                 options = vibratePresets.map { it.first },
                 onSelect = { label ->
@@ -802,7 +819,7 @@ fun ActionConfigContent(
 
         is Action.SetAutoRotate -> {
             BooleanRow(
-                label = "Auto-rotate enabled",
+                label = stringResource(StringsR.string.cfg_auto_rotate_enabled),
                 checked = a.on,
                 onChange = { onActionChange(a.copy(on = it)) },
             )
@@ -810,22 +827,24 @@ fun ActionConfigContent(
 
         is Action.SetBatterySaver -> {
             BooleanRow(
-                label = "Battery saver enabled",
+                label = stringResource(StringsR.string.cfg_battery_saver_enabled),
                 checked = a.on,
                 onChange = { onActionChange(a.copy(on = it)) },
             )
         }
 
         is Action.SetLocationMode -> {
+            val ctx = LocalContext.current
             Column {
-                NothingEnumSelector(
-                    label = "Location mode",
-                    value = a.mode.name.enumLabel(),
-                    options = enumLabelList<LocationMode>(),
-                    onSelect = { onActionChange(a.copy(mode = enumByLabel<LocationMode>(it))) },
+                NothingTypedSelector(
+                    label = stringResource(StringsR.string.cfg_location_mode),
+                    selected = a.mode,
+                    options = LocationMode.entries,
+                    optionLabel = { localizedEnumLabel(ctx, it) },
+                    onSelect = { onActionChange(a.copy(mode = it)) },
                 )
                 Text(
-                    text = "System-wide location switch and accuracy mode. High accuracy uses GPS + networks; Battery saving uses networks only; Device only uses GPS; Off disables location.",
+                    text = stringResource(StringsR.string.cfg_location_mode_desc),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = NothingFonts.mono(),
@@ -835,15 +854,17 @@ fun ActionConfigContent(
         }
 
         is Action.OpenSettingsScreen -> {
+            val ctx = LocalContext.current
             Column {
-                NothingEnumSelector(
-                    label = "Settings screen",
-                    value = a.screen.name.enumLabel(),
-                    options = enumLabelList<SettingsScreen>(),
-                    onSelect = { onActionChange(a.copy(screen = enumByLabel<SettingsScreen>(it))) },
+                NothingTypedSelector(
+                    label = stringResource(StringsR.string.cfg_settings_screen),
+                    selected = a.screen,
+                    options = SettingsScreen.entries,
+                    optionLabel = { localizedEnumLabel(ctx, it) },
+                    onSelect = { onActionChange(a.copy(screen = it)) },
                 )
                 Text(
-                    text = "Opens the selected Android Settings page. App details requires a package name below.",
+                    text = stringResource(StringsR.string.cfg_settings_screen_desc),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = NothingFonts.mono(),
@@ -854,9 +875,9 @@ fun ActionConfigContent(
                     NothingInput(
                         value = a.pkg ?: "",
                         onValueChange = { onActionChange(a.copy(pkg = it.takeIf { it.isNotBlank() })) },
-                        label = "Package name",
-                        placeholder = "com.android.vending",
-                        infoText = "The app's package id - shown in Settings → Apps → (app) → App details, or in its Play Store URL.",
+                        label = stringResource(StringsR.string.cfg_pkg_name),
+                        placeholder = stringResource(StringsR.string.trig_ph_pkg),
+                        infoText = stringResource(StringsR.string.cfg_pkg_info),
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -866,12 +887,12 @@ fun ActionConfigContent(
         is Action.SetFlashlight -> {
             Column {
                 BooleanRow(
-                    label = "Flashlight",
+                    label = stringResource(StringsR.string.cfg_glyph_type_flashlight),
                     checked = a.on,
                     onChange = { onActionChange(a.copy(on = it)) },
                 )
                 Text(
-                    text = "Camera flashlight. The engine reads state where possible, but some devices report it unreliably; restore may not always return to the exact previous state.",
+                    text = stringResource(StringsR.string.cfg_flashlight_desc),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = NothingFonts.mono(),
@@ -880,17 +901,18 @@ fun ActionConfigContent(
         }
 
         is Action.GlyphPreset -> {
-            val presetLabels = remember { GLYPH_PRESET_NAMES.map { glyphPresetLabel(it) } }
+            val presetContext = LocalContext.current
+            val presetLabels = GLYPH_PRESET_NAMES.map { localizedGlyphPresetLabel(presetContext, it) }
             NothingEnumSelector(
-                label = "Preset",
-                value = glyphPresetLabel(a.preset),
+                label = stringResource(StringsR.string.cfg_preset),
+                value = localizedGlyphPresetLabel(presetContext, a.preset),
                 options = presetLabels,
                 onSelect = { label ->
                     GLYPH_PRESET_NAMES.getOrNull(presetLabels.indexOf(label))?.let {
                         onActionChange(a.copy(preset = it))
                     }
                 },
-                infoText = "A named glyph animation shipped with the app - flashes once when the action runs.",
+                infoText = stringResource(StringsR.string.cfg_preset_info),
             )
         }
 
@@ -898,7 +920,7 @@ fun ActionConfigContent(
             NothingInput(
                 value = a.text,
                 onValueChange = { onActionChange(a.copy(text = it)) },
-                label = "Text",
+                label = stringResource(StringsR.string.cfg_text),
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(modifier = Modifier.height(NothingSpacing.xs))
@@ -909,7 +931,7 @@ fun ActionConfigContent(
             NothingInput(
                 value = a.text,
                 onValueChange = { onActionChange(a.copy(text = it)) },
-                label = "Scrolling text",
+                label = stringResource(StringsR.string.cfg_scrolling_text),
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(modifier = Modifier.height(NothingSpacing.xs))
@@ -939,7 +961,7 @@ fun ActionConfigContent(
             NothingInput(
                 value = a.number.toString(),
                 onValueChange = { onActionChange(a.copy(number = it.toIntOrNull() ?: a.number)) },
-                label = "Number (0-99)",
+                label = stringResource(StringsR.string.cfg_number_0_99),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -948,7 +970,7 @@ fun ActionConfigContent(
             NothingInput(
                 value = a.seconds.toString(),
                 onValueChange = { onActionChange(a.copy(seconds = it.toIntOrNull() ?: a.seconds)) },
-                label = "Seconds (1-599)",
+                label = stringResource(StringsR.string.cfg_seconds_1_599),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -957,15 +979,12 @@ fun ActionConfigContent(
             val ctx = LocalContext.current
             PermissionGate(
                 permissions = listOf(android.Manifest.permission.RECORD_AUDIO),
-                rationale = "The music visualizer needs microphone access to analyse playback audio and drive the Glyph Matrix.",
-                disclosure =
-                    "Nothing Modes uses the microphone to capture playback audio for the live music-reactive Glyph visualizer. " +
-                        "This lets the glyph react to music playing through the speaker, headphones, or Bluetooth devices. " +
-                        "Audio is processed on your device and is never recorded, stored, sold, or shared.",
+                rationale = stringResource(StringsR.string.cfg_music_rationale),
+                disclosure = stringResource(StringsR.string.cfg_music_disclosure),
             ) {
                 val hasMediaProjection = remember { MediaProjectionRequestActivity.isGranted() }
                 Text(
-                    text = "Live music-reactive visualizer. Stays active until Glyph off or another glyph action. Grant audio capture to react to music playing through headphones or Bluetooth.",
+                    text = stringResource(StringsR.string.cfg_music_desc),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = NothingFonts.mono(),
@@ -977,7 +996,10 @@ fun ActionConfigContent(
                 )
                 Spacer(modifier = Modifier.height(NothingSpacing.sm))
                 NothingPillButton(
-                    text = if (hasMediaProjection) "Audio capture granted" else "Grant audio capture for headphones",
+                    text =
+                        stringResource(
+                            if (hasMediaProjection) StringsR.string.cfg_audio_capture_granted else StringsR.string.cfg_grant_audio_capture,
+                        ),
                     onClick = { ctx.startActivity(MediaProjectionRequestActivity.intent(ctx)) },
                     enabled = !hasMediaProjection,
                 )
@@ -988,7 +1010,7 @@ fun ActionConfigContent(
             NothingInput(
                 value = a.text,
                 onValueChange = { onActionChange(a.copy(text = it)) },
-                label = "Text to copy",
+                label = stringResource(StringsR.string.cfg_text_to_copy),
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(modifier = Modifier.height(NothingSpacing.xs))
@@ -999,14 +1021,14 @@ fun ActionConfigContent(
             NothingInput(
                 value = a.name,
                 onValueChange = { onActionChange(a.copy(name = it)) },
-                label = "Variable name",
+                label = stringResource(StringsR.string.cfg_variable_name),
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(modifier = Modifier.height(NothingSpacing.sm))
             NothingInput(
                 value = a.value,
                 onValueChange = { onActionChange(a.copy(value = it)) },
-                label = "Value (supports {tokens})",
+                label = stringResource(StringsR.string.cfg_value_tokens),
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(modifier = Modifier.height(NothingSpacing.xs))
@@ -1025,16 +1047,18 @@ fun ActionConfigContent(
             NothingInput(
                 value = a.input,
                 onValueChange = { onActionChange(a.copy(input = it)) },
-                label = "Text to transform",
+                label = stringResource(StringsR.string.cfg_text_to_transform),
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(modifier = Modifier.height(NothingSpacing.sm))
-            NothingEnumSelector(
-                label = "Transform",
-                value = a.transform.name.enumLabel(),
-                options = enumLabelList<Action.TextTransformType>(),
-                onSelect = { onActionChange(a.copy(transform = enumByLabel<Action.TextTransformType>(it))) },
-                infoText = "Uppercase / lowercase / trim / capitalize the text, then copy the result to the clipboard.",
+            val ctx = LocalContext.current
+            NothingTypedSelector(
+                label = stringResource(StringsR.string.cfg_transform),
+                selected = a.transform,
+                options = Action.TextTransformType.entries,
+                optionLabel = { localizedEnumLabel(ctx, it) },
+                onSelect = { onActionChange(a.copy(transform = it)) },
+                infoText = stringResource(StringsR.string.cfg_transform_info),
             )
         }
 
@@ -1042,7 +1066,7 @@ fun ActionConfigContent(
             NothingInput(
                 value = a.url,
                 onValueChange = { onActionChange(a.copy(url = it)) },
-                label = "URL",
+                label = stringResource(StringsR.string.cfg_url),
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(modifier = Modifier.height(NothingSpacing.sm))
@@ -1056,26 +1080,26 @@ fun ActionConfigContent(
         }
 
         is Action.HttpRequest -> {
-            NothingEnumSelector(
-                label = "Method",
-                value = a.method.name.enumLabel(),
-                options = enumLabelList<HttpMethod>(),
-                onSelect = { sel ->
-                    onActionChange(a.copy(method = HttpMethod.entries.first { it.name.enumLabel() == sel }))
-                },
+            val ctx = LocalContext.current
+            NothingTypedSelector(
+                label = stringResource(StringsR.string.cfg_method),
+                selected = a.method,
+                options = HttpMethod.entries,
+                optionLabel = { localizedEnumLabel(ctx, it) },
+                onSelect = { onActionChange(a.copy(method = it)) },
             )
             Spacer(modifier = Modifier.height(NothingSpacing.sm))
             NothingInput(
                 value = a.url,
                 onValueChange = { onActionChange(a.copy(url = it)) },
-                label = "URL",
+                label = stringResource(StringsR.string.cfg_url),
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(modifier = Modifier.height(NothingSpacing.xs))
             TokenChipRow(onInsert = { tok -> onActionChange(a.copy(url = a.url + tok)) })
             Spacer(modifier = Modifier.height(NothingSpacing.xs))
             Text(
-                text = "A request to a device on your Wi-Fi stays on that network. It is not uploaded.",
+                text = stringResource(StringsR.string.cfg_http_lan_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = NothingFonts.mono(),
@@ -1084,17 +1108,17 @@ fun ActionConfigContent(
             NothingInput(
                 value = a.headers,
                 onValueChange = { onActionChange(a.copy(headers = it)) },
-                label = "Headers (optional)",
+                label = stringResource(StringsR.string.cfg_headers_opt),
                 placeholder = "Authorization: Bearer ...",
                 singleLine = false,
                 modifier = Modifier.fillMaxWidth(),
-                infoText = "One Name: value pair per line. Header values can carry tokens - they are stripped from shared exports.",
+                infoText = stringResource(StringsR.string.cfg_headers_info),
             )
             Spacer(modifier = Modifier.height(NothingSpacing.sm))
             NothingInput(
                 value = a.body,
                 onValueChange = { onActionChange(a.copy(body = it)) },
-                label = "Body (optional)",
+                label = stringResource(StringsR.string.cfg_body_opt),
                 singleLine = false,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -1106,7 +1130,7 @@ fun ActionConfigContent(
             NothingInput(
                 value = a.command,
                 onValueChange = { onActionChange(a.copy(command = it)) },
-                label = "Shell command",
+                label = stringResource(StringsR.string.cfg_shell_command),
                 singleLine = false,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -1116,7 +1140,7 @@ fun ActionConfigContent(
             NothingInput(
                 value = a.message,
                 onValueChange = { onActionChange(a.copy(message = it)) },
-                label = "Message",
+                label = stringResource(StringsR.string.cfg_message),
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(modifier = Modifier.height(NothingSpacing.xs))
@@ -1127,7 +1151,7 @@ fun ActionConfigContent(
             NothingInput(
                 value = a.text,
                 onValueChange = { onActionChange(a.copy(text = it)) },
-                label = "Text to speak",
+                label = stringResource(StringsR.string.cfg_text_to_speak),
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(modifier = Modifier.height(NothingSpacing.xs))
@@ -1149,7 +1173,7 @@ fun ActionConfigContent(
                 )
                 Spacer(modifier = Modifier.height(NothingSpacing.sm))
                 BooleanRow(
-                    label = "Enabled",
+                    label = stringResource(StringsR.string.state_enabled),
                     checked = a.enabled,
                     onChange = { onActionChange(a.copy(enabled = it)) },
                 )
@@ -1160,7 +1184,7 @@ fun ActionConfigContent(
 
         is Action.SpeakerPhone -> {
             BooleanRow(
-                label = "Speakerphone on",
+                label = stringResource(StringsR.string.cfg_speakerphone_on),
                 checked = a.on,
                 onChange = { onActionChange(a.copy(on = it)) },
             )
@@ -1179,8 +1203,8 @@ fun ActionConfigContent(
             NothingInput(
                 value = a.action,
                 onValueChange = { onActionChange(a.copy(action = it)) },
-                label = "Intent action",
-                infoText = "Exact action of the broadcast to send, e.g. com.example.EVENT. Pair it with an Intent received trigger.",
+                label = stringResource(StringsR.string.cfg_intent_action),
+                infoText = stringResource(StringsR.string.cfg_intent_action_info),
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(modifier = Modifier.height(NothingSpacing.sm))
@@ -1189,7 +1213,7 @@ fun ActionConfigContent(
                 onPkgChange = { onActionChange(a.copy(packageName = it.takeIf { pkg -> pkg.isNotBlank() } ?: "")) },
             )
             Spacer(modifier = Modifier.height(NothingSpacing.sm))
-            HelpText(text = "Empty app selection broadcasts device-wide; picking an app scopes it to that one.")
+            HelpText(text = stringResource(StringsR.string.cfg_intent_scope_help))
         }
 
         is Action.LaunchApp -> {
@@ -1201,7 +1225,7 @@ fun ActionConfigContent(
 
         is Action.DndExceptions -> {
             HelpText(
-                text = "While this automation is active, notifications from every app are silenced except the ones you pick here. Pick none to silence everything. Needs notification access.",
+                text = stringResource(StringsR.string.cfg_dnd_exceptions_help),
             )
             Spacer(modifier = Modifier.height(NothingSpacing.sm))
             MultiAppPicker(
@@ -1212,21 +1236,21 @@ fun ActionConfigContent(
 
         is Action.PeriodicCleanup -> {
             HelpText(
-                text = "Runs when the automation fires - pair it with a repeating time trigger for weekly or monthly maintenance. Storage review scans for rarely used apps and stale downloads, then posts a review sheet when something is worth cleaning. Nothing is deleted without your confirmation.",
+                text = stringResource(StringsR.string.cfg_cleanup_help),
             )
             Spacer(modifier = Modifier.height(NothingSpacing.sm))
             BooleanRow(
-                label = "Clear the notification shade",
+                label = stringResource(StringsR.string.cfg_cleanup_clear_notifs),
                 checked = a.clearNotifications,
                 onChange = { onActionChange(a.copy(clearNotifications = it)) },
             )
             BooleanRow(
-                label = "Clear own cache",
+                label = stringResource(StringsR.string.cfg_cleanup_clear_cache),
                 checked = a.clearCache,
                 onChange = { onActionChange(a.copy(clearCache = it)) },
             )
             BooleanRow(
-                label = "Scan storage and surface the review sheet",
+                label = stringResource(StringsR.string.cfg_cleanup_review_storage),
                 checked = a.reviewStorage,
                 onChange = { onActionChange(a.copy(reviewStorage = it)) },
             )
@@ -1234,7 +1258,7 @@ fun ActionConfigContent(
 
         is Action.AppUsageLimits -> {
             HelpText(
-                text = "While this automation is active, opening the app after its daily budget is spent bounces you back home. The budget counts the whole day, including time before the mode started. Needs usage access; the home bounce needs the accessibility service, without it you get a warning instead.",
+                text = stringResource(StringsR.string.cfg_app_limit_help),
             )
             Spacer(modifier = Modifier.height(NothingSpacing.sm))
             AppPicker(
@@ -1243,12 +1267,13 @@ fun ActionConfigContent(
             )
             Spacer(modifier = Modifier.height(NothingSpacing.sm))
             val budgetOptions = listOf(5, 15, 30, 60, 120)
+            val budgetLabels = budgetOptions.map { stringResource(StringsR.string.cfg_n_min, it) }
             NothingEnumSelector(
-                label = "Daily budget",
-                value = "${a.dailyMinutes} min",
-                options = budgetOptions.map { "$it min" },
+                label = stringResource(StringsR.string.cfg_daily_budget),
+                value = stringResource(StringsR.string.cfg_n_min, a.dailyMinutes),
+                options = budgetLabels,
                 onSelect = { label ->
-                    label.removeSuffix(" min").toIntOrNull()?.let {
+                    budgetOptions.getOrNull(budgetLabels.indexOf(label))?.let {
                         onActionChange(a.copy(dailyMinutes = it))
                     }
                 },
@@ -1259,14 +1284,14 @@ fun ActionConfigContent(
             NothingInput(
                 value = a.title,
                 onValueChange = { onActionChange(a.copy(title = it)) },
-                label = "Title",
+                label = stringResource(StringsR.string.cfg_title),
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(modifier = Modifier.height(NothingSpacing.sm))
             NothingInput(
                 value = a.text,
                 onValueChange = { onActionChange(a.copy(text = it)) },
-                label = "Body",
+                label = stringResource(StringsR.string.cfg_body),
                 singleLine = false,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -1274,11 +1299,11 @@ fun ActionConfigContent(
             TokenChipRow(onInsert = { tok -> onActionChange(a.copy(text = a.text + tok)) })
             Spacer(modifier = Modifier.height(NothingSpacing.sm))
             NothingEnumSelector(
-                label = "Glyph pattern (optional)",
+                label = stringResource(StringsR.string.cfg_glyph_pattern_opt),
                 value = a.glyphPreset.orEmpty(),
                 options = listOf("") + GLYPH_PRESET_NAMES,
                 onSelect = { onActionChange(a.copy(glyphPreset = it.ifBlank { null })) },
-                infoText = "Optional glyph animation flashed when the notification posts. Blank keeps the glyph untouched.",
+                infoText = stringResource(StringsR.string.cfg_glyph_pattern_info),
             )
             Spacer(modifier = Modifier.height(NothingSpacing.sm))
             NothingInput(
@@ -1290,8 +1315,8 @@ fun ActionConfigContent(
                         ),
                     )
                 },
-                label = "Glyph timeout (seconds, 0 = stays on)",
-                infoText = "How long the glyph stays lit after the notification posts. 0 keeps it on until the mode ends or you turn it off.",
+                label = stringResource(StringsR.string.cfg_glyph_timeout_s),
+                infoText = stringResource(StringsR.string.cfg_glyph_timeout_info),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -1305,7 +1330,7 @@ fun ActionConfigContent(
 
         is Action.SetNfc -> {
             BooleanRow(
-                label = "NFC enabled",
+                label = stringResource(StringsR.string.cfg_nfc_enabled),
                 checked = a.on,
                 onChange = { onActionChange(a.copy(on = it)) },
             )
@@ -1313,7 +1338,7 @@ fun ActionConfigContent(
 
         is Action.SetNothingFeature -> {
             NothingEnumSelector(
-                label = "Nothing OS feature",
+                label = stringResource(StringsR.string.cfg_nothing_feature),
                 value = NothingFeatures.byKey(a.feature)?.label ?: a.feature,
                 options = NothingFeatures.ALL.map { it.label },
                 onSelect = { label ->
@@ -1323,7 +1348,7 @@ fun ActionConfigContent(
                 },
             )
             BooleanRow(
-                label = "Enabled",
+                label = stringResource(StringsR.string.state_enabled),
                 checked = a.on,
                 onChange = { onActionChange(a.copy(on = it)) },
             )
@@ -1331,7 +1356,7 @@ fun ActionConfigContent(
 
         is Action.SetDataSaver -> {
             BooleanRow(
-                label = "Data saver enabled",
+                label = stringResource(StringsR.string.cfg_data_saver_enabled),
                 checked = a.on,
                 onChange = { onActionChange(a.copy(on = it)) },
             )
@@ -1339,7 +1364,7 @@ fun ActionConfigContent(
 
         is Action.SetHotspot -> {
             BooleanRow(
-                label = "Hotspot enabled",
+                label = stringResource(StringsR.string.cfg_hotspot_enabled),
                 checked = a.on,
                 onChange = { onActionChange(a.copy(on = it)) },
             )
@@ -1348,12 +1373,12 @@ fun ActionConfigContent(
         is Action.SetAutoSync -> {
             Column {
                 BooleanRow(
-                    label = "Auto-sync",
+                    label = stringResource(StringsR.string.act_label_auto_sync),
                     checked = a.on,
                     onChange = { onActionChange(a.copy(on = it)) },
                 )
                 Text(
-                    text = "Master switch for background account sync (Settings → Passwords & accounts → Auto-sync). Off means apps only sync when opened.",
+                    text = stringResource(StringsR.string.cfg_auto_sync_desc),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = NothingFonts.mono(),
@@ -1369,47 +1394,49 @@ fun ActionConfigContent(
         }
 
         is Action.SetScreenRotation -> {
-            NothingEnumSelector(
-                label = "Orientation",
-                value = a.orientation.name.enumLabel(),
-                options = enumLabelList<ScreenOrientation>(),
-                onSelect = { onActionChange(a.copy(orientation = enumByLabel<ScreenOrientation>(it))) },
+            val ctx = LocalContext.current
+            NothingTypedSelector(
+                label = stringResource(StringsR.string.cfg_orientation),
+                selected = a.orientation,
+                options = ScreenOrientation.entries,
+                optionLabel = { localizedEnumLabel(ctx, it) },
+                onSelect = { onActionChange(a.copy(orientation = it)) },
             )
         }
 
         is Action.MediaControl -> {
-            NothingEnumSelector(
-                label = "Media command",
-                value = a.command.name.enumLabel(),
-                options = enumLabelList<MediaCommand>(),
-                onSelect = { onActionChange(a.copy(command = enumByLabel<MediaCommand>(it))) },
+            val ctx = LocalContext.current
+            NothingTypedSelector(
+                label = stringResource(StringsR.string.cfg_media_command),
+                selected = a.command,
+                options = MediaCommand.entries,
+                optionLabel = { localizedEnumLabel(ctx, it) },
+                onSelect = { onActionChange(a.copy(command = it)) },
             )
         }
 
         is Action.SendSms -> {
             PermissionGate(
                 permissions = listOf(android.Manifest.permission.SEND_SMS),
-                rationale = "Send SMS needs permission to send text messages.",
-                disclosure =
-                    "Nothing Modes sends SMS only when an automation you create runs the 'Send SMS' action. " +
-                        "The app uses the recipient number and message you provide. No SMS content is uploaded, sold, or shared.",
+                rationale = stringResource(StringsR.string.cfg_sms_rationale),
+                disclosure = stringResource(StringsR.string.cfg_sms_disclosure),
             ) {
                 NothingInput(
                     value = a.number,
                     onValueChange = { onActionChange(a.copy(number = it)) },
-                    label = "Number",
+                    label = stringResource(StringsR.string.cfg_number),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(modifier = Modifier.height(NothingSpacing.sm))
                 ContactNumberPickerButton(
                     onNumber = { onActionChange(a.copy(number = it)) },
-                    text = "Pick contact",
+                    text = stringResource(StringsR.string.cfg_pick_contact),
                 )
                 Spacer(modifier = Modifier.height(NothingSpacing.sm))
                 NothingInput(
                     value = a.text,
                     onValueChange = { onActionChange(a.copy(text = it)) },
-                    label = "Message",
+                    label = stringResource(StringsR.string.cfg_message),
                     singleLine = false,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -1425,7 +1452,7 @@ fun ActionConfigContent(
 
         is Action.SetGlyph -> {
             BooleanRow(
-                label = "Glyph on",
+                label = stringResource(StringsR.string.cfg_glyph_on),
                 checked = a.on,
                 onChange = { onActionChange(a.copy(on = it)) },
             )
@@ -1437,8 +1464,8 @@ fun ActionConfigContent(
                         val list = text.split(",").mapNotNull { it.trim().toIntOrNull() }
                         onActionChange(a.copy(channels = list.ifEmpty { null }))
                     },
-                    label = "LED zones (comma separated, blank = all)",
-                    infoText = "Glyph strip zones, numbered per Nothing's zone map (0-4 on Phone 1/2). Blank lights every zone.",
+                    label = stringResource(StringsR.string.cfg_led_zones_all),
+                    infoText = stringResource(StringsR.string.cfg_led_zones_info),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -1446,36 +1473,39 @@ fun ActionConfigContent(
 
         is Action.SetGlyphMatrix -> {
             // Friendly presets instead of raw hex lists; custom stays available.
+            val allOn = stringResource(StringsR.string.cfg_all_on)
+            val off = stringResource(StringsR.string.state_off)
+            val custom = stringResource(StringsR.string.cfg_custom)
             var matrixMode by remember(a) {
                 mutableStateOf(
                     when {
-                        a.restore -> "Off"
-                        a.colors.isNullOrEmpty() -> "Off"
-                        a.colors!!.all { it == 0xFFFFFF.toInt() } -> "All on"
-                        else -> "Custom"
+                        a.restore -> off
+                        a.colors.isNullOrEmpty() -> off
+                        a.colors!!.all { it == 0xFFFFFF.toInt() } -> allOn
+                        else -> custom
                     },
                 )
             }
             NothingEnumSelector(
-                label = "Matrix",
+                label = stringResource(StringsR.string.cfg_matrix),
                 value = matrixMode,
-                options = listOf("All on", "Off", "Custom"),
+                options = listOf(allOn, off, custom),
                 onSelect = { sel ->
                     matrixMode = sel
                     when (sel) {
-                        "All on" ->
+                        allOn ->
                             onActionChange(
                                 a.copy(
                                     colors = List(25 * 25) { 0xFFFFFF.toInt() },
                                     restore = false,
                                 ),
                             )
-                        "Off" -> onActionChange(a.copy(colors = null, restore = false))
+                        off -> onActionChange(a.copy(colors = null, restore = false))
                         else -> Unit
                     }
                 },
             )
-            if (matrixMode == "Custom") {
+            if (matrixMode == custom) {
                 Spacer(modifier = Modifier.height(NothingSpacing.sm))
                 NothingInput(
                     value = a.colors?.joinToString(",") { String.format("#%06X", 0xFFFFFF and it) } ?: "",
@@ -1483,8 +1513,8 @@ fun ActionConfigContent(
                         val list = text.split(",").mapNotNull { parseColorHex(it.trim()) }
                         onActionChange(a.copy(colors = list.ifEmpty { null }, restore = false))
                     },
-                    label = "Colors (comma separated hex, row-major)",
-                    infoText = "625 hex colors for the 25x25 LED matrix, listed left-to-right, top row first - e.g. #FF0000 for red. Blank cells count as off.",
+                    label = stringResource(StringsR.string.cfg_colors_hex_row),
+                    infoText = stringResource(StringsR.string.cfg_colors_hex_info),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -1497,7 +1527,7 @@ fun ActionConfigContent(
                 horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
             ) {
                 Text(
-                    text = "${a.progress}%",
+                    text = stringResource(StringsR.string.cfg_n_percent, a.progress),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                     fontFamily = NothingFonts.mono(),
@@ -1511,30 +1541,33 @@ fun ActionConfigContent(
                 )
             }
             BooleanRow(
-                label = "Reverse fill",
+                label = stringResource(StringsR.string.cfg_reverse_fill),
                 checked = a.reverse,
                 onChange = { onActionChange(a.copy(reverse = it)) },
             )
-            HelpText(text = "Reverse fill empties the bar from the top instead of filling from the bottom - use for draining progress.")
+            HelpText(text = stringResource(StringsR.string.cfg_reverse_fill_help))
         }
 
         is Action.GlyphAnimate -> {
             if (caps.hasGlyphLightStripe) {
+                val allZones = stringResource(StringsR.string.action_all)
                 NothingEnumSelector(
-                    label = "Zone",
-                    value = a.zone ?: "All",
-                    options = listOf("All", "A", "B", "C", "D", "E"),
-                    onSelect = { onActionChange(a.copy(zone = if (it == "All") null else it)) },
+                    label = stringResource(StringsR.string.cfg_zone),
+                    value = a.zone ?: allZones,
+                    options = listOf(allZones, "A", "B", "C", "D", "E"),
+                    onSelect = { onActionChange(a.copy(zone = if (it == allZones) null else it)) },
                 )
                 Spacer(modifier = Modifier.height(NothingSpacing.sm))
             }
+            val customBlink = stringResource(StringsR.string.cfg_custom)
+            val blinkLabels = blinkPresets.map { stringResource(it.first) to it.second }
             NothingEnumSelector(
-                label = "Blink speed",
-                value = blinkPresets.firstOrNull { it.second == a.periodMs }?.first ?: "Custom",
-                options = blinkPresets.map { it.first } + "Custom",
-                infoText = "How fast the light blinks. Normal is a gentle pulse.",
+                label = stringResource(StringsR.string.cfg_blink_speed),
+                value = blinkLabels.firstOrNull { it.second == a.periodMs }?.first ?: customBlink,
+                options = blinkLabels.map { it.first } + customBlink,
+                infoText = stringResource(StringsR.string.cfg_blink_speed_info),
                 onSelect = { label ->
-                    blinkPresets.firstOrNull { it.first == label }?.let {
+                    blinkLabels.firstOrNull { it.first == label }?.let {
                         onActionChange(a.copy(periodMs = it.second))
                     }
                 },
@@ -1544,8 +1577,8 @@ fun ActionConfigContent(
                 NothingInput(
                     value = a.periodMs.toString(),
                     onValueChange = { onActionChange(a.copy(periodMs = it.toIntOrNull() ?: a.periodMs)) },
-                    label = "Custom blink (ms per cycle)",
-                    infoText = "Milliseconds for one on-off blink. Lower = faster. 500 is a gentle pulse.",
+                    label = stringResource(StringsR.string.cfg_custom_blink_ms),
+                    infoText = stringResource(StringsR.string.cfg_custom_blink_info),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -1553,8 +1586,8 @@ fun ActionConfigContent(
             NothingInput(
                 value = a.cycles.toString(),
                 onValueChange = { onActionChange(a.copy(cycles = it.toIntOrNull() ?: a.cycles)) },
-                label = "Repeats",
-                infoText = "How many blink cycles to run before stopping.",
+                label = stringResource(StringsR.string.cfg_repeats),
+                infoText = stringResource(StringsR.string.cfg_repeats_info),
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(modifier = Modifier.height(NothingSpacing.sm))
@@ -1564,8 +1597,8 @@ fun ActionConfigContent(
                     val list = text.split(",").mapNotNull { it.trim().toIntOrNull() }
                     onActionChange(a.copy(channels = list.ifEmpty { null }))
                 },
-                label = "Advanced - raw LED zone numbers (overrides the zone above)",
-                infoText = "Comma-separated zone indices per Nothing's zone map (0-4 on Phone 1/2). Leave blank to use the named zone picker above.",
+                label = stringResource(StringsR.string.cfg_raw_zones),
+                infoText = stringResource(StringsR.string.cfg_raw_zones_info),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -1573,12 +1606,12 @@ fun ActionConfigContent(
         is Action.SetGlyphInterface -> {
             Column {
                 BooleanRow(
-                    label = "Glyph interface enabled",
+                    label = stringResource(StringsR.string.cfg_glyph_interface_enabled),
                     checked = a.on,
                     onChange = { onActionChange(a.copy(on = it)) },
                 )
                 Text(
-                    text = "Nothing OS master switch for the whole Glyph interface. Off disables every Glyph light feature device-wide.",
+                    text = stringResource(StringsR.string.cfg_glyph_interface_desc),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = NothingFonts.mono(),
@@ -1590,7 +1623,7 @@ fun ActionConfigContent(
         is Action.ClearNotifications,
         -> {
             Text(
-                text = actionDescription(action),
+                text = localizedActionDescription(contentContext, action),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = NothingFonts.mono(),
@@ -1600,13 +1633,13 @@ fun ActionConfigContent(
         is Action.LockScreen -> {
             Column(verticalArrangement = Arrangement.spacedBy(NothingSpacing.sm)) {
                 Text(
-                    text = "Turns the screen off and locks the device, like pressing the power button. Verified on Phone 3 via Device Admin. The next unlock requires your PIN once (Android security rule).",
+                    text = stringResource(StringsR.string.cfg_lock_screen_desc),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = NothingFonts.mono(),
                 )
                 BooleanRow(
-                    label = "Override: try anyway",
+                    label = stringResource(StringsR.string.cfg_override_try_anyway),
                     checked = a.force,
                     onChange = { onActionChange(a.copy(force = it)) },
                 )
@@ -1616,13 +1649,13 @@ fun ActionConfigContent(
         is Action.TakeScreenshot -> {
             Column(verticalArrangement = Arrangement.spacedBy(NothingSpacing.sm)) {
                 Text(
-                    text = "Captures the screen and saves it to app cache. Requires Shizuku and may not work on every device.",
+                    text = stringResource(StringsR.string.cfg_screenshot_desc),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = NothingFonts.mono(),
                 )
                 BooleanRow(
-                    label = "Override: try anyway",
+                    label = stringResource(StringsR.string.cfg_override_try_anyway),
                     checked = a.force,
                     onChange = { onActionChange(a.copy(force = it)) },
                 )
@@ -1634,11 +1667,11 @@ fun ActionConfigContent(
                 NothingInput(
                     value = a.name,
                     onValueChange = { onActionChange(a.copy(name = it)) },
-                    label = "Group name",
+                    label = stringResource(StringsR.string.cfg_group_name),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Text(
-                    text = "Contains ${a.actions.size} action${if (a.actions.size == 1) "" else "s"}.",
+                    text = pluralStringResource(StringsR.plurals.cfg_contains_n_actions, a.actions.size, a.actions.size),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = NothingFonts.mono(),
@@ -1650,7 +1683,7 @@ fun ActionConfigContent(
                         times = it
                         it.toIntOrNull()?.let { n -> onActionChange(a.copy(repeat = n.coerceIn(1, 20))) }
                     },
-                    label = "Run times (1-20)",
+                    label = stringResource(StringsR.string.cfg_run_times),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 if (a.repeat > 1) {
@@ -1663,7 +1696,7 @@ fun ActionConfigContent(
                             gapSecs = it
                             it.toLongOrNull()?.let { s -> onActionChange(a.copy(repeatIntervalMs = s.coerceIn(0, maxGap) * 1000)) }
                         },
-                        label = "Seconds between runs (max $maxGap)",
+                        label = stringResource(StringsR.string.cfg_seconds_between_runs, maxGap),
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -1671,16 +1704,17 @@ fun ActionConfigContent(
         }
 
         is Action.Wait -> {
-            val customLabel = "Custom"
-            val selected = waitPresets.firstOrNull { it.second == a.durationMs }?.first ?: customLabel
+            val customLabel = stringResource(StringsR.string.cfg_custom)
+            val waitLabels = waitPresets.map { stringResource(it.first) to it.second }
+            val selected = waitLabels.firstOrNull { it.second == a.durationMs }?.first ?: customLabel
             var customSecs by remember(a.durationMs) { mutableStateOf((a.durationMs / 1000).toString()) }
             Column {
                 NothingEnumSelector(
-                    label = "Wait for",
+                    label = stringResource(StringsR.string.cfg_wait_for),
                     value = selected,
-                    options = waitPresets.map { it.first } + customLabel,
+                    options = waitLabels.map { it.first } + customLabel,
                     onSelect = { label ->
-                        waitPresets.firstOrNull { it.first == label }?.let {
+                        waitLabels.firstOrNull { it.first == label }?.let {
                             onActionChange(a.copy(durationMs = it.second))
                         }
                     },
@@ -1693,7 +1727,7 @@ fun ActionConfigContent(
                             customSecs = it
                             it.toLongOrNull()?.let { s -> onActionChange(a.copy(durationMs = s * 1000)) }
                         },
-                        label = "Custom seconds",
+                        label = stringResource(StringsR.string.cfg_custom_seconds),
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -1703,7 +1737,7 @@ fun ActionConfigContent(
         is Action.SetFontScale -> {
             val percent = (a.scale * 100).toInt().coerceIn(85, 130)
             Text(
-                text = "FONT SCALE",
+                text = stringResource(StringsR.string.cfg_font_scale_upper),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = NothingFonts.mono(),
@@ -1715,7 +1749,7 @@ fun ActionConfigContent(
                 horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
             ) {
                 Text(
-                    text = "$percent%",
+                    text = stringResource(StringsR.string.cfg_n_percent, percent),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                     fontFamily = NothingFonts.mono(),
@@ -1729,7 +1763,7 @@ fun ActionConfigContent(
                 )
             }
             BooleanRow(
-                label = "Revert when it ends",
+                label = stringResource(StringsR.string.cfg_revert_when_ends),
                 checked = a.restore,
                 onChange = { onActionChange(a.copy(restore = it)) },
             )
@@ -1737,31 +1771,32 @@ fun ActionConfigContent(
 
         is Action.SetNightLight -> {
             BooleanRow(
-                label = "Night light enabled",
+                label = stringResource(StringsR.string.cfg_night_light_enabled),
                 checked = a.on,
                 onChange = { onActionChange(a.copy(on = it)) },
             )
             if (a.on) {
                 BooleanRow(
-                    label = "Custom warmth",
+                    label = stringResource(StringsR.string.cfg_custom_warmth),
                     checked = a.temperature != null,
                     onChange = { on -> onActionChange(a.copy(temperature = if (on) 3900 else null)) },
                 )
-                if (a.temperature != null) {
+                val temp = a.temperature
+                if (temp != null) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
                     ) {
                         Text(
-                            text = "${a.temperature}K",
+                            text = stringResource(StringsR.string.cfg_n_kelvin, temp),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary,
                             fontFamily = NothingFonts.mono(),
                             modifier = Modifier.width(56.dp),
                         )
                         androidx.compose.material3.Slider(
-                            value = a.temperature!!.toFloat(),
+                            value = temp.toFloat(),
                             onValueChange = { v -> onActionChange(a.copy(temperature = v.toInt())) },
                             valueRange = 2000f..4500f,
                             modifier = Modifier.weight(1f),
@@ -1770,7 +1805,7 @@ fun ActionConfigContent(
                 }
             }
             BooleanRow(
-                label = "Revert when it ends",
+                label = stringResource(StringsR.string.cfg_revert_when_ends),
                 checked = a.restore,
                 onChange = { onActionChange(a.copy(restore = it)) },
             )
@@ -1778,12 +1813,12 @@ fun ActionConfigContent(
 
         is Action.SetColorInversion -> {
             BooleanRow(
-                label = "Color inversion enabled",
+                label = stringResource(StringsR.string.cfg_color_inversion_enabled),
                 checked = a.on,
                 onChange = { onActionChange(a.copy(on = it)) },
             )
             BooleanRow(
-                label = "Revert when it ends",
+                label = stringResource(StringsR.string.cfg_revert_when_ends),
                 checked = a.restore,
                 onChange = { onActionChange(a.copy(restore = it)) },
             )
@@ -1791,12 +1826,12 @@ fun ActionConfigContent(
 
         is Action.SetDaltonizer -> {
             BooleanRow(
-                label = "Color correction enabled",
+                label = stringResource(StringsR.string.cfg_color_correction_enabled),
                 checked = a.on,
                 onChange = { onActionChange(a.copy(on = it)) },
             )
             BooleanRow(
-                label = "Revert when it ends",
+                label = stringResource(StringsR.string.cfg_revert_when_ends),
                 checked = a.restore,
                 onChange = { onActionChange(a.copy(restore = it)) },
             )
@@ -1804,27 +1839,29 @@ fun ActionConfigContent(
 
         is Action.SetOneHandedMode -> {
             BooleanRow(
-                label = "One-handed mode enabled",
+                label = stringResource(StringsR.string.cfg_one_handed_enabled),
                 checked = a.on,
                 onChange = { onActionChange(a.copy(on = it)) },
             )
             BooleanRow(
-                label = "Revert when it ends",
+                label = stringResource(StringsR.string.cfg_revert_when_ends),
                 checked = a.restore,
                 onChange = { onActionChange(a.copy(restore = it)) },
             )
         }
 
         is Action.SetSensorPrivacy -> {
-            NothingEnumSelector(
-                label = "Sensor",
-                value = a.sensor.name.enumLabel(),
-                options = enumLabelList<PrivacySensor>(),
-                onSelect = { onActionChange(a.copy(sensor = enumByLabel<PrivacySensor>(it))) },
-                infoText = "Which privacy sensor this toggle controls.",
+            val ctx = LocalContext.current
+            NothingTypedSelector(
+                label = stringResource(StringsR.string.cfg_sensor),
+                selected = a.sensor,
+                options = PrivacySensor.entries,
+                optionLabel = { localizedEnumLabel(ctx, it) },
+                onSelect = { onActionChange(a.copy(sensor = it)) },
+                infoText = stringResource(StringsR.string.cfg_sensor_info),
             )
             BooleanRow(
-                label = "Sensor blocked",
+                label = stringResource(StringsR.string.cfg_sensor_blocked),
                 checked = a.blocked,
                 onChange = { onActionChange(a.copy(blocked = it)) },
             )
@@ -1837,7 +1874,7 @@ fun ActionConfigContent(
                     onValueChange = {
                         onActionChange(a.copy(hour = it.toIntOrNull()?.coerceIn(0, 23) ?: 0))
                     },
-                    label = "Hour",
+                    label = stringResource(StringsR.string.cfg_hour),
                     modifier = Modifier.weight(1f),
                 )
                 Spacer(modifier = Modifier.width(NothingSpacing.sm))
@@ -1846,7 +1883,7 @@ fun ActionConfigContent(
                     onValueChange = {
                         onActionChange(a.copy(minute = it.toIntOrNull()?.coerceIn(0, 59) ?: 0))
                     },
-                    label = "Minute",
+                    label = stringResource(StringsR.string.cfg_minute),
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -1854,11 +1891,11 @@ fun ActionConfigContent(
             NothingInput(
                 value = a.label,
                 onValueChange = { onActionChange(a.copy(label = it)) },
-                label = "Label (optional)",
+                label = stringResource(StringsR.string.cfg_label_opt),
                 modifier = Modifier.fillMaxWidth(),
             )
             BooleanRow(
-                label = "Set silently (no clock UI)",
+                label = stringResource(StringsR.string.cfg_set_silently),
                 checked = a.skipUi,
                 onChange = { onActionChange(a.copy(skipUi = it)) },
             )
@@ -1875,15 +1912,16 @@ fun ActionConfigContent(
                     modifier = Modifier.padding(bottom = NothingSpacing.sm),
                 )
             }
-            val customLabel = "Custom"
-            val selected = waitPresets.firstOrNull { it.second == a.seconds * 1_000L }?.first ?: customLabel
+            val customLabel = stringResource(StringsR.string.cfg_custom)
+            val waitLabels = waitPresets.map { stringResource(it.first) to it.second }
+            val selected = waitLabels.firstOrNull { it.second == a.seconds * 1_000L }?.first ?: customLabel
             var customSecs by remember(a.seconds) { mutableStateOf(a.seconds.toString()) }
             NothingEnumSelector(
-                label = "Duration",
+                label = stringResource(StringsR.string.cfg_duration),
                 value = selected,
-                options = waitPresets.map { it.first } + customLabel,
+                options = waitLabels.map { it.first } + customLabel,
                 onSelect = { label ->
-                    waitPresets.firstOrNull { it.first == label }?.let {
+                    waitLabels.firstOrNull { it.first == label }?.let {
                         onActionChange(a.copy(seconds = (it.second / 1_000).toInt()))
                     }
                 },
@@ -1896,7 +1934,7 @@ fun ActionConfigContent(
                         customSecs = it
                         it.toIntOrNull()?.let { s -> onActionChange(a.copy(seconds = s)) }
                     },
-                    label = "Custom seconds",
+                    label = stringResource(StringsR.string.cfg_custom_seconds),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -1904,29 +1942,31 @@ fun ActionConfigContent(
             NothingInput(
                 value = a.label,
                 onValueChange = { onActionChange(a.copy(label = it)) },
-                label = "Label (optional)",
+                label = stringResource(StringsR.string.cfg_label_opt),
                 modifier = Modifier.fillMaxWidth(),
             )
             BooleanRow(
-                label = "Set silently (no clock UI)",
+                label = stringResource(StringsR.string.cfg_set_silently),
                 checked = a.skipUi,
                 onChange = { onActionChange(a.copy(skipUi = it)) },
             )
         }
 
         is Action.OpenClock -> {
-            NothingEnumSelector(
-                label = "Section",
-                value = a.section.name.enumLabel(),
-                options = enumLabelList<ClockSection>(),
-                onSelect = { onActionChange(a.copy(section = enumByLabel<ClockSection>(it))) },
-                infoText = "Which clock app tab to open.",
+            val ctx = LocalContext.current
+            NothingTypedSelector(
+                label = stringResource(StringsR.string.cfg_section),
+                selected = a.section,
+                options = ClockSection.entries,
+                optionLabel = { localizedEnumLabel(ctx, it) },
+                onSelect = { onActionChange(a.copy(section = it)) },
+                infoText = stringResource(StringsR.string.cfg_section_info),
             )
         }
 
         else -> {
             Text(
-                text = actionDescription(action),
+                text = localizedActionDescription(contentContext, action),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = NothingFonts.mono(),
@@ -1938,23 +1978,23 @@ fun ActionConfigContent(
 /** All glyph design types as (label, default action) pairs, filtered to what
  *  this hardware can render - stripe-only types are dropped on matrix phones
  *  and vice versa, same rule as the catalog rows. */
-internal fun glyphDesignTypes(caps: DeviceCapabilities): List<Pair<String, Action>> {
+internal fun glyphDesignTypes(context: android.content.Context, caps: DeviceCapabilities): List<Pair<String, Action>> {
     val resolver = CapabilityResolver(caps)
     // Studio-first: raw text/icon/number/matrix rows were dropped - a saved
     // or imported design (Glyph Studio, Glyph Museum) covers them better.
     return listOf(
-        "Design" to Action.GlyphIcon("check"),
-        "Preset" to Action.GlyphPreset("sleep"),
-        "Animation" to Action.GlyphAnimate(),
-        "Progress" to Action.GlyphProgress(50),
-        "Countdown" to Action.GlyphCountdown(30),
-        "Music visualizer" to Action.GlyphMusic(),
-        "Light stripe" to Action.SetGlyph(true),
-        "Light" to Action.SetGlyphMatrix(colors = List(625) { 0xFFFFFF.toInt() }),
+        context.getString(StringsR.string.cfg_glyph_type_design) to Action.GlyphIcon("check"),
+        context.getString(StringsR.string.cfg_glyph_type_preset) to Action.GlyphPreset("sleep"),
+        context.getString(StringsR.string.cfg_glyph_type_animation) to Action.GlyphAnimate(),
+        context.getString(StringsR.string.cfg_glyph_type_progress) to Action.GlyphProgress(50),
+        context.getString(StringsR.string.cfg_glyph_type_countdown) to Action.GlyphCountdown(30),
+        context.getString(StringsR.string.cfg_glyph_type_music) to Action.GlyphMusic(),
+        context.getString(StringsR.string.cfg_glyph_type_light_stripe) to Action.SetGlyph(true),
+        context.getString(StringsR.string.cfg_glyph_type_light) to Action.SetGlyphMatrix(colors = List(625) { 0xFFFFFF.toInt() }),
         // Torch plus glyph at full brightness - a flashlight that works face-down.
-        "Flashlight" to
+        context.getString(StringsR.string.cfg_glyph_type_flashlight) to
             Action.Group(
-                name = "Glyph flashlight",
+                name = context.getString(StringsR.string.cfg_glyph_flashlight_group),
                 actions =
                     listOf(
                         Action.SetFlashlight(true),
@@ -1987,7 +2027,7 @@ private fun GlyphSheetExtras(
     if (savedDesigns.isNotEmpty()) {
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
         Text(
-            text = "SAVED DESIGNS",
+            text = stringResource(StringsR.string.cfg_saved_designs_upper),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontFamily = NothingFonts.mono(),
@@ -2003,10 +2043,10 @@ private fun GlyphSheetExtras(
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
         Row(horizontalArrangement = Arrangement.spacedBy(NothingSpacing.xs)) {
             if (onOpenGlyphStudio != null) {
-                NothingPillButton(text = "Open Glyph Studio", onClick = onOpenGlyphStudio)
+                NothingPillButton(text = stringResource(StringsR.string.cfg_open_glyph_studio), onClick = onOpenGlyphStudio)
             }
             if (onOpenGlyphMuseum != null) {
-                NothingPillButton(text = "Glyph Museum", onClick = onOpenGlyphMuseum)
+                NothingPillButton(text = stringResource(StringsR.string.glyph_prev_museum), onClick = onOpenGlyphMuseum)
             }
         }
     }
@@ -2018,6 +2058,49 @@ internal fun glyphPresetLabel(name: String): String =
         if (part.equals("dnd", true) || part.equals("aod", true)) part.uppercase()
         else part.replaceFirstChar { it.uppercase() }
     }
+
+internal fun localizedGlyphPresetLabel(
+    context: android.content.Context,
+    name: String,
+): String {
+    val res =
+        when (name) {
+            "sleep" -> StringsR.string.glyph_preset_sleep
+            "morning" -> StringsR.string.glyph_preset_morning
+            "work" -> StringsR.string.glyph_preset_work
+            "dnd" -> StringsR.string.glyph_preset_dnd
+            "dnd_off" -> StringsR.string.glyph_preset_dnd_off
+            "fired" -> StringsR.string.glyph_preset_fired
+            "error" -> StringsR.string.glyph_preset_error
+            "success" -> StringsR.string.glyph_preset_success
+            "charging_start" -> StringsR.string.glyph_preset_charging_start
+            "charging_complete" -> StringsR.string.glyph_preset_charging_complete
+            "call" -> StringsR.string.glyph_preset_call
+            "sms" -> StringsR.string.glyph_preset_sms
+            "timer" -> StringsR.string.glyph_preset_timer
+            "timer_done" -> StringsR.string.glyph_preset_timer_done
+            "alarm" -> StringsR.string.glyph_preset_alarm
+            "notification_low" -> StringsR.string.glyph_preset_notification_low
+            "notification_high" -> StringsR.string.glyph_preset_notification_high
+            "notification_critical" -> StringsR.string.glyph_preset_notification_critical
+            "volume_25" -> StringsR.string.glyph_preset_volume_25
+            "volume_50" -> StringsR.string.glyph_preset_volume_50
+            "volume_75" -> StringsR.string.glyph_preset_volume_75
+            "brightness_25" -> StringsR.string.glyph_preset_brightness_25
+            "brightness_50" -> StringsR.string.glyph_preset_brightness_50
+            "brightness_75" -> StringsR.string.glyph_preset_brightness_75
+            "wifi" -> StringsR.string.glyph_preset_wifi
+            "wifi_disconnected" -> StringsR.string.glyph_preset_wifi_disconnected
+            "bluetooth" -> StringsR.string.glyph_preset_bluetooth
+            "bluetooth_disconnected" -> StringsR.string.glyph_preset_bluetooth_disconnected
+            "airplane" -> StringsR.string.glyph_preset_airplane
+            "airplane_off" -> StringsR.string.glyph_preset_airplane_off
+            "now_playing" -> StringsR.string.glyph_preset_now_playing
+            "off" -> StringsR.string.glyph_preset_off
+            else -> return glyphPresetLabel(name)
+        }
+    return context.getString(res)
+}
 
 /** Named glyph presets understood by the executor's presetFor() - canonical names only. */
 internal val GLYPH_PRESET_NAMES =
@@ -2058,20 +2141,20 @@ internal val GLYPH_PRESET_NAMES =
 
 internal val waitPresets =
     listOf(
-        "1 second" to 1_000L,
-        "5 seconds" to 5_000L,
-        "10 seconds" to 10_000L,
-        "30 seconds" to 30_000L,
-        "1 minute" to 60_000L,
-        "5 minutes" to 300_000L,
+        StringsR.string.cfg_wait_1s to 1_000L,
+        StringsR.string.cfg_wait_5s to 5_000L,
+        StringsR.string.cfg_wait_10s to 10_000L,
+        StringsR.string.cfg_wait_30s to 30_000L,
+        StringsR.string.cfg_wait_1m to 60_000L,
+        StringsR.string.cfg_wait_5m to 300_000L,
     )
 
 private val blinkPresets =
     listOf(
-        "Slow pulse" to 1_000,
-        "Normal" to 500,
-        "Fast" to 250,
-        "Strobe" to 100,
+        StringsR.string.cfg_blink_slow to 1_000,
+        StringsR.string.cfg_blink_normal to 500,
+        StringsR.string.cfg_blink_fast to 250,
+        StringsR.string.cfg_blink_strobe to 100,
     )
 
 internal fun actionTitle(action: Action): String =
@@ -2179,18 +2262,19 @@ internal fun ConnectBluetoothDeviceConfig(
                     android.Manifest.permission.BLUETOOTH_CONNECT,
                     android.Manifest.permission.BLUETOOTH_SCAN,
                 ),
-            rationale = "Listing your paired Bluetooth devices needs the nearby-devices permission.",
+            rationale = stringResource(StringsR.string.cfg_nearby_rationale),
             disclosure =
                 combinedDisclosure(
                     listOf(
                         android.Manifest.permission.BLUETOOTH_CONNECT,
                         android.Manifest.permission.BLUETOOTH_SCAN,
                     ),
+                    LocalContext.current,
                 ),
-            disclosureTitle = "Nearby devices",
+            disclosureTitle = stringResource(StringsR.string.cfg_nearby_devices),
         ) {
             NothingPillButton(
-                text = "Pick paired device",
+                text = stringResource(StringsR.string.cfg_pick_paired_device),
                 onClick = { showPicker = true },
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -2198,7 +2282,7 @@ internal fun ConnectBluetoothDeviceConfig(
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
         val chosen = action.deviceName?.takeIf { it.isNotBlank() }
         Text(
-            text = chosen ?: "No device selected",
+            text = chosen ?: stringResource(StringsR.string.cfg_no_device_selected),
             style = MaterialTheme.typography.bodyMedium,
             color =
                 if (chosen == null) {
@@ -2217,25 +2301,25 @@ internal fun ConnectBluetoothDeviceConfig(
             )
         }
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
+        val retryLabels = retryBudgetMinutes.map { stringResource(StringsR.string.cfg_n_min, it) }
         NothingEnumSelector(
-            label = "Keep trying for",
-            value = "$minutes min",
-            options = retryBudgetMinutes.map { "$it min" },
+            label = stringResource(StringsR.string.cfg_keep_trying_for),
+            value = stringResource(StringsR.string.cfg_n_min, minutes),
+            options = retryLabels,
             onSelect = { label ->
-                val picked = label.substringBefore(' ').toIntOrNull() ?: 2
+                val picked = retryBudgetMinutes.getOrNull(retryLabels.indexOf(label)) ?: 2
                 onChange(action.copy(retryBudgetMs = picked * 60_000L))
             },
         )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
         BooleanRow(
-            label = "Turn Bluetooth on first",
+            label = stringResource(StringsR.string.cfg_turn_bt_first),
             checked = action.enableRadio,
             onChange = { onChange(action.copy(enableRadio = it)) },
         )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
         HelpText(
-            text = "Pages the device until it connects or the time runs out. " +
-                "Headphones and some watches need Shizuku; without it only BLE devices can be reached.",
+            text = stringResource(StringsR.string.cfg_bt_connect_help),
         )
     }
     if (showPicker) {
@@ -2267,25 +2351,26 @@ internal fun BluetoothDeviceOnlyConfig(
                     android.Manifest.permission.BLUETOOTH_CONNECT,
                     android.Manifest.permission.BLUETOOTH_SCAN,
                 ),
-            rationale = "Listing your paired Bluetooth devices needs the nearby-devices permission.",
+            rationale = stringResource(StringsR.string.cfg_nearby_rationale),
             disclosure =
                 combinedDisclosure(
                     listOf(
                         android.Manifest.permission.BLUETOOTH_CONNECT,
                         android.Manifest.permission.BLUETOOTH_SCAN,
                     ),
+                    LocalContext.current,
                 ),
-            disclosureTitle = "Nearby devices",
+            disclosureTitle = stringResource(StringsR.string.cfg_nearby_devices),
         ) {
             NothingPillButton(
-                text = "Pick paired device",
+                text = stringResource(StringsR.string.cfg_pick_paired_device),
                 onClick = { showPicker = true },
                 modifier = Modifier.fillMaxWidth(),
             )
         }
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
         Text(
-            text = chosenName?.takeIf { it.isNotBlank() } ?: "No device selected",
+            text = chosenName?.takeIf { it.isNotBlank() } ?: stringResource(StringsR.string.cfg_no_device_selected),
             style = MaterialTheme.typography.bodyMedium,
             color =
                 if (chosenName.isNullOrBlank()) {
@@ -2305,7 +2390,7 @@ internal fun BluetoothDeviceOnlyConfig(
         }
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
         HelpText(
-            text = "Needs Shizuku. Android gives normal apps no way to disconnect a device or drop a bond.",
+            text = stringResource(StringsR.string.cfg_bt_only_help),
         )
     }
     if (showPicker) {
@@ -2395,7 +2480,7 @@ internal fun RingerModeSelector(
         )
     }
     Text(
-        text = "How the phone rings: Normal (sound), Vibrate, or Silent.",
+        text = stringResource(StringsR.string.cfg_ringer_help),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         fontFamily = NothingFonts.mono(),
@@ -2455,7 +2540,7 @@ internal fun VolumePercentSlider(
         horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
     ) {
         Text(
-            text = "$percent%",
+            text = stringResource(StringsR.string.cfg_n_percent, percent),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
             fontFamily = NothingFonts.mono(),
@@ -2486,7 +2571,7 @@ internal fun VolumeRow(
             val maxLevel = remember(stream) { streamMaxLevel(context, stream) }
             val level = action.volumes[stream] ?: (maxLevel / 2)
             BooleanRow(
-                label = stream.name.enumLabel(),
+                label = localizedEnumLabel(context, stream),
                 checked = included,
                 onChange = { on ->
                     onChange(
@@ -2553,8 +2638,8 @@ internal fun AutomationSelector(
     val options by viewModel.automations.collectAsState()
     val current = options.firstOrNull { it.id == currentId }
     NothingEnumSelector(
-        label = "Automation",
-        value = current?.name ?: "(pick an automation)",
+        label = stringResource(StringsR.string.cfg_automation),
+        value = current?.name ?: stringResource(StringsR.string.cfg_pick_automation),
         options = options.map { it.name },
         onSelect = { sel -> options.firstOrNull { it.name == sel }?.let { onSelect(it.id) } },
     )
@@ -2603,20 +2688,20 @@ private fun StepPolicyEditor(
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
-            text = "STEP POLICY",
+            text = stringResource(StringsR.string.cfg_step_policy_upper),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
             fontFamily = NothingFonts.mono(),
         )
         Text(
-            text = "Delay before running and behavior if this step fails.",
+            text = stringResource(StringsR.string.cfg_step_policy_desc),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontFamily = NothingFonts.mono(),
             modifier = Modifier.padding(top = 2.dp, bottom = NothingSpacing.sm),
         )
         Text(
-            text = "ON ERROR",
+            text = stringResource(StringsR.string.cfg_on_error_upper),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontFamily = NothingFonts.mono(),
@@ -2630,9 +2715,9 @@ private fun StepPolicyEditor(
             horizontalArrangement = Arrangement.spacedBy(NothingSpacing.xs),
         ) {
             listOf(
-                ActionErrorPolicy.CONTINUE to "Continue",
-                ActionErrorPolicy.RETRY_ONCE to "Retry once",
-                ActionErrorPolicy.STOP to "Stop",
+                ActionErrorPolicy.CONTINUE to stringResource(StringsR.string.cfg_policy_continue),
+                ActionErrorPolicy.RETRY_ONCE to stringResource(StringsR.string.cfg_policy_retry),
+                ActionErrorPolicy.STOP to stringResource(StringsR.string.cfg_policy_stop),
             ).forEach { (policy, label) ->
                 NothingFilterChip(
                     text = label,
@@ -2643,7 +2728,7 @@ private fun StepPolicyEditor(
         }
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
         Text(
-            text = "DELAY BEFORE STEP",
+            text = stringResource(StringsR.string.cfg_delay_before_upper),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontFamily = NothingFonts.mono(),
@@ -2658,7 +2743,7 @@ private fun StepPolicyEditor(
         ) {
             STEP_DELAY_OPTIONS_MS.forEach { ms ->
                 NothingFilterChip(
-                    text = "${ms / 1_000L}s",
+                    text = stringResource(StringsR.string.cfg_delay_n_sec, (ms / 1_000L).toInt()),
                     selected = delayMs == ms,
                     onClick = { onDelayChange(ms) },
                 )

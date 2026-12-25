@@ -1,5 +1,7 @@
 package com.tdvorak.nothingmodes.ui.screens
 
+import com.tdvorak.nothingmodes.strings.R as StringsR
+import androidx.compose.ui.res.stringResource
 import com.tdvorak.nothingmodes.ui.theme.SpaceGrotesk
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -318,7 +320,7 @@ fun IconColorPickerSheet(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                text = "Choose icon",
+                text = stringResource(StringsR.string.icon_pick_choose),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
                 fontFamily = SpaceGrotesk,
@@ -351,15 +353,15 @@ fun IconColorPickerSheet(
             NothingInput(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                label = "Search",
-                placeholder = "Search icons...",
+                label = stringResource(StringsR.string.action_search),
+                placeholder = stringResource(StringsR.string.icon_pick_search_ph),
                 modifier = Modifier.fillMaxWidth(),
             )
 
             Spacer(modifier = Modifier.height(NothingSpacing.sm))
 
             Text(
-                text = "ICON (${filteredIcons.size})",
+                text = stringResource(StringsR.string.icon_pick_icon_count, filteredIcons.size),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = NothingFonts.mono(),
@@ -393,7 +395,7 @@ fun IconColorPickerSheet(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "Background & icon colors",
+                    text = stringResource(StringsR.string.icon_pick_colors),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     fontFamily = NothingFonts.mono(),
@@ -407,13 +409,13 @@ fun IconColorPickerSheet(
             if (showAdvanced) {
                 Spacer(modifier = Modifier.height(NothingSpacing.md))
                 ColorSwatches(
-                    label = "BACKGROUND",
+                    label = stringResource(StringsR.string.icon_pick_background),
                     selected = selectedColor,
                     onSelect = { selectedColor = it },
                 )
                 Spacer(modifier = Modifier.height(NothingSpacing.md))
                 ColorSwatches(
-                    label = "ICON TINT",
+                    label = stringResource(StringsR.string.icon_pick_tint),
                     selected = selectedTint,
                     onSelect = { selectedTint = it },
                 )
@@ -426,12 +428,12 @@ fun IconColorPickerSheet(
                 horizontalArrangement = Arrangement.spacedBy(NothingSpacing.md),
             ) {
                 NothingSecondaryButton(
-                    text = "Cancel",
+                    text = stringResource(StringsR.string.action_cancel),
                     onClick = onDismiss,
                     modifier = Modifier.weight(1f),
                 )
                 NothingPillButton(
-                    text = "Save",
+                    text = stringResource(StringsR.string.action_save),
                     onClick = { onDone(selectedIcon, selectedColor, selectedTint) },
                     modifier = Modifier.weight(1f),
                 )
@@ -493,7 +495,7 @@ private fun ColorSwatches(
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
-            text = "$label (${colorPresets.size})",
+            text = stringResource(StringsR.string.icon_pick_preset_count, label, colorPresets.size),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontFamily = NothingFonts.mono(),
@@ -540,12 +542,12 @@ private fun ColorSwatches(
             NothingInput(
                 value = customHex,
                 onValueChange = { customHex = it },
-                label = "Custom hex",
+                label = stringResource(StringsR.string.icon_pick_custom_hex),
                 placeholder = "#FF0000",
                 modifier = Modifier.weight(1f),
             )
             NothingPillButton(
-                text = "Apply",
+                text = stringResource(StringsR.string.icon_pick_apply),
                 onClick = {
                     if (customHex.isNotBlank() &&
                         runCatching { android.graphics.Color.parseColor(customHex) }.isSuccess

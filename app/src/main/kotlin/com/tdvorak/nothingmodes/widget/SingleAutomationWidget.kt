@@ -1,5 +1,6 @@
 package com.tdvorak.nothingmodes.widget
 
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
@@ -82,6 +83,7 @@ private fun SingleAutomationWidgetContent(
     automation: Automation?,
     launchIntent: Intent?,
 ) {
+    val context = androidx.glance.LocalContext.current
     val surface = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF111114))
     val onSurface = ColorProvider(day = Color(0xFF111113), night = Color(0xFFF5F5F7))
     val onSurfaceVariant = ColorProvider(day = Color(0xFF5A5A60), night = Color(0xFF8E8E95))
@@ -103,7 +105,7 @@ private fun SingleAutomationWidgetContent(
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                text = "Tap to open app",
+                text = context.getString(StringsR.string.widget_tap_open),
                 style = TextStyle(color = onSurfaceVariant, fontSize = 11.sp),
             )
         }
@@ -144,7 +146,7 @@ private fun SingleAutomationWidgetContent(
                 ),
         )
         Text(
-            text = automation.name.ifBlank { "Untitled" },
+            text = automation.name.ifBlank { context.getString(StringsR.string.notif_untitled) },
             style = TextStyle(color = onSurface, fontSize = 11.sp),
             modifier = GlanceModifier.padding(top = 4.dp),
         )

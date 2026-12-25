@@ -12,6 +12,7 @@ import com.tdvorak.nothingmodes.capabilities.controllers.AndroidDarkModeControll
 import com.tdvorak.nothingmodes.capabilities.controllers.AndroidDndController
 import com.tdvorak.nothingmodes.capabilities.controllers.AndroidScreenTimeoutController
 import com.tdvorak.nothingmodes.capabilities.controllers.AndroidVolumeController
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import com.tdvorak.nothingmodes.capabilities.controllers.ControllerResult
 import com.tdvorak.nothingmodes.capabilities.controllers.UltraDimController
 import com.tdvorak.nothingmodes.engine.model.AutomationId
@@ -594,6 +595,83 @@ object CycleActions {
 
     fun byId(id: String): CycleAction? = all.firstOrNull { it.id == id }
 }
+
+
+/** Localized display label for a cycle action (the `label` field stays English for tests/data). */
+fun CycleAction.localizedLabel(context: Context): String =
+    context.getString(
+        when (id) {
+            "screen_timeout" -> StringsR.string.act_title_screen_timeout
+            "brightness" -> StringsR.string.act_title_brightness
+            "ultra_dim" -> StringsR.string.act_title_ultra_dim
+            "media_volume" -> StringsR.string.ds_volume_media
+            "glyph" -> StringsR.string.act_title_glyph
+            "dnd" -> StringsR.string.cycle_dnd
+            "scene" -> StringsR.string.cycle_scene
+            "mode_runner" -> StringsR.string.act_title_run_mode
+            else -> StringsR.string.act_title_fallback
+        },
+    )
+
+/** Localized hint above the freeform steps field. */
+fun CycleAction.localizedStepsHint(context: Context): String =
+    when (id) {
+        "screen_timeout" -> context.getString(StringsR.string.cycle_hint_timeout)
+        "brightness" -> context.getString(StringsR.string.cycle_hint_brightness)
+        "ultra_dim" -> context.getString(StringsR.string.cycle_hint_ultradim)
+        "media_volume" -> context.getString(StringsR.string.cycle_hint_volume)
+        else -> ""
+    }
+
+/** Localized formatted step for display. */
+fun CycleAction.localizedFormat(
+    context: Context,
+    value: String,
+): String =
+    when (id) {
+        "screen_timeout" -> {
+            val ms = value.toLongOrNull()
+            if (ms == null) {
+                value
+            } else if (ms >= Int.MAX_VALUE.toLong()) {
+                context.getString(StringsR.string.cycle_never)
+            } else if (ms % 3_600_000L == 0L) {
+                context.getString(StringsR.string.cycle_fmt_hours, (ms / 3_600_000L).toInt())
+            } else if (ms % 60_000L == 0L) {
+                context.getString(StringsR.string.cycle_fmt_minutes, (ms / 60_000L).toInt())
+            } else {
+                context.getString(StringsR.string.cycle_fmt_seconds, (ms / 1_000L).toInt())
+            }
+        }
+        "brightness" ->
+            if (value == "auto") context.getString(StringsR.string.cycle_auto) else context.getString(StringsR.string.cfg_n_percent, value.toIntOrNull() ?: 0)
+        "ultra_dim" ->
+            if (value == "0") context.getString(StringsR.string.state_off) else context.getString(StringsR.string.cfg_n_percent, value.toIntOrNull() ?: 0)
+        "media_volume" -> context.getString(StringsR.string.cfg_n_percent, value.toIntOrNull() ?: 0)
+        "glyph" ->
+            when (value) {
+                "off" -> context.getString(StringsR.string.state_off)
+                "bedside" -> context.getString(StringsR.string.cycle_bedside)
+                "pulse" -> context.getString(StringsR.string.cycle_pulse)
+                "on" -> context.getString(StringsR.string.state_on)
+                else -> value.replaceFirstChar { it.uppercase() }
+            }
+        "dnd" ->
+            when (value) {
+                "off" -> context.getString(StringsR.string.enum_dnd_off)
+                "priority" -> context.getString(StringsR.string.enum_dnd_priority)
+                "total" -> context.getString(StringsR.string.enum_dnd_total)
+                else -> value.replaceFirstChar { it.uppercase() }
+            }
+        "scene" ->
+            when (value) {
+                "bedtime" -> context.getString(StringsR.string.cycle_bedtime)
+                "focus" -> context.getString(StringsR.string.cycle_focus)
+                else -> context.getString(StringsR.string.cycle_reset)
+            }
+        "mode_runner" -> context.getString(StringsR.string.cycle_mode)
+        else -> format(value)
+    }
 
 object CycleEngine {
     /** Outcome of one tap — the controller result plus the applied step. */

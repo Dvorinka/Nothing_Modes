@@ -59,6 +59,8 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.res.stringResource
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -900,7 +902,7 @@ fun NothingTopBar(
                     if (onBack != null) {
                         NothingCircleIconButton(
                             icon = ImageVector.vectorResource(R.drawable.showcase_back),
-                            contentDescription = "Back",
+                            contentDescription = stringResource(StringsR.string.ui_back),
                             onClick = onBack,
                             sizeDp = 36f,
                             subtle = true,
@@ -1067,7 +1069,7 @@ internal fun NothingPopoverItem(
             modifier = Modifier.weight(1f),
         )
         when {
-            checked -> Icon(Icons.Outlined.Check, contentDescription = "Selected", modifier = Modifier.size(14.dp))
+            checked -> Icon(Icons.Outlined.Check, contentDescription = stringResource(StringsR.string.ui_selected), modifier = Modifier.size(14.dp))
             trailingIcon != null -> Icon(trailingIcon, contentDescription = null, tint = ink, modifier = Modifier.size(15.dp))
         }
     }
@@ -1113,7 +1115,7 @@ private fun NothingHeaderActions(
             Box {
                 NothingCircleIconButton(
                     icon = ImageVector.vectorResource(R.drawable.showcase_more),
-                    contentDescription = "More options",
+                    contentDescription = stringResource(StringsR.string.ui_more_options),
                     onClick = { open = true },
                     sizeDp = size,
                     subtle = !compact,
@@ -1300,7 +1302,7 @@ fun NothingEnumSelector(
                         } else {
                             Icons.Outlined.ExpandMore
                         },
-                    contentDescription = if (expanded) "Close" else "Open",
+                    contentDescription = stringResource(if (expanded) StringsR.string.action_close else StringsR.string.action_open),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp),
                 )
@@ -1339,6 +1341,116 @@ fun NothingEnumSelector(
                                 fontFamily = NothingFonts.mono(),
                             )
                             if (option.equals(value, ignoreCase = true)) {
+                                NothingRedDot(size = 6f)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Type-safe inline selector so translated labels never break enum selection. */
+@Composable
+fun <T> NothingTypedSelector(
+    label: String,
+    selected: T,
+    options: List<T>,
+    optionLabel: @Composable (T) -> String,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    infoText: String? = null,
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        if (infoText != null) {
+            com.tdvorak.nothingmodes.ui.components.InfoFieldLabel(
+                text = label,
+                infoTitle = label,
+                infoText = infoText,
+                modifier = Modifier.padding(bottom = NothingSpacing.xs),
+            )
+        } else {
+            NothingLabel(
+                text = label,
+                modifier = Modifier.padding(bottom = NothingSpacing.xs),
+            )
+        }
+        Surface(
+            color = MaterialTheme.colorScheme.background,
+            shape = NothingShapes.input,
+            border =
+                BorderStroke(
+                    1.dp,
+                    if (expanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                ),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clickable { expanded = !expanded },
+        ) {
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = NothingSpacing.md, vertical = NothingSpacing.md),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = optionLabel(selected),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontFamily = NothingFonts.mono(),
+                )
+                Icon(
+                    imageVector =
+                        if (expanded) {
+                            Icons.Outlined.ExpandLess
+                        } else {
+                            Icons.Outlined.ExpandMore
+                        },
+                    contentDescription = stringResource(if (expanded) StringsR.string.action_close else StringsR.string.action_open),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+
+        if (expanded) {
+            Spacer(modifier = Modifier.height(NothingSpacing.xs))
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                shape = NothingShapes.input,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    options.forEachIndexed { index, option ->
+                        if (index > 0) NothingDivider()
+                        Row(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        onSelect(option)
+                                        expanded = false
+                                    }.padding(
+                                        horizontal = NothingSpacing.md,
+                                        vertical = NothingSpacing.md,
+                                    ),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = optionLabel(option),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontFamily = NothingFonts.mono(),
+                            )
+                            if (option == selected) {
                                 NothingRedDot(size = 6f)
                             }
                         }
@@ -1515,7 +1627,7 @@ fun NothingListRow(
                     var showInfo by remember { mutableStateOf(false) }
                     Icon(
                         imageVector = Icons.Outlined.Info,
-                        contentDescription = "About $title",
+                        contentDescription = stringResource(StringsR.string.ui_about_title, title),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier =
                             Modifier
@@ -1598,7 +1710,7 @@ fun NothingSelectionTopBar(
         )
         Spacer(modifier = Modifier.width(NothingSpacing.sm))
         Text(
-            text = "SELECTED",
+            text = stringResource(StringsR.string.ui_selected_upper),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             letterSpacing = 1.0.sp,
@@ -1698,7 +1810,7 @@ fun NothingAddCircle(
     ) {
         Icon(
             imageVector = Icons.Filled.Add,
-            contentDescription = "Add",
+            contentDescription = stringResource(StringsR.string.ui_add),
             tint = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.size(26.dp),
         )
@@ -1991,7 +2103,7 @@ fun NothingSearchPill(
                 ) {
                     Icon(
                         imageVector = ImageVector.vectorResource(R.drawable.showcase_close),
-                        contentDescription = "Clear search",
+                        contentDescription = stringResource(StringsR.string.ui_clear_search),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(14.dp),
                     )
@@ -2177,7 +2289,7 @@ fun UltraDimRulerCard(
             verticalAlignment = Alignment.Bottom,
         ) {
             Text(
-                text = if (clamped == 0) "OFF" else "$clamped%",
+                text = if (clamped == 0) stringResource(StringsR.string.ui_off_upper) else stringResource(StringsR.string.cfg_n_percent, clamped),
                 style = MaterialTheme.typography.displayMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 fontFamily = NothingFonts.doto(),
@@ -2189,14 +2301,14 @@ fun UltraDimRulerCard(
                 NothingEyebrow(
                     text =
                         when {
-                            clamped == 0 -> "IDLE"
-                            dimPaused -> "PAUSED"
-                            else -> "ULTRA DIM"
+                            clamped == 0 -> stringResource(StringsR.string.ui_idle)
+                            dimPaused -> stringResource(StringsR.string.ui_paused)
+                            else -> stringResource(StringsR.string.ui_ultra_dim)
                         },
                     showRedDot = clamped > 0 && !dimPaused,
                     color = if (dimPaused) NothingColors.warning else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                NothingMicroTag(text = "SWIPE-REPOST ON", tone = NothingBadgeTone.GREEN)
+                NothingMicroTag(text = stringResource(StringsR.string.ui_swipe_repost_on), tone = NothingBadgeTone.GREEN)
             }
         }
         Spacer(modifier = Modifier.height(14.dp))
@@ -2219,7 +2331,7 @@ fun UltraDimRulerCard(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
-                            text = if (step == 0) "Off" else "$step%",
+                            text = if (step == 0) stringResource(StringsR.string.state_off) else stringResource(StringsR.string.cfg_n_percent, step),
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = SpaceGrotesk, fontSize = 11.sp),
                             color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.SemiBold,
@@ -2237,7 +2349,7 @@ fun UltraDimRulerCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "Auto-repost keeps shade controls alive.",
+                text = stringResource(StringsR.string.ui_auto_repost_note),
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 14.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
@@ -2263,7 +2375,7 @@ fun UltraDimRulerCard(
                                 modifier = Modifier.size(13.dp),
                             )
                             Text(
-                                text = "Resume",
+                                text = stringResource(StringsR.string.ui_resume),
                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = SpaceGrotesk, fontSize = 11.sp),
                                 color = MaterialTheme.colorScheme.onSurface,
                                 fontWeight = FontWeight.SemiBold,

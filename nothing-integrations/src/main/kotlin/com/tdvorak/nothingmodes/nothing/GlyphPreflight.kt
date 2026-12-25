@@ -1,5 +1,6 @@
 package com.tdvorak.nothingmodes.nothing
 
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -67,7 +68,7 @@ object GlyphPreflight {
         nm.createNotificationChannel(
             NotificationChannel(
                 CHANNEL,
-                "Glyph setup",
+                context.getString(StringsR.string.glyph_preflight_channel),
                 NotificationManager.IMPORTANCE_DEFAULT,
             ),
         )
@@ -86,8 +87,8 @@ object GlyphPreflight {
             NotificationCompat
                 .Builder(context, CHANNEL)
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
-                .setContentTitle("Glyph action skipped")
-                .setContentText("Pick Nothing Modes in Glyph Toys to light the matrix.")
+                .setContentTitle(context.getString(StringsR.string.glyph_skipped_title))
+                .setContentText(context.getString(StringsR.string.glyph_skipped_text))
                 .setAutoCancel(true)
                 .apply { pending?.let { setContentIntent(it) } }
                 .build()

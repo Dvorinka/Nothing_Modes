@@ -1,5 +1,6 @@
 package com.tdvorak.nothingmodes.quicksettings
 
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Intent
@@ -92,16 +93,16 @@ class UltraDimTileService : TileService() {
 
     private fun updateTile() {
         qsTile?.let { tile ->
-            tile.label = "Ultra dim"
+            tile.label = getString(StringsR.string.tile_ultra_dim_label)
             tile.icon = Icon.createWithResource(this, R.drawable.ic_tile_ultra_dim)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 tile.subtitle =
                     when {
-                        !UltraDimController.canDim(this) -> "Needs overlay permission"
+                        !UltraDimController.canDim(this) -> getString(StringsR.string.ud_tile_needs_overlay)
                         UltraDimController.isTimedPauseActive ->
-                            "Paused · ${formatPauseMinutes(UltraDimController.pauseRemainingMillis())} left"
-                        UltraDimController.isActive -> "${UltraDimController.percent}%"
-                        else -> "Off"
+                            getString(StringsR.string.ud_tile_paused, formatPauseMinutes(UltraDimController.pauseRemainingMillis()))
+                        UltraDimController.isActive -> getString(StringsR.string.cfg_n_percent, UltraDimController.percent)
+                        else -> getString(StringsR.string.state_off)
                     }
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {

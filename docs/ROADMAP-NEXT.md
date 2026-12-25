@@ -64,10 +64,14 @@ Grounded directly in live Neon feedback (26 user reports) and crash reports (106
 
 ## P3 - Global Reach, Distribution & Ecosystem
 
-- [ ] **Internationalization (i18n)** -
-  Extract hardcoded Compose strings into `strings.xml` and ship initial translations:
-  **Czech**, **Hindi** (India is the largest Play install market), **German**, and
-  **Spanish**, backed by a contributor translation workflow.
+- [x] **Internationalization (i18n)** -
+  Shipped a single `:strings` module with a master English file plus **Czech**, **Hindi**
+  (India is the largest Play install market), and **Spanish** locales at 100% key/plural
+  parity, an in-app language picker (`AppLocales`, Android 13+ `LocaleManager` with
+  pre-13 fallback), localized Quick Settings tiles/widgets/notifications, live locale
+  switching, and the contributor workflow in `docs/TRANSLATING.md`
+  (`scripts/i18n_check.py --strict` + `scripts/i18n_new_locale.py`). German can now be
+  added in three steps: generate locale file, register tag, translate.
 - [ ] **APK size optimization for IzzyOnDroid (< 30 MB target)** -
   Audit the ~57 MB APK: consolidate overlapping map dependencies (`osmdroid` and
   `maplibre` are both declared in `gradle/libs.versions.toml`) and trim

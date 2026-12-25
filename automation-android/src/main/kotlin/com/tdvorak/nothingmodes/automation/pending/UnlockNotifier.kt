@@ -1,5 +1,6 @@
 package com.tdvorak.nothingmodes.automation.pending
 
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -62,11 +63,11 @@ object UnlockNotifier {
 
         val title =
             if (automationName != null) {
-                "Finish $automationName"
+                context.getString(StringsR.string.unlock_finish_named, automationName)
             } else {
-                "Finish your mode"
+                context.getString(StringsR.string.unlock_finish_mode)
             }
-        val text = "$pendingCount action${if (pendingCount == 1) "" else "s"} waiting — unlock to run"
+        val text = context.resources.getQuantityString(StringsR.plurals.unlock_waiting_actions, pendingCount, pendingCount)
 
         val notification =
             NotificationCompat
@@ -117,10 +118,10 @@ object UnlockNotifier {
         val channel =
             NotificationChannel(
                 CHANNEL_ID,
-                "Pending actions",
+                context.getString(StringsR.string.unlock_channel_name),
                 NotificationManager.IMPORTANCE_HIGH,
             ).apply {
-                description = "Actions waiting for the device to be unlocked"
+                description = context.getString(StringsR.string.unlock_channel_desc)
             }
         context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
     }

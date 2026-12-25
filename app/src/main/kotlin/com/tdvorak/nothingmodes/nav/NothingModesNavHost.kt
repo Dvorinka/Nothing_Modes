@@ -1,5 +1,7 @@
 package com.tdvorak.nothingmodes.nav
 
+import com.tdvorak.nothingmodes.strings.R as StringsR
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -550,14 +552,14 @@ fun NothingModesNavHost(navController: NavHostController = rememberNavController
         composable(Routes.GLYPH_MUSEUM) {
             IntegratedBrowserScreen(
                 startUrl = "https://app.glyphmuseum.com",
-                title = "Glyph Museum",
+                title = stringResource(StringsR.string.glyph_prev_museum),
                 onBack = { navController.popBackStackOr(Routes.AUTOMATION_LIST) },
             )
         }
         composable(Routes.COMMUNITY_LIBRARY) {
             IntegratedBrowserScreen(
                 startUrl = "https://nothing-modes-infos-team.tdvorak.dev/library",
-                title = "Feature Library",
+                title = stringResource(StringsR.string.glyph_prev_feature_lib),
                 onBack = { navController.popBackStackOr(Routes.AUTOMATION_LIST) },
             )
         }

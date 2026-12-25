@@ -1,10 +1,13 @@
 package com.tdvorak.nothingmodes.capabilities
 
+import android.content.Context
 import com.tdvorak.nothingmodes.engine.model.CapabilityIds
+import com.tdvorak.nothingmodes.strings.R as StringsR
 
 /** Resolves whether an automation's required capabilities are satisfied by the device. */
 class CapabilityResolver(
     private val capabilities: DeviceCapabilities,
+    private val context: Context? = null,
 ) {
     fun resolve(
         automationId: String,
@@ -188,6 +191,8 @@ class CapabilityResolver(
             else -> false
         }
 
+    private fun str(res: Int, fallback: String): String = context?.getString(res) ?: fallback
+
     private fun reasonFor(capability: String): String =
         when (capability) {
             CapabilityIds.SHIZUKU_REQUIRED,
@@ -209,9 +214,9 @@ class CapabilityResolver(
             CapabilityIds.ACTION_SET_SENSOR_PRIVACY,
             CapabilityIds.ACTION_SET_ONE_HANDED_MODE,
             CapabilityIds.ACTION_SET_NOTHING_FEATURE,
-            -> "Needs Shizuku — a free companion app that grants extra permissions"
+            -> str(StringsR.string.cap_needs_shizuku, "Needs Shizuku — a free companion app that grants extra permissions")
 
-            CapabilityIds.ACTION_SET_DND -> "Notification policy access required"
+            CapabilityIds.ACTION_SET_DND -> str(StringsR.string.cap_dnd_access, "Notification policy access required")
             CapabilityIds.ACTION_SET_BRIGHTNESS,
             CapabilityIds.ACTION_SET_AUTO_BRIGHTNESS,
             CapabilityIds.ACTION_SET_SCREEN_TIMEOUT,
@@ -220,71 +225,71 @@ class CapabilityResolver(
             CapabilityIds.ACTION_SET_SCREEN_ROTATION,
             CapabilityIds.ACTION_SET_AOD,
             CapabilityIds.ACTION_SET_FONT_SCALE,
-            -> "'Modify system settings' permission required"
+            -> str(StringsR.string.cap_write_settings, "'Modify system settings' permission required")
 
-            CapabilityIds.ACTION_SET_GLYPH -> "No Glyph light stripe on this device"
-            CapabilityIds.ACTION_SET_GLYPH_MATRIX -> "No Glyph Matrix on this device"
-            CapabilityIds.ACTION_GLYPH_ANIMATE -> "No Glyph hardware on this device"
-            CapabilityIds.ACTION_GLYPH_PROGRESS -> "No Glyph hardware on this device"
-            CapabilityIds.ACTION_GLYPH_TEXT -> "No Glyph Matrix on this device"
-            CapabilityIds.ACTION_GLYPH_SCROLLING_TEXT -> "No Glyph Matrix on this device"
-            CapabilityIds.ACTION_GLYPH_PRESET -> "No Glyph hardware on this device"
-            CapabilityIds.ACTION_GLYPH_TURNOFF -> "No Glyph hardware on this device"
-            CapabilityIds.ACTION_SET_GLYPH_INTERFACE -> "No Glyph hardware on this device"
+            CapabilityIds.ACTION_SET_GLYPH -> str(StringsR.string.cap_no_glyph_stripe, "No Glyph light stripe on this device")
+            CapabilityIds.ACTION_SET_GLYPH_MATRIX -> str(StringsR.string.cap_no_glyph_matrix, "No Glyph Matrix on this device")
+            CapabilityIds.ACTION_GLYPH_ANIMATE -> str(StringsR.string.cap_no_glyph, "No Glyph hardware on this device")
+            CapabilityIds.ACTION_GLYPH_PROGRESS -> str(StringsR.string.cap_no_glyph, "No Glyph hardware on this device")
+            CapabilityIds.ACTION_GLYPH_TEXT -> str(StringsR.string.cap_no_glyph_matrix, "No Glyph Matrix on this device")
+            CapabilityIds.ACTION_GLYPH_SCROLLING_TEXT -> str(StringsR.string.cap_no_glyph_matrix, "No Glyph Matrix on this device")
+            CapabilityIds.ACTION_GLYPH_PRESET -> str(StringsR.string.cap_no_glyph, "No Glyph hardware on this device")
+            CapabilityIds.ACTION_GLYPH_TURNOFF -> str(StringsR.string.cap_no_glyph, "No Glyph hardware on this device")
+            CapabilityIds.ACTION_SET_GLYPH_INTERFACE -> str(StringsR.string.cap_no_glyph, "No Glyph hardware on this device")
             CapabilityIds.ACTION_GLYPH_ICON,
             CapabilityIds.ACTION_GLYPH_NUMBER,
             CapabilityIds.ACTION_GLYPH_COUNTDOWN,
             CapabilityIds.ACTION_GLYPH_MUSIC,
-            -> "No Glyph Matrix on this device"
-            CapabilityIds.TRIGGER_NOTIFICATION -> "Notification access required — the app can't see incoming notifications"
-            CapabilityIds.TRIGGER_APP_OPENED -> "Usage access required — the app can't see which app is open"
-            CapabilityIds.TRIGGER_APP_CLOSED -> "Usage access required — the app can't see which app is open"
-            CapabilityIds.TRIGGER_GEOFENCE -> "Location permission required"
-            CapabilityIds.TRIGGER_GEOFENCE_BACKGROUND -> "Background location required so geofences work while the app is closed"
-            CapabilityIds.STATE_FOREGROUND_APP -> "Usage access required — the app can't see which app is open"
-            CapabilityIds.STATE_LOCATION -> "Location permission required"
-            CapabilityIds.TRIGGER_SOLAR_LOCATION -> "Approximate location permission required"
-            CapabilityIds.TRIGGER_PHONE_SMS -> "Receive SMS permission required"
-            CapabilityIds.TRIGGER_PHONE_CALL -> "Phone state permission required"
-            CapabilityIds.TRIGGER_PHONE_CALLER -> "Call log permission required to match a caller number"
-            CapabilityIds.TRIGGER_CALENDAR_EVENT -> "Calendar permission required"
-            CapabilityIds.TRIGGER_SCREENSHOT -> "Photos permission required — the app can't see new screenshots"
+            -> str(StringsR.string.cap_no_glyph_matrix, "No Glyph Matrix on this device")
+            CapabilityIds.TRIGGER_NOTIFICATION -> str(StringsR.string.cap_notif_access_incoming, "Notification access required — the app can't see incoming notifications")
+            CapabilityIds.TRIGGER_APP_OPENED -> str(StringsR.string.cap_usage_access_app, "Usage access required — the app can't see which app is open")
+            CapabilityIds.TRIGGER_APP_CLOSED -> str(StringsR.string.cap_usage_access_app, "Usage access required — the app can't see which app is open")
+            CapabilityIds.TRIGGER_GEOFENCE -> str(StringsR.string.cap_location, "Location permission required")
+            CapabilityIds.TRIGGER_GEOFENCE_BACKGROUND -> str(StringsR.string.cap_bg_location, "Background location required so geofences work while the app is closed")
+            CapabilityIds.STATE_FOREGROUND_APP -> str(StringsR.string.cap_usage_access_app, "Usage access required — the app can't see which app is open")
+            CapabilityIds.STATE_LOCATION -> str(StringsR.string.cap_location, "Location permission required")
+            CapabilityIds.TRIGGER_SOLAR_LOCATION -> str(StringsR.string.cap_coarse_location, "Approximate location permission required")
+            CapabilityIds.TRIGGER_PHONE_SMS -> str(StringsR.string.cap_receive_sms, "Receive SMS permission required")
+            CapabilityIds.TRIGGER_PHONE_CALL -> str(StringsR.string.cap_phone_state, "Phone state permission required")
+            CapabilityIds.TRIGGER_PHONE_CALLER -> str(StringsR.string.cap_call_log, "Call log permission required to match a caller number")
+            CapabilityIds.TRIGGER_CALENDAR_EVENT -> str(StringsR.string.cap_calendar, "Calendar permission required")
+            CapabilityIds.TRIGGER_SCREENSHOT -> str(StringsR.string.cap_photos, "Photos permission required — the app can't see new screenshots")
             CapabilityIds.TRIGGER_MEDIA_PLAYBACK,
             CapabilityIds.TRIGGER_MEDIA_TRACK,
-            -> "Notification access required — the app can't see media sessions"
-            CapabilityIds.TRIGGER_FAILED_LOGIN -> "Device admin required — enable it in Settings"
-            CapabilityIds.ACTION_SEND_SMS -> "Send SMS permission required"
-            CapabilityIds.ACTION_CLEAR_NOTIFICATIONS -> "Notification access required"
-            CapabilityIds.ACTION_SET_ULTRA_DIM -> "'Display over other apps' permission required"
-            CapabilityIds.ACTION_SET_WALLPAPER -> "Wallpaper permission required"
-            CapabilityIds.ACTION_TAKE_SCREENSHOT -> "Needs Shizuku — a free companion app that grants extra permissions"
-            CapabilityIds.ACTION_LOCK_SCREEN -> "Needs Shizuku — a free companion app that grants extra permissions"
-            CapabilityIds.ACTION_SET_WIFI -> "This device has no Wi-Fi hardware"
-            CapabilityIds.ACTION_SET_BLUETOOTH -> "This device has no Bluetooth hardware"
+            -> str(StringsR.string.cap_notif_access_media, "Notification access required — the app can't see media sessions")
+            CapabilityIds.TRIGGER_FAILED_LOGIN -> str(StringsR.string.cap_device_admin, "Device admin required — enable it in Settings")
+            CapabilityIds.ACTION_SEND_SMS -> str(StringsR.string.cap_send_sms, "Send SMS permission required")
+            CapabilityIds.ACTION_CLEAR_NOTIFICATIONS -> str(StringsR.string.cap_notif_access, "Notification access required")
+            CapabilityIds.ACTION_SET_ULTRA_DIM -> str(StringsR.string.cap_overlay, "'Display over other apps' permission required")
+            CapabilityIds.ACTION_SET_WALLPAPER -> str(StringsR.string.cap_wallpaper, "Wallpaper permission required")
+            CapabilityIds.ACTION_TAKE_SCREENSHOT -> str(StringsR.string.cap_needs_shizuku, "Needs Shizuku — a free companion app that grants extra permissions")
+            CapabilityIds.ACTION_LOCK_SCREEN -> str(StringsR.string.cap_needs_shizuku, "Needs Shizuku — a free companion app that grants extra permissions")
+            CapabilityIds.ACTION_SET_WIFI -> str(StringsR.string.cap_no_wifi, "This device has no Wi-Fi hardware")
+            CapabilityIds.ACTION_SET_BLUETOOTH -> str(StringsR.string.cap_no_bt, "This device has no Bluetooth hardware")
             CapabilityIds.ACTION_CONNECT_BLUETOOTH_DEVICE ->
                 if (!capabilities.hasBluetooth) {
-                    "This device has no Bluetooth hardware"
+                    str(StringsR.string.cap_no_bt, "This device has no Bluetooth hardware")
                 } else {
-                    "Bluetooth permission required — the app can't page paired devices"
+                    str(StringsR.string.cap_bt_permission, "Bluetooth permission required — the app can't page paired devices")
                 }
             CapabilityIds.ACTION_DISCONNECT_BLUETOOTH_DEVICE ->
                 if (!capabilities.hasBluetooth) {
-                    "This device has no Bluetooth hardware"
+                    str(StringsR.string.cap_no_bt, "This device has no Bluetooth hardware")
                 } else {
-                    "Needs Shizuku — Android gives normal apps no way to disconnect devices"
+                    str(StringsR.string.cap_bt_disconnect_shizuku, "Needs Shizuku — Android gives normal apps no way to disconnect devices")
                 }
             CapabilityIds.ACTION_FORGET_BLUETOOTH_DEVICE ->
                 if (!capabilities.hasBluetooth) {
-                    "This device has no Bluetooth hardware"
+                    str(StringsR.string.cap_no_bt, "This device has no Bluetooth hardware")
                 } else {
-                    "Needs Shizuku — forgetting a device is a system-only operation"
+                    str(StringsR.string.cap_bt_forget_shizuku, "Needs Shizuku — forgetting a device is a system-only operation")
                 }
-            CapabilityIds.ACTION_SET_FLASHLIGHT -> "This device has no flashlight"
-            CapabilityIds.ACTION_VIBRATE -> "This device has no vibrator"
-            CapabilityIds.ACTION_SHELL_COMMAND -> "Needs Shizuku — the command runs inside its shell"
-            CapabilityIds.ACTION_REJECT_CALL -> "Needs Shizuku — ending calls is a system-only operation"
-            CapabilityIds.ACTION_FORCE_STOP_APP -> "Needs Shizuku — force-stopping apps is a system-only operation"
-            CapabilityIds.ACTION_EXPAND_STATUS_BAR -> "Needs Shizuku — expanding the shade is a system-only operation"
-            else -> "Capability not available: $capability"
+            CapabilityIds.ACTION_SET_FLASHLIGHT -> str(StringsR.string.cap_no_flashlight, "This device has no flashlight")
+            CapabilityIds.ACTION_VIBRATE -> str(StringsR.string.cap_no_vibrator, "This device has no vibrator")
+            CapabilityIds.ACTION_SHELL_COMMAND -> str(StringsR.string.cap_shell_shizuku, "Needs Shizuku — the command runs inside its shell")
+            CapabilityIds.ACTION_REJECT_CALL -> str(StringsR.string.cap_reject_call_shizuku, "Needs Shizuku — ending calls is a system-only operation")
+            CapabilityIds.ACTION_FORCE_STOP_APP -> str(StringsR.string.cap_force_stop_shizuku, "Needs Shizuku — force-stopping apps is a system-only operation")
+            CapabilityIds.ACTION_EXPAND_STATUS_BAR -> str(StringsR.string.cap_expand_bar_shizuku, "Needs Shizuku — expanding the shade is a system-only operation")
+            else -> context?.getString(StringsR.string.cap_unknown, capability) ?: "Capability not available: $capability"
         }
 }

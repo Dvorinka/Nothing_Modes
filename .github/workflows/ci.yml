@@ -48,6 +48,9 @@ jobs:
           key: gradle-${{ hashFiles('**/*.gradle.kts', '**/libs.versions.toml', '**/gradle-wrapper.properties') }}
           restore-keys: gradle-
 
+      - name: Check i18n translations
+        run: python3 scripts/i18n_check.py --strict
+
       - name: Build + Test
         # Job containers are capped at 6g (kern KERN_JOB_MEMORY). Bound the
         # whole JVM budget: 2.6g daemon heap (Kotlin compiles in-process), 768m

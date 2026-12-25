@@ -45,7 +45,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import com.tdvorak.nothingmodes.engine.model.DayOfWeek
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import com.tdvorak.nothingmodes.ui.theme.NothingColors
 import com.tdvorak.nothingmodes.ui.theme.NothingDivider
 import com.tdvorak.nothingmodes.ui.theme.NothingFonts
@@ -155,7 +157,7 @@ fun NothingTimePickerDialog(
         DialogSurface {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = "SET TIME",
+                    text = stringResource(StringsR.string.picker_set_time),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = NothingFonts.mono(),
@@ -209,7 +211,9 @@ fun NothingTimePickerDialog(
                                 val pm = index == 1
                                 selectedHour = selectedHour % 12 + if (pm) 12 else 0
                             },
-                            label = { if (it == 0) "AM" else "PM" },
+                            label = {
+                                stringResource(if (it == 0) StringsR.string.common_am else StringsR.string.common_pm)
+                            },
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -233,7 +237,7 @@ private fun WheelColumn(
     initial: Int,
     onSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    label: (Int) -> String = { "%02d".format(it) },
+    label: @Composable (Int) -> String = { "%02d".format(it) },
 ) {
     // jarvis: near-infinite list (Int.MAX_VALUE rows). The selected value is the
     // item nearest the viewport center — read straight from layoutInfo, so no
@@ -335,11 +339,12 @@ fun NothingDateField(
 ) {
     var open by remember { mutableStateOf(false) }
     val units = rememberUnits()
+    val locale = Locale.getDefault()
     val formatter =
-        remember(units) {
+        remember(units, locale) {
             DateTimeFormatter.ofPattern(
                 if (units.clock12h) "MMM d, yyyy" else "dd MMM yyyy",
-                Locale.ENGLISH,
+                locale,
             )
         }
     val display = remember(date, formatter) { date.format(formatter) }
@@ -408,10 +413,12 @@ fun NothingDatePickerDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     MonthNavButton(text = "<") { month = month.minusMonths(1) }
+                    val locale = Locale.getDefault()
                     Text(
                         text =
                             "%s %d".format(
-                                month.month.getDisplayName(TextStyle.FULL, Locale.ENGLISH),
+                                locale,
+                                month.month.getDisplayName(TextStyle.FULL, locale),
                                 month.year,
                             ),
                         style = MaterialTheme.typography.titleMedium,
@@ -423,9 +430,12 @@ fun NothingDatePickerDialog(
                 Spacer(modifier = Modifier.height(NothingSpacing.md))
 
                 // Weekday header — Monday first.
+                val locale = Locale.getDefault()
                 val weekdayLabels =
-                    remember {
-                        listOf("M", "T", "W", "T", "F", "S", "S")
+                    remember(locale) {
+                        java.time.DayOfWeek.entries.map {
+                            it.getDisplayName(TextStyle.NARROW, locale)
+                        }
                     }
                 Row(modifier = Modifier.fillMaxWidth()) {
                     weekdayLabels.forEach { label ->
@@ -622,7 +632,7 @@ fun NothingTimeZoneField(
 
     Column(modifier = modifier.fillMaxWidth()) {
         FieldRow(
-            label = "Timezone",
+            label = stringResource(StringsR.string.picker_timezone),
             onClick = { open = true },
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -684,7 +694,7 @@ private fun TimeZonePickerDialog(
         DialogSurface {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = "TIME ZONE",
+                    text = stringResource(StringsR.string.picker_timezone_header),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = NothingFonts.mono(),
@@ -694,8 +704,8 @@ private fun TimeZonePickerDialog(
                 NothingInput(
                     value = query,
                     onValueChange = { query = it },
-                    label = "Search time zones",
-                    placeholder = "Search",
+                    label = stringResource(StringsR.string.picker_search_timezones),
+                    placeholder = stringResource(StringsR.string.action_search),
                 )
 
                 Spacer(modifier = Modifier.height(NothingSpacing.sm))
@@ -711,7 +721,7 @@ private fun TimeZonePickerDialog(
                     if (query.isBlank()) {
                         item {
                             ZoneRow(
-                                label = "Device default — $deviceDefault",
+                                label = stringResource(StringsR.string.picker_device_default_zone, deviceDefault),
                                 isSelected = current == deviceDefault,
                                 onClick = { onSelect(deviceDefault) },
                             )
@@ -738,7 +748,7 @@ private fun TimeZonePickerDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,
                 ) {
-                    NothingGhostButton(text = "Close", onClick = onDismiss)
+                    NothingGhostButton(text = stringResource(StringsR.string.action_close), onClick = onDismiss)
                 }
             }
         }
@@ -807,8 +817,13 @@ fun NothingDaySelector(
                         },
                 contentAlignment = Alignment.Center,
             ) {
+                val locale = Locale.getDefault()
+                val dayLabel =
+                    java.time.DayOfWeek
+                        .of(day.ordinal + 1)
+                        .getDisplayName(TextStyle.SHORT, locale)
                 Text(
-                    text = day.name.take(3).uppercase(Locale.ENGLISH),
+                    text = dayLabel,
                     style = MaterialTheme.typography.labelLarge,
                     color =
                         if (isSelected) {
@@ -872,8 +887,8 @@ private fun DialogActions(
         horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        NothingGhostButton(text = "Cancel", onClick = onCancel)
+        NothingGhostButton(text = stringResource(StringsR.string.action_cancel), onClick = onCancel)
         Spacer(modifier = Modifier.width(NothingSpacing.sm))
-        NothingPillButton(text = "Set", onClick = onConfirm)
+        NothingPillButton(text = stringResource(StringsR.string.action_set), onClick = onConfirm)
     }
 }

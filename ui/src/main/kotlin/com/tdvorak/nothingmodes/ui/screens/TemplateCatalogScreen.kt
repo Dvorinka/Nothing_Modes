@@ -39,9 +39,12 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import com.tdvorak.nothingmodes.capabilities.CapabilitiesCache
 import com.tdvorak.nothingmodes.capabilities.CapabilityResolver
 import com.tdvorak.nothingmodes.capabilities.DeviceCapabilities
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import com.tdvorak.nothingmodes.data.community.CommunityApi
 import com.tdvorak.nothingmodes.engine.canonicalJson
 import com.tdvorak.nothingmodes.engine.model.Action
@@ -155,7 +158,7 @@ class TemplateCatalogViewModel
 
         val creatorProfile = CreatorPreferences(context)
 
-        val starters: List<StarterMode> = starterModes(defaultTimeZone())
+        val starters: List<StarterMode> = starterModes(defaultTimeZone(), context)
 
         private val importExportService =
             ImportExportService(
@@ -181,7 +184,7 @@ class TemplateCatalogViewModel
                 _library.value =
                     runCatching { CommunityApi.list(type = "template") }
                         .getOrElse {
-                            _error.value = "Could not load the community library: ${it.message}"
+                            _error.value = context.getString(StringsR.string.tpl_load_community_failed, it.message.orEmpty())
                             emptyList()
                         }
             }
@@ -264,7 +267,7 @@ class TemplateCatalogViewModel
                             payload = payload,
                         )
                 } catch (e: Exception) {
-                    _shareResult.value = CommunityApi.SubmitResult.Failed(e.message ?: "submit failed")
+                    _shareResult.value = CommunityApi.SubmitResult.Failed(e.message ?: context.getString(StringsR.string.detail_submit_failed))
                 }
                 _sharing.value = false
             }
@@ -292,7 +295,7 @@ class TemplateCatalogViewModel
                         return@launch
                     }
                     val caps = CapabilitiesCache.peek() ?: CapabilitiesCache.refresh(context)
-                    val resolution = CapabilityResolver(caps).resolve(item.id, preview.requiredCapabilities)
+                    val resolution = CapabilityResolver(caps, context).resolve(item.id, preview.requiredCapabilities)
                     _pending.value =
                         PendingTemplateInstall(
                             summary = summary,
@@ -309,7 +312,7 @@ class TemplateCatalogViewModel
                             setupRequirements = preview.setupRequirements,
                         )
                 } catch (e: Exception) {
-                    _error.value = "Could not load item: ${e.message}"
+                    _error.value = context.getString(StringsR.string.tpl_load_item_failed, e.message.orEmpty())
                 }
             }
         }
@@ -332,7 +335,7 @@ class TemplateCatalogViewModel
                         automation.endTrigger,
                     )
                 val caps = CapabilitiesCache.peek() ?: CapabilitiesCache.refresh(context)
-                val resolution = CapabilityResolver(caps).resolve(automation.id.value, required)
+                val resolution = CapabilityResolver(caps, context).resolve(automation.id.value, required)
                 _pending.value =
                     PendingTemplateInstall(
                         summary =
@@ -423,7 +426,7 @@ class TemplateCatalogViewModel
                         )
                     _pending.value = null
                 } catch (e: Exception) {
-                    _error.value = "Install failed: ${e.message}"
+                    _error.value = context.getString(StringsR.string.tpl_install_failed, e.message.orEmpty())
                 }
                 _installing.value = false
             }
@@ -486,7 +489,7 @@ fun TemplateCatalogScreen(
     val context = androidx.compose.ui.platform.LocalContext.current
     var deviceCaps by remember { mutableStateOf(CapabilitiesCache.peek() ?: DeviceCapabilities()) }
     androidx.compose.runtime.LaunchedEffect(Unit) { deviceCaps = CapabilitiesCache.refresh(context) }
-    val resolver = remember(deviceCaps) { CapabilityResolver(deviceCaps) }
+    val resolver = remember(deviceCaps, context) { CapabilityResolver(deviceCaps, context) }
 
     val visibleUser =
         userTemplates.filter {
@@ -525,7 +528,7 @@ fun TemplateCatalogScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             NothingTopBar(
-                title = "Templates",
+                title = stringResource(StringsR.string.screen_templates),
                 showLeadingDot = true,
                 onBack = onBack,
             )
@@ -544,7 +547,7 @@ fun TemplateCatalogScreen(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = "LOADING...",
+                            text = stringResource(StringsR.string.tpl_loading_upper),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontFamily = NothingFonts.mono(),
@@ -552,19 +555,19 @@ fun TemplateCatalogScreen(
                     }
                 error != null && library.isEmpty() && userTemplates.isEmpty() && visibleStarters.isEmpty() ->
                     NothingEmptyState(
-                        title = "Templates unavailable",
+                        title = stringResource(StringsR.string.tpl_unavailable_title),
                         description = error.orEmpty(),
                         action = {
                             NothingPrimaryButton(
-                                text = "Retry",
+                                text = stringResource(StringsR.string.action_retry),
                                 onClick = { viewModel.refresh() },
                             )
                         },
                     )
                 visibleUser.isEmpty() && visibleLibrary.isEmpty() && visibleStarters.isEmpty() ->
                     NothingEmptyState(
-                        title = "No templates found",
-                        description = "Try a different search, or save a mode as a template from its detail page",
+                        title = stringResource(StringsR.string.tpl_none_found_title),
+                        description = stringResource(StringsR.string.tpl_none_found_body),
                     )
                 else ->
                     LazyColumn(
@@ -580,8 +583,8 @@ fun TemplateCatalogScreen(
                             com.tdvorak.nothingmodes.ui.theme.NothingInput(
                                 value = search,
                                 onValueChange = { search = it },
-                                label = "Search",
-                                placeholder = "Find a template",
+                                label = stringResource(StringsR.string.action_search),
+                                placeholder = stringResource(StringsR.string.tpl_find_placeholder),
                             )
                         }
 
@@ -589,12 +592,12 @@ fun TemplateCatalogScreen(
                             item {
                                 NothingCard(modifier = Modifier.fillMaxWidth()) {
                                     NothingListRow(
-                                        title = "Community templates unavailable",
+                                        title = stringResource(StringsR.string.tpl_community_unavailable),
                                         subtitle = error.orEmpty(),
                                     )
                                     Spacer(modifier = Modifier.height(NothingSpacing.sm))
                                     NothingSecondaryButton(
-                                        text = "Retry",
+                                        text = stringResource(StringsR.string.action_retry),
                                         onClick = { viewModel.refresh() },
                                     )
                                 }
@@ -603,7 +606,7 @@ fun TemplateCatalogScreen(
 
                         if (visibleStarters.isNotEmpty()) {
                             item {
-                                NothingLabel(text = "Start here - built in")
+                                NothingLabel(text = stringResource(StringsR.string.tpl_start_here))
                             }
                             items(visibleStarters, key = { "starter:${it.automation.id.value}" }) { starter ->
                                 NothingCard(modifier = Modifier.fillMaxWidth()) {
@@ -618,7 +621,7 @@ fun TemplateCatalogScreen(
 
                         if (visibleUser.isNotEmpty()) {
                             item {
-                                NothingLabel(text = "My templates")
+                                NothingLabel(text = stringResource(StringsR.string.tpl_my_templates))
                             }
                             items(visibleUser, key = { "u:${it.id}" }) { template ->
                                 NothingCard(modifier = Modifier.fillMaxWidth()) {
@@ -627,13 +630,13 @@ fun TemplateCatalogScreen(
                                         subtitle =
                                             template.description.ifBlank {
                                                 val n = template.automations.size
-                                                if (n == 1) "1 mode" else "$n modes"
+                                                pluralStringResource(StringsR.plurals.tpl_n_modes, n, n)
                                             },
                                         onClick = { viewModel.selectUserTemplate(template) },
                                         trailing = {
                                             Row {
                                                 Text(
-                                                    text = "SHARE",
+                                                    text = stringResource(StringsR.string.tpl_share_upper),
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = MaterialTheme.colorScheme.onSurface,
                                                     fontFamily = NothingFonts.mono(),
@@ -644,7 +647,7 @@ fun TemplateCatalogScreen(
                                                             }.padding(NothingSpacing.sm),
                                                 )
                                                 Text(
-                                                    text = "DELETE",
+                                                    text = stringResource(StringsR.string.tpl_delete_upper),
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = NothingColors.accent,
                                                     fontFamily = NothingFonts.mono(),
@@ -663,7 +666,7 @@ fun TemplateCatalogScreen(
 
                         if (library.isNotEmpty()) {
                             item {
-                                NothingLabel(text = "Community library - reviewed")
+                                NothingLabel(text = stringResource(StringsR.string.tpl_community_library))
                             }
                             item {
                                 Column(verticalArrangement = Arrangement.spacedBy(NothingSpacing.sm)) {
@@ -675,9 +678,9 @@ fun TemplateCatalogScreen(
                                                 .horizontalScroll(rememberScrollState()),
                                     ) {
                                         listOf(
-                                            "newest" to "Newest",
-                                            "download" to "Most downloaded",
-                                            "alpha" to "A-Z",
+                                            "newest" to stringResource(StringsR.string.tpl_sort_newest),
+                                            "download" to stringResource(StringsR.string.tpl_sort_downloads),
+                                            "alpha" to stringResource(StringsR.string.tpl_sort_alpha),
                                         ).forEach { (key, label) ->
                                             NothingTag(
                                                 text = label,
@@ -687,7 +690,7 @@ fun TemplateCatalogScreen(
                                         }
                                     }
                                     if (allCaps.isNotEmpty()) {
-                                        NothingLabel(text = "Filter by what your phone supports")
+                                        NothingLabel(text = stringResource(StringsR.string.tpl_filter_by_device))
                                         // Scrollable - the row clips to "a…" otherwise.
                                         Row(
                                             horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
@@ -698,7 +701,7 @@ fun TemplateCatalogScreen(
                                         ) {
                                             allCaps.forEach { cap ->
                                                 NothingTag(
-                                                    text = friendlyCapabilityName(cap),
+                                                    text = friendlyCapabilityName(context, cap),
                                                     active = selectedCaps.contains(cap),
                                                     onClick = {
                                                         selectedCaps =
@@ -783,17 +786,17 @@ fun TemplateCatalogScreen(
                         .padding(NothingSpacing.lg)
                         .navigationBarsPadding(),
             ) {
-                NothingLabel(text = "Install complete")
+                NothingLabel(text = stringResource(StringsR.string.tpl_install_complete))
                 Spacer(modifier = Modifier.height(NothingSpacing.sm))
                 Text(
                     text =
                         when {
                             installedResult.enabled ->
-                                "Imported ${result.imported} ${if (result.imported == 1) "mode" else "modes"}. Enabled and ready."
+                                pluralStringResource(StringsR.plurals.tpl_imported_enabled, result.imported, result.imported)
                             installedResult.requiresSetup ->
-                                "Imported ${result.imported} ${if (result.imported == 1) "mode" else "modes"}. They stay disabled until the required private values are filled in."
+                                pluralStringResource(StringsR.plurals.tpl_imported_setup, result.imported, result.imported)
                             else ->
-                                "Imported ${result.imported} ${if (result.imported == 1) "mode" else "modes"}. They start disabled for safety."
+                                pluralStringResource(StringsR.plurals.tpl_imported_disabled, result.imported, result.imported)
                         },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -812,7 +815,7 @@ fun TemplateCatalogScreen(
                 Spacer(modifier = Modifier.height(NothingSpacing.lg))
                 if (!installedResult.requiresSetup && result.errors.isEmpty()) {
                     NothingSecondaryButton(
-                        text = if (installedResult.enabled) "Enabled" else "Enable now",
+                        text = stringResource(if (installedResult.enabled) StringsR.string.state_enabled else StringsR.string.tpl_enable_now),
                         onClick = { viewModel.enableInstalled() },
                         enabled = !installedResult.enabled,
                         modifier = Modifier.fillMaxWidth(),
@@ -820,7 +823,7 @@ fun TemplateCatalogScreen(
                     Spacer(modifier = Modifier.height(NothingSpacing.sm))
                 }
                 NothingPrimaryButton(
-                    text = "Done",
+                    text = stringResource(StringsR.string.action_done),
                     onClick = { viewModel.clearInstalled() },
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -878,7 +881,7 @@ private fun LibraryRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "by @${item.handle}",
+                text = stringResource(StringsR.string.tpl_by_handle, item.handle),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = NothingFonts.mono(),
@@ -917,6 +920,7 @@ private fun TemplateInstallSheet(
                 .padding(NothingSpacing.lg)
                 .navigationBarsPadding(),
     ) {
+        val context = androidx.compose.ui.platform.LocalContext.current
         val appLabel = rememberAppLabelResolver()
         val units = rememberUnits()
         Row(
@@ -938,7 +942,7 @@ private fun TemplateInstallSheet(
                 )
                 if (install.summary.creator.isNotBlank()) {
                     Text(
-                        text = "by ${install.summary.creator}",
+                        text = stringResource(StringsR.string.tpl_by_creator, install.summary.creator),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontFamily = NothingFonts.mono(),
@@ -958,7 +962,7 @@ private fun TemplateInstallSheet(
 
         if (install.automations.isNotEmpty()) {
             Spacer(modifier = Modifier.height(NothingSpacing.md))
-            NothingLabel(text = "Includes")
+            NothingLabel(text = stringResource(StringsR.string.tpl_includes))
             install.automations.forEach { automation ->
                 Spacer(modifier = Modifier.height(NothingSpacing.sm))
                 Text(
@@ -968,7 +972,7 @@ private fun TemplateInstallSheet(
                     fontFamily = NothingFonts.mono(),
                 )
                 Text(
-                    text = "Trigger: ${triggerDescription(automation.trigger, units, appLabel)}",
+                    text = stringResource(StringsR.string.tpl_trigger_line, localizedTriggerDescription(context, automation.trigger, units, appLabel)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = NothingFonts.mono(),
@@ -981,7 +985,7 @@ private fun TemplateInstallSheet(
                             val displayChild =
                                 if (action is Action.Conditional) Action.Conditional(action.condition, child) else child
                             Text(
-                                text = "  > ${actionDescriptionWithGate(displayChild, units)}",
+                                text = "  > ${localizedActionDescriptionWithGate(context, displayChild, units)}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontFamily = NothingFonts.mono(),
@@ -989,7 +993,7 @@ private fun TemplateInstallSheet(
                         }
                     } else {
                         Text(
-                            text = "  > ${actionDescriptionWithGate(action, units)}",
+                            text = "  > ${localizedActionDescriptionWithGate(context, action, units)}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontFamily = NothingFonts.mono(),
@@ -1001,7 +1005,7 @@ private fun TemplateInstallSheet(
 
         if (install.errors.isNotEmpty()) {
             Spacer(modifier = Modifier.height(NothingSpacing.md))
-            NothingLabel(text = "Incompatible")
+            NothingLabel(text = stringResource(StringsR.string.tpl_incompatible))
             install.errors.forEach { err ->
                 Text(
                     text = err,
@@ -1015,9 +1019,9 @@ private fun TemplateInstallSheet(
         val setupFields = install.setupRequirements.values.flatten().distinct()
         if (setupFields.isNotEmpty()) {
             Spacer(modifier = Modifier.height(NothingSpacing.md))
-            NothingLabel(text = "Setup required after install")
+            NothingLabel(text = stringResource(StringsR.string.tpl_setup_required_header))
             Text(
-                text = "Private values were removed from this shared template. Open each mode and fill in:",
+                text = stringResource(StringsR.string.tpl_setup_required_body),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = NothingFonts.mono(),
@@ -1034,10 +1038,10 @@ private fun TemplateInstallSheet(
 
         if (install.warnings.isNotEmpty()) {
             Spacer(modifier = Modifier.height(NothingSpacing.md))
-            NothingLabel(text = "May not work on this device")
+            NothingLabel(text = stringResource(StringsR.string.tpl_may_not_work))
             install.warnings.forEach { warning ->
                 Text(
-                    text = "- Requires $warning",
+                    text = stringResource(StringsR.string.tpl_requires_item, warning),
                     style = MaterialTheme.typography.labelSmall,
                     color = NothingColors.accent,
                     fontFamily = NothingFonts.mono(),
@@ -1048,7 +1052,7 @@ private fun TemplateInstallSheet(
         if (install.satisfied.isNotEmpty()) {
             Spacer(modifier = Modifier.height(NothingSpacing.sm))
             Text(
-                text = "Works on this device: ${install.satisfied.map { friendlyCapabilityName(it) }.distinct().joinToString(", ")}",
+                text = stringResource(StringsR.string.tpl_works_on_device, install.satisfied.map { friendlyCapabilityName(context, it) }.distinct().joinToString(", ")),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = NothingFonts.mono(),
@@ -1057,7 +1061,7 @@ private fun TemplateInstallSheet(
 
         Spacer(modifier = Modifier.height(NothingSpacing.lg))
         NothingPrimaryButton(
-            text = if (installing) "Installing..." else "Install",
+            text = stringResource(if (installing) StringsR.string.tpl_installing else StringsR.string.tpl_install),
             onClick = onConfirm,
             enabled = install.errors.isEmpty() && !installing,
             modifier = Modifier.fillMaxWidth(),
@@ -1067,19 +1071,22 @@ private fun TemplateInstallSheet(
 }
 
 /** Human-readable name for a satisfied capability ID in the install sheet. */
-private fun friendlyCapabilityName(id: String): String =
+private fun friendlyCapabilityName(
+    context: android.content.Context,
+    id: String,
+): String =
     when {
-        id.contains("glyph_matrix") -> "Glyph matrix"
-        id.contains("glyph") -> "Glyph lights"
-        id.contains("flashlight") -> "Flashlight"
-        id.contains("vibrate") -> "Vibration"
+        id.contains("glyph_matrix") -> context.getString(StringsR.string.tpl_cap_glyph_matrix)
+        id.contains("glyph") -> context.getString(StringsR.string.tpl_cap_glyph_lights)
+        id.contains("flashlight") -> context.getString(StringsR.string.tpl_cap_flashlight)
+        id.contains("vibrate") -> context.getString(StringsR.string.tpl_cap_vibration)
         id.contains("wifi") -> "Wi-Fi"
         id.contains("bluetooth") || id.contains("bt") -> "Bluetooth"
-        id.contains("notification") -> "Notification access"
-        id.contains("foreground_app") || id.contains("app_opened") -> "Usage access"
-        id.contains("location") || id.contains("geofence") -> "Location"
-        id.contains("calendar") -> "Calendar"
-        id.contains("phone") || id.contains("sms") -> "Phone"
+        id.contains("notification") -> context.getString(StringsR.string.tpl_cap_notif_access)
+        id.contains("foreground_app") || id.contains("app_opened") -> context.getString(StringsR.string.tpl_cap_usage_access)
+        id.contains("location") || id.contains("geofence") -> context.getString(StringsR.string.tpl_cap_location)
+        id.contains("calendar") -> context.getString(StringsR.string.tpl_cap_calendar)
+        id.contains("phone") || id.contains("sms") -> context.getString(StringsR.string.tpl_cap_phone)
         id.contains("shizuku") || id.startsWith("state_reader") -> "Shizuku"
         else -> id.substringAfterLast('_').replaceFirstChar { it.uppercase() }
     }

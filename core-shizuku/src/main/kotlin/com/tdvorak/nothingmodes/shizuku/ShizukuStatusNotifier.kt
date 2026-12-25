@@ -1,5 +1,6 @@
 package com.tdvorak.nothingmodes.shizuku
 
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -55,10 +56,10 @@ object ShizukuStatusNotifier {
         nm.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_ID,
-                "Shizuku status",
+                context.getString(StringsR.string.shizuku_channel_name),
                 NotificationManager.IMPORTANCE_HIGH,
             ).apply {
-                description = "Alerts when privileged automations can't run because Shizuku access was lost"
+                description = context.getString(StringsR.string.shizuku_channel_desc)
             },
         )
         val launch =
@@ -77,11 +78,8 @@ object ShizukuStatusNotifier {
             NotificationCompat
                 .Builder(context, CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.ic_dialog_alert)
-                .setContentTitle("Shizuku access lost")
-                .setContentText(
-                    "Automations that need Shizuku are failing — open Shizuku, start it, " +
-                        "and check Nothing Modes is granted.",
-                ).setStyle(NotificationCompat.BigTextStyle())
+                .setContentTitle(context.getString(StringsR.string.shizuku_lost_title))
+                .setContentText(context.getString(StringsR.string.shizuku_lost_text)).setStyle(NotificationCompat.BigTextStyle())
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setAutoCancel(true)
                 .apply { pending?.let { setContentIntent(it) } }

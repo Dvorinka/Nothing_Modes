@@ -103,14 +103,6 @@ internal fun String.enumLabel(): String =
         else -> lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
     }
 
-/** Display labels for every entry of an enum, e.g. for pickers. */
-internal inline fun <reified E : Enum<E>> enumLabelList(): List<String> = enumValues<E>().map { it.name.enumLabel() }
-
-/** Reverse lookup for [enumLabelList]. */
-internal inline fun <reified E : Enum<E>> enumByLabel(label: String): E =
-    enumValues<E>().firstOrNull { it.name.enumLabel() == label }
-        ?: enumValues<E>().first()
-
 private fun dayName(day: String): String =
     when (day) {
         "0", "7" -> "Sun"

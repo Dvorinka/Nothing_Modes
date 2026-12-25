@@ -100,6 +100,9 @@ import com.tdvorak.nothingmodes.engine.runtime.VariableStore
 import com.tdvorak.nothingmodes.shizuku.ShizukuGateway
 import com.tdvorak.nothingmodes.shizuku.ShizukuGatewayStatus
 import com.tdvorak.nothingmodes.shizuku.ShizukuPermissionResult
+import com.tdvorak.nothingmodes.strings.AppLocale
+import com.tdvorak.nothingmodes.strings.AppLocales
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import com.tdvorak.nothingmodes.ui.R
 import com.tdvorak.nothingmodes.ui.components.NotifyRulesEditor
 import com.tdvorak.nothingmodes.ui.components.PermissionDisclosureDialog
@@ -282,7 +285,7 @@ class SettingsViewModel
                                     ImportResult(
                                         imported = 0,
                                         skipped = 0,
-                                        errors = listOf("Decrypt failed: ${err.message ?: "wrong passphrase"}"),
+                                        errors = listOf(context.getString(StringsR.string.settings_decrypt_failed, err.message ?: context.getString(StringsR.string.settings_wrong_passphrase))),
                                     )
                                 },
                             )
@@ -438,7 +441,7 @@ fun SettingsScreen(
             containerColor = MaterialTheme.colorScheme.background,
             topBar = {
                 NothingEditorialHeader {
-                    NothingEditorialTab(stringResource(R.string.screen_settings))
+                    NothingEditorialTab(stringResource(StringsR.string.screen_settings))
                 }
             },
         ) { padding ->
@@ -465,7 +468,7 @@ fun SettingsScreen(
                                     context.packageManager.getPackageInfo(context.packageName, 0)
                                 }.getOrNull()
                             }
-                        val versionName = packageInfo?.versionName ?: "unknown"
+                        val versionName = packageInfo?.versionName ?: stringResource(StringsR.string.state_unknown)
                         val versionCode =
                             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
                                 packageInfo?.longVersionCode?.toString() ?: "?"
@@ -484,7 +487,7 @@ fun SettingsScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                NothingEyebrow("Permissions")
+                                NothingEyebrow(stringResource(StringsR.string.settings_permissions))
                                 Text(
                                     "$granted/$total",
                                     style = MaterialTheme.typography.displaySmall.copy(fontSize = 24.sp),
@@ -506,7 +509,7 @@ fun SettingsScreen(
                                 }
                             }
                             Text(
-                                text = if (showGrants) "Hide grant details" else "Inspect $total grants",
+                                text = if (showGrants) stringResource(StringsR.string.settings_hide_grants) else stringResource(StringsR.string.settings_inspect_grants, total),
                                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium),
                                 color = NothingColors.accent,
                                 modifier = Modifier.clickable { showGrants = !showGrants }.padding(vertical = 2.dp),
@@ -523,7 +526,7 @@ fun SettingsScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text("Measurement units", style = MaterialTheme.typography.bodySmall)
+                                Text(stringResource(StringsR.string.units_setting_label), style = MaterialTheme.typography.bodySmall)
                                 Box {
                                     Surface(
                                         color = MaterialTheme.colorScheme.surfaceVariant,
@@ -536,7 +539,7 @@ fun SettingsScreen(
                                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                                         ) {
                                             Text(
-                                                text = unitSystem.label,
+                                                text = unitSystem.localizedLabel(context),
                                                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, fontFamily = SpaceGrotesk),
                                                 color = MaterialTheme.colorScheme.onSurface,
                                             )
@@ -551,11 +554,59 @@ fun SettingsScreen(
                                     NothingPopover(unitsMenuOpen, { unitsMenuOpen = false }) {
                                         UnitSystem.entries.forEach { entry ->
                                             NothingPopoverItem(
-                                                label = entry.label,
+                                                label = entry.localizedLabel(context),
                                                 checked = entry == unitSystem,
                                                 onClick = {
                                                     unitsManager.set(entry)
                                                     unitsMenuOpen = false
+                                                },
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            val currentLocale = remember(context) { AppLocales.current(context) }
+                            var languageMenuOpen by remember { mutableStateOf(false) }
+                            Row(
+                                Modifier.fillMaxWidth().padding(top = 12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(stringResource(StringsR.string.settings_language), style = MaterialTheme.typography.bodySmall)
+                                Box {
+                                    Surface(
+                                        color = MaterialTheme.colorScheme.surfaceVariant,
+                                        shape = NothingShapes.pill,
+                                        modifier = Modifier.clickable { languageMenuOpen = true },
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                        ) {
+                                            Text(
+                                                text = AppLocales.displayLabel(context, currentLocale),
+                                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, fontFamily = SpaceGrotesk),
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                            )
+                                            Icon(
+                                                imageVector = ImageVector.vectorResource(R.drawable.showcase_chev_down),
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(12.dp),
+                                            )
+                                        }
+                                    }
+                                    NothingPopover(languageMenuOpen, { languageMenuOpen = false }) {
+                                        AppLocale.selectable.forEach { entry ->
+                                            NothingPopoverItem(
+                                                label = AppLocales.displayLabel(context, entry),
+                                                checked = entry == currentLocale,
+                                                onClick = {
+                                                    languageMenuOpen = false
+                                                    if (entry != currentLocale) {
+                                                        AppLocales.set(context, entry)
+                                                    }
                                                 },
                                             )
                                         }
@@ -567,8 +618,8 @@ fun SettingsScreen(
                         val crashEnabled by CrashReporting.enabled.collectAsState()
                         NothingCardCompact {
                             NothingListRow(
-                                title = "Variables & Backup",
-                                subtitle = "${variables.size} live tokens + JSON export",
+                                title = stringResource(StringsR.string.settings_variables_backup),
+                                subtitle = stringResource(StringsR.string.settings_variables_backup_sub, variables.size),
                                 leading = {
                                     NothingIconCircle(size = 32f) {
                                         Icon(
@@ -594,8 +645,8 @@ fun SettingsScreen(
                             )
                             NothingDivider()
                             NothingListRow(
-                                title = "Silence monitor channel",
-                                subtitle = "Keep FGS alive, quiet shade banner",
+                                title = stringResource(StringsR.string.settings_silence_monitor),
+                                subtitle = stringResource(StringsR.string.settings_silence_monitor_sub),
                                 leading = {
                                     NothingIconCircle(size = 32f) {
                                         Icon(
@@ -618,8 +669,8 @@ fun SettingsScreen(
                             )
                             NothingDivider()
                             NothingListRow(
-                                title = "Crash reports (opt-in)",
-                                subtitle = if (crashEnabled) "Anonymous reports enabled" else "Disabled by default",
+                                title = stringResource(StringsR.string.settings_crash_reports),
+                                subtitle = stringResource(if (crashEnabled) StringsR.string.settings_crash_enabled else StringsR.string.settings_crash_disabled),
                                 leading = {
                                     NothingIconCircle(size = 32f) {
                                         Icon(
@@ -639,8 +690,8 @@ fun SettingsScreen(
                             )
                             NothingDivider()
                             NothingListRow(
-                                title = "Guide, privacy & about",
-                                subtitle = "Nothing Modes v$versionName",
+                                title = stringResource(StringsR.string.settings_guide_about),
+                                subtitle = stringResource(StringsR.string.settings_guide_about_sub, versionName),
                                 leading = {
                                     NothingIconCircle(size = 32f) {
                                         Icon(
@@ -698,17 +749,17 @@ fun SettingsScreen(
                         RestrictedSettingsGuide(context, capabilities)
                     }
 
-                    NothingSectionHeader(text = "Permissions")
+                    NothingSectionHeader(text = stringResource(StringsR.string.settings_permissions))
                     NothingCard {
                         NothingListRow(
-                            title = "Health check",
-                            subtitle = "Which modes break per missing grant",
+                            title = stringResource(StringsR.string.settings_health_check),
+                            subtitle = stringResource(StringsR.string.settings_health_check_sub),
                             onClick = onPermissionHealth,
                         )
                         NothingDivider()
                         PermissionRow(
-                            label = "Write Settings",
-                            infoText = "Lets modes change system settings like brightness, dark mode, screen timeout, and other Write-Settings-gated actions.",
+                            label = stringResource(StringsR.string.settings_perm_write_settings),
+                            infoText = stringResource(StringsR.string.settings_perm_write_settings_info),
                             granted = capabilities.hasWriteSettings,
                             onOpenSettings = {
                                 askSpecial(SpecialAccess.WRITE_SETTINGS, capabilities.hasWriteSettings) {
@@ -731,8 +782,8 @@ fun SettingsScreen(
                         )
                         NothingDivider()
                         PermissionRow(
-                            label = "Notification Policy",
-                            infoText = "Lets modes change Do-Not-Disturb. Needed for the DND action and for silencing the phone automatically.",
+                            label = stringResource(StringsR.string.settings_perm_notif_policy),
+                            infoText = stringResource(StringsR.string.settings_perm_notif_policy_info),
                             granted = capabilities.hasNotificationPolicyAccess,
                             onOpenSettings = {
                                 askSpecial(SpecialAccess.NOTIFICATION_POLICY, capabilities.hasNotificationPolicyAccess) {
@@ -754,8 +805,8 @@ fun SettingsScreen(
                         )
                         NothingDivider()
                         PermissionRow(
-                            label = "Notification Listener",
-                            infoText = "Reads posted notifications so modes can trigger or check on the app, title, or text of an alert.",
+                            label = stringResource(StringsR.string.settings_perm_notif_listener),
+                            infoText = stringResource(StringsR.string.settings_perm_notif_listener_info),
                             granted = capabilities.hasNotificationListenerAccess,
                             onOpenSettings = {
                                 askSpecial(
@@ -780,8 +831,8 @@ fun SettingsScreen(
                         )
                         NothingDivider()
                         PermissionRow(
-                            label = "Usage Access",
-                            infoText = "Detects which app is in the foreground. Used by app-opened triggers and app-in-foreground conditions.",
+                            label = stringResource(StringsR.string.settings_perm_usage_access),
+                            infoText = stringResource(StringsR.string.settings_perm_usage_access_info),
                             granted = capabilities.hasUsageAccess,
                             onOpenSettings = {
                                 askSpecial(SpecialAccess.USAGE_ACCESS, capabilities.hasUsageAccess) {
@@ -803,8 +854,8 @@ fun SettingsScreen(
                         )
                         NothingDivider()
                         PermissionRow(
-                            label = "Location",
-                            infoText = "Runs geofence triggers and at-location conditions in the background. Location stays on your device.",
+                            label = stringResource(StringsR.string.settings_perm_location),
+                            infoText = stringResource(StringsR.string.settings_perm_location_info),
                             granted = capabilities.hasLocationPermission,
                             isRuntime = true,
                             onGrant = { requestRuntime(Manifest.permission.ACCESS_FINE_LOCATION) },
@@ -812,8 +863,8 @@ fun SettingsScreen(
                         )
                         NothingDivider()
                         PermissionRow(
-                            label = "Calendar",
-                            infoText = "Reads upcoming events so modes can fire when a calendar event starts or ends, or check if one is active.",
+                            label = stringResource(StringsR.string.settings_perm_calendar),
+                            infoText = stringResource(StringsR.string.settings_perm_calendar_info),
                             granted = capabilities.hasReadCalendar,
                             isRuntime = true,
                             onGrant = { requestRuntime(Manifest.permission.READ_CALENDAR) },
@@ -821,8 +872,8 @@ fun SettingsScreen(
                         )
                         NothingDivider()
                         PermissionRow(
-                            label = "Send SMS",
-                            infoText = "Sends the text you write in a Send SMS action. Not used for anything else.",
+                            label = stringResource(StringsR.string.settings_perm_send_sms),
+                            infoText = stringResource(StringsR.string.settings_perm_send_sms_info),
                             granted = capabilities.hasSendSms,
                             isRuntime = true,
                             onGrant = { requestRuntime(Manifest.permission.SEND_SMS) },
@@ -830,8 +881,8 @@ fun SettingsScreen(
                         )
                         NothingDivider()
                         PermissionRow(
-                            label = "Receive SMS",
-                            infoText = "Detects incoming texts for an SMS-received trigger, including an optional sender or text match.",
+                            label = stringResource(StringsR.string.settings_perm_receive_sms),
+                            infoText = stringResource(StringsR.string.settings_perm_receive_sms_info),
                             granted = capabilities.hasReceiveSms,
                             isRuntime = true,
                             onGrant = { requestRuntime(Manifest.permission.RECEIVE_SMS) },
@@ -839,8 +890,8 @@ fun SettingsScreen(
                         )
                         NothingDivider()
                         PermissionRow(
-                            label = "Phone state",
-                            infoText = "Detects ringing, active, and ended calls. Does not read the caller's number.",
+                            label = stringResource(StringsR.string.settings_perm_phone_state),
+                            infoText = stringResource(StringsR.string.settings_perm_phone_state_info),
                             granted = capabilities.hasReadPhoneState,
                             isRuntime = true,
                             onGrant = { requestRuntime(Manifest.permission.READ_PHONE_STATE) },
@@ -848,8 +899,8 @@ fun SettingsScreen(
                         )
                         NothingDivider()
                         PermissionRow(
-                            label = "Call log",
-                            infoText = "Reads the caller number only when a phone trigger filters by number. The app does not browse call history.",
+                            label = stringResource(StringsR.string.settings_perm_call_log),
+                            infoText = stringResource(StringsR.string.settings_perm_call_log_info),
                             granted = capabilities.hasReadCallLog,
                             isRuntime = true,
                             onGrant = { requestRuntime(Manifest.permission.READ_CALL_LOG) },
@@ -857,8 +908,8 @@ fun SettingsScreen(
                         )
                         NothingDivider()
                         PermissionRow(
-                            label = "Microphone",
-                            infoText = "Feeds the Glyph music visualizer with playback audio. Audio is analysed on-device and never stored or sent.",
+                            label = stringResource(StringsR.string.settings_perm_microphone),
+                            infoText = stringResource(StringsR.string.settings_perm_microphone_info),
                             granted = capabilities.hasRecordAudio,
                             isRuntime = true,
                             onGrant = { requestRuntime(Manifest.permission.RECORD_AUDIO) },
@@ -866,8 +917,8 @@ fun SettingsScreen(
                         )
                         NothingDivider()
                         PermissionRow(
-                            label = "Post notifications",
-                            infoText = "Shows the foreground-service notification that keeps modes running, plus output from Show notification actions.",
+                            label = stringResource(StringsR.string.settings_perm_post_notifs),
+                            infoText = stringResource(StringsR.string.settings_perm_post_notifs_info),
                             granted = capabilities.hasPostNotifications,
                             isRuntime = true,
                             onGrant = {
@@ -881,8 +932,8 @@ fun SettingsScreen(
                         )
                         NothingDivider()
                         PermissionRow(
-                            label = "Exact alarm",
-                            infoText = "Lets time-based triggers fire at the exact minute instead of being delayed by doze batching.",
+                            label = stringResource(StringsR.string.settings_perm_exact_alarm),
+                            infoText = stringResource(StringsR.string.settings_perm_exact_alarm_info),
                             granted = capabilities.hasExactAlarm,
                             onOpenSettings = {
                                 askSpecial(SpecialAccess.EXACT_ALARM, capabilities.hasExactAlarm) {
@@ -903,8 +954,8 @@ fun SettingsScreen(
                         )
                         NothingDivider()
                         PermissionRow(
-                            label = "Bluetooth connect",
-                            infoText = "Reads connected Bluetooth devices for connection triggers and conditions.",
+                            label = stringResource(StringsR.string.settings_perm_bt_connect),
+                            infoText = stringResource(StringsR.string.settings_perm_bt_connect_info),
                             granted = capabilities.hasBluetoothConnect,
                             isRuntime = true,
                             onGrant = {
@@ -918,8 +969,8 @@ fun SettingsScreen(
                         )
                         NothingDivider()
                         PermissionRow(
-                            label = "Bluetooth scan",
-                            infoText = "Finds nearby Bluetooth devices for proximity-based triggers.",
+                            label = stringResource(StringsR.string.settings_perm_bt_scan),
+                            infoText = stringResource(StringsR.string.settings_perm_bt_scan_info),
                             granted = capabilities.hasBluetoothScan,
                             isRuntime = true,
                             onGrant = {
@@ -937,24 +988,22 @@ fun SettingsScreen(
                     NothingSectionHeader(text = "Shizuku")
                     NothingCard {
                         Text(
-                            text =
-                                "Shizuku is a free companion app that lets Nothing Modes change " +
-                                    "things Android normally blocks - dark mode, airplane mode, " +
-                                    "mobile data and more. Optional: everything that doesn't need " +
-                                    "it keeps working without it.",
+                            text = stringResource(StringsR.string.settings_shizuku_intro),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontFamily = NothingFonts.mono(),
                             modifier = Modifier.padding(bottom = NothingSpacing.sm),
                         )
                         val shizukuStatusText =
-                            when (shizukuStatus) {
-                                ShizukuGatewayStatus.NOT_INSTALLED -> "Not Installed"
-                                ShizukuGatewayStatus.INSTALLED_NOT_RUNNING -> "Not Running"
-                                ShizukuGatewayStatus.RUNNING_NOT_AUTHORIZED -> "Not Authorized"
-                                ShizukuGatewayStatus.AUTHORIZED -> "Authorized"
-                                ShizukuGatewayStatus.UNSUPPORTED -> "Unsupported"
-                            }
+                            stringResource(
+                                when (shizukuStatus) {
+                                    ShizukuGatewayStatus.NOT_INSTALLED -> StringsR.string.settings_shizuku_not_installed
+                                    ShizukuGatewayStatus.INSTALLED_NOT_RUNNING -> StringsR.string.settings_shizuku_not_running
+                                    ShizukuGatewayStatus.RUNNING_NOT_AUTHORIZED -> StringsR.string.settings_shizuku_not_authorized
+                                    ShizukuGatewayStatus.AUTHORIZED -> StringsR.string.settings_shizuku_authorized
+                                    ShizukuGatewayStatus.UNSUPPORTED -> StringsR.string.settings_shizuku_unsupported
+                                },
+                            )
                         val shizukuColor =
                             when (shizukuStatus) {
                                 ShizukuGatewayStatus.AUTHORIZED -> MaterialTheme.colorScheme.primary
@@ -969,7 +1018,7 @@ fun SettingsScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            NothingLabel(text = "Status")
+                            NothingLabel(text = stringResource(StringsR.string.settings_status))
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 NothingStatusDot(color = shizukuColor, size = 6f)
                                 Spacer(modifier = Modifier.padding(end = 6.dp))
@@ -984,13 +1033,13 @@ fun SettingsScreen(
                         when (shizukuStatus) {
                             ShizukuGatewayStatus.NOT_INSTALLED -> {
                                 Text(
-                                    text = "1. Install Shizuku. 2. Open it and start the service. 3. Authorize Nothing Modes.",
+                                    text = stringResource(StringsR.string.settings_shizuku_step_install),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(vertical = NothingSpacing.sm),
                                 )
                                 NothingPillButton(
-                                    text = "Get Shizuku from Play Store",
+                                    text = stringResource(StringsR.string.settings_shizuku_get_play),
                                     onClick = {
                                         runCatching {
                                             context.startActivity(
@@ -1012,7 +1061,7 @@ fun SettingsScreen(
                                             .padding(vertical = NothingSpacing.sm),
                                 )
                                 NothingGhostButton(
-                                    text = "Download APK instead (GitHub)",
+                                    text = stringResource(StringsR.string.settings_shizuku_download_apk),
                                     onClick = {
                                         context.startActivity(
                                             Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/RikkaApps/Shizuku/releases"))
@@ -1023,13 +1072,13 @@ fun SettingsScreen(
                             }
                             ShizukuGatewayStatus.INSTALLED_NOT_RUNNING -> {
                                 Text(
-                                    text = "Shizuku is installed but not running. Open it and start the service, then return here and authorize.",
+                                    text = stringResource(StringsR.string.settings_shizuku_installed_not_running),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(vertical = NothingSpacing.sm),
                                 )
                                 NothingPillButton(
-                                    text = "Open Shizuku",
+                                    text = stringResource(StringsR.string.settings_shizuku_open),
                                     onClick = { openShizuku(context) },
                                     modifier =
                                         Modifier
@@ -1039,13 +1088,13 @@ fun SettingsScreen(
                             }
                             ShizukuGatewayStatus.RUNNING_NOT_AUTHORIZED -> {
                                 Text(
-                                    text = "Shizuku is running. Allow Nothing Modes to use it.",
+                                    text = stringResource(StringsR.string.settings_shizuku_running_not_auth),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(vertical = NothingSpacing.sm),
                                 )
                                 NothingPillButton(
-                                    text = "Authorize",
+                                    text = stringResource(StringsR.string.settings_shizuku_authorize),
                                     onClick = { viewModel.requestShizukuPermission() },
                                     modifier =
                                         Modifier
@@ -1055,19 +1104,19 @@ fun SettingsScreen(
                             }
                             ShizukuGatewayStatus.AUTHORIZED -> {
                                 Text(
-                                    text = "Shizuku is active and authorized.",
+                                    text = stringResource(StringsR.string.settings_shizuku_active),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(vertical = NothingSpacing.sm),
                                 )
                                 NothingGhostButton(
-                                    text = "Open Shizuku",
+                                    text = stringResource(StringsR.string.settings_shizuku_open),
                                     onClick = { openShizuku(context) },
                                 )
                             }
                             ShizukuGatewayStatus.UNSUPPORTED -> {
                                 Text(
-                                    text = "Installed Shizuku is too old (pre-v11). Update Shizuku and try again.",
+                                    text = stringResource(StringsR.string.settings_shizuku_too_old),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = NothingColors.accent,
                                     modifier = Modifier.padding(vertical = NothingSpacing.sm),
@@ -1076,12 +1125,14 @@ fun SettingsScreen(
                         }
                         permissionResult?.let { result ->
                             val resultText =
-                                when (result) {
-                                    ShizukuPermissionResult.GRANTED -> "Granted"
-                                    ShizukuPermissionResult.DENIED -> "Denied"
-                                    ShizukuPermissionResult.RATIONALE_REQUIRED -> "Rationale required"
-                                    ShizukuPermissionResult.UNAVAILABLE -> "Unavailable"
-                                }
+                                stringResource(
+                                    when (result) {
+                                        ShizukuPermissionResult.GRANTED -> StringsR.string.settings_shizuku_granted
+                                        ShizukuPermissionResult.DENIED -> StringsR.string.settings_shizuku_denied
+                                        ShizukuPermissionResult.RATIONALE_REQUIRED -> StringsR.string.settings_shizuku_rationale
+                                        ShizukuPermissionResult.UNAVAILABLE -> StringsR.string.settings_shizuku_unavailable
+                                    },
+                                )
                             val resultTone =
                                 when (result) {
                                     ShizukuPermissionResult.GRANTED -> NothingBadgeTone.GREEN
@@ -1098,18 +1149,20 @@ fun SettingsScreen(
                     // ── Device Admin ──────────────────────────────────────────
                     // Play flavor strips the admin receiver - hide the dead section.
                     if (FeatureFlags.enableLockScreen) {
-                        NothingSectionHeader(text = "Device Admin")
+                        NothingSectionHeader(text = stringResource(StringsR.string.settings_device_admin))
                         NothingCard {
                             DeviceAdminSection(context)
                         }
                     }
 
                     // ── Capabilities ──────────────────────────────────────────
-                    NothingSectionHeader(text = "Capabilities")
+                    NothingSectionHeader(text = stringResource(StringsR.string.settings_capabilities))
+                    val yesText = stringResource(StringsR.string.settings_yes)
+                    val noText = stringResource(StringsR.string.settings_no)
                     NothingCard {
                         NothingInfoRow(
-                            label = "Flashlight",
-                            value = if (capabilities.hasFlashlight) "Yes" else "No",
+                            label = stringResource(StringsR.string.settings_flashlight),
+                            value = if (capabilities.hasFlashlight) yesText else noText,
                             valueColor =
                                 if (capabilities.hasFlashlight) {
                                     MaterialTheme.colorScheme.primary
@@ -1119,8 +1172,8 @@ fun SettingsScreen(
                         )
                         NothingDivider()
                         NothingInfoRow(
-                            label = "Vibration",
-                            value = if (capabilities.hasVibrator) "Yes" else "No",
+                            label = stringResource(StringsR.string.settings_vibration),
+                            value = if (capabilities.hasVibrator) yesText else noText,
                             valueColor =
                                 if (capabilities.hasVibrator) {
                                     MaterialTheme.colorScheme.primary
@@ -1130,8 +1183,8 @@ fun SettingsScreen(
                         )
                         NothingDivider()
                         NothingInfoRow(
-                            label = "Glyph Stripe",
-                            value = if (capabilities.hasGlyphLightStripe) "Yes" else "No",
+                            label = stringResource(StringsR.string.settings_glyph_stripe),
+                            value = if (capabilities.hasGlyphLightStripe) yesText else noText,
                             valueColor =
                                 if (capabilities.hasGlyphLightStripe) {
                                     MaterialTheme.colorScheme.primary
@@ -1141,8 +1194,8 @@ fun SettingsScreen(
                         )
                         NothingDivider()
                         NothingInfoRow(
-                            label = "Glyph Matrix",
-                            value = if (capabilities.hasGlyphMatrix) "Yes" else "No",
+                            label = stringResource(StringsR.string.settings_glyph_matrix),
+                            value = if (capabilities.hasGlyphMatrix) yesText else noText,
                             valueColor =
                                 if (capabilities.hasGlyphMatrix) {
                                     MaterialTheme.colorScheme.primary
@@ -1163,10 +1216,10 @@ fun SettingsScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            NothingEyebrow("More settings & about")
+                            NothingEyebrow(stringResource(StringsR.string.settings_more_about))
                             Icon(
                                 imageVector = ImageVector.vectorResource(if (showMoreSettings) R.drawable.showcase_up else R.drawable.showcase_chev_down),
-                                contentDescription = if (showMoreSettings) "Collapse" else "Expand",
+                                contentDescription = stringResource(if (showMoreSettings) StringsR.string.builder_collapse else StringsR.string.builder_expand),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(14.dp),
                             )
@@ -1175,13 +1228,13 @@ fun SettingsScreen(
 
                     if (showMoreSettings) {
                     // ── Notifications ─────────────────────────────────────────
-                    NothingSectionHeader(text = "Default notifications")
+                    NothingSectionHeader(text = stringResource(StringsR.string.settings_default_notifications))
                     NothingCardLarge {
                         val notificationPrefs = remember { NotificationPreferences(context) }
                         var defaultRules by remember { mutableStateOf(notificationPrefs.getDefaultRules()) }
 
                         Text(
-                            text = "Quick controls are on by default — a quiet card in the shade to pause, stop or end a mode. No 'mode ran' pop-up. Add extra heads-ups below only if you want them, or remove Controls to silence everything.",
+                            text = stringResource(StringsR.string.settings_default_notifications_note),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontFamily = NothingFonts.mono(),
@@ -1197,13 +1250,11 @@ fun SettingsScreen(
                     }
 
                     // ── Quick settings tiles & widgets ────────────────────────
-                    NothingSectionHeader(text = "Quick settings")
+                    NothingSectionHeader(text = stringResource(StringsR.string.settings_quick_settings))
                     NothingCard {
                         NothingListRow(
-                            title = "Tiles & cycle controls",
-                            subtitle =
-                                "Ultra dim, screen timeout, brightness and custom " +
-                                    "tap-to-cycle tiles for the shade - plus the cycle widget.",
+                            title = stringResource(StringsR.string.settings_tiles_cycle),
+                            subtitle = stringResource(StringsR.string.settings_tiles_cycle_sub),
                             onClick = onQuickSettings,
                         )
                     }
@@ -1212,7 +1263,7 @@ fun SettingsScreen(
                         Spacer(modifier = Modifier.height(NothingSpacing.sm))
                         NothingCardCompact {
                             Text(
-                                text = "Imported: ${result.imported} - Skipped: ${result.skipped}",
+                                text = stringResource(StringsR.string.list_imported_skipped, result.imported, result.skipped),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 fontFamily = NothingFonts.mono(),
@@ -1221,7 +1272,7 @@ fun SettingsScreen(
                                 NothingMicroTag(error, tone = NothingBadgeTone.RED, modifier = Modifier.padding(top = 4.dp))
                             }
                             NothingGhostButton(
-                                text = "Dismiss",
+                                text = stringResource(StringsR.string.list_dismiss),
                                 onClick = { viewModel.clearImportResult() },
                             )
                         }
@@ -1231,7 +1282,7 @@ fun SettingsScreen(
                     val creatorPrefs = remember { CreatorPreferences(context) }
                     var profile by remember { mutableStateOf(creatorPrefs.get()) }
 
-                    NothingSectionHeader(text = "Creator Profile")
+                    NothingSectionHeader(text = stringResource(StringsR.string.settings_creator_profile))
                     NothingCard {
                         Column(
                             modifier =
@@ -1242,42 +1293,42 @@ fun SettingsScreen(
                             NothingInput(
                                 value = profile.displayName,
                                 onValueChange = { profile = profile.copy(displayName = it) },
-                                label = "Display name",
-                                placeholder = "Your name or alias",
+                                label = stringResource(StringsR.string.settings_display_name),
+                                placeholder = stringResource(StringsR.string.settings_display_name_ph),
                             )
                             NothingInput(
                                 value = profile.handle,
                                 onValueChange = { profile = profile.copy(handle = it) },
-                                label = "Handle",
-                                placeholder = "@handle - shown publicly",
+                                label = stringResource(StringsR.string.settings_handle),
+                                placeholder = stringResource(StringsR.string.settings_handle_ph),
                             )
                             NothingInput(
                                 value = profile.email,
                                 onValueChange = { profile = profile.copy(email = it) },
-                                label = "Email",
-                                placeholder = "Private - decision notice only",
+                                label = stringResource(StringsR.string.settings_email),
+                                placeholder = stringResource(StringsR.string.settings_email_ph),
                             )
                             NothingInput(
                                 value = profile.github,
                                 onValueChange = { profile = profile.copy(github = it) },
-                                label = "GitHub",
-                                placeholder = "username or URL",
+                                label = stringResource(StringsR.string.settings_github),
+                                placeholder = stringResource(StringsR.string.settings_github_ph),
                             )
                             NothingInput(
                                 value = profile.note,
                                 onValueChange = { profile = profile.copy(note = it) },
-                                label = "Description",
-                                placeholder = "Short note about your modes",
+                                label = stringResource(StringsR.string.settings_description),
+                                placeholder = stringResource(StringsR.string.settings_description_ph),
                                 singleLine = false,
                             )
                             NothingEnumSelector(
-                                label = "License",
+                                label = stringResource(StringsR.string.settings_license),
                                 value = profile.license,
                                 options = CreatorProfile.COMMON_LICENSES,
                                 onSelect = { profile = profile.copy(license = it) },
                             )
                             NothingSecondaryButton(
-                                text = "Save Profile",
+                                text = stringResource(StringsR.string.settings_save_profile),
                                 onClick = {
                                     val saved = profile.sanitized()
                                     creatorPrefs.save(saved)
@@ -1289,45 +1340,45 @@ fun SettingsScreen(
                     }
 
                     // ── Feedback ──────────────────────────────────────────────
-                    NothingSectionHeader(text = "Feedback")
+                    NothingSectionHeader(text = stringResource(StringsR.string.settings_feedback))
                     NothingCard {
                         NothingListRow(
-                            title = "Send feedback",
-                            subtitle = "Bug report or idea - goes straight to the developer's inbox.",
+                            title = stringResource(StringsR.string.settings_send_feedback),
+                            subtitle = stringResource(StringsR.string.settings_send_feedback_sub),
                             onClick = { showFeedback = true },
                         )
                     }
 
                     // ── Misc ──────────────────────────────────────────────────
-                    NothingSectionHeader(text = "More")
+                    NothingSectionHeader(text = stringResource(StringsR.string.settings_more))
                     NothingCard {
                         NothingListRow(
-                            title = "How to Use",
+                            title = stringResource(StringsR.string.settings_how_to_use),
                             onClick = onGuide,
                         )
                         NothingDivider()
                         NothingListRow(
-                            title = "Setup Guide",
+                            title = stringResource(StringsR.string.settings_setup_guide),
                             onClick = onOnboarding,
                         )
                         val glyphCaps = caps
                         if (glyphCaps?.hasGlyphLightStripe == true || glyphCaps?.hasGlyphMatrix == true) {
                             NothingDivider()
                             NothingListRow(
-                                title = "Glyph Preview",
+                                title = stringResource(StringsR.string.settings_glyph_preview),
                                 onClick = onGlyphPreview,
                             )
                         }
                         NothingDivider()
                         NothingListRow(
-                            title = "Notification Log",
+                            title = stringResource(StringsR.string.settings_notification_log),
                             onClick = onNotificationLog,
                         )
                     }
 
                     // ── Update ────────────────────────────────────────────────
                     if (FeatureFlags.enableInAppUpdates) {
-                        NothingSectionHeader(text = "Update")
+                        NothingSectionHeader(text = stringResource(StringsR.string.settings_update))
                         val downloadProgress by updateViewModel.downloadProgress.collectAsState()
                         NothingCard {
                             UpdateSection(
@@ -1345,17 +1396,17 @@ fun SettingsScreen(
                     }
 
                     // ── About ─────────────────────────────────────────────────
-                    NothingSectionHeader(text = "About")
+                    NothingSectionHeader(text = stringResource(StringsR.string.settings_about))
                     NothingCardLarge {
-                        NothingInfoRow(label = "Version", value = versionName)
+                        NothingInfoRow(label = stringResource(StringsR.string.settings_version), value = versionName)
                         NothingDivider()
-                        NothingInfoRow(label = "Build", value = versionCode)
+                        NothingInfoRow(label = stringResource(StringsR.string.settings_build), value = versionCode)
                         NothingDivider()
-                        NothingInfoRow(label = "Application ID", value = context.packageName)
+                        NothingInfoRow(label = stringResource(StringsR.string.settings_app_id), value = context.packageName)
                         NothingDivider()
                         NothingListRow(
-                            title = "GitHub repository",
-                            subtitle = "View source, report issues, or contribute",
+                            title = stringResource(StringsR.string.settings_github_repo),
+                            subtitle = stringResource(StringsR.string.settings_github_repo_sub),
                             onClick = {
                                 context.startActivity(
                                     Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Dvorinka/Nothing_Modes")).apply {
@@ -1365,7 +1416,7 @@ fun SettingsScreen(
                             },
                             trailing = {
                                 Text(
-                                    text = "OPEN",
+                                    text = stringResource(StringsR.string.action_open).uppercase(),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = NothingColors.accent,
                                     fontFamily = NothingFonts.mono(),
@@ -1374,13 +1425,13 @@ fun SettingsScreen(
                         )
                         NothingDivider()
                         Text(
-                            text = "Nothing Modes is open-source software released under GPL-3.0. Built for the Nothing community.",
+                            text = stringResource(StringsR.string.settings_gpl_notice),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(vertical = NothingSpacing.md),
                         )
                         NothingPillButton(
-                            text = "Open source license",
+                            text = stringResource(StringsR.string.settings_open_source_license),
                             onClick = {
                                 context.startActivity(
                                     Intent(
@@ -1410,7 +1461,7 @@ fun SettingsScreen(
     }
 
     specialPrompt?.let { access ->
-        val copy = specialAccessDisclosure(access)
+        val copy = specialAccessDisclosure(access, context)
         PermissionDisclosureDialog(
             title = copy.title,
             body = copy.body,
@@ -1428,7 +1479,7 @@ fun SettingsScreen(
     }
 
     disclosurePermission?.let { permission ->
-        val copy = permissionDisclosure(permission)
+        val copy = permissionDisclosure(permission, context)
         PermissionDisclosureDialog(
             title = copy.title,
             body = copy.body,
@@ -1466,9 +1517,9 @@ fun SettingsScreen(
 
     if (showEncryptExportDialog) {
         PassphraseDialog(
-            title = "Encrypt backup",
-            subtitle = "Protect this backup with AES-256-GCM. Save the passphrase - lost passphrases cannot be recovered.",
-            confirmLabel = "Encrypt",
+            title = stringResource(StringsR.string.settings_encrypt_backup),
+            subtitle = stringResource(StringsR.string.settings_encrypt_backup_sub),
+            confirmLabel = stringResource(StringsR.string.settings_encrypt),
             onConfirm = { passphrase ->
                 showEncryptExportDialog = false
                 viewModel.export(passphrase)
@@ -1480,9 +1531,9 @@ fun SettingsScreen(
 
     if (pendingEncryptedImport != null) {
         PassphraseDialog(
-            title = "Unlock encrypted backup",
-            subtitle = "Enter the passphrase used when this backup was exported.",
-            confirmLabel = "Decrypt",
+            title = stringResource(StringsR.string.settings_unlock_backup),
+            subtitle = stringResource(StringsR.string.settings_unlock_backup_sub),
+            confirmLabel = stringResource(StringsR.string.settings_decrypt),
             onConfirm = { passphrase -> viewModel.decryptAndImport(passphrase) },
             onDismiss = { viewModel.dismissPendingEncryptedImport() },
         )
@@ -1520,10 +1571,10 @@ private fun UpdateSection(
                     modifier = Modifier.padding(end = NothingSpacing.sm),
                     tint = MaterialTheme.colorScheme.onSurface,
                 )
-                NothingLabel(text = "Nothing Modes")
+                NothingLabel(text = stringResource(StringsR.string.app_name))
             }
             Text(
-                text = currentVersion.ifBlank { "unknown" },
+                text = currentVersion.ifBlank { stringResource(StringsR.string.state_unknown) },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 fontFamily = NothingFonts.mono(),
@@ -1546,14 +1597,14 @@ private fun UpdateSection(
                             tint = NothingColors.accent,
                         )
                         Text(
-                            text = "Up to date",
+                            text = stringResource(StringsR.string.settings_up_to_date),
                             style = MaterialTheme.typography.bodyMedium,
                             color = NothingColors.accent,
                             fontFamily = NothingFonts.mono(),
                         )
                     }
                     NothingPillButton(
-                        text = if (updateStatus == UpdateStatus.UP_TO_DATE) "Check again" else "Check for updates",
+                        text = stringResource(if (updateStatus == UpdateStatus.UP_TO_DATE) StringsR.string.settings_check_again else StringsR.string.settings_check_updates),
                         onClick = onCheck,
                         modifier = Modifier.weight(1f),
                     )
@@ -1571,7 +1622,7 @@ private fun UpdateSection(
                         strokeWidth = 2.dp,
                     )
                     Text(
-                        text = "Checking GitHub...",
+                        text = stringResource(StringsR.string.settings_checking_github),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontFamily = NothingFonts.mono(),
@@ -1591,7 +1642,7 @@ private fun UpdateSection(
                         )
                         Column {
                             Text(
-                                text = "Update available",
+                                text = stringResource(StringsR.string.settings_update_available),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontFamily = NothingFonts.mono(),
@@ -1622,12 +1673,12 @@ private fun UpdateSection(
                         horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
                     ) {
                         NothingPillButton(
-                            text = "Download",
+                            text = stringResource(StringsR.string.action_download),
                             onClick = { onDownload(info) },
                             modifier = Modifier.weight(1f),
                         )
                         NothingGhostButton(
-                            text = "Dismiss",
+                            text = stringResource(StringsR.string.list_dismiss),
                             onClick = onDismiss,
                         )
                     }
@@ -1645,13 +1696,13 @@ private fun UpdateSection(
                     )
                     Column {
                         Text(
-                            text = "Downloading ${updateInfo?.displayVersion ?: ""}",
+                            text = stringResource(StringsR.string.settings_downloading, updateInfo?.displayVersion.orEmpty()),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                             fontFamily = NothingFonts.mono(),
                         )
                         Text(
-                            text = "${(downloadProgress * 100).toInt()}%",
+                            text = stringResource(StringsR.string.cfg_n_percent, (downloadProgress * 100).toInt()),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontFamily = NothingFonts.mono(),
@@ -1676,7 +1727,7 @@ private fun UpdateSection(
                         tint = NothingColors.accent,
                     )
                     Text(
-                        text = "Ready to install",
+                        text = stringResource(StringsR.string.settings_ready_to_install),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         fontFamily = NothingFonts.mono(),
@@ -1687,12 +1738,12 @@ private fun UpdateSection(
                     horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
                 ) {
                     NothingPillButton(
-                        text = "Install update",
+                        text = stringResource(StringsR.string.settings_install_update),
                         onClick = onInstall,
                         modifier = Modifier.weight(1f),
                     )
                     NothingGhostButton(
-                        text = "Dismiss",
+                        text = stringResource(StringsR.string.list_dismiss),
                         onClick = onDismiss,
                     )
                 }
@@ -1708,7 +1759,7 @@ private fun UpdateSection(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
-                        text = "Install permission required to update.",
+                        text = stringResource(StringsR.string.settings_install_perm_req),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         fontFamily = NothingFonts.mono(),
@@ -1719,12 +1770,12 @@ private fun UpdateSection(
                     horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
                 ) {
                     NothingSecondaryButton(
-                        text = "Open settings",
+                        text = stringResource(StringsR.string.action_open_settings),
                         onClick = onGrantPermission,
                         modifier = Modifier.weight(1f),
                     )
                     NothingGhostButton(
-                        text = "Dismiss",
+                        text = stringResource(StringsR.string.list_dismiss),
                         onClick = onDismiss,
                     )
                 }
@@ -1798,11 +1849,11 @@ private fun RestrictedSettingsGuide(
         Row(verticalAlignment = Alignment.CenterVertically) {
             NothingRedDot(size = 8f)
             Spacer(modifier = Modifier.width(NothingSpacing.sm))
-            NothingLabel(text = "Restricted settings required")
+            NothingLabel(text = stringResource(StringsR.string.settings_restricted_title))
         }
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
         Text(
-            text = "Android 13+ blocks special permissions for sideloaded apps. Enable them first, then grant each permission below.",
+            text = stringResource(StringsR.string.settings_restricted_body),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -1811,10 +1862,10 @@ private fun RestrictedSettingsGuide(
             verticalArrangement = Arrangement.spacedBy(NothingSpacing.xs),
         ) {
             listOf(
-                "Open App Info",
-                "Tap the ⋮ menu",
-                "Choose \"Allow restricted settings\"",
-                "Return here and tap each permission's Manage button",
+                stringResource(StringsR.string.settings_restricted_step_1),
+                stringResource(StringsR.string.settings_restricted_step_2),
+                stringResource(StringsR.string.settings_restricted_step_3),
+                stringResource(StringsR.string.settings_restricted_step_4),
             ).forEachIndexed { i, step ->
                 Row {
                     Text(
@@ -1835,7 +1886,7 @@ private fun RestrictedSettingsGuide(
         }
         Spacer(modifier = Modifier.height(NothingSpacing.md))
         NothingPillButton(
-            text = "Open App Info",
+            text = stringResource(StringsR.string.settings_restricted_step_1),
             onClick = {
                 context.startActivity(
                     Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
@@ -1878,20 +1929,22 @@ private fun PermissionRow(
                 )
                 Spacer(modifier = Modifier.padding(end = 6.dp))
                 Text(
-                    text = if (granted) "GRANTED" else "NOT GRANTED",
+                    text = stringResource(if (granted) StringsR.string.settings_perm_granted else StringsR.string.settings_perm_not_granted),
                     style = MaterialTheme.typography.labelSmall,
                     color = if (granted) MaterialTheme.colorScheme.onSurfaceVariant else NothingColors.accent,
                     fontFamily = NothingFonts.mono(),
                 )
                 Text(
                     text =
-                        if (granted) {
-                            "MANAGE"
-                        } else if (isRuntime) {
-                            "GRANT"
-                        } else {
-                            "FIX"
-                        },
+                        stringResource(
+                            if (granted) {
+                                StringsR.string.settings_perm_manage
+                            } else if (isRuntime) {
+                                StringsR.string.settings_perm_grant
+                            } else {
+                                StringsR.string.settings_perm_fix
+                            },
+                        ),
                     style = MaterialTheme.typography.labelSmall,
                     color = if (granted) MaterialTheme.colorScheme.onSurfaceVariant else NothingColors.accent,
                     modifier =
@@ -1915,7 +1968,7 @@ private fun ThemeSection() {
     val mode by manager.mode.collectAsState()
     val isDark = LocalNothingDark.current
 
-    NothingEyebrow("Appearance (pure Nothing)")
+    NothingEyebrow(stringResource(StringsR.string.settings_appearance))
     Spacer(Modifier.height(12.dp))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         listOf(ThemeManager.ThemeMode.DARK, ThemeManager.ThemeMode.LIGHT).forEach { entry ->
@@ -1943,7 +1996,7 @@ private fun ThemeSection() {
                     Box(Modifier.fillMaxWidth(0.45f).height(6.dp).clip(NothingShapes.pill).background(previewInk))
                     Box(Modifier.fillMaxWidth().height(14.dp).clip(RoundedCornerShape(6.dp)).background(previewSurface))
                 }
-                Text(if (dark) "OLED Dark" else "Warm Paper", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(if (dark) StringsR.string.settings_oled_dark else StringsR.string.settings_warm_paper), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -1952,7 +2005,7 @@ private fun ThemeSection() {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Follow system", style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(StringsR.string.settings_follow_system), style = MaterialTheme.typography.bodySmall)
         val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
         NothingToggle(
             checked = mode == ThemeManager.ThemeMode.SYSTEM,
@@ -2002,7 +2055,7 @@ private fun DevicePassportCard(capabilities: DeviceCapabilities) {
                 }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                val titleText = capabilities.deviceName.ifEmpty { capabilities.deviceModel.ifEmpty { "Android device" } }
+                val titleText = capabilities.deviceName.ifEmpty { capabilities.deviceModel.ifEmpty { stringResource(StringsR.string.settings_android_device) } }
                 val modelPart =
                     if (capabilities.deviceModel.isNotEmpty() && capabilities.deviceModel != titleText) {
                         capabilities.deviceModel
@@ -2012,7 +2065,7 @@ private fun DevicePassportCard(capabilities: DeviceCapabilities) {
                 val subtitleText =
                     listOfNotNull(
                         modelPart,
-                        androidVersionName(capabilities.androidVersion),
+                        androidVersionName(context, capabilities.androidVersion),
                         context.distributionFlavor().replaceFirstChar { it.uppercase() },
                     ).joinToString(" - ")
                 Text(
@@ -2028,7 +2081,7 @@ private fun DevicePassportCard(capabilities: DeviceCapabilities) {
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    if (capabilities.isNothingDevice) NothingMicroTag("Nothing device")
+                    if (capabilities.isNothingDevice) NothingMicroTag(stringResource(StringsR.string.settings_nothing_device))
                     NothingMicroTag(
                         "Shizuku",
                         tone =
@@ -2041,10 +2094,13 @@ private fun DevicePassportCard(capabilities: DeviceCapabilities) {
                             },
                     )
                     if (capabilities.hasGlyphMatrix && capabilities.glyphMatrixSize > 0) {
-                        NothingMicroTag("${capabilities.glyphMatrixSize}x${capabilities.glyphMatrixSize} matrix", tone = NothingBadgeTone.GREEN)
+                        NothingMicroTag(
+                            stringResource(StringsR.string.settings_matrix_size, capabilities.glyphMatrixSize, capabilities.glyphMatrixSize),
+                            tone = NothingBadgeTone.GREEN,
+                        )
                     }
-                    if (capabilities.hasGlyphLightStripe) NothingMicroTag("Light stripe", tone = NothingBadgeTone.GREEN)
-                    NothingMicroTag("FGS", tone = NothingBadgeTone.GREEN)
+                    if (capabilities.hasGlyphLightStripe) NothingMicroTag(stringResource(StringsR.string.settings_light_stripe), tone = NothingBadgeTone.GREEN)
+                    NothingMicroTag(stringResource(StringsR.string.settings_fgs), tone = NothingBadgeTone.GREEN)
                 }
             }
         }
@@ -2084,20 +2140,20 @@ private fun VariablesInspectorSheet(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "Variables & Backup",
+                    text = stringResource(StringsR.string.settings_variables_backup),
                     style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp),
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f),
                 )
-                NothingCircleIconButton(ImageVector.vectorResource(R.drawable.showcase_close), "Close", onDismiss, subtle = true, sizeDp = 30f)
+                NothingCircleIconButton(ImageVector.vectorResource(R.drawable.showcase_close), stringResource(StringsR.string.action_close), onDismiss, subtle = true, sizeDp = 30f)
             }
             Text(
-                text = "Use {var_<name>} tokens in templates and conditions.",
+                text = stringResource(StringsR.string.settings_var_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (variables.isEmpty()) {
-                Text("No variables stored.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(StringsR.string.settings_no_vars), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
                 Column {
                     variables.entries.sortedBy { it.key }.forEachIndexed { index, (key, stored) ->
@@ -2126,7 +2182,7 @@ private fun VariablesInspectorSheet(
                             )
                             NothingCircleIconButton(
                                 ImageVector.vectorResource(R.drawable.showcase_trash),
-                                "Delete $key",
+                                stringResource(StringsR.string.settings_delete_var, key),
                                 { onRemove(key) },
                                 sizeDp = 26f,
                                 tint = NothingColors.accent,
@@ -2137,11 +2193,11 @@ private fun VariablesInspectorSheet(
             }
             if (editing) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NothingInput(name, { name = it }, "Name", Modifier.weight(1f), placeholder = "mode_flag")
-                    NothingInput(value, { value = it }, "Value", Modifier.weight(1f), placeholder = "on")
+                    NothingInput(name, { name = it }, stringResource(StringsR.string.settings_var_name), Modifier.weight(1f), placeholder = "mode_flag")
+                    NothingInput(value, { value = it }, stringResource(StringsR.string.settings_var_value), Modifier.weight(1f), placeholder = "on")
                 }
                 NothingPillButton(
-                    text = "Save variable",
+                    text = stringResource(StringsR.string.settings_save_var),
                     enabled = name.isNotBlank(),
                     onClick = {
                         onSet(name.trim(), value)
@@ -2150,19 +2206,19 @@ private fun VariablesInspectorSheet(
                     modifier = Modifier.fillMaxWidth(),
                 )
             } else {
-                NothingCompactPillButton("+ Add variable", {
+                NothingCompactPillButton(stringResource(StringsR.string.settings_add_var), {
                     name = ""
                     value = ""
                     editing = true
                 }, active = true)
             }
             if (variables.isNotEmpty()) {
-                NothingDestructiveButton("Clear all variables", onClear, Modifier.fillMaxWidth())
+                NothingDestructiveButton(stringResource(StringsR.string.settings_clear_vars), onClear, Modifier.fillMaxWidth())
             }
             NothingDivider()
-            NothingEyebrow("Backup & restore")
+            NothingEyebrow(stringResource(StringsR.string.settings_backup_restore))
             Text(
-                text = "Export modes as plain JSON or encrypted with a passphrase (AES-256-GCM).",
+                text = stringResource(StringsR.string.settings_backup_restore_sub),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -2170,13 +2226,13 @@ private fun VariablesInspectorSheet(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                NothingSecondaryButton("Export JSON", onExportPlain, modifier = Modifier.weight(1f))
-                NothingSecondaryButton("Encrypted", onExportEncrypted, modifier = Modifier.weight(1f))
+                NothingSecondaryButton(stringResource(StringsR.string.settings_export_json), onExportPlain, modifier = Modifier.weight(1f))
+                NothingSecondaryButton(stringResource(StringsR.string.settings_encrypted), onExportEncrypted, modifier = Modifier.weight(1f))
             }
-            NothingSecondaryButton("Import backup", onImportBackup, modifier = Modifier.fillMaxWidth())
+            NothingSecondaryButton(stringResource(StringsR.string.settings_import_backup), onImportBackup, modifier = Modifier.fillMaxWidth())
             importResult?.let { result ->
                 Text(
-                    text = "Imported: ${result.imported} - Skipped: ${result.skipped}",
+                    text = stringResource(StringsR.string.list_imported_skipped, result.imported, result.skipped),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                     fontFamily = NothingFonts.mono(),
@@ -2184,7 +2240,7 @@ private fun VariablesInspectorSheet(
                 result.errors.forEach { error ->
                     NothingMicroTag(error, tone = NothingBadgeTone.RED)
                 }
-                NothingGhostButton("Dismiss", onDismissImportResult)
+                NothingGhostButton(stringResource(StringsR.string.list_dismiss), onDismissImportResult)
             }
         }
     }
@@ -2237,7 +2293,7 @@ private fun PassphraseDialog(
                 NothingInput(
                     value = passphrase,
                     onValueChange = { passphrase = it },
-                    label = "Passphrase",
+                    label = stringResource(StringsR.string.settings_passphrase),
                     visualTransformation = PasswordVisualTransformation(),
                 )
                 Spacer(modifier = Modifier.height(NothingSpacing.lg))
@@ -2246,7 +2302,7 @@ private fun PassphraseDialog(
                     horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
                 ) {
                     NothingGhostButton(
-                        text = "Cancel",
+                        text = stringResource(StringsR.string.action_cancel),
                         onClick = onDismiss,
                         modifier = Modifier.weight(1f),
                     )
@@ -2275,8 +2331,8 @@ private fun DeviceAdminSection(context: android.content.Context) {
     var isActive by remember { mutableStateOf(dm.isAdminActive(comp)) }
 
     NothingListRow(
-        title = "Device Admin",
-        subtitle = "Required for Lock Screen action",
+        title = stringResource(StringsR.string.settings_device_admin),
+        subtitle = stringResource(StringsR.string.settings_device_admin_sub),
         onClick = {},
         trailing = {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -2286,7 +2342,7 @@ private fun DeviceAdminSection(context: android.content.Context) {
                 )
                 Spacer(modifier = Modifier.padding(end = 6.dp))
                 Text(
-                    text = if (isActive) "ACTIVE" else "NOT ACTIVE",
+                    text = stringResource(if (isActive) StringsR.string.settings_active else StringsR.string.settings_not_active),
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = NothingFonts.mono(),
@@ -2304,7 +2360,7 @@ private fun DeviceAdminSection(context: android.content.Context) {
 
     if (isActive) {
         NothingSecondaryButton(
-            text = "Revoke",
+            text = stringResource(StringsR.string.settings_revoke),
             onClick = {
                 dm.removeActiveAdmin(comp)
                 isActive = false
@@ -2316,14 +2372,14 @@ private fun DeviceAdminSection(context: android.content.Context) {
         )
     } else {
         NothingSecondaryButton(
-            text = "Activate",
+            text = stringResource(StringsR.string.settings_activate),
             onClick = {
                 val intent =
                     Intent(android.app.admin.DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply {
                         putExtra(android.app.admin.DevicePolicyManager.EXTRA_DEVICE_ADMIN, comp)
                         putExtra(
                             android.app.admin.DevicePolicyManager.EXTRA_ADD_EXPLANATION,
-                            "Nothing Modes needs device admin to lock the screen via automation.",
+                            context.getString(StringsR.string.settings_device_admin_explanation),
                         )
                     }
                 launcher.launch(intent)
@@ -2350,18 +2406,18 @@ private fun PlayBuildBanner(onDismiss: () -> Unit) {
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Play build",
+                    text = stringResource(StringsR.string.settings_play_build),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = "Lock screen and in-app updates are not in this version.",
+                    text = stringResource(StringsR.string.settings_play_build_sub),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             Text(
-                text = "DISMISS",
+                text = stringResource(StringsR.string.settings_dismiss_upper),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary,
                 fontFamily = NothingFonts.mono(),
@@ -2372,7 +2428,10 @@ private fun PlayBuildBanner(onDismiss: () -> Unit) {
 }
 
 /** SDK int → "Android 16 (API 36)" style label for the About card. */
-private fun androidVersionName(sdk: Int): String {
+private fun androidVersionName(
+    context: android.content.Context,
+    sdk: Int,
+): String {
     val version =
         when (sdk) {
             37 -> "17"
@@ -2386,5 +2445,9 @@ private fun androidVersionName(sdk: Int): String {
             29 -> "10"
             else -> null
         }
-    return if (version != null) "Android $version (API $sdk)" else "Android API $sdk"
+    return if (version != null) {
+        context.getString(StringsR.string.settings_android_version_api, version, sdk)
+    } else {
+        context.getString(StringsR.string.settings_android_api_only, sdk)
+    }
 }

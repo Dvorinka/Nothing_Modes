@@ -23,7 +23,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import androidx.compose.ui.unit.dp
 import com.tdvorak.nothingmodes.data.feedback.Feedback
 import com.tdvorak.nothingmodes.ui.theme.NothingColors
@@ -70,28 +72,31 @@ fun FeedbackDialog(
                 verticalArrangement = Arrangement.spacedBy(NothingSpacing.md),
             ) {
                 Text(
-                    text = "Send feedback",
+                    text = stringResource(StringsR.string.fb_title),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     fontFamily = NothingFonts.sans(),
                 )
                 Text(
-                    text =
-                        "Goes straight to the developer's inbox. App version and device model are attached. " +
-                            "When reporting a problem, the exact diagnostic context is shown below before sending.",
+                    text = stringResource(StringsR.string.fb_subtitle),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = NothingFonts.mono(),
                 )
                 NothingSegmentedControl(
-                    segments = CATEGORIES.map { it.uppercase() },
+                    segments =
+                        listOf(
+                            stringResource(StringsR.string.fb_cat_bug),
+                            stringResource(StringsR.string.fb_cat_idea),
+                            stringResource(StringsR.string.fb_cat_other),
+                        ),
                     selectedIndex = categoryIndex,
                     onSelected = { categoryIndex = it },
                 )
                 diagnosticContext?.let { contextText ->
                     Column(verticalArrangement = Arrangement.spacedBy(NothingSpacing.xs)) {
                         Text(
-                            text = "ATTACHED DIAGNOSTIC CONTEXT",
+                            text = stringResource(StringsR.string.fb_diag_header),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontFamily = NothingFonts.mono(),
@@ -114,30 +119,27 @@ fun FeedbackDialog(
                 NothingInput(
                     value = message,
                     onValueChange = { message = it.take(4000) },
-                    label = if (diagnosticContext == null) "Message" else "Your note (optional)",
+                    label = stringResource(if (diagnosticContext == null) StringsR.string.fb_msg_label else StringsR.string.fb_note_label),
                     placeholder =
-                        if (diagnosticContext == null) {
-                            "What happened, or what would you change?"
-                        } else {
-                            "Add anything you noticed — optional"
-                        },
+                        stringResource(
+                            if (diagnosticContext == null) {
+                                StringsR.string.fb_msg_placeholder
+                            } else {
+                                StringsR.string.fb_note_placeholder
+                            },
+                        ),
                     singleLine = false,
                 )
                 NothingInput(
                     value = contact,
                     onValueChange = { contact = it.take(200) },
-                    label = "Email (optional)",
-                    placeholder = "Only if you want a reply",
+                    label = stringResource(StringsR.string.fb_email_label),
+                    placeholder = stringResource(StringsR.string.fb_email_placeholder),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 )
                 sent?.let { ok ->
                     Text(
-                        text =
-                            if (ok) {
-                                "[ SENT — THANK YOU ]"
-                            } else {
-                                "[ SEND FAILED — CHECK CONNECTION ]"
-                            },
+                        text = stringResource(if (ok) StringsR.string.fb_sent_ok else StringsR.string.fb_sent_fail),
                         style = MaterialTheme.typography.labelSmall,
                         color =
                             if (ok) {
@@ -158,7 +160,7 @@ fun FeedbackDialog(
                         modifier = Modifier.weight(1f),
                     ) {
                         Text(
-                            if (sent == true) "CLOSE" else "CANCEL",
+                            stringResource(if (sent == true) StringsR.string.action_close else StringsR.string.action_cancel).uppercase(),
                             fontFamily = NothingFonts.mono(),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -182,7 +184,7 @@ fun FeedbackDialog(
                             modifier = Modifier.weight(1f),
                         ) {
                             Text(
-                                if (sending) "SENDING…" else "SEND",
+                                stringResource(if (sending) StringsR.string.fb_sending else StringsR.string.fb_send),
                                 fontFamily = NothingFonts.mono(),
                                 color =
                                     if (!sending && (message.isNotBlank() || diagnosticContext != null)) {

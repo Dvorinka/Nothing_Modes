@@ -1,6 +1,8 @@
 package com.tdvorak.nothingmodes.ui.screens
 
+import android.content.Context
 import com.tdvorak.nothingmodes.engine.model.Action
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import com.tdvorak.nothingmodes.engine.model.Automation
 import com.tdvorak.nothingmodes.engine.model.AutomationId
 import com.tdvorak.nothingmodes.engine.model.AutomationStatus
@@ -16,21 +18,25 @@ data class StarterMode(
     val automation: Automation,
 )
 
-fun starterModes(tz: String): List<StarterMode> =
-    listOf(
+fun starterModes(
+    tz: String,
+    context: Context? = null,
+): List<StarterMode> {
+    fun s(res: Int, fallback: String): String = context?.getString(res) ?: fallback
+    return listOf(
         StarterMode(
-            subtitle = "No extra permissions. Open the mode and tap Run. Shows a toast and a short vibration.",
+            subtitle = s(StringsR.string.starter_try_it_sub, "No extra permissions. Open the mode and tap Run. Shows a toast and a short vibration."),
             automation =
                 Automation(
                     id = AutomationId("starter-try-it"),
-                    name = "Try it now",
+                    name = s(StringsR.string.starter_try_it_name, "Try it now"),
                     type = AutomationType.ROUTINE,
                     createdBy = CreatedBy.IMPORT,
                     status = AutomationStatus.ARMED,
                     trigger = Trigger.Manual,
                     actions =
                         listOf(
-                            Action.ShowToast("Nothing Modes is running"),
+                            Action.ShowToast(s(StringsR.string.starter_try_it_toast, "Nothing Modes is running")),
                             Action.Vibrate(durationMs = 200),
                         ),
                     icon = "check",
@@ -38,11 +44,11 @@ fun starterModes(tz: String): List<StarterMode> =
                 ),
         ),
         StarterMode(
-            subtitle = "No trigger - run it from the Quick Settings tile when you enter a meeting. Actions: DND Total, ringer volume 0.",
+            subtitle = s(StringsR.string.starter_quick_silence_sub, "No trigger - run it from the Quick Settings tile when you enter a meeting. Actions: DND Total, ringer volume 0."),
             automation =
                 Automation(
                     id = AutomationId("starter-quick-silence"),
-                    name = "Quick silence",
+                    name = s(StringsR.string.starter_quick_silence_name, "Quick silence"),
                     type = AutomationType.ROUTINE,
                     createdBy = CreatedBy.IMPORT,
                     status = AutomationStatus.ARMED,
@@ -56,11 +62,11 @@ fun starterModes(tz: String): List<StarterMode> =
                 ),
         ),
         StarterMode(
-            subtitle = "Trigger: time every night. Actions: DND Total, brightness 20%, screen timeout 30 s.",
+            subtitle = s(StringsR.string.starter_bedtime_sub, "Trigger: time every night. Actions: DND Total, brightness 20%, screen timeout 30 s."),
             automation =
                 Automation(
                     id = AutomationId("starter-bedtime"),
-                    name = "Bedtime",
+                    name = s(StringsR.string.starter_bedtime_name, "Bedtime"),
                     type = AutomationType.ROUTINE,
                     createdBy = CreatedBy.IMPORT,
                     status = AutomationStatus.ARMED,
@@ -77,11 +83,11 @@ fun starterModes(tz: String): List<StarterMode> =
         StarterMode(
             // Installed disabled on purpose — an any-Wi-Fi trigger would fire
             // at home too. The user sets their network name, then enables it.
-            subtitle = "Installs disabled - open it, set your work Wi-Fi name, then enable. Action: DND Priority.",
+            subtitle = s(StringsR.string.starter_work_focus_sub, "Installs disabled - open it, set your work Wi-Fi name, then enable. Action: DND Priority."),
             automation =
                 Automation(
                     id = AutomationId("starter-work-focus"),
-                    name = "Work focus",
+                    name = s(StringsR.string.starter_work_focus_name, "Work focus"),
                     type = AutomationType.MODE,
                     createdBy = CreatedBy.IMPORT,
                     status = AutomationStatus.ARMED,
@@ -92,11 +98,11 @@ fun starterModes(tz: String): List<StarterMode> =
                 ),
         ),
         StarterMode(
-            subtitle = "When battery reaches 20%, lowers brightness and explains what changed. Installs disabled.",
+            subtitle = s(StringsR.string.starter_battery_calm_sub, "When battery reaches 20%, lowers brightness and explains what changed. Installs disabled."),
             automation =
                 Automation(
                     id = AutomationId("starter-battery-calm"),
-                    name = "Battery Calm",
+                    name = s(StringsR.string.starter_battery_calm_name, "Battery Calm"),
                     type = AutomationType.ROUTINE,
                     createdBy = CreatedBy.IMPORT,
                     status = AutomationStatus.ARMED,
@@ -105,8 +111,8 @@ fun starterModes(tz: String): List<StarterMode> =
                         listOf(
                             Action.SetBrightness(20),
                             Action.ShowNotification(
-                                title = "Battery low",
-                                text = "Screen brightness was lowered to stretch the remaining charge.",
+                                title = s(StringsR.string.starter_battery_calm_title, "Battery low"),
+                                text = s(StringsR.string.starter_battery_calm_text, "Screen brightness was lowered to stretch the remaining charge."),
                             ),
                         ),
                     enabled = false,
@@ -116,11 +122,11 @@ fun starterModes(tz: String): List<StarterMode> =
                 ),
         ),
         StarterMode(
-            subtitle = "Silences interruptions during calendar events and restores the previous Do Not Disturb state afterward. Installs disabled.",
+            subtitle = s(StringsR.string.starter_meeting_quiet_sub, "Silences interruptions during calendar events and restores the previous Do Not Disturb state afterward. Installs disabled."),
             automation =
                 Automation(
                     id = AutomationId("starter-meeting-quiet"),
-                    name = "Meeting Quiet",
+                    name = s(StringsR.string.starter_meeting_quiet_name, "Meeting Quiet"),
                     type = AutomationType.MODE,
                     createdBy = CreatedBy.IMPORT,
                     status = AutomationStatus.ARMED,
@@ -133,11 +139,11 @@ fun starterModes(tz: String): List<StarterMode> =
                 ),
         ),
         StarterMode(
-            subtitle = "Turns Data Saver on overnight and restores it in the morning. Needs Shizuku. Installs disabled.",
+            subtitle = s(StringsR.string.starter_night_data_saver_sub, "Turns Data Saver on overnight and restores it in the morning. Needs Shizuku. Installs disabled."),
             automation =
                 Automation(
                     id = AutomationId("starter-night-data-saver"),
-                    name = "Night Data Saver",
+                    name = s(StringsR.string.starter_night_data_saver_name, "Night Data Saver"),
                     type = AutomationType.MODE,
                     createdBy = CreatedBy.IMPORT,
                     status = AutomationStatus.ARMED,
@@ -150,3 +156,4 @@ fun starterModes(tz: String): List<StarterMode> =
                 ),
         ),
     )
+}

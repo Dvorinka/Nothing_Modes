@@ -1,5 +1,7 @@
 package com.tdvorak.nothingmodes.ui.components
 
+import com.tdvorak.nothingmodes.strings.R as StringsR
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -50,7 +52,7 @@ fun InfoFieldLabel(
         Spacer(modifier = Modifier.width(NothingSpacing.xs))
         Icon(
             imageVector = Icons.Outlined.Info,
-            contentDescription = "About $text",
+            contentDescription = stringResource(StringsR.string.info_about, text),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier =
                 Modifier
@@ -97,7 +99,7 @@ fun InfoDialog(
                     modifier = Modifier.padding(vertical = NothingSpacing.md),
                 )
                 NothingPillButton(
-                    text = "Got it",
+                    text = stringResource(StringsR.string.action_got_it),
                     onClick = onDismiss,
                     modifier = Modifier.fillMaxWidth(),
                 )

@@ -10,6 +10,8 @@ Open-source Android automation for Nothing phones - and every other Android devi
 
 Built in the **Pure Nothing 3.0** design language: OLED Dark and Warm Paper Light themes, rounded hardware modules, Space Grotesk / Space Mono / Doto typography, a single crimson signal accent, and theme-aware Glance home-screen widgets. The engine is pure Kotlin; the UI is Jetpack Compose. Shizuku and Nothing Glyph are supported, not required.
 
+The app interface is available in **English, Spanish, Hindi, and Czech** (language picker in Settings); `docs/TRANSLATING.md` explains how to add another language in three steps.
+
 <p align="center">
   <img src="fastlane/metadata/android/en-US/images/featureGraphic.png" alt="Nothing Modes v0.20 showcase banner" />
 </p>

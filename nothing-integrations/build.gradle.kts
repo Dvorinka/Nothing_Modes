@@ -21,6 +21,7 @@ kotlin {
 }
 
 dependencies {
+    implementation(project(":strings"))
     api(fileTree(mapOf("dir" to "libs", "include" to listOf("*.jar"))))
     implementation(libs.androidx.core.ktx)
     implementation(libs.kotlinx.coroutines.core)

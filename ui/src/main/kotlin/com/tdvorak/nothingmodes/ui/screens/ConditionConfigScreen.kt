@@ -21,7 +21,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import com.tdvorak.nothingmodes.engine.model.CallState
 import com.tdvorak.nothingmodes.engine.model.ChargerSource
 import com.tdvorak.nothingmodes.engine.model.CmpOp
@@ -32,6 +35,7 @@ import com.tdvorak.nothingmodes.engine.model.ScreenState
 import com.tdvorak.nothingmodes.engine.model.VolumeStream
 import com.tdvorak.nothingmodes.ui.theme.NothingCardLarge
 import com.tdvorak.nothingmodes.ui.theme.NothingEnumSelector
+import com.tdvorak.nothingmodes.ui.theme.NothingTypedSelector
 import com.tdvorak.nothingmodes.ui.theme.NothingFonts
 import com.tdvorak.nothingmodes.ui.theme.NothingInput
 import com.tdvorak.nothingmodes.ui.theme.NothingPillButton
@@ -56,13 +60,14 @@ fun ConditionConfigScreen(
                 ?: Condition.BatteryLevel(CmpOp.LT, 20)
         }
     var condition by remember { mutableStateOf(initial) }
+    val context = LocalContext.current
     val units = rememberUnits()
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             NothingTopBar(
-                title = "Configure Condition",
+                title = stringResource(StringsR.string.cfg_condition_title),
                 onBack = { navController.popBackStackOr("automations") },
             )
         },
@@ -91,12 +96,13 @@ fun ConditionConfigScreen(
                                     .spacedBy(NothingSpacing.sm),
                         ) {
                             Box(modifier = Modifier.weight(0.35f)) {
-                                NothingEnumSelector(
-                                    label = "Operator",
-                                    value = c.op.name.enumLabel(),
-                                    options = enumLabelList<CmpOp>(),
+                                NothingTypedSelector(
+                                    label = stringResource(StringsR.string.cond_cfg_operator),
+                                    selected = c.op,
+                                    options = CmpOp.entries,
+                                    optionLabel = { localizedEnumLabel(context, it) },
                                     onSelect = { op ->
-                                        condition = c.copy(op = enumByLabel<CmpOp>(op))
+                                        condition = c.copy(op = op)
                                     },
                                     modifier = Modifier.fillMaxWidth(),
                                 )
@@ -107,7 +113,7 @@ fun ConditionConfigScreen(
                                     onValueChange = { text ->
                                         condition = c.copy(level = text.toIntOrNull() ?: c.level)
                                     },
-                                    label = "Level (%)",
+                                    label = stringResource(StringsR.string.cond_cfg_level_pct),
                                 )
                             }
                         }
@@ -119,7 +125,7 @@ fun ConditionConfigScreen(
                             horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
                         ) {
                             Text(
-                                text = "Is charging",
+                                text = stringResource(StringsR.string.cond_cfg_is_charging),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 fontFamily = NothingFonts.mono(),
@@ -132,12 +138,13 @@ fun ConditionConfigScreen(
                     }
 
                     is Condition.ScreenStateCondition -> {
-                        NothingEnumSelector(
-                            label = "Screen state",
-                            value = c.state.name.enumLabel(),
-                            options = enumLabelList<ScreenState>(),
+                        NothingTypedSelector(
+                            label = stringResource(StringsR.string.cond_cfg_screen_state),
+                            selected = c.state,
+                            options = ScreenState.entries,
+                            optionLabel = { localizedEnumLabel(context, it) },
                             onSelect = { state ->
-                                condition = c.copy(state = enumByLabel<ScreenState>(state))
+                                condition = c.copy(state = state)
                             },
                         )
                     }
@@ -146,7 +153,7 @@ fun ConditionConfigScreen(
                         NothingInput(
                             value = c.ssid ?: "",
                             onValueChange = { condition = c.copy(ssid = it.ifBlank { null }) },
-                            label = "SSID (blank = any)",
+                            label = stringResource(StringsR.string.cond_cfg_ssid_any),
                         )
                     }
 
@@ -154,7 +161,7 @@ fun ConditionConfigScreen(
                         NothingInput(
                             value = c.deviceName ?: "",
                             onValueChange = { condition = c.copy(deviceName = it.ifBlank { null }) },
-                            label = "Device name (blank = any)",
+                            label = stringResource(StringsR.string.cond_cfg_device_name_any),
                         )
                     }
 
@@ -164,13 +171,13 @@ fun ConditionConfigScreen(
                             horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
                         ) {
                             com.tdvorak.nothingmodes.ui.components.NothingTimeField(
-                                label = "Starts",
+                                label = stringResource(StringsR.string.cond_cfg_starts),
                                 value = c.startLocal,
                                 onValueChange = { condition = c.copy(startLocal = it) },
                                 modifier = Modifier.weight(1f),
                             )
                             com.tdvorak.nothingmodes.ui.components.NothingTimeField(
-                                label = "Ends",
+                                label = stringResource(StringsR.string.cond_cfg_ends),
                                 value = c.endLocal,
                                 onValueChange = { condition = c.copy(endLocal = it) },
                                 modifier = Modifier.weight(1f),
@@ -201,7 +208,7 @@ fun ConditionConfigScreen(
                         NothingInput(
                             value = c.modeId,
                             onValueChange = { condition = c.copy(modeId = it) },
-                            label = "Mode ID",
+                            label = stringResource(StringsR.string.cond_cfg_mode_id),
                         )
                     }
 
@@ -209,13 +216,13 @@ fun ConditionConfigScreen(
                         NothingInput(
                             value = c.pkg,
                             onValueChange = { condition = c.copy(pkg = it) },
-                            label = "Package name",
+                            label = stringResource(StringsR.string.cond_cfg_pkg_name),
                         )
                     }
 
                     is Condition.DarkModeActive -> {
                         BooleanRow(
-                            label = "Dark mode active",
+                            label = stringResource(StringsR.string.cond_cfg_dark_active),
                             checked = c.active,
                             onChange = { condition = c.copy(active = it) },
                         )
@@ -223,7 +230,7 @@ fun ConditionConfigScreen(
 
                     is Condition.PowerSaving -> {
                         BooleanRow(
-                            label = "Power saving on",
+                            label = stringResource(StringsR.string.cond_cfg_power_saving_on),
                             checked = c.on,
                             onChange = { condition = c.copy(on = it) },
                         )
@@ -231,28 +238,27 @@ fun ConditionConfigScreen(
 
                     is Condition.MediaPlaying -> {
                         BooleanRow(
-                            label = "Media playing",
+                            label = stringResource(StringsR.string.cond_cfg_media_playing),
                             checked = c.playing,
                             onChange = { condition = c.copy(playing = it) },
                         )
                     }
 
                     is Condition.OrientationIs -> {
-                        NothingEnumSelector(
-                            label = "Orientation",
-                            value = c.orientation.name.lowercase().replaceFirstChar { it.titlecase() },
-                            options = listOf("Portrait", "Landscape"),
-                            onSelect = {
-                                condition =
-                                    c.copy(
-                                        orientation =
-                                            if (it == "Landscape") {
-                                                DeviceOrientation.LANDSCAPE
-                                            } else {
-                                                DeviceOrientation.PORTRAIT
-                                            },
-                                    )
+                        NothingTypedSelector(
+                            label = stringResource(StringsR.string.cfg_orientation),
+                            selected = c.orientation,
+                            options = listOf(DeviceOrientation.PORTRAIT, DeviceOrientation.LANDSCAPE),
+                            optionLabel = {
+                                stringResource(
+                                    if (it == DeviceOrientation.LANDSCAPE) {
+                                        StringsR.string.cfg_landscape
+                                    } else {
+                                        StringsR.string.cond_cfg_portrait
+                                    },
+                                )
                             },
+                            onSelect = { condition = c.copy(orientation = it) },
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -266,7 +272,7 @@ fun ConditionConfigScreen(
 
                     is Condition.AirplaneModeOn -> {
                         BooleanRow(
-                            label = "Airplane mode on",
+                            label = stringResource(StringsR.string.cond_cfg_airplane_on),
                             checked = c.on,
                             onChange = { condition = c.copy(on = it) },
                         )
@@ -274,7 +280,7 @@ fun ConditionConfigScreen(
 
                     is Condition.NfcEnabled -> {
                         BooleanRow(
-                            label = "NFC enabled",
+                            label = stringResource(StringsR.string.cond_cfg_nfc_enabled),
                             checked = c.enabled,
                             onChange = { condition = c.copy(enabled = it) },
                         )
@@ -282,7 +288,7 @@ fun ConditionConfigScreen(
 
                     is Condition.LocationEnabled -> {
                         BooleanRow(
-                            label = "Location enabled",
+                            label = stringResource(StringsR.string.cond_cfg_location_enabled),
                             checked = c.enabled,
                             onChange = { condition = c.copy(enabled = it) },
                         )
@@ -291,7 +297,7 @@ fun ConditionConfigScreen(
                     is Condition.CallStateCondition -> {
                         CallState.entries.forEach { s ->
                             RadioOption(
-                                text = s.name.enumLabel(),
+                                text = localizedEnumLabel(context, s),
                                 selected = c.state == s,
                                 onClick = { condition = c.copy(state = s) },
                             )
@@ -300,7 +306,7 @@ fun ConditionConfigScreen(
 
                     is Condition.AlarmRinging -> {
                         Text(
-                            text = "Match alarm title (optional)",
+                            text = stringResource(StringsR.string.cond_cfg_match_alarm_title),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontFamily = NothingFonts.mono(),
@@ -310,8 +316,8 @@ fun ConditionConfigScreen(
                         NothingInput(
                             value = c.titleMatch ?: "",
                             onValueChange = { condition = c.copy(titleMatch = it.ifBlank { null }) },
-                            label = "Title contains",
-                            placeholder = "Leave blank for any alarm",
+                            label = stringResource(StringsR.string.cond_cfg_title_contains),
+                            placeholder = stringResource(StringsR.string.cond_cfg_alarm_ph),
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -324,12 +330,13 @@ fun ConditionConfigScreen(
                                     .spacedBy(NothingSpacing.sm),
                         ) {
                             Box(modifier = Modifier.weight(0.35f)) {
-                                NothingEnumSelector(
-                                    label = "Operator",
-                                    value = c.op.name.enumLabel(),
-                                    options = enumLabelList<CmpOp>(),
+                                NothingTypedSelector(
+                                    label = stringResource(StringsR.string.cond_cfg_operator),
+                                    selected = c.op,
+                                    options = CmpOp.entries,
+                                    optionLabel = { localizedEnumLabel(context, it) },
                                     onSelect = { op ->
-                                        condition = c.copy(op = enumByLabel<CmpOp>(op))
+                                        condition = c.copy(op = op)
                                     },
                                     modifier = Modifier.fillMaxWidth(),
                                 )
@@ -340,7 +347,7 @@ fun ConditionConfigScreen(
                                     onValueChange = { text ->
                                         condition = c.copy(minutes = text.toIntOrNull() ?: c.minutes)
                                     },
-                                    label = "Minutes",
+                                    label = stringResource(StringsR.string.cond_cfg_minutes),
                                 )
                             }
                         }
@@ -348,7 +355,7 @@ fun ConditionConfigScreen(
 
                     is Condition.HeadphonesConnected -> {
                         BooleanRow(
-                            label = "Connected",
+                            label = stringResource(StringsR.string.state_connected),
                             checked = c.connected,
                             onChange = { condition = c.copy(connected = it) },
                         )
@@ -356,7 +363,7 @@ fun ConditionConfigScreen(
 
                     is Condition.DataSaverOn -> {
                         BooleanRow(
-                            label = "Data saver on",
+                            label = stringResource(StringsR.string.cond_cfg_data_saver_on),
                             checked = c.on,
                             onChange = { condition = c.copy(on = it) },
                         )
@@ -364,7 +371,7 @@ fun ConditionConfigScreen(
 
                     is Condition.AutoSyncOn -> {
                         BooleanRow(
-                            label = "Auto-sync on",
+                            label = stringResource(StringsR.string.cond_cfg_auto_sync_on),
                             checked = c.on,
                             onChange = { condition = c.copy(on = it) },
                         )
@@ -372,7 +379,7 @@ fun ConditionConfigScreen(
 
                     is Condition.AutoRotateOn -> {
                         BooleanRow(
-                            label = "Auto-rotate on",
+                            label = stringResource(StringsR.string.cond_cfg_auto_rotate_on),
                             checked = c.on,
                             onChange = { condition = c.copy(on = it) },
                         )
@@ -381,18 +388,19 @@ fun ConditionConfigScreen(
                     is Condition.VolumeLevel -> {
                         Column {
                             Text(
-                                text = "Volume is tracked per channel — pick which one to check.",
+                                text = stringResource(StringsR.string.cond_cfg_volume_hint),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontFamily = NothingFonts.mono(),
                             )
                             Spacer(modifier = Modifier.height(NothingSpacing.xs))
-                            NothingEnumSelector(
-                                label = "Stream",
-                                value = c.stream.name.enumLabel(),
-                                options = enumLabelList<VolumeStream>(),
+                            NothingTypedSelector(
+                                label = stringResource(StringsR.string.cond_cfg_stream),
+                                selected = c.stream,
+                                options = VolumeStream.entries,
+                                optionLabel = { localizedEnumLabel(context, it) },
                                 onSelect = { stream ->
-                                    condition = c.copy(stream = enumByLabel<VolumeStream>(stream))
+                                    condition = c.copy(stream = stream)
                                 },
                             )
                             Spacer(modifier = Modifier.height(NothingSpacing.sm))
@@ -402,12 +410,13 @@ fun ConditionConfigScreen(
                                 onLevel = { level -> condition = c.copy(level = level) },
                             )
                             Spacer(modifier = Modifier.height(NothingSpacing.sm))
-                            NothingEnumSelector(
-                                label = "Operator",
-                                value = c.op.name.enumLabel(),
-                                options = enumLabelList<CmpOp>(),
+                            NothingTypedSelector(
+                                label = stringResource(StringsR.string.cond_cfg_operator),
+                                selected = c.op,
+                                options = CmpOp.entries,
+                                optionLabel = { localizedEnumLabel(context, it) },
                                 onSelect = { op ->
-                                    condition = c.copy(op = enumByLabel<CmpOp>(op))
+                                    condition = c.copy(op = op)
                                 },
                                 modifier = Modifier.fillMaxWidth(),
                             )
@@ -422,12 +431,13 @@ fun ConditionConfigScreen(
                                     .spacedBy(NothingSpacing.sm),
                         ) {
                             Box(modifier = Modifier.weight(0.35f)) {
-                                NothingEnumSelector(
-                                    label = "Operator",
-                                    value = c.op.name.enumLabel(),
-                                    options = enumLabelList<CmpOp>(),
+                                NothingTypedSelector(
+                                    label = stringResource(StringsR.string.cond_cfg_operator),
+                                    selected = c.op,
+                                    options = CmpOp.entries,
+                                    optionLabel = { localizedEnumLabel(context, it) },
                                     onSelect = { op ->
-                                        condition = c.copy(op = enumByLabel<CmpOp>(op))
+                                        condition = c.copy(op = op)
                                     },
                                     modifier = Modifier.fillMaxWidth(),
                                 )
@@ -438,23 +448,24 @@ fun ConditionConfigScreen(
                                     onValueChange = { text ->
                                         condition = c.copy(minutes = text.toIntOrNull() ?: c.minutes)
                                     },
-                                    label = "Minutes",
+                                    label = stringResource(StringsR.string.cond_cfg_minutes),
                                 )
                             }
                         }
                     }
 
                     is Condition.ChargingSource -> {
-                        NothingEnumSelector(
-                            label = "Source",
-                            value = c.source.name.enumLabel(),
-                            options = enumLabelList<ChargerSource>(),
+                        NothingTypedSelector(
+                            label = stringResource(StringsR.string.cond_cfg_source),
+                            selected = c.source,
+                            options = ChargerSource.entries,
+                            optionLabel = { localizedEnumLabel(context, it) },
                             onSelect = { src ->
-                                condition = c.copy(source = enumByLabel<ChargerSource>(src))
+                                condition = c.copy(source = src)
                             },
                             infoText =
                                 ChargerSource.entries.joinToString("\n\n") {
-                                    "${it.name.enumLabel()} — ${chargerSourceDescription(it)}."
+                                    "${localizedEnumLabel(context, it)} - ${localizedChargerSourceDescription(context, it)}."
                                 },
                         )
                     }
@@ -467,12 +478,13 @@ fun ConditionConfigScreen(
                                     .spacedBy(NothingSpacing.sm),
                         ) {
                             Box(modifier = Modifier.weight(0.35f)) {
-                                NothingEnumSelector(
-                                    label = "Operator",
-                                    value = c.op.name.enumLabel(),
-                                    options = enumLabelList<CmpOp>(),
+                                NothingTypedSelector(
+                                    label = stringResource(StringsR.string.cond_cfg_operator),
+                                    selected = c.op,
+                                    options = CmpOp.entries,
+                                    optionLabel = { localizedEnumLabel(context, it) },
                                     onSelect = { op ->
-                                        condition = c.copy(op = enumByLabel<CmpOp>(op))
+                                        condition = c.copy(op = op)
                                     },
                                     modifier = Modifier.fillMaxWidth(),
                                 )
@@ -491,7 +503,7 @@ fun ConditionConfigScreen(
 
                     is Condition.BooleanState -> {
                         BooleanRow(
-                            label = booleanStateLabel(c.key),
+                            label = booleanStateLabel(c.key, context),
                             checked = c.on,
                             onChange = { condition = c.copy(on = it) },
                         )
@@ -529,21 +541,22 @@ fun ConditionConfigScreen(
                         NothingInput(
                             value = c.name,
                             onValueChange = { condition = c.copy(name = it) },
-                            label = "Variable name",
+                            label = stringResource(StringsR.string.cfg_variable_name),
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Spacer(modifier = Modifier.height(NothingSpacing.sm))
-                        NothingEnumSelector(
-                            label = "Operator",
-                            value = c.op.name.enumLabel(),
-                            options = enumLabelList<CmpOp>(),
-                            onSelect = { op -> condition = c.copy(op = enumByLabel<CmpOp>(op)) },
+                        NothingTypedSelector(
+                            label = stringResource(StringsR.string.cond_cfg_operator),
+                            selected = c.op,
+                            options = CmpOp.entries,
+                            optionLabel = { localizedEnumLabel(context, it) },
+                            onSelect = { op -> condition = c.copy(op = op) },
                         )
                         Spacer(modifier = Modifier.height(NothingSpacing.sm))
                         NothingInput(
                             value = c.expected,
                             onValueChange = { condition = c.copy(expected = it) },
-                            label = "Expected value",
+                            label = stringResource(StringsR.string.cond_cfg_expected_value),
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -557,7 +570,7 @@ fun ConditionConfigScreen(
 
                     is Condition.ThermalLevel -> {
                         Text(
-                            text = "Thermal level: 0 none · 1 light · 2 moderate · 3 severe · 4 critical · 5 emergency · 6 shutdown",
+                            text = stringResource(StringsR.string.cond_cfg_thermal_hint),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontFamily = NothingFonts.mono(),
@@ -571,12 +584,13 @@ fun ConditionConfigScreen(
                                     .spacedBy(NothingSpacing.sm),
                         ) {
                             Box(modifier = Modifier.weight(0.35f)) {
-                                NothingEnumSelector(
-                                    label = "Operator",
-                                    value = c.op.name.enumLabel(),
-                                    options = enumLabelList<CmpOp>(),
+                                NothingTypedSelector(
+                                    label = stringResource(StringsR.string.cond_cfg_operator),
+                                    selected = c.op,
+                                    options = CmpOp.entries,
+                                    optionLabel = { localizedEnumLabel(context, it) },
                                     onSelect = { op ->
-                                        condition = c.copy(op = enumByLabel<CmpOp>(op))
+                                        condition = c.copy(op = op)
                                     },
                                     modifier = Modifier.fillMaxWidth(),
                                 )
@@ -587,7 +601,7 @@ fun ConditionConfigScreen(
                                     onValueChange = { text ->
                                         condition = c.copy(level = text.toIntOrNull() ?: c.level)
                                     },
-                                    label = "Level",
+                                    label = stringResource(StringsR.string.cond_cfg_level),
                                 )
                             }
                         }
@@ -595,7 +609,7 @@ fun ConditionConfigScreen(
 
                     else -> {
                         Text(
-                            text = conditionDescription(condition, units),
+                            text = localizedConditionDescription(context, condition, units),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontFamily = NothingFonts.mono(),
@@ -605,7 +619,7 @@ fun ConditionConfigScreen(
 
                 Spacer(modifier = Modifier.height(NothingSpacing.xxxl))
                 NothingPillButton(
-                    text = "Done",
+                    text = stringResource(StringsR.string.action_done),
                     onClick = {
                         val result = Json.encodeToString(condition)
                         navController.previousBackStackEntry
@@ -652,17 +666,14 @@ private fun NumericStateScreenContent(
     condition: Condition.NumericState,
     onChange: (Condition.NumericState) -> Unit,
 ) {
-    val ops = remember { CmpOp.entries.map { it.name } }
+    val context = LocalContext.current
     Column {
-        NothingEnumSelector(
-            label = "Operator",
-            value = condition.op.name,
-            options = ops,
-            onSelect = { op ->
-                runCatching { CmpOp.valueOf(op) }.getOrNull()?.let {
-                    onChange(condition.copy(op = it))
-                }
-            },
+        NothingTypedSelector(
+            label = stringResource(StringsR.string.cond_cfg_operator),
+            selected = condition.op,
+            options = CmpOp.entries,
+            optionLabel = { localizedEnumLabel(context, it) },
+            onSelect = { onChange(condition.copy(op = it)) },
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
@@ -671,7 +682,7 @@ private fun NumericStateScreenContent(
             onValueChange = { text ->
                 text.toDoubleOrNull()?.let { onChange(condition.copy(value = it)) }
             },
-            label = "Value",
+            label = stringResource(StringsR.string.cond_cfg_value),
             modifier = Modifier.fillMaxWidth(),
         )
     }
@@ -689,7 +700,7 @@ private fun AtLocationScreenContent(
             onValueChange = { text ->
                 text.toDoubleOrNull()?.let { onChange(condition.copy(lat = it)) }
             },
-            label = "Latitude",
+            label = stringResource(StringsR.string.cond_cfg_lat),
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
@@ -698,7 +709,7 @@ private fun AtLocationScreenContent(
             onValueChange = { text ->
                 text.toDoubleOrNull()?.let { onChange(condition.copy(lng = it)) }
             },
-            label = "Longitude",
+            label = stringResource(StringsR.string.cond_cfg_lng),
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
@@ -707,7 +718,7 @@ private fun AtLocationScreenContent(
             onValueChange = { text ->
                 units.inputToDistance(text)?.let { onChange(condition.copy(radiusM = it)) }
             },
-            label = "Radius (${units.distanceUnit})",
+            label = stringResource(StringsR.string.cond_cfg_radius_unit, units.distanceUnit),
             modifier = Modifier.fillMaxWidth(),
         )
     }
@@ -721,7 +732,7 @@ private fun EventActiveScreenContent(
     NothingInput(
         value = condition.titleMatch,
         onValueChange = { onChange(condition.copy(titleMatch = it)) },
-        label = "Title contains",
+        label = stringResource(StringsR.string.cond_cfg_title_contains),
         modifier = Modifier.fillMaxWidth(),
     )
 }
@@ -735,14 +746,14 @@ private fun NotificationPresentScreenContent(
         NothingInput(
             value = condition.pkg,
             onValueChange = { onChange(condition.copy(pkg = it)) },
-            label = "App package",
+            label = stringResource(StringsR.string.cond_cfg_app_package),
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
         NothingInput(
             value = condition.titleMatch,
             onValueChange = { onChange(condition.copy(titleMatch = it)) },
-            label = "Title contains (optional)",
+            label = stringResource(StringsR.string.cond_cfg_title_contains_opt),
             modifier = Modifier.fillMaxWidth(),
         )
     }

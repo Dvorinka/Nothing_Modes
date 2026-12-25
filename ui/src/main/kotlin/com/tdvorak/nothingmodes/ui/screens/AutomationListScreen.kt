@@ -80,6 +80,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
@@ -107,6 +108,7 @@ import com.tdvorak.nothingmodes.engine.runtime.AutomationStore
 import com.tdvorak.nothingmodes.engine.runtime.ImportExportService
 import com.tdvorak.nothingmodes.engine.runtime.ImportResult
 import com.tdvorak.nothingmodes.engine.runtime.ModeActivationProvider
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import com.tdvorak.nothingmodes.ui.R
 import com.tdvorak.nothingmodes.ui.theme.NothingCircleIconButton
 import com.tdvorak.nothingmodes.ui.theme.NothingColors
@@ -414,10 +416,13 @@ class AutomationListViewModel
                 val share =
                     Intent(Intent.ACTION_SEND).apply {
                         type = "application/json"
-                        putExtra(Intent.EXTRA_SUBJECT, "Nothing Modes export (${result.count} ${if (result.count == 1) "automation" else "automations"})")
+                        putExtra(
+                            Intent.EXTRA_SUBJECT,
+                            context.resources.getQuantityString(StringsR.plurals.list_export_subject, result.count, result.count),
+                        )
                         putExtra(Intent.EXTRA_TEXT, result.json)
                     }
-                val chooser = Intent.createChooser(share, "Share automations")
+                val chooser = Intent.createChooser(share, context.getString(StringsR.string.list_share_automations))
                 chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 context.startActivity(chooser)
                 _selected.value = emptySet()
@@ -437,7 +442,7 @@ class AutomationListViewModel
                     preview.setupRequirements.values
                         .flatten()
                         .distinct()
-                        .map { "$it - fill it in or the automation won't work" }
+                        .map { context.getString(StringsR.string.list_missing_field_warning, it) }
                 _importWarnings.value = (capWarnings + setupWarnings).distinct()
                 _importResult.value = importExportService.import(json)
                 load()
@@ -463,9 +468,28 @@ class AutomationListViewModel
         }
     }
 
-private enum class HomeSort(val label: String) {
-    ACTIVE("Active first"), PRIORITY("Priority"), FASTEST("Fastest run"), NAME("Name A-Z"),
+private enum class HomeSort(val labelRes: Int) {
+    ACTIVE(StringsR.string.list_sort_active),
+    PRIORITY(StringsR.string.list_sort_priority),
+    FASTEST(StringsR.string.list_sort_fastest),
+    NAME(StringsR.string.list_sort_name),
 }
+
+private fun homeFilterLabel(
+    context: android.content.Context,
+    key: String,
+): String =
+    when (key) {
+        "All" -> context.getString(StringsR.string.action_all)
+        "Active" -> context.getString(StringsR.string.list_filter_active)
+        "Armed" -> context.getString(StringsR.string.list_filter_armed)
+        "Paused" -> context.getString(StringsR.string.list_filter_paused)
+        "Needs Setup" -> context.getString(StringsR.string.list_filter_needs_setup)
+        "Scheduled" -> context.getString(StringsR.string.list_filter_scheduled)
+        "Hardware" -> context.getString(StringsR.string.list_filter_hardware)
+        "Manual" -> context.getString(StringsR.string.list_filter_manual)
+        else -> key
+    }
 
 @Composable
 fun AutomationListScreen(
@@ -535,8 +559,8 @@ fun AutomationListScreen(
                         q.isEmpty() ||
                             auto.name.contains(q, ignoreCase = true) ||
                             auto.tags.any { it.contains(q, ignoreCase = true) } ||
-                            triggerDescription(auto.trigger, units, appLabel).contains(q, ignoreCase = true) ||
-                            auto.actions.any { actionDescriptionWithGate(it, units).contains(q, ignoreCase = true) }
+                            localizedTriggerDescription(context, auto.trigger, units, appLabel).contains(q, ignoreCase = true) ||
+                            auto.actions.any { localizedActionDescriptionWithGate(context, it, units).contains(q, ignoreCase = true) }
                     val isActive = auto.id.value in activeIds
                     val isPaused = (auto.pausedUntilMillis ?: 0L) > nowMs
                     val matchFilter =
@@ -657,7 +681,7 @@ fun AutomationListScreen(
             activeIds = activeIds,
             onRunNow = { auto ->
                 viewModel.runNow(auto)
-                scope.launch { snackbarHostState.showSnackbar("Running: ${auto.name.take(40)}") }
+                scope.launch { snackbarHostState.showSnackbar(context.getString(StringsR.string.list_running_toast, auto.name.take(40))) }
             },
             onEndNow = { viewModel.endNow(it) },
             onPause = { auto, mins -> viewModel.pause(auto, mins) },
@@ -698,14 +722,14 @@ fun AutomationListScreen(
             topBar = {
             NothingEditorialHeader(
                 actions = listOf(
-                    TopBarAction("Search", ImageVector.vectorResource(R.drawable.showcase_search), solid = searchExpanded) {
+                    TopBarAction(stringResource(StringsR.string.action_search), ImageVector.vectorResource(R.drawable.showcase_search), solid = searchExpanded) {
                         searchExpanded = !searchExpanded
                         if (!searchExpanded) searchQuery = ""
                     },
-                    TopBarAction("Quick Deck", ImageVector.vectorResource(R.drawable.showcase_deck), showDot = activeOverrides.isNotEmpty()) {
+                    TopBarAction(stringResource(StringsR.string.qd_title), ImageVector.vectorResource(R.drawable.showcase_deck), showDot = activeOverrides.isNotEmpty()) {
                         showQuickDeck = true
                     },
-                    TopBarAction("Create", ImageVector.vectorResource(R.drawable.showcase_plus)) { showCreateChooser = true },
+                    TopBarAction(stringResource(StringsR.string.create_title), ImageVector.vectorResource(R.drawable.showcase_plus)) { showCreateChooser = true },
                 ),
                 trailing = {
                     if (inSelection) {
@@ -713,26 +737,26 @@ fun AutomationListScreen(
                         Box {
                             NothingCircleIconButton(
                                 ImageVector.vectorResource(R.drawable.showcase_more),
-                                "Selection options",
+                                stringResource(StringsR.string.list_selection_options),
                                 { bulkMenu = true },
                             )
                             NothingPopover(bulkMenu, { bulkMenu = false }) {
-                                NothingPopoverItem("Select all", {
+                                NothingPopoverItem(stringResource(StringsR.string.list_select_all), {
                                     bulkMenu = false
                                     viewModel.selectAll(gridItems.map { it.id })
                                 })
                                 if (selected.isNotEmpty()) {
-                                    NothingPopoverItem("Run", {
+                                    NothingPopoverItem(stringResource(StringsR.string.action_run), {
                                         bulkMenu = false
                                         bulkMode = false
                                         viewModel.runSelected()
                                     })
-                                    NothingPopoverItem("Share", {
+                                    NothingPopoverItem(stringResource(StringsR.string.list_share), {
                                         bulkMenu = false
                                         bulkMode = false
                                         viewModel.shareSelected()
                                     })
-                                    NothingPopoverItem("Export", {
+                                    NothingPopoverItem(stringResource(StringsR.string.action_export), {
                                         bulkMenu = false
                                         bulkMode = false
                                         viewModel.exportSelected()
@@ -759,12 +783,15 @@ fun AutomationListScreen(
                 },
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    NothingEyebrow("Nothing Modes", showRedDot = true)
+                    NothingEyebrow(stringResource(StringsR.string.app_name), showRedDot = true)
                     Row(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        listOf(AutomationType.MODE to "Modes", AutomationType.ROUTINE to "Routines").forEach { (tab, label) ->
+                        listOf(
+                            AutomationType.MODE to stringResource(StringsR.string.screen_modes),
+                            AutomationType.ROUTINE to stringResource(StringsR.string.screen_routines),
+                        ).forEach { (tab, label) ->
                             NothingEditorialTab(label, selectedTab == tab, items.count { it.type == tab }) {
                                 selectedTab = tab
                                 activeFilter = "All"
@@ -797,8 +824,8 @@ fun AutomationListScreen(
                     verticalArrangement = Arrangement.Center,
                 ) {
                     NothingEmptyState(
-                        title = stringResource(R.string.home_empty),
-                        description = stringResource(R.string.home_empty_hint),
+                        title = stringResource(StringsR.string.home_empty),
+                        description = stringResource(StringsR.string.home_empty_hint),
                         icon = ImageVector.vectorResource(R.drawable.showcase_layers),
                         action = {
                             Column(
@@ -806,16 +833,16 @@ fun AutomationListScreen(
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 NothingPrimaryButton(
-                                    text = stringResource(R.string.create_mode_or_routine),
+                                    text = stringResource(StringsR.string.create_mode_or_routine),
                                     onClick = { showCreateChooser = true },
                                     icon = ImageVector.vectorResource(R.drawable.showcase_plus),
                                 )
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    NothingCompactPillButton("Templates", onTemplatesClick)
-                                    NothingCompactPillButton("Import", { importLauncher.launch(arrayOf("application/json")) })
+                                    NothingCompactPillButton(stringResource(StringsR.string.screen_templates), onTemplatesClick)
+                                    NothingCompactPillButton(stringResource(StringsR.string.list_import), { importLauncher.launch(arrayOf("application/json")) })
                                 }
                                 NothingGhostButton(
-                                    text = "How it works",
+                                    text = stringResource(StringsR.string.list_how_it_works),
                                     onClick = onGuideClick,
                                 )
                             }
@@ -828,7 +855,7 @@ fun AutomationListScreen(
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             Text(
-                                text = "Imported: ${result.imported} - Skipped: ${result.skipped}",
+                                text = stringResource(StringsR.string.list_imported_skipped, result.imported, result.skipped),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 fontFamily = NothingFonts.mono(),
@@ -840,7 +867,7 @@ fun AutomationListScreen(
                                 NothingMicroTag(warning, tone = NothingBadgeTone.AMBER)
                             }
                             NothingGhostButton(
-                                text = "Dismiss",
+                                text = stringResource(StringsR.string.list_dismiss),
                                 onClick = { viewModel.clearImportResult() },
                             )
                         }
@@ -866,7 +893,7 @@ fun AutomationListScreen(
                                 NothingSearchPill(
                                     value = searchQuery,
                                     onValueChange = { searchQuery = it },
-                                    placeholder = if (selectedTab == AutomationType.MODE) "Search modes or tags" else "Search routines or tags",
+                                    placeholder = stringResource(if (selectedTab == AutomationType.MODE) StringsR.string.list_search_modes else StringsR.string.list_search_routines),
                                     modifier = Modifier.padding(bottom = 6.dp),
                                 )
                             }
@@ -878,14 +905,14 @@ fun AutomationListScreen(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 ) {
                                     filterOptions.forEach { option ->
-                                        NothingFilterChip(option, activeFilter == option, { activeFilter = option })
+                                        NothingFilterChip(homeFilterLabel(context, option), activeFilter == option, { activeFilter = option })
                                     }
                                 }
                             }
                         }
                         if (selectedTab == AutomationType.ROUTINE) {
                             item(span = { GridItemSpan(maxLineSpan) }) {
-                                NothingEyebrow("${filteredItems.size} event reactions", modifier = Modifier.padding(bottom = 2.dp))
+                                NothingEyebrow(pluralStringResource(StringsR.plurals.list_event_reactions, filteredItems.size, filteredItems.size), modifier = Modifier.padding(bottom = 2.dp))
                             }
                         }
                         activeHere.forEach { automation ->
@@ -929,18 +956,22 @@ fun AutomationListScreen(
                             val filtering = searchQuery.isNotBlank() || activeFilter != "All"
                             NothingEmptyState(
                                 title =
-                                    when {
-                                        filtering && selectedTab == AutomationType.MODE -> "No modes match"
-                                        filtering -> "No routines match"
-                                        selectedTab == AutomationType.MODE -> "No modes yet"
-                                        else -> "No routines yet"
-                                    },
+                                    stringResource(
+                                        when {
+                                            filtering && selectedTab == AutomationType.MODE -> StringsR.string.list_empty_modes_match
+                                            filtering -> StringsR.string.list_empty_routines_match
+                                            selectedTab == AutomationType.MODE -> StringsR.string.list_empty_modes
+                                            else -> StringsR.string.list_empty_routines
+                                        },
+                                    ),
                                 description =
-                                    when {
-                                        filtering -> "Clear active filters to show all items."
-                                        selectedTab == AutomationType.MODE -> "Create a persistent device profile with automatic restore."
-                                        else -> "Automate instant reactions to events with clean restore when they end."
-                                    },
+                                    stringResource(
+                                        when {
+                                            filtering -> StringsR.string.list_empty_filter_hint
+                                            selectedTab == AutomationType.MODE -> StringsR.string.list_empty_mode_hint
+                                            else -> StringsR.string.list_empty_routine_hint
+                                        },
+                                    ),
                                 icon =
                                     ImageVector.vectorResource(
                                         when {
@@ -952,7 +983,7 @@ fun AutomationListScreen(
                                 action = {
                                     if (filtering) {
                                         NothingCompactPillButton(
-                                            text = "Reset filters",
+                                            text = stringResource(StringsR.string.list_reset_filters),
                                             active = true,
                                             onClick = {
                                                 searchQuery = ""
@@ -962,12 +993,12 @@ fun AutomationListScreen(
                                     } else {
                                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                             NothingCompactPillButton(
-                                                text = if (selectedTab == AutomationType.MODE) "New mode" else "New routine",
+                                                text = stringResource(if (selectedTab == AutomationType.MODE) StringsR.string.screen_new_mode else StringsR.string.screen_new_routine),
                                                 active = true,
                                                 icon = ImageVector.vectorResource(R.drawable.showcase_plus),
                                                 onClick = { onCreateClick(selectedTab) },
                                             )
-                                            NothingCompactPillButton("Templates", onTemplatesClick)
+                                            NothingCompactPillButton(stringResource(StringsR.string.screen_templates), onTemplatesClick)
                                         }
                                     }
                                 },
@@ -989,7 +1020,7 @@ fun AutomationListScreen(
                                     viewModel.runNow(automation)
                                     scope.launch {
                                         snackbarHostState.showSnackbar(
-                                            "Running: ${automation.name.take(40)}",
+                                            context.getString(StringsR.string.list_running_toast, automation.name.take(40)),
                                             withDismissAction = true,
                                         )
                                     }
@@ -1033,7 +1064,7 @@ fun AutomationListScreen(
                                     viewModel.endNow(automation)
                                 } else {
                                     viewModel.runNow(automation)
-                                    scope.launch { snackbarHostState.showSnackbar("Running: ${automation.name.take(40)}") }
+                                    scope.launch { snackbarHostState.showSnackbar(context.getString(StringsR.string.list_running_toast, automation.name.take(40))) }
                                 }
                             },
                         )
@@ -1108,18 +1139,21 @@ private fun HomeOrganizeMenu(
     Box {
         NothingCircleIconButton(
             icon = ImageVector.vectorResource(R.drawable.showcase_more),
-            contentDescription = "Organize menu",
+            contentDescription = stringResource(StringsR.string.list_organize_menu),
             onClick = { open = true },
             sizeDp = 30f,
             alertDot = healthAlerts > 0,
         )
         NothingPopover(open, { open = false }) {
-            NothingPopoverLabel("Layout")
+            NothingPopoverLabel(stringResource(StringsR.string.list_layout))
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                listOf("Grid" to false, "List" to true).forEach { (label, isList) ->
+                listOf(
+                    stringResource(StringsR.string.list_layout_grid) to false,
+                    stringResource(StringsR.string.list_layout_list) to true,
+                ).forEach { (label, isList) ->
                     val active = listLayout == isList
                     Surface(
                         color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
@@ -1141,21 +1175,25 @@ private fun HomeOrganizeMenu(
                 }
             }
             NothingDivider()
-            NothingPopoverLabel("Sort by")
+            NothingPopoverLabel(stringResource(StringsR.string.list_sort_by))
             HomeSort.entries.forEach { option ->
-                NothingPopoverItem(option.label, { select { onSort(option) } }, checked = sort == option)
+                NothingPopoverItem(stringResource(option.labelRes), { select { onSort(option) } }, checked = sort == option)
             }
             NothingDivider()
-            NothingPopoverItem("Bulk select", { select(onSelectMultiple) }, ImageVector.vectorResource(R.drawable.showcase_check_circle))
+            NothingPopoverItem(stringResource(StringsR.string.list_bulk_select), { select(onSelectMultiple) }, ImageVector.vectorResource(R.drawable.showcase_check_circle))
             val (granted, total) = healthSummary
             NothingPopoverItem(
-                if (total > 0) "Health ($granted/$total)" else if (healthAlerts == 0) "Permission health" else "Health ($healthAlerts to fix)",
+                when {
+                    total > 0 -> stringResource(StringsR.string.list_health_ratio, granted, total)
+                    healthAlerts == 0 -> stringResource(StringsR.string.ph_title)
+                    else -> stringResource(StringsR.string.list_health_fix, healthAlerts)
+                },
                 { select(onHealth) },
                 ImageVector.vectorResource(R.drawable.showcase_shield),
             )
-            NothingPopoverItem("Import JSON", { select(onImport) }, ImageVector.vectorResource(R.drawable.showcase_archive))
-            NothingPopoverItem("Active automations", { select(onActive) })
-            NothingPopoverItem("Templates", { select(onTemplates) })
+            NothingPopoverItem(stringResource(StringsR.string.list_import_json), { select(onImport) }, ImageVector.vectorResource(R.drawable.showcase_archive))
+            NothingPopoverItem(stringResource(StringsR.string.list_active_automations), { select(onActive) })
+            NothingPopoverItem(stringResource(StringsR.string.screen_templates), { select(onTemplates) })
         }
     }
 }
@@ -1188,17 +1226,17 @@ private fun CreateAutomationSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Create new", style = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp), fontWeight = FontWeight.SemiBold)
-                NothingCircleIconButton(ImageVector.vectorResource(R.drawable.showcase_close), "Close", onDismiss, subtle = true)
+                Text(stringResource(StringsR.string.list_create_new), style = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp), fontWeight = FontWeight.SemiBold)
+                NothingCircleIconButton(ImageVector.vectorResource(R.drawable.showcase_close), stringResource(StringsR.string.action_close), onDismiss, subtle = true)
             }
             listOf(
                 Triple<AutomationType?, Int, Int>(
                     null,
-                    R.string.create_auto_title,
-                    R.string.create_auto_subtitle,
+                    StringsR.string.create_auto_title,
+                    StringsR.string.create_auto_subtitle,
                 ),
-                Triple(AutomationType.MODE, R.string.create_mode_title, R.string.create_mode_subtitle),
-                Triple(AutomationType.ROUTINE, R.string.create_routine_title, R.string.create_routine_subtitle),
+                Triple(AutomationType.MODE, StringsR.string.create_mode_title, StringsR.string.create_mode_subtitle),
+                Triple(AutomationType.ROUTINE, StringsR.string.create_routine_title, StringsR.string.create_routine_subtitle),
             ).forEach { (type, title, subtitle) ->
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceVariant,
@@ -1226,7 +1264,7 @@ private fun CreateAutomationSheet(
                     )
                 }
             }
-            NothingCompactPillButton("Browse Templates", onTemplates, Modifier.fillMaxWidth())
+            NothingCompactPillButton(stringResource(StringsR.string.list_browse_templates), onTemplates, Modifier.fillMaxWidth())
         }
     }
 }
@@ -1263,11 +1301,11 @@ private fun ActiveOverridesSheet(
                     .padding(bottom = NothingSpacing.xl)
                     .verticalScroll(rememberScrollState()),
         ) {
-            NothingLabel(text = "Active overrides")
+            NothingLabel(text = stringResource(StringsR.string.list_active_overrides))
             Spacer(modifier = Modifier.height(NothingSpacing.md))
             if (automations.isEmpty()) {
                 Text(
-                    text = "No automations are currently active.",
+                    text = stringResource(StringsR.string.list_none_active),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1289,15 +1327,14 @@ private fun ActiveOverridesSheet(
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         Text(
-                            text =
-                                if (automation.type == AutomationType.MODE) "Mode" else "Routine",
+                            text = stringResource(if (automation.type == AutomationType.MODE) StringsR.string.list_type_mode else StringsR.string.list_type_routine),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontFamily = NothingFonts.mono(),
                         )
                     }
                     NothingCompactPillButton(
-                        text = "End now",
+                        text = stringResource(StringsR.string.list_end_now),
                         onClick = { onEndNow(automation) },
                     )
                 }
@@ -1326,20 +1363,21 @@ private fun ModeTile(
     onRun: () -> Unit = {},
 ) {
     var menuOpen by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     val units = rememberUnits()
     val appLabel = rememberAppLabelResolver()
     val picture = rememberModePicture(automation.pictureUri, maxDim = 160)
-    val trigger = triggerDescription(automation.trigger, units, appLabel)
+    val trigger = localizedTriggerDescription(context, automation.trigger, units, appLabel)
     val paused = (automation.pausedUntilMillis ?: 0L) > System.currentTimeMillis()
     val needsSetup = automation.status == AutomationStatus.NEEDS_REVIEW || automation.status == AutomationStatus.PENDING_APPROVAL
     val status = when {
-        isActive -> "Active"
-        paused -> "Paused"
-        needsSetup -> "Needs setup"
-        isFiringSoon && nextFireAt != null -> "Starts ${units.formatTimestamp(nextFireAt)}"
-        else -> "${automation.actions.size} act - P${automation.priority}"
+        isActive -> stringResource(StringsR.string.list_filter_active)
+        paused -> stringResource(StringsR.string.list_filter_paused)
+        needsSetup -> stringResource(StringsR.string.req_setup)
+        isFiringSoon && nextFireAt != null -> stringResource(StringsR.string.list_starts_at, units.formatTimestamp(nextFireAt))
+        else -> stringResource(StringsR.string.list_actions_priority, automation.actions.size, automation.priority)
     }
-    val name = automation.name.ifBlank { "Untitled" }
+    val name = automation.name.ifBlank { stringResource(StringsR.string.state_untitled) }
 
     val icon: @Composable () -> Unit = {
         NothingIconCircle(size = 32f) {
@@ -1360,7 +1398,7 @@ private fun ModeTile(
     val run: @Composable () -> Unit = {
         NothingCircleIconButton(
             icon = ImageVector.vectorResource(if (isActive) R.drawable.showcase_stop else R.drawable.showcase_play),
-            contentDescription = if (isActive) "End and restore $name" else "Start $name",
+            contentDescription = stringResource(if (isActive) StringsR.string.list_end_and_restore_cd else StringsR.string.list_start_cd, name),
             onClick = onRun,
             sizeDp = 30f,
             subtle = true,
@@ -1378,7 +1416,7 @@ private fun ModeTile(
             Box {
                 Icon(
                     imageVector = ImageVector.vectorResource(R.drawable.showcase_more),
-                    contentDescription = "More options for $name",
+                    contentDescription = stringResource(StringsR.string.list_more_options_cd, name),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(24.dp).clip(CircleShape).clickable { menuOpen = true }.padding(4.dp),
                 )
@@ -1389,20 +1427,20 @@ private fun ModeTile(
                     }
                     NothingPopoverLabel(name)
                     NothingPopoverItem(
-                        if (isActive) "End & restore" else "Start now",
+                        stringResource(if (isActive) StringsR.string.list_end_and_restore else StringsR.string.list_start_now),
                         { choose(onRun) },
                         ImageVector.vectorResource(if (isActive) R.drawable.showcase_stop else R.drawable.showcase_play),
                     )
-                    NothingPopoverItem("Open overview", { choose(onClick) }, ImageVector.vectorResource(R.drawable.showcase_layers))
-                    NothingPopoverItem("Visual flow", { choose(onFlow) }, ImageVector.vectorResource(R.drawable.showcase_flow))
+                    NothingPopoverItem(stringResource(StringsR.string.list_open_overview), { choose(onClick) }, ImageVector.vectorResource(R.drawable.showcase_layers))
+                    NothingPopoverItem(stringResource(StringsR.string.list_visual_flow), { choose(onFlow) }, ImageVector.vectorResource(R.drawable.showcase_flow))
                     NothingPopoverItem(
-                        if (isPinned) "Unpin deck" else "Pin to deck",
+                        stringResource(if (isPinned) StringsR.string.list_unpin_deck else StringsR.string.list_pin_deck),
                         { choose(onTogglePin) },
                         ImageVector.vectorResource(R.drawable.showcase_deck),
                     )
-                    NothingPopoverItem("Duplicate", { choose(onDuplicate) }, ImageVector.vectorResource(R.drawable.showcase_copy))
+                    NothingPopoverItem(stringResource(StringsR.string.list_duplicate), { choose(onDuplicate) }, ImageVector.vectorResource(R.drawable.showcase_copy))
                     NothingDivider()
-                    NothingPopoverItem("Delete", { choose(onDelete) }, ImageVector.vectorResource(R.drawable.showcase_trash), danger = true)
+                    NothingPopoverItem(stringResource(StringsR.string.action_delete), { choose(onDelete) }, ImageVector.vectorResource(R.drawable.showcase_trash), danger = true)
                 }
             }
         }
@@ -1514,7 +1552,7 @@ internal fun SelectionIndicator(isSelected: Boolean) {
         if (isSelected) {
             Icon(
                 imageVector = ImageVector.vectorResource(R.drawable.showcase_check),
-                contentDescription = "Selected",
+                contentDescription = stringResource(StringsR.string.list_selected),
                 tint = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.size(14.dp),
             )
@@ -1544,15 +1582,15 @@ private fun MultiSelectBottomBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "$count SEL",
+                text = stringResource(StringsR.string.list_sel_count, count),
                 fontFamily = NothingFonts.mono(),
                 fontSize = 10.sp,
                 modifier = Modifier.weight(1f),
             )
-            NothingCompactPillButton("Arm", onEnable, Modifier.weight(1f), enabled = count > 0, horizontalPadding = 6.dp)
-            NothingCompactPillButton("Off", onDisable, Modifier.weight(1f), enabled = count > 0, horizontalPadding = 6.dp)
-            NothingCompactPillButton("Del", onDelete, Modifier.weight(1f), enabled = count > 0, danger = true, horizontalPadding = 6.dp)
-            NothingCompactPillButton("Done", onDone, Modifier.weight(1.15f), active = true, horizontalPadding = 6.dp)
+            NothingCompactPillButton(stringResource(StringsR.string.list_bulk_arm), onEnable, Modifier.weight(1f), enabled = count > 0, horizontalPadding = 6.dp)
+            NothingCompactPillButton(stringResource(StringsR.string.state_off), onDisable, Modifier.weight(1f), enabled = count > 0, horizontalPadding = 6.dp)
+            NothingCompactPillButton(stringResource(StringsR.string.list_bulk_del), onDelete, Modifier.weight(1f), enabled = count > 0, danger = true, horizontalPadding = 6.dp)
+            NothingCompactPillButton(stringResource(StringsR.string.action_done), onDone, Modifier.weight(1.15f), active = true, horizontalPadding = 6.dp)
         }
     }
 }

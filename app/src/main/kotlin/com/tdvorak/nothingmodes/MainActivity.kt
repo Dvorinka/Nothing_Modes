@@ -1,6 +1,11 @@
 package com.tdvorak.nothingmodes
 
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import android.content.Context
 import android.content.Intent
+import com.tdvorak.nothingmodes.strings.AppLocales
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
@@ -51,6 +56,10 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var automationStore: AutomationStore
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocales.wrapContext(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         importDesignIntent(intent)
@@ -90,12 +99,14 @@ class MainActivity : ComponentActivity() {
                     val canInstall = updateViewModel.hasInstallPermission()
                     AlertDialog(
                         onDismissRequest = { updateDismissed = true },
-                        title = { Text("Update available") },
+                        title = { Text(stringResource(StringsR.string.update_available_title)) },
                         text = {
                             Text(
-                                "Nothing Modes ${updateInfo?.displayVersion} is available.\n\n" +
+                                stringResource(StringsR.string.update_body_version, updateInfo?.displayVersion.orEmpty()) + "\n\n" +
                                     (updateInfo?.releaseNotes?.takeIf { it.isNotBlank() }?.let { "$it\n\n" } ?: "") +
-                                    if (canInstall) "Your automations and settings will be kept." else "Install permission is required to update.",
+                                    stringResource(
+                                        if (canInstall) StringsR.string.update_kept_note else StringsR.string.settings_install_perm_req,
+                                    ),
                             )
                         },
                         confirmButton = {
@@ -109,12 +120,12 @@ class MainActivity : ComponentActivity() {
                                     }
                                 },
                             ) {
-                                Text(if (canInstall) "Download" else "Open settings")
+                                Text(stringResource(if (canInstall) StringsR.string.action_download else StringsR.string.action_open_settings))
                             }
                         },
                         dismissButton = {
                             TextButton(onClick = { updateDismissed = true }) {
-                                Text("Later")
+                                Text(stringResource(StringsR.string.action_later))
                             }
                         },
                     )
@@ -129,13 +140,12 @@ class MainActivity : ComponentActivity() {
                 if (crashPrompt) {
                     AlertDialog(
                         onDismissRequest = { crashPrompt = false },
-                        title = { Text("Nothing Modes crashed") },
+                        title = { Text(stringResource(StringsR.string.crash_title)) },
                         text = {
                             Text(
-                                "The app closed unexpectedly last time." +
+                                stringResource(StringsR.string.crash_body) +
                                     (crashSummary?.let { "\n\n$it" } ?: "") +
-                                    "\n\nSend an anonymous crash report? " +
-                                    "Only the error and device model are included.",
+                                    "\n\n" + stringResource(StringsR.string.crash_report_question),
                             )
                         },
                         confirmButton = {
@@ -145,7 +155,7 @@ class MainActivity : ComponentActivity() {
                                     CrashReporting.submitPending()
                                 },
                             ) {
-                                Text("Send report")
+                                Text(stringResource(StringsR.string.crash_send_report))
                             }
                         },
                         dismissButton = {
@@ -155,7 +165,7 @@ class MainActivity : ComponentActivity() {
                                     CrashReporting.discardPending()
                                 },
                             ) {
-                                Text("Don't send")
+                                Text(stringResource(StringsR.string.crash_dont_send))
                             }
                         },
                     )
@@ -215,7 +225,7 @@ class MainActivity : ComponentActivity() {
             Toast
                 .makeText(
                     this,
-                    if (name != null) "Glyph design imported as $name" else "Not a glyph design file",
+                    if (name != null) getString(StringsR.string.import_glyph_named, name) else getString(StringsR.string.import_glyph_not_file),
                     Toast.LENGTH_LONG,
                 ).show()
         }
@@ -234,7 +244,7 @@ class MainActivity : ComponentActivity() {
                 Toast
                     .makeText(
                         this,
-                        if (name != null) "Glyph design imported as $name" else "Not a glyph design file",
+                        if (name != null) getString(StringsR.string.import_glyph_named, name) else getString(StringsR.string.import_glyph_not_file),
                         Toast.LENGTH_LONG,
                     ).show()
             }
@@ -260,7 +270,7 @@ class MainActivity : ComponentActivity() {
             return
         }
 
-        Toast.makeText(this, "Nothing to import in shared text", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, getString(StringsR.string.share_nothing_to_import), Toast.LENGTH_SHORT).show()
     }
 
     private fun importMuseumPost(postId: Long) {
@@ -270,9 +280,9 @@ class MainActivity : ComponentActivity() {
                 .makeText(
                     this@MainActivity,
                     if (name != null) {
-                        "Glyph design imported as $name"
+                        getString(StringsR.string.import_glyph_named, name)
                     } else {
-                        "Could not import that Glyph Museum post"
+                        getString(StringsR.string.import_glyph_museum_failed)
                     },
                     Toast.LENGTH_LONG,
                 ).show()
@@ -291,7 +301,7 @@ class MainActivity : ComponentActivity() {
                         "glyph" -> {
                             val store = CustomGlyphStore(this@MainActivity)
                             val name = store.import(payload.toString(), id)
-                            if (name != null) "Glyph design imported as $name" else "Invalid glyph design"
+                            if (name != null) getString(StringsR.string.import_glyph_named, name) else getString(StringsR.string.import_glyph_invalid)
                         }
                         else -> {
                             val version =
@@ -301,13 +311,13 @@ class MainActivity : ComponentActivity() {
                             val service = ImportExportService(automationStore, version)
                             val importResult = service.import(payload.toString(), overwrite = true)
                             if (importResult.imported > 0) {
-                                "Imported ${importResult.imported} mode(s)"
+                                resources.getQuantityString(StringsR.plurals.import_modes_count, importResult.imported, importResult.imported)
                             } else {
-                                "Import failed: ${importResult.errors.firstOrNull() ?: "unknown"}"
+                                getString(StringsR.string.import_failed_reason, importResult.errors.firstOrNull() ?: getString(StringsR.string.import_unknown))
                             }
                         }
                     }
-                }.getOrNull() ?: "Could not fetch item from the community library"
+                }.getOrNull() ?: getString(StringsR.string.import_fetch_failed)
 
             Toast.makeText(this@MainActivity, result, Toast.LENGTH_LONG).show()
         }

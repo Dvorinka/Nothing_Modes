@@ -15,6 +15,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import com.tdvorak.nothingmodes.ui.theme.NothingEnumSelector
 import com.tdvorak.nothingmodes.ui.theme.NothingInput
 import com.tdvorak.nothingmodes.ui.theme.NothingSpacing
@@ -39,7 +41,7 @@ fun rememberRefreshRatePresets(): List<Pair<String, Int>> {
             } else {
                 null
             } ?: fallbackRates
-        rates.map { "$it Hz" to it }
+        rates.map { context.getString(StringsR.string.refresh_hz, it) to it }
     }
 }
 
@@ -49,14 +51,14 @@ fun RefreshRateSelector(
     onChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val customLabel = "Custom"
+    val customLabel = stringResource(StringsR.string.cfg_custom)
     val presets = rememberRefreshRatePresets()
     val selected = presets.firstOrNull { it.second == hz }?.first ?: customLabel
     var customHz by remember(hz) { mutableStateOf(hz.toString()) }
 
     Column(modifier = modifier) {
         NothingEnumSelector(
-            label = "Refresh rate",
+            label = stringResource(StringsR.string.act_label_refresh_rate),
             value = selected,
             options = presets.map { it.first } + customLabel,
             onSelect = { label ->
@@ -71,7 +73,7 @@ fun RefreshRateSelector(
                     customHz = it
                     it.toIntOrNull()?.let { v -> onChange(v) }
                 },
-                label = "Custom Hz",
+                label = stringResource(StringsR.string.refresh_custom_hz),
                 modifier = Modifier.fillMaxWidth(),
             )
         }

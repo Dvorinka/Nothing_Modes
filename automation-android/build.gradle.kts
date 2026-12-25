@@ -25,6 +25,7 @@ kotlin {
 
 dependencies {
     implementation(project(":engine-core"))
+    implementation(project(":strings"))
     implementation(project(":core-shizuku"))
     implementation(project(":device-tools"))
     implementation(project(":data"))

@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.tdvorak.nothingmodes.data.community.CommunityApi
@@ -36,6 +37,7 @@ import com.tdvorak.nothingmodes.nothing.CustomGlyphStore
 import com.tdvorak.nothingmodes.nothing.GlyphFrameCodec
 import com.tdvorak.nothingmodes.nothing.GlyphIconLibrary
 import com.tdvorak.nothingmodes.nothing.GlyphMuseumPresets
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import com.tdvorak.nothingmodes.ui.theme.NothingFonts
 import com.tdvorak.nothingmodes.ui.theme.NothingInput
 import com.tdvorak.nothingmodes.ui.theme.NothingRedDot
@@ -47,21 +49,23 @@ import kotlinx.coroutines.launch
 private sealed class IconOption {
     abstract val key: String
     abstract val title: String
-    abstract val subtitle: String
+    abstract fun subtitle(context: Context): String
 
     data class Preset(
         val info: GlyphMuseumPresets.Info,
     ) : IconOption() {
         override val key: String get() = info.key
         override val title: String get() = info.title
-        override val subtitle: String
-            get() =
-                buildString {
-                    append("Glyph Museum")
-                    info.author?.let { append(" · $it") }
-                    append(" · ${info.gridSize}×${info.gridSize}")
-                    if (info.frameCount > 1) append(" · ${info.frameCount} frames")
+        override fun subtitle(context: Context): String =
+            buildString {
+                append(context.getString(StringsR.string.glyph_prev_museum))
+                info.author?.let { append(" · $it") }
+                append(" · ${info.gridSize}×${info.gridSize}")
+                if (info.frameCount > 1) {
+                    append(" · ")
+                    append(context.resources.getQuantityString(StringsR.plurals.glyph_pick_n_frames, info.frameCount, info.frameCount))
                 }
+            }
     }
 
     /** A bundled icon from [GlyphIconLibrary] — rendered on-device, no emoji shown. */
@@ -70,15 +74,14 @@ private sealed class IconOption {
     ) : IconOption() {
         override val title: String
             get() = key.replace('_', ' ').replaceFirstChar { it.uppercase() }
-        override val subtitle: String
-            get() = "Standard icon"
+        override fun subtitle(context: Context): String = context.getString(StringsR.string.glyph_pick_standard)
     }
 
     data class Custom(
         override val key: String,
     ) : IconOption() {
         override val title: String get() = key
-        override val subtitle: String get() = "Custom"
+        override fun subtitle(context: Context): String = context.getString(StringsR.string.glyph_pick_custom)
     }
 
     /** A glyph published on the community library — imported on first use. */
@@ -87,12 +90,11 @@ private sealed class IconOption {
     ) : IconOption() {
         override val key: String get() = "community:${item.id}"
         override val title: String get() = item.title
-        override val subtitle: String
-            get() =
-                buildString {
-                    append("Community · @").append(item.handle)
-                    if (item.summary.isNotBlank()) append(" · ").append(item.summary)
-                }
+        override fun subtitle(context: Context): String =
+            buildString {
+                append(context.getString(StringsR.string.glyph_pick_community_prefix, item.handle))
+                if (item.summary.isNotBlank()) append(" · ").append(item.summary)
+            }
     }
 }
 
@@ -128,7 +130,7 @@ fun GlyphIconPickerDialog(
             } else {
                 options.filter {
                     it.title.contains(query, ignoreCase = true) ||
-                        it.subtitle.contains(query, ignoreCase = true) ||
+                        it.subtitle(context).contains(query, ignoreCase = true) ||
                         it.key.contains(query, ignoreCase = true)
                 }
             }
@@ -157,7 +159,7 @@ fun GlyphIconPickerDialog(
                         .padding(NothingSpacing.md),
             ) {
                 Text(
-                    text = "Choose icon",
+                    text = stringResource(StringsR.string.glyph_pick_choose_icon),
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     fontFamily = NothingFonts.sans(),
@@ -168,8 +170,8 @@ fun GlyphIconPickerDialog(
                 NothingInput(
                     value = query,
                     onValueChange = { query = it },
-                    label = "Search",
-                    placeholder = "Search icons, presets, or creators...",
+                    label = stringResource(StringsR.string.action_search),
+                    placeholder = stringResource(StringsR.string.glyph_pick_search_ph),
                     modifier = Modifier.fillMaxWidth(),
                 )
 
@@ -253,7 +255,7 @@ private fun GlyphIconRow(
                 fontFamily = NothingFonts.sans(),
             )
             Text(
-                text = if (busy) "Importing..." else option.subtitle,
+                text = if (busy) stringResource(StringsR.string.glyph_pick_importing) else option.subtitle(context),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = NothingFonts.mono(),
@@ -305,14 +307,19 @@ fun GlyphIconField(
     val context = LocalContext.current
     val title = glyphIconTitle(context, value)
     val subtitle =
-        remember(value) {
-            GlyphMuseumPresets(context).info(value)?.let { "Glyph Museum - ${it.author ?: "unknown"}" }
-                ?: if (value in GlyphIconLibrary.names) "Standard icon" else "Custom glyph"
+        remember(value, context) {
+            GlyphMuseumPresets(context).info(value)?.let {
+                context.getString(
+                    StringsR.string.glyph_pick_museum_author,
+                    it.author ?: context.getString(StringsR.string.state_unknown),
+                )
+            }
+                ?: context.getString(if (value in GlyphIconLibrary.names) StringsR.string.glyph_pick_standard else StringsR.string.glyph_pick_custom_glyph)
         }
 
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
-            text = "ICON",
+            text = stringResource(StringsR.string.glyph_pick_icon_label),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontFamily = NothingFonts.mono(),
@@ -350,7 +357,7 @@ fun GlyphIconField(
                     )
                 }
                 Text(
-                    text = "[OPEN]",
+                    text = stringResource(StringsR.string.glyph_pick_open_bracket),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = NothingFonts.mono(),

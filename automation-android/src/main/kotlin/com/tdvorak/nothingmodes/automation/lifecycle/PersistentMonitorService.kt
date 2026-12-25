@@ -1,5 +1,6 @@
 package com.tdvorak.nothingmodes.automation.lifecycle
 
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import android.annotation.SuppressLint
 import android.app.Service
 import android.content.BroadcastReceiver
@@ -658,10 +659,10 @@ class PersistentMonitorService : Service() {
                 android.app
                     .NotificationChannel(
                         CHANNEL_ID,
-                        "Background triggers",
+                        getString(StringsR.string.svc_channel_triggers),
                         android.app.NotificationManager.IMPORTANCE_LOW,
                     ).apply {
-                        description = "Keeps saved triggers running so your modes can fire"
+                        description = getString(StringsR.string.svc_channel_triggers_desc)
                     }
             getSystemService(android.app.NotificationManager::class.java).createNotificationChannel(channel)
         }
@@ -682,13 +683,13 @@ class PersistentMonitorService : Service() {
         // plain Android app gets (#77).
         val text =
             when {
-                activeNames.isEmpty() -> "Watching your saved triggers"
-                activeNames.size == 1 -> "${activeNames.single()} active"
-                else -> "${activeNames.first()} + ${activeNames.size - 1} more active"
+                activeNames.isEmpty() -> getString(StringsR.string.svc_watching_triggers)
+                activeNames.size == 1 -> getString(StringsR.string.svc_mode_active, activeNames.single())
+                else -> getString(StringsR.string.svc_modes_active_more, activeNames.first(), activeNames.size - 1)
             }
         return NotificationCompat
             .Builder(this, CHANNEL_ID)
-            .setContentTitle("Nothing Modes")
+            .setContentTitle(getString(StringsR.string.app_name))
             .setContentText(text)
             .setSmallIcon(R.drawable.ic_notification)
             .setPriority(NotificationCompat.PRIORITY_LOW)

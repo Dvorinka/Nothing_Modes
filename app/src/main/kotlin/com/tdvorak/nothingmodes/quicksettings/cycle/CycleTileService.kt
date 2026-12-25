@@ -1,5 +1,6 @@
 package com.tdvorak.nothingmodes.quicksettings.cycle
 
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Intent
@@ -65,7 +66,7 @@ abstract class CycleTileService : TileService() {
                 launchAndCollapse(
                     Intent(this@CycleTileService, TileConfigActivity::class.java)
                         .putExtra(TileConfigActivity.EXTRA_KEY, storageKey)
-                        .putExtra(TileConfigActivity.EXTRA_TITLE, "Custom tile $slot"),
+                        .putExtra(TileConfigActivity.EXTRA_TITLE, getString(StringsR.string.qs_custom_tile_n, slot)),
                 )
                 return@launch
             }
@@ -82,8 +83,8 @@ abstract class CycleTileService : TileService() {
             lastError =
                 when (result) {
                     is ControllerResult.Failure -> result.reason
-                    is ControllerResult.PermissionRequired -> "Needs permission"
-                    is ControllerResult.Unsupported -> "Not supported"
+                    is ControllerResult.PermissionRequired -> getString(StringsR.string.qs_needs_permission)
+                    is ControllerResult.Unsupported -> getString(StringsR.string.ct_not_supported)
                     else -> null
                 }
             // Nothing OS hides tile labels — the toast is the only visible
@@ -93,10 +94,10 @@ abstract class CycleTileService : TileService() {
                     this@CycleTileService,
                     when (result) {
                         is ControllerResult.Success ->
-                            "${action.label}: ${action.describe(this@CycleTileService, advance.applied ?: "")}"
-                        is ControllerResult.PermissionRequired -> "${action.label}: needs permission"
-                        is ControllerResult.Unsupported -> "${action.label}: not supported here"
-                        is ControllerResult.Failure -> "${action.label}: ${result.reason}"
+                            getString(StringsR.string.ct_toast_success, action.localizedLabel(this@CycleTileService), action.describe(this@CycleTileService, advance.applied ?: ""))
+                        is ControllerResult.PermissionRequired -> getString(StringsR.string.ct_toast_needs_permission, action.localizedLabel(this@CycleTileService))
+                        is ControllerResult.Unsupported -> getString(StringsR.string.ct_toast_unsupported, action.localizedLabel(this@CycleTileService))
+                        is ControllerResult.Failure -> getString(StringsR.string.ct_toast_failure, action.localizedLabel(this@CycleTileService), result.reason)
                     },
                     Toast.LENGTH_SHORT,
                 ).show()
@@ -109,14 +110,14 @@ abstract class CycleTileService : TileService() {
         val spec = spec()
         val action = spec?.let { CycleActions.byId(it.actionId) }
         if (spec == null || action == null) {
-            tile.label = "Custom tile $slot"
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) tile.subtitle = "Tap to set up"
+            tile.label = getString(StringsR.string.qs_custom_tile_n, slot)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) tile.subtitle = getString(StringsR.string.ct_tap_setup)
             tile.state = Tile.STATE_INACTIVE
             tile.updateTile()
             return
         }
 
-        tile.label = action.label
+        tile.label = action.localizedLabel(this)
         tile.icon = Icon.createWithResource(this, action.iconRes)
         val missingPermission = action.permissionFix(this) != null
         val steps =
@@ -136,14 +137,14 @@ abstract class CycleTileService : TileService() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             tile.subtitle =
                 when {
-                    missingPermission -> "Needs permission"
-                    lastError != null -> "Failed"
+                    missingPermission -> getString(StringsR.string.qs_needs_permission)
+                    lastError != null -> getString(StringsR.string.ct_failed)
                     action.showsNext -> {
                         val next = CycleEngine.nextValue(current, steps)
-                        if (next != null) "Next: ${action.describe(this, next)}" else "Nothing to run"
+                        if (next != null) getString(StringsR.string.ct_next, action.describe(this, next)) else getString(StringsR.string.ct_nothing_to_run)
                     }
                     current != null -> action.describe(this, current)
-                    else -> steps.joinToString(" › ") { action.format(it) }
+                    else -> steps.joinToString(" › ") { action.localizedFormat(this, it) }
                 }
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {

@@ -13,11 +13,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import android.content.Context
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tdvorak.nothingmodes.engine.runtime.AutomationStore
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import com.tdvorak.nothingmodes.ui.theme.NothingCard
 import com.tdvorak.nothingmodes.ui.theme.NothingCardLarge
 import com.tdvorak.nothingmodes.ui.theme.NothingColors
@@ -30,6 +33,7 @@ import com.tdvorak.nothingmodes.ui.theme.NothingTag
 import com.tdvorak.nothingmodes.ui.theme.NothingTopBar
 import com.tdvorak.nothingmodes.ui.util.defaultTimeZone
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -40,9 +44,10 @@ import kotlinx.coroutines.launch
 class GuideViewModel
     @Inject
     constructor(
+        @ApplicationContext context: Context,
         private val store: AutomationStore,
     ) : ViewModel() {
-        val starters: List<StarterMode> = starterModes(defaultTimeZone())
+        val starters: List<StarterMode> = starterModes(defaultTimeZone(), context)
 
         private val _installed = MutableStateFlow<Set<String>>(emptySet())
         val installed: StateFlow<Set<String>> = _installed.asStateFlow()
@@ -82,7 +87,7 @@ fun GuideScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             NothingTopBar(
-                title = "Guide",
+                title = stringResource(StringsR.string.guide_title),
                 onBack = onBack,
             )
         },
@@ -97,161 +102,101 @@ fun GuideScreen(
         ) {
             Spacer(modifier = Modifier.height(NothingSpacing.xl))
 
-            NothingSectionHeader(text = "How modes work")
+            NothingSectionHeader(text = stringResource(StringsR.string.guide_sec_how))
             NothingCardLarge {
                 GuideRow(
-                    label = "TRIGGER",
-                    description = "What starts it - time, a time window, Wi-Fi, Bluetooth, charging, a notification, an app opening, or Manual. A mode with a state or time-window trigger can end itself; a routine fires once.",
+                    label = stringResource(StringsR.string.guide_row_trigger),
+                    description = stringResource(StringsR.string.guide_row_trigger_desc),
                 )
                 GuideRow(
-                    label = "CONDITION",
-                    description = "Optional extra checks. The mode runs only when the trigger fires AND every condition agrees.",
+                    label = stringResource(StringsR.string.guide_row_cond),
+                    description = stringResource(StringsR.string.guide_row_cond_desc),
                 )
                 GuideRow(
-                    label = "ACTION",
-                    description = "What happens - DND, ringer, brightness, screen timeout, flashlight, open an app, Glyph animation, and more.",
+                    label = stringResource(StringsR.string.guide_row_action),
+                    description = stringResource(StringsR.string.guide_row_action_desc),
                 )
                 GuideRow(
-                    label = "ON END",
-                    description = "For lifecycle modes: restore the settings that were changed, or run extra end steps. Routines don't keep state, so they show no restore loop.",
+                    label = stringResource(StringsR.string.guide_row_on_end),
+                    description = stringResource(StringsR.string.guide_row_on_end_desc),
                 )
             }
 
             Spacer(modifier = Modifier.height(NothingSpacing.xxl))
 
-            NothingSectionHeader(text = "Test the flow before it runs")
+            NothingSectionHeader(text = stringResource(StringsR.string.guide_sec_test))
             NothingCardLarge {
-                GuideStep(
-                    step = 1,
-                    text = "Open any mode or routine and go to Visual Flow (or open the Flow screen). The Tap LED nodes card shows the simulated state.",
-                )
-                GuideStep(
-                    step = 2,
-                    text = "Flip Wi-Fi, Battery or Charging chips to test device conditions. Every node turns green when it passes and red when it fails.",
-                )
-                GuideStep(
-                    step = 3,
-                    text = "For a time-window trigger or condition, the Simulated time chips jump inside the window or outside it. A 22:00-06:50 trigger is red outside that window, and the flow trace stops at the red trigger instead of pretending the steps will apply.",
-                )
-                GuideStep(
-                    step = 4,
-                    text = "Tap Simulate Flow to watch the trace move through Trigger, Only-if gate, Apply, Branch and Restore. The verdict line says exactly what is blocking it right now.",
-                )
-                GuideStep(
-                    step = 5,
-                    text = "Dry run in the builder shows the same check while editing: TRIGGER MET or NOT MET, then PASS/FAIL for each condition and RUN/SKIP for each step.",
-                )
+                GuideStep(step = 1, text = stringResource(StringsR.string.guide_test_1))
+                GuideStep(step = 2, text = stringResource(StringsR.string.guide_test_2))
+                GuideStep(step = 3, text = stringResource(StringsR.string.guide_test_3))
+                GuideStep(step = 4, text = stringResource(StringsR.string.guide_test_4))
+                GuideStep(step = 5, text = stringResource(StringsR.string.guide_test_5))
             }
 
             Spacer(modifier = Modifier.height(NothingSpacing.xxl))
 
-            NothingSectionHeader(text = "Modes vs Routines - Auto and Smart split")
+            NothingSectionHeader(text = stringResource(StringsR.string.guide_sec_types))
             NothingCardLarge {
-                GuideStep(
-                    step = 1,
-                    text = "The type row has Auto, Mode and Routine. Auto follows the shape: a state/window trigger or end actions become a Mode; a one-shot event becomes a Routine. Pick Mode or Routine to override it.",
-                )
-                GuideStep(
-                    step = 2,
-                    text = "When the shape changes, Auto re-detects and explains the choice under the chips.",
-                )
-                GuideStep(
-                    step = 3,
-                    text = "Smart split looks for reusable steps in modes or longer routines and offers Split into routine. It saves the steps as a Routine and replaces them here with one Run routine step, so every other mode can call it.",
-                )
-                GuideStep(
-                    step = 4,
-                    text = "The same Smart split card appears on a saved automation's Overview so existing modes can be split without opening the builder.",
-                )
+                GuideStep(step = 1, text = stringResource(StringsR.string.guide_types_1))
+                GuideStep(step = 2, text = stringResource(StringsR.string.guide_types_2))
+                GuideStep(step = 3, text = stringResource(StringsR.string.guide_types_3))
+                GuideStep(step = 4, text = stringResource(StringsR.string.guide_types_4))
             }
 
             Spacer(modifier = Modifier.height(NothingSpacing.xxl))
 
-            NothingSectionHeader(text = "Notifications - quick controls, not noise")
+            NothingSectionHeader(text = stringResource(StringsR.string.guide_sec_notifs))
             NothingCardLarge {
-                GuideStep(
-                    step = 1,
-                    text = "By default a run posts only quick controls: a quiet card with Pause, Stop and End now. There is no 'Mode ran' pop-up to dismiss.",
-                )
-                GuideStep(
-                    step = 2,
-                    text = "While a mode is active, the card stays ongoing with a timer; Pause on the card lets you enter minutes or leave blank for the rest of today.",
-                )
-                GuideStep(
-                    step = 3,
-                    text = "Want more? Open Settings > Default notifications, or a mode's notification editor, and add Early, On start or On end. Adding a rule to a mode overrides the default; remove Controls to silence it completely.",
-                )
+                GuideStep(step = 1, text = stringResource(StringsR.string.guide_notifs_1))
+                GuideStep(step = 2, text = stringResource(StringsR.string.guide_notifs_2))
+                GuideStep(step = 3, text = stringResource(StringsR.string.guide_notifs_3))
             }
 
             Spacer(modifier = Modifier.height(NothingSpacing.xxl))
 
-            NothingSectionHeader(text = "Quick Settings & home widgets")
+            NothingSectionHeader(text = stringResource(StringsR.string.guide_sec_qs))
             NothingCardLarge {
-                GuideStep(
-                    step = 1,
-                    text = "Quick settings screen: add built-in tiles (Ultra dim, Screen timeout, Brightness) or create a custom tile for any cycle action - DND, Scene, Media volume, Glyph (on Glyph phones), or a mode runner.",
-                )
-                GuideStep(
-                    step = 2,
-                    text = "Hold any tile in the system shade to open its small edit menu. Toggle steps, Save, Reset, open the full editor, Add to Quick Settings or pin a matching home widget right there.",
-                )
-                GuideStep(
-                    step = 3,
-                    text = "Home widgets: Quick actions (run armed modes), Cycle control (pick any action and steps), Ultra dim, Screen timeout and Brightness. Each shows the current value and what the next tap does.",
-                )
-                GuideStep(
-                    step = 4,
-                    text = "Pin from Quick settings > Home screen. If your launcher doesn't support one-tap pinning, the app tells you to add the widget from the home screen widget picker.",
-                )
+                GuideStep(step = 1, text = stringResource(StringsR.string.guide_qs_1))
+                GuideStep(step = 2, text = stringResource(StringsR.string.guide_qs_2))
+                GuideStep(step = 3, text = stringResource(StringsR.string.guide_qs_3))
+                GuideStep(step = 4, text = stringResource(StringsR.string.guide_qs_4))
             }
 
             Spacer(modifier = Modifier.height(NothingSpacing.xxl))
 
-            NothingSectionHeader(text = "What works on your phone")
+            NothingSectionHeader(text = stringResource(StringsR.string.guide_sec_works))
             NothingCard {
                 NothingListRow(
-                    title = "Never needs setup",
-                    subtitle = "Modes you run by hand and Quick Settings tiles. Flip the toggle, done.",
+                    title = stringResource(StringsR.string.guide_works_1_title),
+                    subtitle = stringResource(StringsR.string.guide_works_1_sub),
                 )
                 NothingListRow(
-                    title = "Needs a one-time permission",
-                    subtitle = "DND, brightness, screen timeout, ringer volume. Granted in Settings > Setup Guide.",
+                    title = stringResource(StringsR.string.guide_works_2_title),
+                    subtitle = stringResource(StringsR.string.guide_works_2_sub),
                 )
                 NothingListRow(
-                    title = "Needs Shizuku (optional)",
-                    subtitle = "Dark mode, mobile data, Wi-Fi and Bluetooth toggles - things Android blocks for normal apps. Shizuku is a free companion app; skip it if you don't need those.",
+                    title = stringResource(StringsR.string.guide_works_3_title),
+                    subtitle = stringResource(StringsR.string.guide_works_3_sub),
                 )
                 NothingListRow(
-                    title = "Glyph & Light-Stripe - hardware-gated",
-                    subtitle = "The Glyph tab, Glyph Preview, Glyph cycle action and the Light-Stripe Zone Editor only appear on phones with those lights. The zone editor is hidden unless the phone has a light stripe; matrix phones get the matrix controls instead.",
+                    title = stringResource(StringsR.string.guide_works_4_title),
+                    subtitle = stringResource(StringsR.string.guide_works_4_sub),
                 )
             }
 
             Spacer(modifier = Modifier.height(NothingSpacing.xxl))
 
-            NothingSectionHeader(text = "Your first mode in 4 steps")
+            NothingSectionHeader(text = stringResource(StringsR.string.guide_sec_first))
             NothingCardLarge {
-                GuideStep(
-                    step = 1,
-                    text = "A fresh install already includes Try it now. You can also install it from the list below.",
-                )
-                GuideStep(
-                    step = 2,
-                    text = "Open it. The trigger is Manual, so it runs only when you tap Run.",
-                )
-                GuideStep(
-                    step = 3,
-                    text = "It shows a toast and vibrates. No Shizuku, location, SMS, or accessibility.",
-                )
-                GuideStep(
-                    step = 4,
-                    text = "On the home screen, tap Run on the Try it now card.",
-                )
+                GuideStep(step = 1, text = stringResource(StringsR.string.guide_first_1))
+                GuideStep(step = 2, text = stringResource(StringsR.string.guide_first_2))
+                GuideStep(step = 3, text = stringResource(StringsR.string.guide_first_3))
+                GuideStep(step = 4, text = stringResource(StringsR.string.guide_first_4))
             }
 
             Spacer(modifier = Modifier.height(NothingSpacing.xxl))
 
-            NothingSectionHeader(text = "Starter modes - tap to install")
+            NothingSectionHeader(text = stringResource(StringsR.string.guide_sec_starters))
             NothingCard {
                 viewModel.starters.forEach { starter ->
                     val isInstalled = starter.automation.id.value in installed
@@ -261,7 +206,7 @@ fun GuideScreen(
                         onClick = if (isInstalled) null else ({ viewModel.install(starter.automation.id.value) }),
                         trailing = {
                             NothingTag(
-                                text = if (isInstalled) "Installed" else "Install",
+                                text = stringResource(if (isInstalled) StringsR.string.guide_installed else StringsR.string.guide_install),
                                 active = isInstalled,
                             )
                         },
@@ -271,23 +216,23 @@ fun GuideScreen(
 
             Spacer(modifier = Modifier.height(NothingSpacing.xxl))
 
-            NothingSectionHeader(text = "Where things live")
+            NothingSectionHeader(text = stringResource(StringsR.string.guide_sec_where))
             NothingCard {
                 NothingListRow(
-                    title = "Templates",
-                    subtitle = "Prebuilt modes to install with one tap - Studio > Templates.",
+                    title = stringResource(StringsR.string.screen_templates),
+                    subtitle = stringResource(StringsR.string.guide_where_templates_sub),
                 )
                 NothingListRow(
-                    title = "Activity log",
-                    subtitle = "Execution history and notification events - Activity tab in the bottom dock.",
+                    title = stringResource(StringsR.string.guide_where_activity_title),
+                    subtitle = stringResource(StringsR.string.guide_where_activity_sub),
                 )
                 NothingListRow(
-                    title = "Setup Guide",
-                    subtitle = "Permissions and Shizuku status - Settings > Setup Guide.",
+                    title = stringResource(StringsR.string.guide_where_setup_title),
+                    subtitle = stringResource(StringsR.string.guide_where_setup_sub),
                 )
                 NothingListRow(
-                    title = "Quick settings",
-                    subtitle = "Tiles, the long-press edit menu and home widgets - Settings > Quick settings.",
+                    title = stringResource(StringsR.string.guide_where_qs_title),
+                    subtitle = stringResource(StringsR.string.guide_where_qs_sub),
                 )
             }
 

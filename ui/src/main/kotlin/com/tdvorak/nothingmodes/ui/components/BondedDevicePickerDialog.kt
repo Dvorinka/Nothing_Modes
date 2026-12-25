@@ -8,6 +8,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import com.tdvorak.nothingmodes.ui.theme.NothingFonts
 import com.tdvorak.nothingmodes.ui.theme.NothingListRow
 
@@ -49,20 +51,20 @@ fun BondedDevicePickerDialog(
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text(text = "Paired devices", fontFamily = NothingFonts.mono())
+            Text(text = stringResource(StringsR.string.bonded_title), fontFamily = NothingFonts.mono())
         },
         text = {
             Column {
                 NothingListRow(
-                    title = "Any device",
-                    subtitle = "Matches every Bluetooth device",
+                    title = stringResource(StringsR.string.bonded_any_device),
+                    subtitle = stringResource(StringsR.string.bonded_any_sub),
                     onClick = { onSelect(null, null) },
                 )
                 devicesResult
                     .onSuccess { devices ->
                         if (devices.isEmpty()) {
                             Text(
-                                text = "No paired devices found.",
+                                text = stringResource(StringsR.string.bonded_empty),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontFamily = NothingFonts.mono(),
@@ -81,9 +83,9 @@ fun BondedDevicePickerDialog(
                             text =
                                 when (e) {
                                     is SecurityException ->
-                                        "Bluetooth permission missing — grant nearby-devices access, then reopen this picker."
+                                        stringResource(StringsR.string.bonded_perm_missing)
                                     else ->
-                                        "Couldn't read paired devices — is Bluetooth available on this phone?"
+                                        stringResource(StringsR.string.bonded_read_failed)
                                 },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -93,7 +95,7 @@ fun BondedDevicePickerDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("CANCEL") }
+            TextButton(onClick = onDismiss) { Text(stringResource(StringsR.string.action_cancel)) }
         },
     )
 }

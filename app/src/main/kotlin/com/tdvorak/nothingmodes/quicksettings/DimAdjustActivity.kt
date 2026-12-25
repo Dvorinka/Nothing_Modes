@@ -1,6 +1,10 @@
 package com.tdvorak.nothingmodes.quicksettings
 
+import com.tdvorak.nothingmodes.strings.R as StringsR
+import androidx.compose.ui.res.stringResource
+import android.content.Context
 import android.os.Bundle
+import com.tdvorak.nothingmodes.strings.AppLocales
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.clickable
@@ -48,6 +52,10 @@ import kotlinx.coroutines.launch
  * open so tapping 5 min twice really means 10 min.
  */
 class DimAdjustActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocales.wrapContext(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (UltraDimController.isActive) {
@@ -124,7 +132,7 @@ class DimAdjustActivity : ComponentActivity() {
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
                     Text(
-                        text = "ULTRA DIM",
+                        text = stringResource(StringsR.string.ui_ultra_dim),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontFamily = NothingFonts.mono(),
@@ -136,7 +144,7 @@ class DimAdjustActivity : ComponentActivity() {
                         horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
                     ) {
                         Text(
-                            text = "$percent%",
+                            text = stringResource(StringsR.string.cfg_n_percent, percent),
                             style = MaterialTheme.typography.headlineSmall,
                             color = MaterialTheme.colorScheme.primary,
                             fontFamily = NothingFonts.mono(),
@@ -158,14 +166,14 @@ class DimAdjustActivity : ComponentActivity() {
                         paused -> {
                             Spacer(modifier = Modifier.height(NothingSpacing.sm))
                             Text(
-                                text = "PAUSED · ${formatRemaining(pauseRemaining)} left",
+                                text = stringResource(StringsR.string.dim_paused_left, formatRemaining(pauseRemaining)),
                                 style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.primary,
                                 fontFamily = NothingFonts.mono(),
                             )
                             pauseEndsAt?.let {
                                 Text(
-                                    text = "Back at ${formatClock(it)} · dim returns at $percent%",
+                                    text = stringResource(StringsR.string.dim_back_at, formatClock(it), percent),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -176,10 +184,10 @@ class DimAdjustActivity : ComponentActivity() {
                                 horizontalArrangement = Arrangement.spacedBy(NothingSpacing.xs),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                PauseAdjustButton("-5m", -5, ::refresh, Modifier.weight(1f))
-                                PauseAdjustButton("-1m", -1, ::refresh, Modifier.weight(1f))
-                                PauseAdjustButton("+1m", 1, ::refresh, Modifier.weight(1f))
-                                PauseAdjustButton("+5m", 5, ::refresh, Modifier.weight(1f))
+                                PauseAdjustButton(stringResource(StringsR.string.dim_minus_5m), -5, ::refresh, Modifier.weight(1f))
+                                PauseAdjustButton(stringResource(StringsR.string.dim_minus_1m), -1, ::refresh, Modifier.weight(1f))
+                                PauseAdjustButton(stringResource(StringsR.string.dim_plus_1m), 1, ::refresh, Modifier.weight(1f))
+                                PauseAdjustButton(stringResource(StringsR.string.dim_plus_5m), 5, ::refresh, Modifier.weight(1f))
                             }
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -192,7 +200,7 @@ class DimAdjustActivity : ComponentActivity() {
                                         refresh()
                                     },
                                 ) {
-                                    Text("Resume now")
+                                    Text(stringResource(StringsR.string.dim_resume_now))
                                 }
                                 TextButton(
                                     onClick = {
@@ -200,7 +208,7 @@ class DimAdjustActivity : ComponentActivity() {
                                         finish()
                                     },
                                 ) {
-                                    Text("Turn off")
+                                    Text(stringResource(StringsR.string.dim_turn_off))
                                 }
                             }
                         }
@@ -209,14 +217,14 @@ class DimAdjustActivity : ComponentActivity() {
                             if (secureHidden) {
                                 Spacer(modifier = Modifier.height(NothingSpacing.sm))
                                 Text(
-                                    text = "Hidden while a secure app is in front.",
+                                    text = stringResource(StringsR.string.dim_secure_hidden),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                             Spacer(modifier = Modifier.height(NothingSpacing.sm))
                             Text(
-                                text = "PAUSE — repeated taps stack",
+                                text = stringResource(StringsR.string.dim_pause_stack),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontFamily = NothingFonts.mono(),
@@ -226,9 +234,9 @@ class DimAdjustActivity : ComponentActivity() {
                                 horizontalArrangement = Arrangement.SpaceEvenly,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                PauseButton("1 min", 1, ::refresh)
-                                PauseButton("5 min", 5, ::refresh)
-                                PauseButton("15 min", 15, ::refresh)
+                                PauseButton(stringResource(StringsR.string.cfg_n_min, 1), 1, ::refresh)
+                                PauseButton(stringResource(StringsR.string.cfg_n_min, 5), 5, ::refresh)
+                                PauseButton(stringResource(StringsR.string.cfg_n_min, 15), 15, ::refresh)
                             }
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -244,7 +252,7 @@ class DimAdjustActivity : ComponentActivity() {
                                     },
                                     enabled = baseline > 0 && baseline != UltraDimController.percent,
                                 ) {
-                                    Text("Reset to $baseline%")
+                                    Text(stringResource(StringsR.string.dim_reset_to, baseline))
                                 }
                                 TextButton(
                                     onClick = {
@@ -252,7 +260,7 @@ class DimAdjustActivity : ComponentActivity() {
                                         finish()
                                     },
                                 ) {
-                                    Text("Turn off")
+                                    Text(stringResource(StringsR.string.dim_turn_off))
                                 }
                             }
                         }
@@ -269,7 +277,7 @@ class DimAdjustActivity : ComponentActivity() {
                                         finish()
                                     },
                                 ) {
-                                    Text("Turn on · $percent%")
+                                    Text(stringResource(StringsR.string.dim_turn_on, percent))
                                 }
                             }
                         }

@@ -58,6 +58,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -75,6 +77,10 @@ import com.tdvorak.nothingmodes.automation.lifecycle.startForegroundServiceSafel
 import com.tdvorak.nothingmodes.automation.quickactions.RunShortcutActivity
 import com.tdvorak.nothingmodes.automation.widget.WidgetRefreshHelper
 import com.tdvorak.nothingmodes.capabilities.CapabilitiesCache
+import com.tdvorak.nothingmodes.capabilities.localizedActionDescription
+import com.tdvorak.nothingmodes.capabilities.localizedOnOff
+import com.tdvorak.nothingmodes.capabilities.localizedRingerMode
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import com.tdvorak.nothingmodes.data.community.CommunityApi
 import com.tdvorak.nothingmodes.engine.model.Action
 import com.tdvorak.nothingmodes.engine.model.Automation
@@ -268,7 +274,7 @@ class AutomationDetailViewModel
         fun pinShortcut() {
             val current = _automation.value ?: return
             if (!ShortcutManagerCompat.isRequestPinShortcutSupported(context)) {
-                Toast.makeText(context, "Your launcher does not support pinned shortcuts", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(StringsR.string.detail_shortcut_unsupported), Toast.LENGTH_SHORT).show()
                 return
             }
             viewModelScope.launch {
@@ -288,8 +294,8 @@ class AutomationDetailViewModel
                 val shortcut =
                     ShortcutInfoCompat
                         .Builder(context, "mode_${current.id.value}")
-                        .setShortLabel(current.name.ifBlank { "Mode" }.take(24))
-                        .setLongLabel("Run ${current.name}".take(48))
+                        .setShortLabel(current.name.ifBlank { context.getString(StringsR.string.state_mode_fallback) }.take(24))
+                        .setLongLabel(context.getString(StringsR.string.detail_shortcut_long_label, current.name).take(48))
                         .setIcon(
                             picture?.let(IconCompat::createWithBitmap)
                                 ?: IconCompat.createWithResource(context, context.applicationInfo.icon),
@@ -424,14 +430,14 @@ class AutomationDetailViewModel
                         Intent(Intent.ACTION_SEND).apply {
                             type = "application/json"
                             putExtra(Intent.EXTRA_STREAM, uri)
-                            putExtra(Intent.EXTRA_SUBJECT, "Nothing Modes automation: ${current.name}")
+                            putExtra(Intent.EXTRA_SUBJECT, context.getString(StringsR.string.detail_share_subject, current.name))
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         }
-                    val chooser = Intent.createChooser(share, "Save or share automation file")
+                    val chooser = Intent.createChooser(share, context.getString(StringsR.string.detail_share_chooser))
                     chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     context.startActivity(chooser)
                 }.onFailure {
-                    Toast.makeText(context, "Share failed: ${it.message}", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(StringsR.string.detail_share_failed, it.message.orEmpty()), Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -497,7 +503,7 @@ class AutomationDetailViewModel
                     }
                 } catch (e: Exception) {
                     _shareResult.value =
-                        CommunityApi.SubmitResult.Failed(e.message ?: "submit failed")
+                        CommunityApi.SubmitResult.Failed(e.message ?: context.getString(StringsR.string.detail_submit_failed))
                 }
                 _sharing.value = false
             }
@@ -510,7 +516,11 @@ class AutomationDetailViewModel
             viewModelScope.launch {
                 runCatching {
                     val routineId = AutomationId("auto-routine-${System.currentTimeMillis()}")
-                    val routineName = "${current.name.ifBlank { "Untitled" }} steps"
+                    val routineName =
+                        context.getString(
+                            StringsR.string.split_steps_name,
+                            current.name.ifBlank { context.getString(StringsR.string.state_untitled) },
+                        )
                     val routine =
                         Automation(
                             id = routineId,
@@ -532,8 +542,8 @@ class AutomationDetailViewModel
                     _automation.value = updated
                     WidgetRefreshHelper.refresh(context)
                     refreshDiagnostics()
-                    onDone("Split into \"$routineName\" — this automation now calls it")
-                }.onFailure { onDone(it.message ?: "Could not split into a routine") }
+                    onDone(context.getString(StringsR.string.detail_split_done, routineName))
+                }.onFailure { onDone(it.message ?: context.getString(StringsR.string.detail_split_failed)) }
             }
         }
 
@@ -559,9 +569,9 @@ class AutomationDetailViewModel
                                 ),
                         )
                 }.onSuccess {
-                    Toast.makeText(context, "Saved to My templates", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(StringsR.string.detail_saved_to_templates), Toast.LENGTH_SHORT).show()
                 }.onFailure {
-                    Toast.makeText(context, "Save failed: ${it.message}", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(StringsR.string.detail_save_failed, it.message.orEmpty()), Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -583,7 +593,7 @@ class AutomationDetailViewModel
                             com.tdvorak.nothingmodes.engine.model.AutomationId(
                                 "${current.id.value}-copy-${System.currentTimeMillis()}",
                             ),
-                        name = "${current.name} (copy)",
+                        name = context.getString(StringsR.string.list_copy_suffix, current.name),
                         enabled = false,
                     )
                 store.save(copy)
@@ -621,7 +631,7 @@ fun AutomationDetailScreen(
     var showConflicts by remember { mutableStateOf(false) }
     var showPauseMenu by remember { mutableStateOf(false) }
     var selectedDetailTab by remember { mutableStateOf(0) }
-    var historyFilter by remember { mutableStateOf("All") }
+    var historyFilter by remember { mutableStateOf("ALL") }
     var overviewScenario by remember { mutableStateOf(CircuitScenario()) }
     var pinned by remember(automation?.id) { mutableStateOf(automation?.let { QuickDeckPrefs.isPinned(context, it.id.value) } ?: false) }
     var reportContext by remember { mutableStateOf<String?>(null) }
@@ -636,13 +646,13 @@ fun AutomationDetailScreen(
                 onBack = onBack,
                 actions =
                     listOf(
-                        TopBarAction("Flow", icon = ImageVector.vectorResource(R.drawable.showcase_flow), inlineIcon = true, onClick = onGraph),
-                        TopBarAction("Edit", onClick = onEdit),
+                        TopBarAction(stringResource(StringsR.string.detail_flow), icon = ImageVector.vectorResource(R.drawable.showcase_flow), inlineIcon = true, onClick = onGraph),
+                        TopBarAction(stringResource(StringsR.string.detail_edit), onClick = onEdit),
                     ),
                 overflowActions =
                     listOf(
                         TopBarAction(
-                            "Dry run check",
+                            stringResource(StringsR.string.detail_dry_run_check),
                             icon = ImageVector.vectorResource(R.drawable.showcase_spark),
                             onClick = {
                                 selectedDetailTab = 0
@@ -650,15 +660,15 @@ fun AutomationDetailScreen(
                             },
                         ),
                         TopBarAction(
-                            "Conflicts & priority",
+                            stringResource(StringsR.string.detail_conflicts_priority),
                             icon = ImageVector.vectorResource(R.drawable.showcase_shield),
                             onClick = { showConflicts = true },
                         ),
-                        TopBarAction("Stop without restoring", enabled = isActive, onClick = viewModel::stop),
-                        TopBarAction("Share", icon = Icons.Filled.Share, onClick = { viewModel.share() }),
-                        TopBarAction("Copy", icon = ImageVector.vectorResource(R.drawable.showcase_copy), onClick = { viewModel.duplicate(onBack) }),
-                        TopBarAction("Home screen", icon = Icons.AutoMirrored.Filled.AddToHomeScreen, onClick = { viewModel.pinShortcut() }),
-                        TopBarAction("Delete", icon = ImageVector.vectorResource(R.drawable.showcase_trash), accent = true, onClick = { confirmDelete = true }),
+                        TopBarAction(stringResource(StringsR.string.detail_stop_no_restore), enabled = isActive, onClick = viewModel::stop),
+                        TopBarAction(stringResource(StringsR.string.list_share), icon = Icons.Filled.Share, onClick = { viewModel.share() }),
+                        TopBarAction(stringResource(StringsR.string.detail_copy), icon = ImageVector.vectorResource(R.drawable.showcase_copy), onClick = { viewModel.duplicate(onBack) }),
+                        TopBarAction(stringResource(StringsR.string.detail_home_screen), icon = Icons.AutoMirrored.Filled.AddToHomeScreen, onClick = { viewModel.pinShortcut() }),
+                        TopBarAction(stringResource(StringsR.string.action_delete), icon = ImageVector.vectorResource(R.drawable.showcase_trash), accent = true, onClick = { confirmDelete = true }),
                     ),
             )
         },
@@ -671,7 +681,7 @@ fun AutomationDetailScreen(
                 verticalArrangement = Arrangement.Center,
             ) {
                 Text(
-                    "Loading…",
+                    stringResource(StringsR.string.detail_loading),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -700,25 +710,29 @@ fun AutomationDetailScreen(
                 val windowProgress = window?.let { activeWindowProgress(it, nowMillis) }
                 val heroReadout =
                     when {
-                        pausedUntil != null -> "${((pausedUntil - nowMillis + 59_999L) / 60_000L).coerceAtLeast(1L)}M"
+                        pausedUntil != null ->
+                            stringResource(
+                                StringsR.string.detail_hero_min_short,
+                                ((pausedUntil - nowMillis + 59_999L) / 60_000L).coerceAtLeast(1L).toInt(),
+                            )
                         isActive && windowProgress != null -> {
                             val minutes = (windowProgress.first + 59L) / 60L
                             "${minutes / 60}:${(minutes % 60).toString().padStart(2, '0')}"
                         }
-                        isActive -> "LIVE"
-                        else -> "OFF"
+                        isActive -> stringResource(StringsR.string.detail_hero_live)
+                        else -> stringResource(StringsR.string.detail_hero_off)
                     }
                 val statusText =
                     when {
-                        !data.enabled -> "Disarmed"
-                        pausedUntil != null -> "Paused"
-                        isActive -> "Active now"
+                        !data.enabled -> stringResource(StringsR.string.detail_status_disarmed)
+                        pausedUntil != null -> stringResource(StringsR.string.detail_status_paused)
+                        isActive -> stringResource(StringsR.string.detail_status_active_now)
                         else ->
                             when (data.status) {
-                                AutomationStatus.ARMED -> "Armed"
-                                AutomationStatus.DISABLED -> "Disarmed"
-                                AutomationStatus.PENDING_APPROVAL -> "Pending review"
-                                AutomationStatus.NEEDS_REVIEW -> "Needs review"
+                                AutomationStatus.ARMED -> stringResource(StringsR.string.detail_status_armed)
+                                AutomationStatus.DISABLED -> stringResource(StringsR.string.detail_status_disarmed)
+                                AutomationStatus.PENDING_APPROVAL -> stringResource(StringsR.string.detail_status_pending_review)
+                                AutomationStatus.NEEDS_REVIEW -> stringResource(StringsR.string.detail_status_needs_review)
                             }
                     }
                 val statusDotColor =
@@ -793,8 +807,8 @@ fun AutomationDetailScreen(
                             text =
                                 data.actions
                                     .take(3)
-                                    .joinToString(", ") { actionDescriptionWithGate(it, units) }
-                                    .ifBlank { triggerDescription(data.trigger, units, appLabel) },
+                                    .joinToString(", ") { localizedActionDescriptionWithGate(context, it, units) }
+                                    .ifBlank { localizedTriggerDescription(context, data.trigger, units, appLabel) },
                             style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 2,
@@ -802,7 +816,7 @@ fun AutomationDetailScreen(
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         NothingPrimaryButton(
-                            text = if (isActive) "End & Restore" else "Start now",
+                            text = stringResource(if (isActive) StringsR.string.detail_end_restore else StringsR.string.detail_start_now),
                             onClick = { if (isActive) viewModel.endNow() else viewModel.runNow() },
                             icon = ImageVector.vectorResource(if (isActive) R.drawable.showcase_stop else R.drawable.showcase_play),
                             modifier = Modifier.weight(1f),
@@ -826,7 +840,7 @@ fun AutomationDetailScreen(
                                             modifier = Modifier.size(14.dp),
                                         )
                                         Text(
-                                            text = "Pause",
+                                            text = stringResource(StringsR.string.detail_pause),
                                             style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
                                             color = MaterialTheme.colorScheme.onSurface,
                                         )
@@ -839,10 +853,11 @@ fun AutomationDetailScreen(
                                     }
                                 }
                                 NothingPopover(showPauseMenu, { showPauseMenu = false }) {
-                                    NothingPopoverLabel("Pause active mode")
-                                    listOf("15m" to 15, "30m" to 30, "1h" to 60, "Today" to null).forEach { (label, minutes) ->
+                                    NothingPopoverLabel(stringResource(StringsR.string.detail_pause_active_mode))
+                                    val todayLabel = stringResource(StringsR.string.detail_pause_today)
+                                    listOf("15m" to 15, "30m" to 30, "1h" to 60, todayLabel to null).forEach { (label, minutes) ->
                                         NothingPopoverItem(
-                                            label = "Pause $label",
+                                            label = stringResource(StringsR.string.detail_pause_duration, label),
                                             onClick = {
                                                 showPauseMenu = false
                                                 viewModel.pauseRuns(minutes)
@@ -854,7 +869,7 @@ fun AutomationDetailScreen(
                             }
                         } else {
                             NothingSecondaryButton(
-                                text = "Dry Run",
+                                text = stringResource(StringsR.string.detail_dry_run),
                                 onClick = {
                                     selectedDetailTab = 0
                                     viewModel.refreshDiagnostics(overviewScenario)
@@ -873,9 +888,9 @@ fun AutomationDetailScreen(
                             Text(
                                 text =
                                     if (data.status == AutomationStatus.NEEDS_REVIEW) {
-                                        "Setup required - this shared template had private values removed. Fill them in, then enable."
+                                        stringResource(StringsR.string.detail_needs_review_banner)
                                     } else {
-                                        "Disabled - turn the switch on to arm it."
+                                        stringResource(StringsR.string.detail_disabled_banner)
                                     },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = NothingColors.accent,
@@ -891,8 +906,11 @@ fun AutomationDetailScreen(
                             Spacer(modifier = Modifier.width(NothingSpacing.sm))
                             Text(
                                 text =
-                                    "Paused - ${formatPauseRemaining(pausedUntil - nowMillis)} left · " +
-                                        "automatic runs resume ${formatPauseEnd(pausedUntil)}.",
+                                    stringResource(
+                                        StringsR.string.detail_paused_banner,
+                                        formatPauseRemaining(context, pausedUntil - nowMillis),
+                                        formatPauseEnd(context, pausedUntil),
+                                    ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = NothingColors.accent,
                                 fontFamily = NothingFonts.mono(),
@@ -900,7 +918,7 @@ fun AutomationDetailScreen(
                             )
                             Spacer(modifier = Modifier.width(NothingSpacing.sm))
                             NothingCompactPillButton(
-                                text = "Resume",
+                                text = stringResource(StringsR.string.detail_resume),
                                 onClick = { viewModel.resume() },
                             )
                         }
@@ -938,7 +956,7 @@ fun AutomationDetailScreen(
                             NothingStatusDot(color = MaterialTheme.colorScheme.onSurfaceVariant, size = 6f)
                             Spacer(modifier = Modifier.width(NothingSpacing.sm))
                             Text(
-                                text = "Next run ${formatPauseEnd(nextFireAt!!)}.",
+                                text = stringResource(StringsR.string.detail_next_run_banner, formatPauseEnd(context, nextFireAt!!)),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontFamily = NothingFonts.mono(),
@@ -946,7 +964,7 @@ fun AutomationDetailScreen(
                             )
                             Spacer(modifier = Modifier.width(NothingSpacing.sm))
                             NothingCompactPillButton(
-                                text = "Skip",
+                                text = stringResource(StringsR.string.detail_skip),
                                 onClick = { viewModel.skipNext() },
                             )
                         }
@@ -970,22 +988,27 @@ fun AutomationDetailScreen(
                     horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
                 ) {
                     TelemetryCell(
-                        label = "TOUCHES",
+                        label = stringResource(StringsR.string.detail_touches),
                         value = "$touchCount",
-                        sub = "$restoreCount ${if (restoreCount == 1) "revert" else "reverts"}",
+                        sub = pluralStringResource(StringsR.plurals.detail_n_reverts, restoreCount, restoreCount),
                         modifier = Modifier.weight(1f),
                     )
                     TelemetryCell(
-                        label = "RELIABLE",
+                        label = stringResource(StringsR.string.detail_reliable),
                         value = if (stats.totalEvents == 0) "-" else String.format(androidx.compose.ui.platform.LocalLocale.current.platformLocale, "%.1f%%", stats.successRate * 100f),
-                        sub = if (avgLatencyMs > 0L) "${avgLatencyMs}ms avg" else "${stats.totalEvents} runs",
+                        sub =
+                            if (avgLatencyMs > 0L) {
+                                stringResource(StringsR.string.detail_latency_avg, avgLatencyMs)
+                            } else {
+                                pluralStringResource(StringsR.plurals.detail_n_runs, stats.totalEvents, stats.totalEvents)
+                            },
                         valueColor = if (stats.errorCount > 0) NothingColors.accent else if (stats.totalEvents > 0) NothingColors.success else MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f),
                     )
                     TelemetryCell(
-                        label = "PRIORITY",
+                        label = stringResource(StringsR.string.detail_priority),
                         value = "P${data.priority}",
-                        sub = "Conflicts ->",
+                        sub = stringResource(StringsR.string.detail_conflicts_arrow),
                         valueColor = if (conflictCount > 0) NothingColors.warning else MaterialTheme.colorScheme.onSurface,
                         onClick = { showConflicts = true },
                         modifier = Modifier.weight(1f),
@@ -998,7 +1021,11 @@ fun AutomationDetailScreen(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    listOf("Overview", "Visual Flow", "History").forEachIndexed { index, label ->
+                    listOf(
+                        stringResource(StringsR.string.detail_tab_overview),
+                        stringResource(StringsR.string.detail_tab_visual_flow),
+                        stringResource(StringsR.string.detail_tab_history),
+                    ).forEachIndexed { index, label ->
                         NothingEditorialTab(label, selectedDetailTab == index, compact = true) { selectedDetailTab = index }
                     }
                 }
@@ -1021,16 +1048,16 @@ fun AutomationDetailScreen(
                     val lastEnd = recentEvents.firstOrNull { it.kind == "MODE_DEACTIVATED" }
                     val history = recentEvents.filter { entry ->
                         when (historyFilter) {
-                            "Starts" -> entry.kind == "MODE_ACTIVATED" || entry.kind == "FIRED"
-                            "Restores" -> entry.kind == "MODE_DEACTIVATED"
-                            "Replays" -> entry.kind == "ACTION_REPLAYED"
+                            "STARTS" -> entry.kind == "MODE_ACTIVATED" || entry.kind == "FIRED"
+                            "RESTORES" -> entry.kind == "MODE_DEACTIVATED"
+                            "REPLAYS" -> entry.kind == "ACTION_REPLAYED"
                             else -> true
                         }
                     }
                     NothingCardCompact {
-                        NothingEyebrow("Last mode end")
+                        NothingEyebrow(stringResource(StringsR.string.detail_last_mode_end))
                         Text(
-                            lastEnd?.let { units.formatTimestamp(it.timestamp) } ?: "No mode end recorded",
+                            lastEnd?.let { units.formatTimestamp(it.timestamp) } ?: stringResource(StringsR.string.detail_no_mode_end),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -1040,15 +1067,20 @@ fun AutomationDetailScreen(
                         Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        listOf("All", "Starts", "Restores", "Replays").forEach { label ->
-                            NothingFilterChip(label, label == historyFilter, { historyFilter = label })
+                        listOf(
+                            "ALL" to stringResource(StringsR.string.action_all),
+                            "STARTS" to stringResource(StringsR.string.detail_history_starts),
+                            "RESTORES" to stringResource(StringsR.string.detail_history_restores),
+                            "REPLAYS" to stringResource(StringsR.string.detail_history_replays),
+                        ).forEach { (key, label) ->
+                            NothingFilterChip(label, key == historyFilter, { historyFilter = key })
                         }
                     }
                     Spacer(Modifier.height(8.dp))
                     Column {
                         if (history.isEmpty()) {
                             Text(
-                                text = "No events match this view.",
+                                text = stringResource(StringsR.string.detail_history_empty),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(vertical = NothingSpacing.md),
@@ -1059,9 +1091,9 @@ fun AutomationDetailScreen(
                                 val isFailure = entry.kind == "ACTION_FAILED" || entry.kind == "ERROR"
                                 val canReport = isReportableAuditEvent(entry.kind, entry.detail)
                                 NothingListRow(
-                                    title = auditKindLabel(entry.kind, entry.detail),
+                                    title = auditKindLabel(entry.kind, entry.detail, context),
                                     titleColor = if (isFailure) NothingColors.accent else null,
-                                    infoText = auditKindExplanation(entry.kind),
+                                    infoText = auditKindExplanation(entry.kind, context),
                                     subtitle =
                                         (if (entry.detail.isNotEmpty()) "${entry.detail} - " else "") +
                                             units.formatTimestamp(entry.timestamp),
@@ -1099,7 +1131,7 @@ fun AutomationDetailScreen(
                                     trailing = {
                                         if (canReport) {
                                             NothingCompactPillButton(
-                                                text = "Report",
+                                                text = stringResource(StringsR.string.detail_report),
                                                 onClick = {
                                                     reportContext =
                                                         auditReportContext(
@@ -1128,7 +1160,7 @@ fun AutomationDetailScreen(
                     }
                     Spacer(modifier = Modifier.height(NothingSpacing.xxxl))
                 } else {
-                    val split = remember(data.name, data.actions, data.type) { splitSuggestion(data) }
+                    val split = remember(data.name, data.actions, data.type, context) { splitSuggestion(data, context) }
                     if (split != null) {
                         NothingCardCompact {
                             Row(
@@ -1136,12 +1168,15 @@ fun AutomationDetailScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                NothingEyebrow("Smart split")
-                                NothingMicroTag("${split.actionCount} reusable steps", tone = NothingBadgeTone.AMBER)
+                                NothingEyebrow(stringResource(StringsR.string.detail_smart_split))
+                                NothingMicroTag(
+                                    pluralStringResource(StringsR.plurals.detail_n_reusable_steps, split.actionCount, split.actionCount),
+                                    tone = NothingBadgeTone.AMBER,
+                                )
                             }
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                text = "Reuse these steps as a routine",
+                                text = stringResource(StringsR.string.detail_reuse_steps_title),
                                 style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
@@ -1152,7 +1187,7 @@ fun AutomationDetailScreen(
                             )
                             Spacer(Modifier.height(8.dp))
                             NothingCompactPillButton(
-                                text = "Split into routine",
+                                text = stringResource(StringsR.string.detail_split_into_routine),
                                 onClick = {
                                     viewModel.splitIntoRoutine { msg ->
                                         Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
@@ -1167,19 +1202,19 @@ fun AutomationDetailScreen(
                         val diag = diagnostics
                         val ready = data.enabled && pausedUntil == null && missingGrants.isEmpty() && diag?.allConditionsMet == true
                         val verdict = when {
-                            !data.enabled -> "Disabled"
-                            pausedUntil != null -> "Paused"
-                            missingGrants.isNotEmpty() -> "Blocked: grant"
-                            simulating || diag == null -> "Checking"
-                            ready -> "Ready to fire"
-                            else -> "Blocked: condition"
+                            !data.enabled -> stringResource(StringsR.string.detail_verdict_disabled)
+                            pausedUntil != null -> stringResource(StringsR.string.detail_verdict_paused)
+                            missingGrants.isNotEmpty() -> stringResource(StringsR.string.detail_verdict_blocked_grant)
+                            simulating || diag == null -> stringResource(StringsR.string.detail_verdict_checking)
+                            ready -> stringResource(StringsR.string.detail_verdict_ready)
+                            else -> stringResource(StringsR.string.detail_verdict_blocked_condition)
                         }
                         Row(
                             Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            NothingEyebrow("Will it fire now?")
+                            NothingEyebrow(stringResource(StringsR.string.detail_will_it_fire))
                             NothingMicroTag(verdict, tone = if (ready) NothingBadgeTone.GREEN else NothingBadgeTone.RED)
                         }
                         Spacer(Modifier.height(6.dp))
@@ -1191,12 +1226,13 @@ fun AutomationDetailScreen(
                             val skipped = diag?.actions?.count { it.disposition == PlannedActionDisposition.SKIPPED_GATE } ?: 0
                             val detailText =
                                 when {
-                                    ready && diag != null -> "Predicted: ${diag.actions.size - skipped} actions apply, $skipped gated skipped."
-                                    !data.enabled -> "Enable this mode before automatic firing."
-                                    missingGrants.isNotEmpty() -> "Grant the missing capability in Settings before enabling auto-fire."
-                                    pausedUntil != null -> "Automatic runs are skipped while paused."
-                                    diag != null -> "A condition is currently false; flip a chip above to simulate."
-                                    else -> "Checking current device state."
+                                    ready && diag != null ->
+                                        stringResource(StringsR.string.detail_predicted_apply_skip, diag.actions.size - skipped, skipped)
+                                    !data.enabled -> stringResource(StringsR.string.detail_enable_before_fire)
+                                    missingGrants.isNotEmpty() -> stringResource(StringsR.string.detail_grant_before_fire)
+                                    pausedUntil != null -> stringResource(StringsR.string.detail_paused_skip_note)
+                                    diag != null -> stringResource(StringsR.string.detail_condition_false_note)
+                                    else -> stringResource(StringsR.string.detail_checking_state_note)
                                 }
                             Text(
                                 detailText,
@@ -1210,13 +1246,13 @@ fun AutomationDetailScreen(
                     val restorable = data.actions.filter { it.canRestore }
                     val hasEnd = data.endTrigger != null || restorable.isNotEmpty() || data.endActions.isNotEmpty()
                     NothingSignalRailItem(iconForTrigger(data.trigger), lineLit = true, onCardClick = onEdit) {
-                        NothingEyebrow("When trigger")
+                        NothingEyebrow(stringResource(StringsR.string.detail_when_trigger))
                         Text(
-                            triggerDescription(data.trigger, units, appLabel),
+                            localizedTriggerDescription(context, data.trigger, units, appLabel),
                             style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, lineHeight = 17.5.sp, fontWeight = FontWeight.SemiBold),
                         )
                         Text(
-                            "Snapshots $restoreCount ${if (restoreCount == 1) "setting" else "settings"} before applying.",
+                            pluralStringResource(StringsR.plurals.detail_snapshots_n_settings, restoreCount, restoreCount),
                             style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 15.2.sp),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -1233,16 +1269,16 @@ fun AutomationDetailScreen(
                         isLast = data.actions.isEmpty() && !hasEnd,
                         onCardClick = onEdit,
                     ) {
-                        NothingEyebrow("Only if (${conditionModeLabel(data.conditions)})")
+                        NothingEyebrow(stringResource(StringsR.string.detail_only_if_mode, conditionModeLabel(data.conditions, context)))
                         if (conditions.isEmpty()) {
                             Text(
-                                "Always runs when triggered",
+                                stringResource(StringsR.string.detail_always_runs),
                                 style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp, lineHeight = 16.9.sp, fontWeight = FontWeight.Medium),
                             )
                         }
                         conditions.forEach { condition ->
                             Text(
-                                conditionDescription(condition, units),
+                                localizedConditionDescription(context, condition, units),
                                 style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp, lineHeight = 16.9.sp, fontWeight = FontWeight.Medium),
                             )
                         }
@@ -1262,7 +1298,7 @@ fun AutomationDetailScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
-                                    actionRailTitle(action, units),
+                                    actionRailTitle(action, units, context),
                                     style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, lineHeight = 17.5.sp, fontWeight = FontWeight.SemiBold),
                                     modifier = Modifier.weight(1f),
                                 )
@@ -1277,10 +1313,10 @@ fun AutomationDetailScreen(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 verticalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
-                                actionDiffLabel(action)?.let { NothingDiffPill(it) }
-                                action.conditionGate?.let { NothingMicroTag("IF: ${conditionDescription(it, units)}", tone = NothingBadgeTone.AMBER) }
-                                if (action.canRestore) NothingMicroTag("REVERT", tone = NothingBadgeTone.GREEN)
-                                if (skipped) NothingMicroTag("WILL SKIP", tone = NothingBadgeTone.AMBER)
+                                actionDiffLabel(context, action)?.let { NothingDiffPill(it) }
+                                action.conditionGate?.let { NothingMicroTag(stringResource(StringsR.string.detail_if_prefix, localizedConditionDescription(context, it, units)), tone = NothingBadgeTone.AMBER) }
+                                if (action.canRestore) NothingMicroTag(stringResource(StringsR.string.detail_tag_revert), tone = NothingBadgeTone.GREEN)
+                                if (skipped) NothingMicroTag(stringResource(StringsR.string.detail_tag_will_skip), tone = NothingBadgeTone.AMBER)
                             }
                         }
                     }
@@ -1291,27 +1327,27 @@ fun AutomationDetailScreen(
                             isLast = true,
                             onCardClick = onEdit,
                         ) {
-                            NothingEyebrow("When it ends")
+                            NothingEyebrow(stringResource(StringsR.string.detail_when_it_ends))
                             data.endTrigger?.let { trigger ->
-                                Text(triggerDescription(trigger, units, appLabel), style = MaterialTheme.typography.bodySmall)
+                                Text(localizedTriggerDescription(context, trigger, units, appLabel), style = MaterialTheme.typography.bodySmall)
                             }
                             if (restorable.isNotEmpty()) {
                                 Text(
-                                    "Restores $restoreCount ${if (restoreCount == 1) "setting" else "settings"} with read-back check",
+                                    pluralStringResource(StringsR.plurals.detail_restores_n_settings, restoreCount, restoreCount),
                                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 16.9.sp, fontWeight = FontWeight.Medium),
                                     color = NothingColors.success,
                                 )
                             }
                             data.endActions.forEach { action ->
-                                Text(actionDescriptionWithGate(action, units), style = MaterialTheme.typography.bodySmall)
+                                Text(localizedActionDescriptionWithGate(context, action, units), style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
                     Spacer(Modifier.height(16.dp))
                     NothingCardCompact {
                         NothingListRow(
-                            title = "Pin to Quick Deck",
-                            subtitle = "One-tap launch from any screen",
+                            title = stringResource(StringsR.string.detail_pin_quick_deck),
+                            subtitle = stringResource(StringsR.string.detail_pin_quick_deck_sub),
                             leading = {
                                 NothingIconCircle(size = 32f) {
                                     Icon(
@@ -1330,8 +1366,8 @@ fun AutomationDetailScreen(
                         )
                         NothingDivider()
                         NothingListRow(
-                            title = "Open Visual Flow circuit",
-                            subtitle = "Inspect gates, branches & simulate",
+                            title = stringResource(StringsR.string.detail_open_flow),
+                            subtitle = stringResource(StringsR.string.detail_open_flow_sub),
                             leading = {
                                 NothingIconCircle(size = 32f) {
                                     Icon(
@@ -1377,8 +1413,8 @@ fun AutomationDetailScreen(
 
     detailAction?.let { action ->
         com.tdvorak.nothingmodes.ui.components.InfoDialog(
-            title = actionDescriptionWithGate(action, units),
-            text = actionDetailText(action),
+            title = localizedActionDescriptionWithGate(context, action, units),
+            text = actionDetailText(context, action),
             onDismiss = { detailAction = null },
         )
     }
@@ -1392,11 +1428,11 @@ fun AutomationDetailScreen(
                         confirmDelete = false
                         viewModel.delete(onBack)
                     },
-                ) { Text("Delete") }
+                ) { Text(stringResource(StringsR.string.action_delete)) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(StringsR.string.action_cancel)) } },
             icon = { Icon(Icons.Filled.Delete, contentDescription = null) },
-            title = { Text("Delete this automation?") },
+            title = { Text(stringResource(StringsR.string.detail_delete_title)) },
             text = { Text(automation?.name.orEmpty()) },
         )
     }
@@ -1450,52 +1486,68 @@ internal fun modeDiagnosticContext(
 private val BLOCKING_AUDIT_KINDS = REPORTABLE_AUDIT_KINDS
 
 /** Compact target diff shown under action rail cards. Current values are not always readable without grants, so the left side intentionally stays generic. */
-private fun actionDiffLabel(action: com.tdvorak.nothingmodes.engine.model.Action): String? =
+private fun actionDiffLabel(
+    context: Context,
+    action: com.tdvorak.nothingmodes.engine.model.Action,
+): String? =
     when (action) {
-        is com.tdvorak.nothingmodes.engine.model.Action.Conditional -> actionDiffLabel(action.action)
-        is com.tdvorak.nothingmodes.engine.model.Action.SetDnd -> "Current -> ${action.mode.name.enumLabel()}"
-        is com.tdvorak.nothingmodes.engine.model.Action.SetBrightness -> "Current -> ${((action.level * 100 + 127) / 255).coerceIn(0, 100)}%"
-        is com.tdvorak.nothingmodes.engine.model.Action.SetUltraDim -> "Current -> ${action.percent}%"
-        is com.tdvorak.nothingmodes.engine.model.Action.SetBatterySaver -> "Current -> ${if (action.on) "On" else "Off"}"
-        is com.tdvorak.nothingmodes.engine.model.Action.SetRinger -> "Current -> ${action.mode.enumLabel()}"
-        is com.tdvorak.nothingmodes.engine.model.Action.SetWifi -> "Current -> ${if (action.on) "On" else "Off"}"
-        is com.tdvorak.nothingmodes.engine.model.Action.SetBluetooth -> "Current -> ${if (action.on) "On" else "Off"}"
-        is com.tdvorak.nothingmodes.engine.model.Action.SetMobileData -> "Current -> ${if (action.on) "On" else "Off"}"
-        is com.tdvorak.nothingmodes.engine.model.Action.SetFlashlight -> "Current -> ${if (action.on) "On" else "Off"}"
-        is com.tdvorak.nothingmodes.engine.model.Action.SetExtraDim -> "Current -> ${if (action.on) "On" else "Off"}"
-        is com.tdvorak.nothingmodes.engine.model.Action.SetAutoBrightness -> "Current -> ${if (action.on) "On" else "Off"}"
-        is com.tdvorak.nothingmodes.engine.model.Action.SetGlyph -> "Current -> ${if (action.on) "On" else "Off"}"
-        is com.tdvorak.nothingmodes.engine.model.Action.SetGlyphInterface -> "Current -> ${if (action.on) "On" else "Off"}"
+        is com.tdvorak.nothingmodes.engine.model.Action.Conditional -> actionDiffLabel(context, action.action)
+        is com.tdvorak.nothingmodes.engine.model.Action.SetDnd -> context.getString(StringsR.string.common_current_arrow, localizedEnumLabel(context, action.mode))
+        is com.tdvorak.nothingmodes.engine.model.Action.SetBrightness -> context.getString(StringsR.string.common_current_arrow, "${((action.level * 100 + 127) / 255).coerceIn(0, 100)}%")
+        is com.tdvorak.nothingmodes.engine.model.Action.SetUltraDim -> context.getString(StringsR.string.common_current_arrow, "${action.percent}%")
+        is com.tdvorak.nothingmodes.engine.model.Action.SetBatterySaver -> context.getString(StringsR.string.common_current_arrow, localizedOnOff(context, action.on))
+        is com.tdvorak.nothingmodes.engine.model.Action.SetRinger -> context.getString(StringsR.string.common_current_arrow, localizedRingerMode(context, action.mode))
+        is com.tdvorak.nothingmodes.engine.model.Action.SetWifi -> context.getString(StringsR.string.common_current_arrow, localizedOnOff(context, action.on))
+        is com.tdvorak.nothingmodes.engine.model.Action.SetBluetooth -> context.getString(StringsR.string.common_current_arrow, localizedOnOff(context, action.on))
+        is com.tdvorak.nothingmodes.engine.model.Action.SetMobileData -> context.getString(StringsR.string.common_current_arrow, localizedOnOff(context, action.on))
+        is com.tdvorak.nothingmodes.engine.model.Action.SetFlashlight -> context.getString(StringsR.string.common_current_arrow, localizedOnOff(context, action.on))
+        is com.tdvorak.nothingmodes.engine.model.Action.SetExtraDim -> context.getString(StringsR.string.common_current_arrow, localizedOnOff(context, action.on))
+        is com.tdvorak.nothingmodes.engine.model.Action.SetAutoBrightness -> context.getString(StringsR.string.common_current_arrow, localizedOnOff(context, action.on))
+        is com.tdvorak.nothingmodes.engine.model.Action.SetGlyph -> context.getString(StringsR.string.common_current_arrow, localizedOnOff(context, action.on))
+        is com.tdvorak.nothingmodes.engine.model.Action.SetGlyphInterface -> context.getString(StringsR.string.common_current_arrow, localizedOnOff(context, action.on))
         else -> null
     }
 
 /** Detail text for the action overview dialog - description plus requirement. */
-private fun actionDetailText(action: com.tdvorak.nothingmodes.engine.model.Action): String {
+private fun actionDetailText(
+    context: Context,
+    action: com.tdvorak.nothingmodes.engine.model.Action,
+): String {
     val lines = mutableListOf<String>()
-    actionFeatureDescription(action)?.let { lines += it }
-    actionRequirementHint(action)?.let { lines += "\nRequires: $it" }
-    return lines.joinToString("\n").ifBlank { "No extra details." }
+    localizedActionFeatureDescription(context, action)?.let { lines += it }
+    localizedActionRequirementHint(context, action)?.let { lines += context.getString(StringsR.string.detail_requires_line, it) }
+    return lines.joinToString("\n").ifBlank { context.getString(StringsR.string.detail_no_extra_details) }
 }
 
-private fun formatPauseRemaining(remainingMillis: Long): String {
+private fun formatPauseRemaining(
+    context: Context,
+    remainingMillis: Long,
+): String {
     val totalSeconds = ((remainingMillis + 999L) / 1000L).coerceAtLeast(0L)
     val hours = totalSeconds / 3_600L
     val minutes = (totalSeconds % 3_600L) / 60L
     val seconds = totalSeconds % 60L
     return when {
-        hours > 0 -> "${hours}h ${minutes}m"
-        minutes > 0 -> "${minutes}m ${seconds}s"
-        else -> "${seconds}s"
+        hours > 0 -> context.getString(StringsR.string.detail_duration_hm, hours, minutes)
+        minutes > 0 -> context.getString(StringsR.string.detail_duration_ms, minutes, seconds)
+        else -> context.getString(StringsR.string.detail_duration_s, seconds)
     }
 }
 
 /** "at 09:30" or "at 09:30 tomorrow" - matches the paused-card wording. */
-private fun formatPauseEnd(untilMillis: Long): String {
+private fun formatPauseEnd(
+    context: Context,
+    untilMillis: Long,
+): String {
     val zone = java.time.ZoneId.systemDefault()
     val time = java.time.ZonedDateTime.ofInstant(java.time.Instant.ofEpochMilli(untilMillis), zone)
     val now = java.time.ZonedDateTime.now(zone)
     val hm = java.time.format.DateTimeFormatter.ofPattern("HH:mm").format(time)
-    return "at " + hm + if (time.toLocalDate() != now.toLocalDate()) " tomorrow" else ""
+    return if (time.toLocalDate() != now.toLocalDate()) {
+        context.getString(StringsR.string.detail_pause_at_time_tomorrow, hm)
+    } else {
+        context.getString(StringsR.string.detail_pause_at_time, hm)
+    }
 }
 
 private const val SHORTCUT_ICON_PX = 192
@@ -1576,27 +1628,27 @@ internal fun ConflictInspectorSheet(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "Conflict inspector",
+                    text = stringResource(StringsR.string.detail_conflict_inspector),
                     style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp),
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 NothingCircleIconButton(
                     icon = ImageVector.vectorResource(R.drawable.showcase_close),
-                    contentDescription = "Close",
+                    contentDescription = stringResource(StringsR.string.action_close),
                     onClick = onDismiss,
                     subtle = true,
                     sizeDp = 30f,
                 )
             }
             Text(
-                text = "Current priority: P${automation?.priority ?: 0}. Higher priority wins when two enabled automations touch the same setting key.",
+                text = stringResource(StringsR.string.detail_conflict_priority_note, automation?.priority ?: 0),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (conflicts.isEmpty()) {
                 Text(
-                    text = "No overlapping enabled automations found.",
+                    text = stringResource(StringsR.string.detail_no_conflicts),
                     style = MaterialTheme.typography.bodyMedium,
                     color = NothingColors.success,
                 )
@@ -1621,14 +1673,14 @@ internal fun ConflictInspectorSheet(
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )
                                 Text(
-                                    text = if (conflict.wins) "YOU WIN" else "OTHER WINS",
+                                    text = stringResource(if (conflict.wins) StringsR.string.detail_conflict_you_win else StringsR.string.detail_conflict_other_wins),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = if (conflict.wins) NothingColors.success else NothingColors.accent,
                                     fontFamily = NothingFonts.mono(),
                                 )
                             }
                             Text(
-                                text = "Shared keys: ${conflict.keys.sorted().joinToString(", ")}",
+                                text = stringResource(StringsR.string.detail_conflict_shared_keys, conflict.keys.sorted().joinToString(", ")),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

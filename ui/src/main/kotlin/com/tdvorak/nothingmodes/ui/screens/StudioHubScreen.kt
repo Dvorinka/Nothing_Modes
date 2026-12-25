@@ -63,6 +63,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -77,6 +78,8 @@ import com.tdvorak.nothingmodes.automation.widget.WidgetRefreshHelper
 import com.tdvorak.nothingmodes.capabilities.CapabilitiesCache
 import com.tdvorak.nothingmodes.capabilities.CapabilityResolver
 import com.tdvorak.nothingmodes.capabilities.DeviceCapabilities
+import com.tdvorak.nothingmodes.capabilities.localizedActionDescription
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import com.tdvorak.nothingmodes.engine.model.Automation
 import com.tdvorak.nothingmodes.engine.model.AutomationType
 import com.tdvorak.nothingmodes.engine.model.CapabilityRequirements
@@ -124,10 +127,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private enum class StudioTab(val label: String) {
-    CONTROLS("Controls"),
-    GLYPH("Glyph"),
-    TEMPLATES("Templates"),
+private enum class StudioTab(val labelRes: Int) {
+    CONTROLS(StringsR.string.studio_tab_controls),
+    GLYPH(StringsR.string.studio_tab_glyph),
+    TEMPLATES(StringsR.string.screen_templates),
 }
 
 private data class StripeModelOption(
@@ -172,13 +175,13 @@ class StudioHubViewModel
             viewModelScope.launch {
                 if (store.get(automation.id) != null) {
                     refreshInstalled()
-                    onDone("Already installed")
+                    onDone(context.getString(StringsR.string.studio_already_installed))
                     return@launch
                 }
                 store.save(automation)
                 _installedIds.value = _installedIds.value + automation.id.value
                 WidgetRefreshHelper.refresh(context)
-                onDone("Installed ${automation.name}")
+                onDone(context.getString(StringsR.string.studio_installed_name, automation.name))
             }
         }
     }
@@ -232,7 +235,7 @@ fun StudioHubScreen(
                         StudioTab.entries
                             .filter { it != StudioTab.GLYPH || showGlyphTab }
                             .forEach { entry ->
-                                NothingEditorialTab(entry.label, tab == entry) { tab = entry }
+                                NothingEditorialTab(stringResource(entry.labelRes), tab == entry) { tab = entry }
                             }
                     }
                 }
@@ -324,13 +327,13 @@ private fun StudioGlyphTab(
             item {
                 NothingCard {
                     Text(
-                        text = "Glyph tools are hidden on this phone",
+                        text = stringResource(StringsR.string.studio_glyph_hidden_title),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         fontFamily = SpaceGrotesk,
                     )
                     Text(
-                        text = "Glyph preview and the Light-Stripe Zone Editor only apply on Nothing phones with Glyph lights.",
+                        text = stringResource(StringsR.string.studio_glyph_hidden_body),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 4.dp),
@@ -429,13 +432,13 @@ private fun StudioGlyphTab(
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     frames.indices.forEach { index ->
-                        NothingFilterChip("F${index + 1}", frameIndex == index, {
+                        NothingFilterChip(stringResource(StringsR.string.studio_frame_short, index + 1), frameIndex == index, {
                             playing = false
                             frameIndex = index
                         })
                     }
                     NothingCompactPillButton(
-                        text = if (playing) "Stop" else "Play",
+                        text = stringResource(if (playing) StringsR.string.studio_stop else StringsR.string.studio_play),
                         onClick = { playing = !playing },
                         active = true,
                         icon = ImageVector.vectorResource(if (playing) R.drawable.showcase_stop else R.drawable.showcase_play),
@@ -446,7 +449,18 @@ private fun StudioGlyphTab(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     STUDIO_GLYPH_PRESETS.keys.forEach { name ->
-                        NothingFilterChip(name, preset == name, {
+                        val presetLabel =
+                            stringResource(
+                                when (name) {
+                                    "Sleep" -> StringsR.string.studio_preset_sleep
+                                    "Battery" -> StringsR.string.studio_preset_battery
+                                    "Check" -> StringsR.string.studio_preset_check
+                                    "Pulse" -> StringsR.string.studio_preset_pulse
+                                    "Bolt" -> StringsR.string.studio_preset_bolt
+                                    else -> StringsR.string.studio_preset_sleep
+                                },
+                            )
+                        NothingFilterChip(presetLabel, preset == name, {
                             playing = false
                             preset = name
                             replaceFrame(studioGlyphFrame(name))
@@ -457,17 +471,17 @@ private fun StudioGlyphTab(
                     Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    NothingFilterChip("Paint", !erase, { erase = false })
-                    NothingFilterChip("Erase", erase, { erase = true })
-                    NothingFilterChip("Mirror X", mirror, { mirror = !mirror })
-                    NothingFilterChip("Invert", false, {
+                    NothingFilterChip(stringResource(StringsR.string.studio_paint), !erase, { erase = false })
+                    NothingFilterChip(stringResource(StringsR.string.studio_erase), erase, { erase = true })
+                    NothingFilterChip(stringResource(StringsR.string.studio_mirror_x), mirror, { mirror = !mirror })
+                    NothingFilterChip(stringResource(StringsR.string.studio_invert), false, {
                         playing = false
                         preset = ""
                         replaceFrame(IntArray(169) { i ->
                             if (studioGlyphPixel(i / 13, i % 13) && frames[frameIndex][i] == 0) 4095 else 0
                         })
                     })
-                    NothingFilterChip("Clear", false, {
+                    NothingFilterChip(stringResource(StringsR.string.studio_clear), false, {
                         playing = false
                         preset = ""
                         replaceFrame(IntArray(169))
@@ -492,19 +506,21 @@ private fun StudioGlyphTab(
                     else -> MaterialTheme.colorScheme.onSurfaceVariant
                 }
             val ownerSubtitle =
-                when {
-                    !isNothing -> "Not a Nothing device"
-                    owned -> "Nothing Modes active"
-                    else -> "Another toy active - tap to claim"
-                }
+                stringResource(
+                    when {
+                        !isNothing -> StringsR.string.studio_not_nothing
+                        owned -> StringsR.string.studio_nm_active
+                        else -> StringsR.string.studio_other_toy_tap
+                    },
+                )
             NothingCardCompact {
                 Row(
                     modifier =
                         Modifier
                             .fillMaxWidth()
                             .clickable {
-                                if (!isNothing) onMessage("Glyph hardware requires a Nothing phone")
-                                else if (!toysBridge.openToysManager()) onMessage("Glyph Toys is unavailable on this device")
+                                if (!isNothing) onMessage(context.getString(StringsR.string.studio_glyph_needs_nothing))
+                                else if (!toysBridge.openToysManager()) onMessage(context.getString(StringsR.string.studio_toys_unavailable))
                             }
                             .padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -519,11 +535,11 @@ private fun StudioGlyphTab(
                         )
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("Matrix owner", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
+                        Text(stringResource(StringsR.string.studio_matrix_owner), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
                         Text(ownerSubtitle, style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), color = ownerColor)
                     }
                     Text(
-                        text = "$litLeds LED",
+                        text = stringResource(StringsR.string.studio_led_count, litLeds),
                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontFamily = NothingFonts.mono(),
@@ -531,12 +547,12 @@ private fun StudioGlyphTab(
                 }
                 NothingDivider()
                 NothingListRow(
-                    title = "Open editor",
-                    subtitle = "Edit, save or test these three frames",
+                    title = stringResource(StringsR.string.studio_open_editor),
+                    subtitle = stringResource(StringsR.string.studio_open_editor_sub),
                     onClick = { onGlyphEditor(GlyphFrameCodec.encode(frames, 13, List(frames.size) { 420 })) },
                 )
                 NothingDivider()
-                NothingListRow(title = "All Glyph tools", onClick = onGlyphPreview)
+                NothingListRow(title = stringResource(StringsR.string.studio_all_glyph_tools), onClick = onGlyphPreview)
             }
         }
 
@@ -545,13 +561,13 @@ private fun StudioGlyphTab(
         item {
             NothingCard {
                 Text(
-                    text = "Light-Stripe Zone Editor",
+                    text = stringResource(StringsR.string.studio_stripe_editor_title),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     fontFamily = SpaceGrotesk,
                 )
                 Text(
-                    text = "Tap zones A-E to preview channels and test the light strip on this device.",
+                    text = stringResource(StringsR.string.studio_stripe_editor_body),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 2.dp, bottom = NothingSpacing.sm),
@@ -598,7 +614,7 @@ private fun StudioGlyphTab(
                     zoneKeys.forEach { zone ->
                         val active = zone in activeZones
                         NothingFilterChip(
-                            text = "Zone $zone",
+                            text = stringResource(StringsR.string.studio_zone_label, zone),
                             selected = active,
                             onClick = {
                                 activeZones = if (active) activeZones - zone else activeZones + zone
@@ -606,7 +622,7 @@ private fun StudioGlyphTab(
                                     scope.launch {
                                         val ok = provider.ensureConnected()
                                         if (!ok) {
-                                            onMessage("Glyph service unavailable")
+                                            onMessage(context.getString(StringsR.string.studio_glyph_service_unavailable))
                                         } else if (zone in activeZones) {
                                             val result = provider.toggleZone(zone)
                                             if (result is GlyphResult.Failure) onMessage(result.reason)
@@ -626,17 +642,22 @@ private fun StudioGlyphTab(
                     horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
                 ) {
                     NothingCompactPillButton(
-                        text = "Test selected",
+                        text = stringResource(StringsR.string.studio_test_selected),
                         active = hardware.isLightStripe,
                         onClick = {
                             if (!hardware.isLightStripe) {
-                                onMessage("Simulation updated (${activeZones.joinToString().ifEmpty { "none" }})")
+                                onMessage(
+                                    context.getString(
+                                        StringsR.string.studio_sim_updated,
+                                        activeZones.joinToString().ifEmpty { context.getString(StringsR.string.studio_sim_none) },
+                                    ),
+                                )
                             } else {
                                 val channels =
                                     activeZones.flatMap { z -> deviceChannels?.zones?.get(z).orEmpty() }
                                 scope.launch {
                                     if (!provider.ensureConnected()) {
-                                        onMessage("Glyph service unavailable")
+                                        onMessage(context.getString(StringsR.string.studio_glyph_service_unavailable))
                                     } else if (channels.isEmpty()) {
                                         provider.turnOff()
                                     } else {
@@ -647,7 +668,7 @@ private fun StudioGlyphTab(
                         },
                     )
                     NothingGhostButton(
-                        text = "All off",
+                        text = stringResource(StringsR.string.studio_all_off),
                         onClick = {
                             activeZones = emptySet()
                             if (hardware.isLightStripe) provider.turnOff()
@@ -763,8 +784,11 @@ private fun LightStripeChassisCanvas(
     }
 }
 
-private enum class StudioTemplateFilter(val label: String) {
-    ALL("All"), BUILT_IN("Built-in"), READY("Zero setup"), GLYPH("Glyph"),
+private enum class StudioTemplateFilter(val labelRes: Int) {
+    ALL(StringsR.string.action_all),
+    BUILT_IN(StringsR.string.studio_filter_built_in),
+    READY(StringsR.string.studio_filter_zero_setup),
+    GLYPH(StringsR.string.studio_tab_glyph),
 }
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
@@ -776,14 +800,14 @@ private fun StudioTemplatesTab(
     onOpenCommunity: () -> Unit,
 ) {
     val context = LocalContext.current
-    val starters = remember { starterModes(TimeZone.getDefault().id) }
+    val starters = remember(context) { starterModes(TimeZone.getDefault().id, context) }
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(StudioTemplateFilter.ALL) }
     var inspectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var caps by remember { mutableStateOf(CapabilitiesCache.peek() ?: DeviceCapabilities()) }
     LaunchedEffect(context) { caps = CapabilitiesCache.refresh(context) }
-    val reports = remember(caps, starters) {
-        val resolver = CapabilityResolver(caps)
+    val reports = remember(caps, starters, context) {
+        val resolver = CapabilityResolver(caps, context)
         starters.map { it.automation }.associate { automation ->
             automation.id.value to resolver.resolve(
                 automation.id.value,
@@ -809,23 +833,23 @@ private fun StudioTemplatesTab(
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item { NothingSearchPill(query, { query = it }, "Search templates") }
+        item { NothingSearchPill(query, { query = it }, stringResource(StringsR.string.studio_search_templates)) }
         item {
             Row(
                 Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 StudioTemplateFilter.entries.forEach { option ->
-                    if (option == StudioTemplateFilter.READY) NothingFilterChip("Community", false, onOpenCommunity)
-                    NothingFilterChip(option.label, option == filter, { filter = option })
+                    if (option == StudioTemplateFilter.READY) NothingFilterChip(stringResource(StringsR.string.studio_community), false, onOpenCommunity)
+                    NothingFilterChip(stringResource(option.labelRes), option == filter, { filter = option })
                 }
             }
         }
         if (visible.isEmpty()) {
             item {
                 NothingCard(dotGrid = true) {
-                    Text("No templates match", style = MaterialTheme.typography.titleSmall)
-                    NothingCompactPillButton("Clear filters", {
+                    Text(stringResource(StringsR.string.studio_no_templates_match), style = MaterialTheme.typography.titleSmall)
+                    NothingCompactPillButton(stringResource(StringsR.string.studio_clear_filters), {
                         query = ""
                         filter = StudioTemplateFilter.ALL
                     })
@@ -851,30 +875,36 @@ private fun StudioTemplatesTab(
                             verticalArrangement = Arrangement.spacedBy(3.dp),
                         ) {
                             Text(automation.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                            NothingMicroTag("Built-in")
+                            NothingMicroTag(stringResource(StringsR.string.studio_filter_built_in))
                         }
                         Text(starter.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    NothingCompactPillButton(if (installed) "Added" else "Inspect", { inspectedId = automation.id.value }, active = !installed)
+                    NothingCompactPillButton(
+                        stringResource(if (installed) StringsR.string.studio_added else StringsR.string.studio_inspect),
+                        { inspectedId = automation.id.value },
+                        active = !installed,
+                    )
                 }
                 Spacer(Modifier.height(10.dp))
                 androidx.compose.foundation.layout.FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    automation.actions.take(3).forEach { action -> NothingMicroTag(actionDescription(action).substringBefore(':')) }
+                    automation.actions.take(3).forEach { action -> NothingMicroTag(localizedActionDescription(context, action).substringBefore(':')) }
                     NothingMicroTag(
-                        when {
-                            ready -> "Zero setup"
-                            starter.needsWifiName() -> "Needs SSID"
-                            else -> "Needs access"
-                        },
+                        stringResource(
+                            when {
+                                ready -> StringsR.string.studio_filter_zero_setup
+                                starter.needsWifiName() -> StringsR.string.studio_needs_ssid
+                                else -> StringsR.string.studio_needs_access
+                            },
+                        ),
                         tone = if (ready) NothingBadgeTone.GREEN else NothingBadgeTone.AMBER,
                     )
                 }
             }
         }
-        item { NothingCompactPillButton("Browse full catalog", onOpenCatalog) }
+        item { NothingCompactPillButton(stringResource(StringsR.string.studio_browse_full_catalog), onOpenCatalog) }
     }
 
     starters.firstOrNull { it.automation.id.value == inspectedId }?.let { starter ->
@@ -898,7 +928,7 @@ private fun StudioTemplatesTab(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(automation.name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp))
-                    NothingCircleIconButton(Icons.Outlined.Close, "Close", dismiss, subtle = true, sizeDp = 30f)
+                    NothingCircleIconButton(Icons.Outlined.Close, stringResource(StringsR.string.action_close), dismiss, subtle = true, sizeDp = 30f)
                 }
                 Text(starter.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Column(
@@ -906,17 +936,25 @@ private fun StudioTemplatesTab(
                         .background(MaterialTheme.colorScheme.surfaceVariant).padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    NothingEyebrow("Preflight")
-                    TemplatePreflightRow("Permissions", if (missing.isEmpty()) "All ready" else "Needs access", missing.isEmpty())
+                    NothingEyebrow(stringResource(StringsR.string.studio_preflight))
+                    TemplatePreflightRow(
+                        stringResource(StringsR.string.settings_permissions),
+                        stringResource(if (missing.isEmpty()) StringsR.string.studio_all_ready else StringsR.string.studio_needs_access),
+                        missing.isEmpty(),
+                    )
                     val needsWifi = starter.needsWifiName()
-                    TemplatePreflightRow("Setup fields", if (needsWifi) "SSID required" else "None", !needsWifi)
+                    TemplatePreflightRow(
+                        stringResource(StringsR.string.studio_setup_fields),
+                        stringResource(if (needsWifi) StringsR.string.studio_ssid_required else StringsR.string.studio_none),
+                        !needsWifi,
+                    )
                     missing.forEach {
                         Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                val destination = if (automation.type == AutomationType.MODE) "Modes" else "Routines"
+                val destination = stringResource(if (automation.type == AutomationType.MODE) StringsR.string.screen_modes else StringsR.string.screen_routines)
                 NothingPillButton(
-                    if (installed) "Added" else "Install to $destination",
+                    if (installed) stringResource(StringsR.string.studio_added) else stringResource(StringsR.string.studio_install_to, destination),
                     {
                         dismiss()
                         onInstall(starter)

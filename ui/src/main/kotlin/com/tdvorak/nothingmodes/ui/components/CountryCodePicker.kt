@@ -25,6 +25,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tdvorak.nothingmodes.engine.phone.PhoneNumberFormatter
@@ -99,14 +101,14 @@ private fun CountryCodeSheet(
                     .padding(bottom = 32.dp),
         ) {
             Text(
-                text = "Choose country",
+                text = stringResource(StringsR.string.cc_choose_country),
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.padding(vertical = 8.dp),
             )
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                label = { Text("Search") },
+                label = { Text(stringResource(StringsR.string.action_search)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
