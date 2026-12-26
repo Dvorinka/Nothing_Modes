@@ -60,6 +60,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -271,6 +272,7 @@ fun GlyphEditorScreen(
     viewModel: GlyphEditorViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val clipboard = LocalClipboardManager.current
 
     var gridSize by remember { mutableStateOf(viewModel.matrixSize.takeIf { it > 0 } ?: 25) }
@@ -445,10 +447,10 @@ fun GlyphEditorScreen(
         val trimmed = name.trim().ifEmpty { "custom_${savedNames.size + 1}" }
         val json = encodeCurrent()
         if (viewModel.save(trimmed, json)) {
-            Toast.makeText(context, context.getString(StringsR.string.glyph_ed_saved_as, trimmed), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getString(StringsR.string.glyph_ed_saved_as, trimmed), Toast.LENGTH_SHORT).show()
             refreshNames()
         } else {
-            Toast.makeText(context, context.getString(StringsR.string.glyph_ed_invalid_name), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getString(StringsR.string.glyph_ed_invalid_name), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -469,24 +471,24 @@ fun GlyphEditorScreen(
                     putExtra(Intent.EXTRA_STREAM, uri)
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
-            context.startActivity(Intent.createChooser(intent, context.getString(StringsR.string.glyph_ed_send_museum)))
+            context.startActivity(Intent.createChooser(intent, resources.getString(StringsR.string.glyph_ed_send_museum)))
         }.onFailure {
-            Toast.makeText(context, context.getString(StringsR.string.glyph_ed_share_failed), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getString(StringsR.string.glyph_ed_share_failed), Toast.LENGTH_SHORT).show()
         }
     }
 
     fun importRawJson() {
         val text = clipboard.getText()?.text
         if (text.isNullOrBlank()) {
-            Toast.makeText(context, context.getString(StringsR.string.glyph_ed_clipboard_empty), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getString(StringsR.string.glyph_ed_clipboard_empty), Toast.LENGTH_SHORT).show()
             return
         }
         val stored = viewModel.importJson(text)
         if (stored != null) {
-            Toast.makeText(context, context.getString(StringsR.string.glyph_ed_imported_as, stored), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getString(StringsR.string.glyph_ed_imported_as, stored), Toast.LENGTH_SHORT).show()
             refreshNames()
         } else {
-            Toast.makeText(context, context.getString(StringsR.string.glyph_ed_invalid_json), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getString(StringsR.string.glyph_ed_invalid_json), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -523,7 +525,7 @@ fun GlyphEditorScreen(
         if (bitmap != null) {
             applyBitmap(bitmap)
         } else {
-            Toast.makeText(context, context.getString(StringsR.string.glyph_ed_load_media_failed), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getString(StringsR.string.glyph_ed_load_media_failed), Toast.LENGTH_SHORT).show()
         }
         pendingImport = null
     }
@@ -543,7 +545,7 @@ fun GlyphEditorScreen(
         val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
         val clip = manager?.primaryClip
         if (clip == null || clip.itemCount == 0) {
-            Toast.makeText(context, context.getString(StringsR.string.glyph_ed_no_clipboard_image), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getString(StringsR.string.glyph_ed_no_clipboard_image), Toast.LENGTH_SHORT).show()
             return
         }
         val item = clip.getItemAt(0)
@@ -553,9 +555,9 @@ fun GlyphEditorScreen(
                 runCatching {
                     decodeSampledBitmap(context.contentResolver, uri, 1024)
                 }.getOrNull()
-            if (bitmap != null) applyBitmap(bitmap) else Toast.makeText(context, context.getString(StringsR.string.glyph_ed_load_image_failed), Toast.LENGTH_SHORT).show()
+            if (bitmap != null) applyBitmap(bitmap) else Toast.makeText(context, resources.getString(StringsR.string.glyph_ed_load_image_failed), Toast.LENGTH_SHORT).show()
         } else {
-            Toast.makeText(context, context.getString(StringsR.string.glyph_ed_no_clipboard_image), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getString(StringsR.string.glyph_ed_no_clipboard_image), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -1474,7 +1476,7 @@ fun GlyphEditorScreen(
                                 Toast
                                     .makeText(
                                         context,
-                                        if (stored != null) context.getString(StringsR.string.glyph_ed_imported_as, stored) else context.getString(StringsR.string.glyph_ed_import_failed),
+                                        if (stored != null) resources.getString(StringsR.string.glyph_ed_imported_as, stored) else resources.getString(StringsR.string.glyph_ed_import_failed),
                                         Toast.LENGTH_SHORT,
                                     ).show()
                                 refreshNames()

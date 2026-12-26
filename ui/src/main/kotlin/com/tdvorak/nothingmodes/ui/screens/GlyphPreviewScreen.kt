@@ -1,5 +1,6 @@
 package com.tdvorak.nothingmodes.ui.screens
 
+import androidx.compose.ui.platform.LocalResources
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -330,6 +331,7 @@ private fun GlyphLinkButton(
     onClick: () -> Boolean,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val resources = LocalResources.current
     Box(
         modifier =
             modifier
@@ -341,7 +343,7 @@ private fun GlyphLinkButton(
                         Toast
                             .makeText(
                                 context,
-                                context.getString(StringsR.string.glyph_prev_unavailable_toast),
+                                resources.getString(StringsR.string.glyph_prev_unavailable_toast),
                                 Toast.LENGTH_SHORT,
                             ).show()
                     }

@@ -1,5 +1,6 @@
 package com.tdvorak.nothingmodes.ui.screens
 
+import androidx.compose.ui.platform.LocalResources
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.SharingStarted
@@ -513,6 +514,7 @@ fun AutomationListScreen(
     viewModel: AutomationListViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val items by viewModel.items.collectAsState()
@@ -681,7 +683,7 @@ fun AutomationListScreen(
             activeIds = activeIds,
             onRunNow = { auto ->
                 viewModel.runNow(auto)
-                scope.launch { snackbarHostState.showSnackbar(context.getString(StringsR.string.list_running_toast, auto.name.take(40))) }
+                scope.launch { snackbarHostState.showSnackbar(resources.getString(StringsR.string.list_running_toast, auto.name.take(40))) }
             },
             onEndNow = { viewModel.endNow(it) },
             onPause = { auto, mins -> viewModel.pause(auto, mins) },
@@ -1020,7 +1022,7 @@ fun AutomationListScreen(
                                     viewModel.runNow(automation)
                                     scope.launch {
                                         snackbarHostState.showSnackbar(
-                                            context.getString(StringsR.string.list_running_toast, automation.name.take(40)),
+                                            resources.getString(StringsR.string.list_running_toast, automation.name.take(40)),
                                             withDismissAction = true,
                                         )
                                     }
@@ -1064,7 +1066,7 @@ fun AutomationListScreen(
                                     viewModel.endNow(automation)
                                 } else {
                                     viewModel.runNow(automation)
-                                    scope.launch { snackbarHostState.showSnackbar(context.getString(StringsR.string.list_running_toast, automation.name.take(40))) }
+                                    scope.launch { snackbarHostState.showSnackbar(resources.getString(StringsR.string.list_running_toast, automation.name.take(40))) }
                                 }
                             },
                         )

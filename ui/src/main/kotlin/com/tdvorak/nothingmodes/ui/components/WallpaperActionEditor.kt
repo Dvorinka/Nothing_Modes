@@ -1,5 +1,6 @@
 package com.tdvorak.nothingmodes.ui.components
 
+import androidx.compose.ui.platform.LocalResources
 import com.tdvorak.nothingmodes.strings.R as StringsR
 import androidx.compose.ui.res.stringResource
 import android.content.Context
@@ -218,6 +219,7 @@ private fun WallpaperCropDialog(
     onCrop: (Uri, String) -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val configuration = LocalConfiguration.current
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
@@ -409,7 +411,7 @@ private fun WallpaperCropDialog(
                                 if (stored != null) {
                                     onCrop(stored, selectedWhich)
                                 } else {
-                                    Toast.makeText(context, context.getString(StringsR.string.wp_save_failed), Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, resources.getString(StringsR.string.wp_save_failed), Toast.LENGTH_SHORT).show()
                                 }
                             }
                         },

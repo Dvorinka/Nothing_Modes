@@ -2,6 +2,7 @@
 
 package com.tdvorak.nothingmodes.ui.components
 
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -339,7 +340,7 @@ fun NothingDateField(
 ) {
     var open by remember { mutableStateOf(false) }
     val units = rememberUnits()
-    val locale = Locale.getDefault()
+    val locale = LocalConfiguration.current.locales[0]
     val formatter =
         remember(units, locale) {
             DateTimeFormatter.ofPattern(
@@ -402,6 +403,7 @@ fun NothingDatePickerDialog(
     var month by remember { mutableStateOf(YearMonth.from(initial)) }
     var selected by remember { mutableStateOf(initial) }
     val today = remember { LocalDate.now() }
+    val locale = LocalConfiguration.current.locales[0]
 
     BasicAlertDialog(onDismissRequest = onDismiss) {
         DialogSurface {
@@ -413,7 +415,6 @@ fun NothingDatePickerDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     MonthNavButton(text = "<") { month = month.minusMonths(1) }
-                    val locale = Locale.getDefault()
                     Text(
                         text =
                             "%s %d".format(
@@ -430,7 +431,6 @@ fun NothingDatePickerDialog(
                 Spacer(modifier = Modifier.height(NothingSpacing.md))
 
                 // Weekday header — Monday first.
-                val locale = Locale.getDefault()
                 val weekdayLabels =
                     remember(locale) {
                         java.time.DayOfWeek.entries.map {
@@ -817,7 +817,7 @@ fun NothingDaySelector(
                         },
                 contentAlignment = Alignment.Center,
             ) {
-                val locale = Locale.getDefault()
+                val locale = LocalConfiguration.current.locales[0]
                 val dayLabel =
                     java.time.DayOfWeek
                         .of(day.ordinal + 1)

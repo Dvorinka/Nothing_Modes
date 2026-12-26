@@ -1,5 +1,6 @@
 package com.tdvorak.nothingmodes.ui.components
 
+import androidx.compose.ui.platform.LocalResources
 import android.content.Context
 import android.hardware.display.DisplayManager
 import android.os.Build
@@ -27,7 +28,8 @@ private val fallbackRates = listOf(60, 90, 120, 144)
 @Composable
 fun rememberRefreshRatePresets(): List<Pair<String, Int>> {
     val context = LocalContext.current
-    return remember {
+    val resources = LocalResources.current
+    return remember(resources) {
         val rates =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 val dm = context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager
@@ -41,7 +43,7 @@ fun rememberRefreshRatePresets(): List<Pair<String, Int>> {
             } else {
                 null
             } ?: fallbackRates
-        rates.map { context.getString(StringsR.string.refresh_hz, it) to it }
+        rates.map { resources.getString(StringsR.string.refresh_hz, it) to it }
     }
 }
 

@@ -1,5 +1,6 @@
 package com.tdvorak.nothingmodes.ui.screens
 
+import androidx.compose.ui.platform.LocalResources
 import com.tdvorak.nothingmodes.strings.R as StringsR
 import androidx.compose.ui.res.stringResource
 import android.annotation.SuppressLint
@@ -74,6 +75,7 @@ fun IntegratedBrowserScreen(
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var webView by remember { mutableStateOf<WebView?>(null) }
     var browserFailed by remember { mutableStateOf(false) }
@@ -273,9 +275,9 @@ fun IntegratedBrowserScreen(
                                         .makeText(
                                             context,
                                             if (name != null) {
-                                                context.getString(StringsR.string.glyph_ed_imported_as, name)
+                                                resources.getString(StringsR.string.glyph_ed_imported_as, name)
                                             } else {
-                                                context.getString(StringsR.string.browser_import_failed)
+                                                resources.getString(StringsR.string.browser_import_failed)
                                             },
                                             Toast.LENGTH_LONG,
                                         ).show()

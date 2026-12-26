@@ -1,5 +1,6 @@
 package com.tdvorak.nothingmodes.ui.screens
 
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.background
@@ -103,6 +104,7 @@ private data class ActionItem(
 @OptIn(ExperimentalMaterial3Api::class)
 fun ActionCatalogScreen(navController: NavController) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     var caps by remember { mutableStateOf(CapabilitiesCache.peek() ?: DeviceCapabilities()) }
     LaunchedEffect(Unit) { caps = CapabilitiesCache.refresh(context) }
     // Actions the user has configured and wants to add.
@@ -145,8 +147,8 @@ fun ActionCatalogScreen(navController: NavController) {
     val labelSetVar = stringResource(StringsR.string.act_label_set_variable)
 
     val items =
-        remember(context) {
-            fun s(res: Int) = context.getString(res)
+        remember(context, resources) {
+            fun s(res: Int) = resources.getString(res)
             listOf(
                 ActionItem(s(StringsR.string.act_label_wifi), catConn, Icons.Outlined.Wifi, Action.SetWifi(true), searchAliases = "wifi wi-fi wireless network"),
                 ActionItem(s(StringsR.string.act_label_bluetooth), catConn, Icons.Outlined.Bluetooth, Action.SetBluetooth(true), searchAliases = "bluetooth bt"),

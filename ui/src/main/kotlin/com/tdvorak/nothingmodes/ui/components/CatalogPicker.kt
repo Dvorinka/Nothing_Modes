@@ -1,5 +1,6 @@
 package com.tdvorak.nothingmodes.ui.components
 
+import androidx.compose.ui.platform.LocalConfiguration
 import com.tdvorak.nothingmodes.ui.theme.NothingPopoverItem
 import com.tdvorak.nothingmodes.ui.theme.NothingPopover
 import com.tdvorak.nothingmodes.ui.theme.NothingCompactPillButton
@@ -126,7 +127,7 @@ fun CatalogPickerContent(
     header: (@Composable (filter: @Composable () -> Unit) -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    val locale = java.util.Locale.getDefault()
+    val locale = LocalConfiguration.current.locales[0]
     val allItemsAzHeader = stringResource(StringsR.string.catalog_all_items_az).uppercase(locale)
     var query by rememberSaveable { mutableStateOf("") }
     var activeCategories by rememberSaveable(stateSaver = CatalogCategorySaver) { mutableStateOf(emptySet<String>()) }
@@ -141,7 +142,7 @@ fun CatalogPickerContent(
     }
     val activeExtraFilters = extraFilters.filter { it.label in activeFilterLabels }
     val filtered =
-        remember(query, activeCategories, activeFilterLabels, entries, extraFilters, sortAlpha, context) {
+        remember(query, activeCategories, activeFilterLabels, entries, extraFilters, sortAlpha, context, locale) {
             val base =
                 entries.filter {
                     val matchesQuery = catalogEntryMatchesQuery(it, query, context)

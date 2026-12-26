@@ -1,5 +1,6 @@
 package com.tdvorak.nothingmodes.ui.components
 
+import androidx.compose.ui.platform.LocalResources
 import com.tdvorak.nothingmodes.strings.R as StringsR
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.border
@@ -71,6 +72,7 @@ fun LocationMapPicker(
     showCurrentLocation: Boolean = true,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val isDark = isSystemInDarkTheme()
     val focusManager = LocalFocusManager.current
@@ -117,7 +119,7 @@ fun LocationMapPicker(
             if (address != null) {
                 onPick(address.latitude, address.longitude)
             } else {
-                android.widget.Toast.makeText(context, context.getString(StringsR.string.loc_address_not_found), android.widget.Toast.LENGTH_SHORT).show()
+                android.widget.Toast.makeText(context, resources.getString(StringsR.string.loc_address_not_found), android.widget.Toast.LENGTH_SHORT).show()
             }
         }
     }

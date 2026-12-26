@@ -1,5 +1,6 @@
 package com.tdvorak.nothingmodes.ui.screens
 
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -320,6 +321,7 @@ internal fun ActiveModeCard(
 ) {
     val units = rememberUnits()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val picture = rememberModePicture(automation.pictureUri, maxDim = 1080)
     var pauseOpen by remember { mutableStateOf(false) }
     val textColor =
@@ -350,7 +352,7 @@ internal fun ActiveModeCard(
             val minutes = (windowProgress.first + 59L) / 60L
             "${minutes / 60}:${(minutes % 60).toString().padStart(2, '0')}"
         }
-        else -> context.getString(StringsR.string.hc_live)
+        else -> resources.getString(StringsR.string.hc_live)
     }
 
     Surface(
@@ -623,6 +625,7 @@ private class TimelineStage(
 @Composable
 private fun timelineStages(automation: Automation): List<TimelineStage> {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val units = rememberUnits()
     val appLabel = rememberAppLabelResolver()
     val stages = mutableListOf<TimelineStage>()
@@ -640,14 +643,14 @@ private fun timelineStages(automation: Automation): List<TimelineStage> {
                     iconForCondition(condition) to
                         if (condition is Condition.AtLocation) {
                             // Never print saved coordinates on the home screen.
-                            context.getString(StringsR.string.hc_within_saved_place, units.formatDistance(condition.radiusM))
+                            resources.getString(StringsR.string.hc_within_saved_place, units.formatDistance(condition.radiusM))
                         } else {
                             localizedConditionDescription(context, condition, units)
                         }
                 },
             )
     }
-    val moreLabel: (Int) -> String = { context.getString(StringsR.string.common_n_more, it) }
+    val moreLabel: (Int) -> String = { resources.getString(StringsR.string.common_n_more, it) }
     stages += TimelineStage("Then", automation.actions.toRows(context, units, moreLabel))
     if (automation.isLifecycle) {
         // An explicit end value for a setting replaces its revert.
@@ -655,7 +658,7 @@ private fun timelineStages(automation: Automation): List<TimelineStage> {
         val reverts =
             automation.actions
                 .filter { it.supportsRestore && it.affectedSettings.none { key -> key in endKeys } }
-                .map { iconForAction(it) to context.getString(StringsR.string.hc_restore_prefix, localizedActionTitle(context, it)) }
+                .map { iconForAction(it) to resources.getString(StringsR.string.hc_restore_prefix, localizedActionTitle(context, it)) }
         val rows = capTimelineRows(reverts + automation.endActions.toActionRows(context, units), moreLabel)
         if (rows.isNotEmpty()) {
             val label = stringResource(if (automation.type == AutomationType.ROUTINE) StringsR.string.hc_when_routine_ends else StringsR.string.hc_when_mode_ends)

@@ -57,6 +57,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -523,6 +524,7 @@ internal fun TriggerTypePickerSheet(
     caps: DeviceCapabilities,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val types = remember(context) { triggerTypes(context) }
     val resolver = remember { CapabilityResolver(caps) }
     var pendingType by remember { mutableStateOf<TriggerType?>(null) }
@@ -588,14 +590,14 @@ internal fun TriggerTypePickerSheet(
                 searchPlaceholder = stringResource(StringsR.string.picker_find_trigger),
                 categoryOrder =
                     listOf(
-                        context.getString(StringsR.string.trig_cat_schedule),
-                        context.getString(StringsR.string.trig_cat_battery),
-                        context.getString(StringsR.string.trig_cat_device),
-                        context.getString(StringsR.string.trig_cat_glyph),
-                        context.getString(StringsR.string.trig_cat_apps),
-                        context.getString(StringsR.string.trig_cat_connections),
-                        context.getString(StringsR.string.trig_cat_location),
-                        context.getString(StringsR.string.trig_cat_manual),
+                        resources.getString(StringsR.string.trig_cat_schedule),
+                        resources.getString(StringsR.string.trig_cat_battery),
+                        resources.getString(StringsR.string.trig_cat_device),
+                        resources.getString(StringsR.string.trig_cat_glyph),
+                        resources.getString(StringsR.string.trig_cat_apps),
+                        resources.getString(StringsR.string.trig_cat_connections),
+                        resources.getString(StringsR.string.trig_cat_location),
+                        resources.getString(StringsR.string.trig_cat_manual),
                     ),
                 isSelected = { entry ->
                     types.firstOrNull { it.label == entry.label }?.let { matchesRow(it, selected) } == true
@@ -1029,11 +1031,12 @@ private fun ChargerConnectedContent(
         )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
         val ctx = LocalContext.current
+        val resources = LocalResources.current
         NothingTypedSelector<ChargerSource?>(
             label = stringResource(StringsR.string.trig_source_opt),
             selected = trigger.source,
             options = listOf(null) + ChargerSource.entries,
-            optionLabel = { if (it == null) ctx.getString(StringsR.string.state_any) else localizedEnumLabel(ctx, it) },
+            optionLabel = { if (it == null) resources.getString(StringsR.string.state_any) else localizedEnumLabel(ctx, it) },
             onSelect = { src -> onUpdate(trigger.copy(source = src)) },
             infoText =
                 stringResource(StringsR.string.trig_source_info_prefix) +
@@ -1551,6 +1554,7 @@ private fun WifiConnectedContent(
     onUpdate: (Trigger.WifiConnected) -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     Column {
         // Android exposes no system Wi-Fi picker — offer the current network
         // as a one-tap fill, manual entry stays for anything else.
@@ -1561,7 +1565,7 @@ private fun WifiConnectedContent(
                 if (ssid != null) {
                     onUpdate(trigger.copy(ssid = ssid))
                 } else {
-                    Toast.makeText(context, context.getString(StringsR.string.trig_no_wifi_connected), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, resources.getString(StringsR.string.trig_no_wifi_connected), Toast.LENGTH_SHORT).show()
                 }
             },
             modifier = Modifier.fillMaxWidth(),
@@ -1796,12 +1800,13 @@ private fun GeofenceContent(
         if (trigger.endMode == GeofenceEndMode.GATED) {
             Spacer(modifier = Modifier.height(NothingSpacing.sm))
             val ctx = LocalContext.current
+            val resources = LocalResources.current
             NothingTypedSelector(
                 label = stringResource(StringsR.string.trig_end_allowed_when),
                 selected = trigger.gate,
                 options = GateDirection.entries,
                 optionLabel = {
-                    ctx.getString(
+                    resources.getString(
                         if (it == GateDirection.INSIDE) {
                             StringsR.string.enum_gate_inside_area
                         } else {

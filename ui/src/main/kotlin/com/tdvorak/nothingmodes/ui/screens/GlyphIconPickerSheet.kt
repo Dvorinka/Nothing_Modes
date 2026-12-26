@@ -1,5 +1,6 @@
 package com.tdvorak.nothingmodes.ui.screens
 
+import androidx.compose.ui.platform.LocalResources
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -305,16 +306,17 @@ fun GlyphIconField(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val title = glyphIconTitle(context, value)
     val subtitle =
-        remember(value, context) {
+        remember(value, context, resources) {
             GlyphMuseumPresets(context).info(value)?.let {
-                context.getString(
+                resources.getString(
                     StringsR.string.glyph_pick_museum_author,
-                    it.author ?: context.getString(StringsR.string.state_unknown),
+                    it.author ?: resources.getString(StringsR.string.state_unknown),
                 )
             }
-                ?: context.getString(if (value in GlyphIconLibrary.names) StringsR.string.glyph_pick_standard else StringsR.string.glyph_pick_custom_glyph)
+                ?: resources.getString(if (value in GlyphIconLibrary.names) StringsR.string.glyph_pick_standard else StringsR.string.glyph_pick_custom_glyph)
         }
 
     Column(modifier = modifier.fillMaxWidth()) {

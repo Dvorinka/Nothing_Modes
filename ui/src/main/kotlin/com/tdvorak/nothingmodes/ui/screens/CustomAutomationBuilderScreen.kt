@@ -1,5 +1,6 @@
 package com.tdvorak.nothingmodes.ui.screens
 
+import androidx.compose.ui.platform.LocalResources
 import com.tdvorak.nothingmodes.engine.model.conditionGate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material.icons.outlined.ContentCopy
@@ -199,6 +200,7 @@ fun CustomAutomationBuilderScreen(
     val dryRunTriggerPass by viewModel.dryRunTriggerPass.collectAsState()
     val allAutomations by viewModel.allAutomations.collectAsState()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var tagsText by rememberSaveable(automationId) { mutableStateOf("") }
     var pinnedToDeck by remember(automationId) {
@@ -310,7 +312,7 @@ fun CustomAutomationBuilderScreen(
         if (saved) {
             viewModel.clearSaved()
             val noun =
-                context.getString(
+                resources.getString(
                     if (state.effectiveType() == AutomationType.ROUTINE) {
                         StringsR.string.builder_noun_routine
                     } else {
@@ -318,7 +320,7 @@ fun CustomAutomationBuilderScreen(
                     },
                 )
             onSaved(
-                context.getString(
+                resources.getString(
                     if (automationId != null) StringsR.string.builder_updated else StringsR.string.builder_saved,
                     noun,
                 ),
@@ -1137,11 +1139,11 @@ fun CustomAutomationBuilderScreen(
                             modifier = Modifier.padding(top = 10.dp, bottom = 4.dp),
                         )
                         val defaultNotifySummary =
-                            remember(context) {
+                            remember(context, resources) {
                                 val defaults = NotificationPreferences(context).getDefaultRules()
                                 when {
-                                    defaults.isEmpty() -> context.getString(StringsR.string.builder_notify_default_off)
-                                    defaults.all { it == NotifyRule.Controls } -> context.getString(StringsR.string.builder_notify_default_controls)
+                                    defaults.isEmpty() -> resources.getString(StringsR.string.builder_notify_default_off)
+                                    defaults.all { it == NotifyRule.Controls } -> resources.getString(StringsR.string.builder_notify_default_controls)
                                     else -> context.resources.getQuantityString(StringsR.plurals.builder_notify_default_n_rules, defaults.size, defaults.size)
                                 }
                             }
