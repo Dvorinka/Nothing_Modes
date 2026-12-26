@@ -24,6 +24,8 @@ enum class AppLocale(
     SPANISH("es", "Español", "Spanish"),
     HINDI("hi", "हिन्दी", "Hindi"),
     CZECH("cs", "Čeština", "Czech"),
+    GERMAN("de", "Deutsch", "German"),
+    FRENCH("fr", "Français", "French"),
     ;
 
     companion object {
@@ -87,7 +89,11 @@ object AppLocales {
     fun wrapContext(base: Context): Context {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return base
         val tag = base.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString(KEY_LOCALE_TAG, "").orEmpty()
-        if (tag.isBlank()) return base
+        if (tag.isBlank()) {
+            // Reset formatters too when returning from an explicit app language.
+            Locale.setDefault(base.resources.configuration.locales[0])
+            return base
+        }
         return applyLocaleToContext(base, tag)
     }
 

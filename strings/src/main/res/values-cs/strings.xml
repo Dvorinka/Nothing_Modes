@@ -383,7 +383,7 @@
     <string name="act_desc_open_clock">Otevřené hodiny: %1$s</string>
     <string name="act_desc_http">HTTP %1$s: %2$s</string>
     <string name="act_desc_shell">Shell: %1$s</string>
-    <string name="act_desc_toast">Toast: %1$s</string>
+    <string name="act_desc_toast">Zpráva: %1$s</string>
     <string name="act_desc_speak">Mluvit: %1$s</string>
     <string name="act_desc_run_mode">Spustit automatizaci: %1$s</string>
     <string name="act_desc_set_mode_enabled">Povolit automatizaci: %1$s</string>
@@ -756,7 +756,7 @@
     <string name="act_req_clear_notifs">Vymaže všechna upozornění na stavovém řádku.</string>
     <string name="act_req_http">Spustí HTTP požadavek na pozadí - pro webhooky, Home Assistant, IFTTT.</string>
     <string name="act_req_shell">Spustí příkaz shellu uvnitř Shizuku - únikový poklop pro operace pouze systému.</string>
-    <string name="act_req_toast" formatted="false">Zobrazí krátký přípitek. Podporuje zástupné symboly %title, %text, %sender, %package.</string>
+    <string name="act_req_toast" formatted="false">Na chvíli zobrazí zprávu. Lze použít %title, %text, %sender a %package.</string>
     <string name="act_req_speak" formatted="false">Vyslovuje text nahlas prostřednictvím převodu textu na řeč. Podporuje zástupné symboly %title, %text, %sender, %package.</string>
     <string name="act_req_run_mode">Nyní spustí jiný režim nebo rutinu, i když normálně čeká na spoušť.</string>
     <string name="act_req_set_mode_enabled">Zapne nebo vypne jinou automatizaci, aniž by ji spouštěla.</string>
@@ -836,7 +836,7 @@
     <string name="act_feat_wallpaper">Nastaví domovskou obrazovku, zamykací obrazovku nebo obojí.</string>
     <string name="act_feat_http">Spustí požadavek na pozadí HTTP.</string>
     <string name="act_feat_shell">Spustí příkaz shellu uvnitř Shizuku.</string>
-    <string name="act_feat_toast">Zobrazí krátký přípitek.</string>
+    <string name="act_feat_toast">Na chvíli zobrazí zprávu.</string>
     <string name="act_feat_speak" formatted="false">Vysloví text nahlas (podporuje %placeholders).</string>
     <string name="act_feat_run_mode">Nyní spustí jiný režim nebo rutinu.</string>
     <string name="act_feat_set_mode_enabled">Zapne nebo vypne jinou automatizaci, aniž by ji spouštěla.</string>
@@ -899,7 +899,7 @@
     <string name="disc_location_title">Umístění</string>
     <string name="disc_location_body">Nothing Modes používá vaši polohu ke spuštění automatizace geofence, podmínek na místě a spouštěčů východu/západu slunce, které vytvoříte. Poloha je zpracovávána ve vašem zařízení a nikdy se neprodává, nesdílí ani nepřenáší.</string>
     <string name="disc_bg_location_title">Umístění na pozadí</string>
-    <string name="disc_bg_location_body">Režimy Nothing nemusí mít polohu nastavenou na „Povolit vždy\", takže místo, které nastavíte, může spustit režim, když je aplikace zavřená. Na další obrazovce: Oprávnění, Umístění, Povolit vždy. Poloha zůstane ve vašem zařízení.</string>
+    <string name="disc_bg_location_body">Aby se režim mohl spustit podle polohy i při zavřené aplikaci, potřebuje Nothing Modes trvalý přístup k poloze. Na další obrazovce zvolte Oprávnění, Poloha a Povolit vždy. Údaje o poloze zůstávají v telefonu.</string>
     <string name="disc_calendar_title">Kalendář</string>
     <string name="disc_calendar_body">Nothing Modes čte váš kalendář, aby se režim mohl spustit, když událost začíná nebo končí. Používá název, čas a kalendář, které si vyberete. Data kalendáře zůstávají ve vašem zařízení a nikdy se nenahrávají ani neprodávají.</string>
     <string name="disc_send_sms_title">Odeslat SMS</string>
@@ -1060,8 +1060,8 @@
     <string name="act_label_open_clock">Otevřete hodiny</string>
     <string name="act_label_http_request">HTTP žádost</string>
     <string name="act_desc_cat_http_request">Spustí HTTP požadavek na pozadí - webhooky, Home Assistant, IFTTT.</string>
-    <string name="act_label_show_toast">Ukaž toast</string>
-    <string name="act_desc_cat_show_toast">Zobrazí krátký přípitek.</string>
+    <string name="act_label_show_toast">Zobrazit krátkou zprávu</string>
+    <string name="act_desc_cat_show_toast">Na chvíli zobrazí zprávu.</string>
     <string name="act_label_speak_text">Vyslovte text</string>
     <string name="act_desc_cat_speak_text">Vyslovuje text nahlas prostřednictvím převodu textu na řeč.</string>
     <string name="act_label_shell_command">Shell příkaz</string>
@@ -1177,7 +1177,7 @@
     <string name="cap_unknown">Funkce není k dispozici: %1$s</string>
 
     <!-- Onboarding screen -->
-    <string name="onb_eyebrow">REŽIMY NIC 3.0</string>
+    <string name="onb_eyebrow">NOTHING MODES 3.0</string>
     <string name="onb_tagline">Nastavte jednou. Váš telefon může automaticky ztlumit, ztišit, nabíjet nebo měnit nastavení.</string>
     <string name="onb_new_here">Nový tady?</string>
     <string name="onb_how_modes_work">Jak fungují režimy</string>
@@ -1202,9 +1202,9 @@
     <string name="onb_available">K dispozici</string>
     <string name="onb_unavailable">Není k dispozici</string>
     <string name="onb_shizuku_title">Shizuku (Volitelné)</string>
-    <string name="onb_shizuku_not_installed">Shizuku je bezplatná doprovodná aplikace, která umožňuje režimům Nothing měnit nastavení, která Android běžně blokuje - tmavý režim, mobilní data a další. Volitelný; přeskočte, pokud je nepotřebujete.</string>
+    <string name="onb_shizuku_not_installed">Shizuku je bezplatná aplikace, která umožní aplikaci Nothing Modes měnit i nastavení, která Android běžně blokuje, například tmavý režim nebo mobilní data. Pokud tyto funkce nepotřebujete, krok přeskočte.</string>
     <string name="onb_shizuku_not_running">Instalováno - otevřete Shizuku a nejprve v něm klepněte na Spustit.</string>
-    <string name="onb_shizuku_not_auth">Spuštěno - klepnutím povolte režimům Nic jej používat.</string>
+    <string name="onb_shizuku_not_auth">Shizuku běží. Klepnutím povolíte aplikaci Nothing Modes přístup.</string>
     <string name="onb_shizuku_auth">Připojeno - jsou k dispozici akce na úrovni systému.</string>
     <string name="onb_shizuku_unsupported">Shizuku je nainstalován, ale je příliš starý - nejprve jej aktualizujte.</string>
     <string name="onb_privacy">Soukromí</string>
@@ -1224,7 +1224,7 @@
     <string name="guide_row_cond">STAV</string>
     <string name="guide_row_cond_desc">Volitelné dodatečné kontroly. Režim běží pouze tehdy, když se spustí spoušť A všechny podmínky souhlasí.</string>
     <string name="guide_row_action">AKCE</string>
-    <string name="guide_row_action_desc">Co se stane - DND, vyzvánění, jas, časový limit obrazovky, baterka, otevření aplikace, animace glyfů a další.</string>
+    <string name="guide_row_action_desc">Co se provede - například zapnutí režimu Nerušit, změna jasu, rozsvícení svítilny, otevření aplikace nebo animace Glyph.</string>
     <string name="guide_row_on_end">NA KONCI</string>
     <string name="guide_row_on_end_desc">Pro režimy životního cyklu: obnovte nastavení, která byla změněna, nebo spusťte dodatečné závěrečné kroky. Rutiny neudržují stav, takže nevykazují žádnou smyčku obnovení.</string>
     <string name="guide_sec_test">Před spuštěním otestujte průtok</string>
@@ -1245,7 +1245,7 @@
     <string name="guide_sec_qs">Rychlé nastavení a domácí widgety</string>
     <string name="guide_qs_1">Obrazovka rychlého nastavení: přidejte vestavěné dlaždice (Ultra ztlumení, Časový limit obrazovky, Jas) nebo vytvořte vlastní dlaždici pro jakoukoli akci cyklu - DND, Scéna, Hlasitost médií, Glyf (na telefonech Glyph) nebo režim runner.</string>
     <string name="guide_qs_2">Podržením libovolné dlaždice v systémovém stínu otevřete její malou nabídku úprav. Přepínat kroky, Uložit, Obnovit, otevřít úplný editor, Přidat do Rychlého nastavení nebo připnout odpovídající domácí widget.</string>
-    <string name="guide_qs_3">Domácí widgety: Rychlé akce (spuštění aktivovaných režimů), Ovládání cyklů (vyberte libovolnou akci a kroky), Ultra ztlumení, Časový limit obrazovky a Jas. Každý ukazuje aktuální hodnotu a co udělá další klepnutí.</string>
+    <string name="guide_qs_3">Widgety na domovské obrazovce: Rychlé akce (spustit aktivované režimy), Ovládání cyklu (vyber libovolnou akci a kroky), Ultra ztlumení, Časový limit obrazovky a Jas. Každý ukazuje aktuální hodnotu a co udělá další klepnutí.</string>
     <string name="guide_qs_4">Připnout z Rychlé nastavení &gt; Plocha. Pokud váš launcher nepodporuje připnutí jedním klepnutím, aplikace vám řekne, abyste přidali widget z výběru widgetů na domovské obrazovce.</string>
     <string name="guide_sec_works">Co funguje na vašem telefonu</string>
     <string name="guide_works_1_title">Nikdy nepotřebuje nastavení</string>
@@ -1259,7 +1259,7 @@
     <string name="guide_sec_first">Váš první režim ve 4 krocích</string>
     <string name="guide_first_1">Nová instalace již obsahuje Vyzkoušejte si to nyní. Můžete jej také nainstalovat ze seznamu níže.</string>
     <string name="guide_first_2">Otevřete to. Spoušť je manuální, takže se spustí, pouze když klepnete na Spustit.</string>
-    <string name="guide_first_3">Ukazuje přípitek a vibruje. Žádné Shizuku, umístění, SMS nebo dostupnost.</string>
+    <string name="guide_first_3">Zobrazí zprávu a telefon zavibruje. Nepotřebuje Shizuku ani přístup k poloze, SMS nebo službám usnadnění.</string>
     <string name="guide_first_4">Na domovské obrazovce klepněte na Spustit na kartě Vyzkoušet nyní.</string>
     <string name="guide_sec_starters">Startovací režimy - klepnutím nainstalujte</string>
     <string name="guide_installed">Instalováno</string>
@@ -1292,7 +1292,7 @@
 
     <!-- Starter modes -->
     <string name="starter_try_it_name">Zkuste to teď</string>
-    <string name="starter_try_it_sub">Žádná další oprávnění. Otevřete režim a klepněte na Spustit. Ukazuje přípitek a krátké zavibrování.</string>
+    <string name="starter_try_it_sub">Bez dalších oprávnění. Otevřete režim a klepněte na Spustit. Zobrazí se zpráva a telefon krátce zavibruje.</string>
     <string name="starter_try_it_toast">Nothing Modes běží</string>
     <string name="starter_quick_silence_name">Rychlé ticho</string>
     <string name="starter_quick_silence_sub">Bez spouštěče - spusťte jej z dlaždice Rychlé nastavení, když vstoupíte na schůzku. Akce: Celkem DND, hlasitost vyzvánění 0.</string>
@@ -1401,7 +1401,7 @@
     <string name="list_sort_fastest">Nejrychlejší běh</string>
     <string name="list_sort_name">Jméno A-Z</string>
     <string name="list_filter_active">Aktivní</string>
-    <string name="list_filter_armed">Ozbrojený</string>
+    <string name="list_filter_armed">Aktivní</string>
     <string name="list_filter_paused">Pozastaveno</string>
     <string name="list_filter_needs_setup">Vyžaduje nastavení</string>
     <string name="list_filter_scheduled">Naplánováno</string>
@@ -1456,7 +1456,7 @@
     <string name="list_duplicate">Duplikát</string>
     <string name="list_selected">Vybraný</string>
     <string name="list_sel_count">%1$d SEL</string>
-    <string name="list_bulk_arm">Paže</string>
+    <string name="list_bulk_arm">Aktivovat</string>
     <string name="list_bulk_off">Vypnuto</string>
     <string name="list_bulk_del">Del</string>
     <plurals name="list_export_subject">
@@ -1473,7 +1473,7 @@
     </plurals>
 
     <!-- Home cards and navigation labels -->
-    <string name="nav_home">Domov</string>
+    <string name="nav_home">Domů</string>
     <string name="nav_studio">Studio</string>
     <string name="nav_activity">Aktivita</string>
     <string name="nav_system">Systém</string>
@@ -1578,10 +1578,10 @@
     <string name="detail_hero_min_short">%1$dM</string>
     <string name="detail_hero_live">ŽÍT</string>
     <string name="detail_hero_off">VYPNUTO</string>
-    <string name="detail_status_disarmed">Odzbrojeno</string>
+    <string name="detail_status_disarmed">Deaktivováno</string>
     <string name="detail_status_paused">Pozastaveno</string>
     <string name="detail_status_active_now">Nyní aktivní</string>
-    <string name="detail_status_armed">Ozbrojený</string>
+    <string name="detail_status_armed">Aktivováno</string>
     <string name="detail_status_pending_review">Čeká na kontrolu</string>
     <string name="detail_status_needs_review">Vyžaduje kontrolu</string>
     <string name="detail_end_restore">Ukončit a obnovit</string>
@@ -1592,7 +1592,7 @@
     <string name="detail_pause_duration">Pozastavit %1$s</string>
     <string name="detail_dry_run">Suchý běh</string>
     <string name="detail_needs_review_banner">Je vyžadováno nastavení - z této sdílené šablony byly odstraněny soukromé hodnoty. Vyplňte je a poté povolte.</string>
-    <string name="detail_disabled_banner">Zakázáno - zapněte spínač, abyste jej aktivovali.</string>
+    <string name="detail_disabled_banner">Zakázáno - zapnutím přepínače jej aktivujete.</string>
     <string name="detail_paused_banner">Pozastaveno - zbývá %1$s - obnoví se automatické spuštění %2$s.</string>
     <string name="detail_resume">Resumé</string>
     <string name="detail_next_run_banner">Další spuštění %1$s.</string>
@@ -1939,7 +1939,7 @@
     <string name="settings_perm_bt_connect_info">Čte připojená Bluetooth zařízení pro spouštění a podmínky připojení.</string>
     <string name="settings_perm_bt_scan">Bluetooth skenování</string>
     <string name="settings_perm_bt_scan_info">Vyhledá zařízení v blízkosti Bluetooth pro spouštěče založené na blízkosti.</string>
-    <string name="settings_shizuku_intro">Shizuku je bezplatná doprovodná aplikace, která umožňuje režimům Nothing měnit věci, které Android běžně blokuje - tmavý režim, režim v letadle, mobilní data a další. Volitelné: vše, co to nepotřebuje, funguje i bez něj.</string>
+    <string name="settings_shizuku_intro">Díky bezplatné aplikaci Shizuku může Nothing Modes měnit i nastavení, která Android běžně blokuje, například tmavý režim, režim Letadlo nebo mobilní data. Ostatní funkce fungují i bez Shizuku.</string>
     <string name="settings_shizuku_not_installed">Není nainstalováno</string>
     <string name="settings_shizuku_not_running">Neběží</string>
     <string name="settings_shizuku_not_authorized">Není autorizováno</string>
@@ -2194,7 +2194,7 @@
     <string name="glyph_prev_system_app">Systémová aplikace</string>
     <string name="glyph_prev_found">Nalezeno</string>
     <string name="glyph_prev_not_found">Nenalezeno</string>
-    <string name="glyph_prev_owner_nm">REŽIMY NIC</string>
+    <string name="glyph_prev_owner_nm">NOTHING MODES</string>
     <string name="glyph_prev_owner_other">DALŠÍ HRAČKA</string>
     <string name="glyph_prev_owner_nm_body">Tato aplikace aktuálně ovládá světla. Každá akce Glyph bude viditelná.</string>
     <string name="glyph_prev_owner_other_body">Nic nevyhrazuje matrici pro jednu vybranou hračku. Otevřete nastavení systému Glyph a vyberte Nothing Modes. Nemůžeme spouštět hračky jiných aplikací ani zobrazovat výstup, dokud jiná hračka vlastní světla.</string>
@@ -2219,7 +2219,7 @@
     <string name="glyph_pick_choose_icon">Vyberte ikonu</string>
     <string name="glyph_pick_search_ph">Hledat ikony, předvolby nebo tvůrce...</string>
     <string name="glyph_pick_importing">Import...</string>
-    <string name="glyph_pick_museum_author">Muzeum glyfů - %1$s</string>
+    <string name="glyph_pick_museum_author">Glyph Museum - %1$s</string>
     <string name="glyph_pick_icon_label">IKONA</string>
     <string name="glyph_pick_open_bracket">[OTEVŘENO]</string>
     <plurals name="glyph_pick_n_frames">
@@ -2374,7 +2374,7 @@
     <string name="cfg_orientation">Orientace</string>
     <string name="cfg_media_command">Mediální příkaz</string>
     <string name="cfg_sms_rationale">Odeslat SMS potřebuje oprávnění k odesílání textových zpráv.</string>
-    <string name="cfg_sms_disclosure">Nic Modes odesílá SMS pouze v případě, že automatizace, kterou vytvoříte, spustí akci „Odeslat SMS\". Aplikace používá číslo příjemce a zprávu, kterou zadáte. Žádný obsah SMS se nenahrává, neprodává ani nesdílí.</string>
+    <string name="cfg_sms_disclosure">Nothing Modes odešle SMS pouze tehdy, když vaše automatizace spustí akci „Odeslat SMS\". Použije číslo příjemce a text, které zadáte. Obsah SMS se nenahrává na server, neprodává ani nesdílí.</string>
     <string name="cfg_number">Číslo</string>
     <string name="cfg_pick_contact">Vyberte kontakt</string>
     <string name="cfg_glyph_on">Glyph zapnuto</string>
@@ -2567,7 +2567,7 @@
     <string name="act_title_open_clock">Otevřete hodiny</string>
     <string name="act_title_http_request">HTTP žádost</string>
     <string name="act_title_shell_command">Shell příkaz</string>
-    <string name="act_title_show_toast">Ukaž toast</string>
+    <string name="act_title_show_toast">Zobrazit krátkou zprávu</string>
     <string name="act_title_speak_text">Vyslovte text</string>
     <string name="act_title_run_mode">Spusťte automatizaci</string>
     <string name="act_title_set_mode_enabled">Povolit automatizaci</string>
@@ -2702,8 +2702,8 @@
     <string name="trig_cat_time">Čas</string>
     <string name="trig_cat_glyph">Glyph</string>
     <string name="trig_help_manual">Tento režim nemá automatické spouštění. Spustí se pouze po stisknutí tlačítka Spustit na stránce podrobností.</string>
-    <string name="trig_help_immediate">Spustí se v okamžiku, kdy je režim aktivován - užitečné pro jednorázové nastavení, které spustíte jednou.</string>
-    <string name="trig_help_boot">Spustí se po dokončení spouštění telefonu. Režim musí být aktivován, když se telefon restartuje.</string>
+    <string name="trig_help_immediate">Spustí se v okamžiku, kdy je režim aktivován - užitečné pro jednorázová nastavení.</string>
+    <string name="trig_help_boot">Spustí se po dokončení spouštění telefonu. Při restartu telefonu musí být režim aktivován.</string>
     <string name="trig_help_screenshot">Spustí se při každém uložení nového snímku obrazovky do úložiště médií. Je vyžadováno povolení k fotografování.</string>
     <string name="trig_help_unlocked">Spustí se, když odemknete telefon pomocí kódu PIN, otisku prstu nebo obličeje.</string>
     <string name="trig_help_locked">Spustí se, když se obrazovka vypne a zamkne se - ne ledajaké vypnutí obrazovky.</string>
@@ -3121,7 +3121,7 @@
     <string name="shizuku_channel_name">Stav Shizuku</string>
     <string name="shizuku_channel_desc">Upozornění, když privilegované automatizace nelze spustit, protože Shizuku přístup byl ztracen</string>
     <string name="shizuku_lost_title">Shizuku přístup ztracen</string>
-    <string name="shizuku_lost_text">Automatizace, které potřebují Shizuku, selhávají - otevřete Shizuku, spusťte jej a zkontrolujte, že není povolen žádný režim.</string>
+    <string name="shizuku_lost_text">Automatizace vyžadující Shizuku selhávají. Spusťte Shizuku a ověřte, že má Nothing Modes povolený přístup.</string>
     <string name="glyph_preflight_channel">Glyph nastavení</string>
     <string name="glyph_skipped_title">Glyph akce přeskočena</string>
     <string name="glyph_skipped_text">Vyberte Nothing Modes v Glyph Toys pro rozsvícení matice.</string>
@@ -3151,9 +3151,9 @@
     <string name="notif_mode_ended_restored">režim ukončen - %1$d nastavení obnoveno</string>
     <string name="notif_mode_ended">režim skončil</string>
     <string name="notif_title_mode_ended">Režim skončil</string>
-    <string name="notif_side_inside">uvnitř</string>
-    <string name="notif_side_outside">mimo</string>
-    <string name="notif_gate_pending">Konec čeká na vyřízení - čekání, až budete %1$s v oblasti. Automatické opakování za %2$d min.</string>
+    <string name="notif_side_inside">uvnitř oblasti</string>
+    <string name="notif_side_outside">mimo oblast</string>
+    <string name="notif_gate_pending">Čeká se na ukončení. Musíte být %1$s. Další pokus za %2$d min.</string>
     <string name="notif_snooze_label">Odložit minuty</string>
     <string name="notif_action_snooze">Podřimovat...</string>
     <string name="notif_gate_title">Čeká na ukončení · %1$s</string>

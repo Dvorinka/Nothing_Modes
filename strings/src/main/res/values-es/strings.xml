@@ -163,7 +163,7 @@
     <string name="common_monthly_on">Mensualmente en %1$s</string>
     <string name="common_last_day">día último</string>
     <string name="common_last_day_of_month">último día de %1$s</string>
-    <string name="common_day_at_time">%1$s en %2$s</string>
+    <string name="common_day_at_time">%1$s a las %2$s</string>
     <string name="common_am">a. m.</string>
     <string name="common_pm">p. m.</string>
 
@@ -375,7 +375,7 @@
     <string name="act_desc_open_clock">Reloj abierto: %1$s</string>
     <string name="act_desc_http">HTTP %1$s: %2$s</string>
     <string name="act_desc_shell">Carcasa: %1$s</string>
-    <string name="act_desc_toast">Brindis: %1$s</string>
+    <string name="act_desc_toast">Mensaje: %1$s</string>
     <string name="act_desc_speak">Hablar: %1$s</string>
     <string name="act_desc_run_mode">Ejecutar automatización: %1$s</string>
     <string name="act_desc_set_mode_enabled">Habilitar automatización: %1$s</string>
@@ -742,7 +742,7 @@
     <string name="act_req_clear_notifs">Borra todas las notificaciones de la barra de estado.</string>
     <string name="act_req_http">Activa una solicitud HTTP en segundo plano: para webhooks, Home Assistant, IFTTT.</string>
     <string name="act_req_shell">Ejecuta un comando de shell dentro de Shizuku, la trampilla de escape para operaciones exclusivas del sistema.</string>
-    <string name="act_req_toast" formatted="false">Muestra un breve mensaje de brindis. Admite marcadores de posición %title, %text, %sender, %package.</string>
+    <string name="act_req_toast" formatted="false">Muestra un mensaje breve. Admite %title, %text, %sender y %package.</string>
     <string name="act_req_speak" formatted="false">Habla texto en voz alta a través de texto a voz. Admite marcadores de posición %title, %text, %sender, %package.</string>
     <string name="act_req_run_mode">Ejecuta otro modo o rutina ahora, incluso si normalmente espera un disparador.</string>
     <string name="act_req_set_mode_enabled">Activa o desactiva otra automatización sin ejecutarla.</string>
@@ -822,7 +822,7 @@
     <string name="act_feat_wallpaper">Establece la pantalla de inicio, la pantalla de bloqueo o ambas.</string>
     <string name="act_feat_http">Activa una solicitud HTTP en segundo plano.</string>
     <string name="act_feat_shell">Ejecuta un comando de shell dentro de Shizuku.</string>
-    <string name="act_feat_toast">Muestra un breve mensaje de brindis.</string>
+    <string name="act_feat_toast">Muestra un mensaje breve.</string>
     <string name="act_feat_speak" formatted="false">Habla texto en voz alta (admite %placeholders).</string>
     <string name="act_feat_run_mode">Ejecuta otro modo o rutina ahora.</string>
     <string name="act_feat_set_mode_enabled">Activa o desactiva otra automatización sin ejecutarla.</string>
@@ -885,7 +885,7 @@
     <string name="disc_location_title">Ubicación</string>
     <string name="disc_location_body">Nothing Modes usa tu ubicación para ejecutar automatizaciones de geocercas, condiciones en la ubicación y activadores de salida y puesta del sol que crees. La ubicación se procesa en su dispositivo y nunca se vende, comparte ni transmite.</string>
     <string name="disc_bg_location_title">Ubicación de fondo</string>
-    <string name="disc_bg_location_body">Nothing Modes necesita que la ubicación esté configurada en \"Permitir todo el tiempo\" para que un lugar que configures pueda ejecutar un modo cuando la aplicación esté cerrada. En la siguiente pantalla: Permisos, Ubicación, Permitir todo el tiempo. La ubicación permanece en su dispositivo.</string>
+    <string name="disc_bg_location_body">Para activar modos por ubicación con la aplicación cerrada, Nothing Modes necesita acceso continuo a tu ubicación. En Permisos, elige Ubicación y luego «Permitir siempre». Tu ubicación permanece en el dispositivo.</string>
     <string name="disc_calendar_title">Calendario</string>
     <string name="disc_calendar_body">Nothing Modes lee tu calendario para que se pueda ejecutar un modo cuando comienza o finaliza un evento. Utiliza el título, la hora y el calendario que elijas. Los datos del calendario permanecen en su dispositivo y nunca se cargan ni se venden.</string>
     <string name="disc_send_sms_title">Enviar SMS</string>
@@ -1046,8 +1046,8 @@
     <string name="act_label_open_clock">reloj abierto</string>
     <string name="act_label_http_request">HTTP solicitud</string>
     <string name="act_desc_cat_http_request">Activa una solicitud HTTP en segundo plano: webhooks, Home Assistant, IFTTT.</string>
-    <string name="act_label_show_toast">mostrar brindis</string>
-    <string name="act_desc_cat_show_toast">Muestra un breve mensaje de brindis.</string>
+    <string name="act_label_show_toast">Mostrar mensaje breve</string>
+    <string name="act_desc_cat_show_toast">Muestra un mensaje breve.</string>
     <string name="act_label_speak_text">hablar texto</string>
     <string name="act_desc_cat_speak_text">Habla texto en voz alta a través de texto a voz.</string>
     <string name="act_label_shell_command">Comando de shell</string>
@@ -1157,7 +1157,7 @@
     <string name="cap_unknown">Capacidad no disponible: %1$s</string>
 
     <!-- Onboarding screen -->
-    <string name="onb_eyebrow">NADA MODOS 3.0</string>
+    <string name="onb_eyebrow">NOTHING MODES 3.0</string>
     <string name="onb_tagline">Configurar una vez. Su teléfono puede atenuar, silenciar, cargar o cambiar la configuración automáticamente.</string>
     <string name="onb_new_here">¿Nuevo aquí?</string>
     <string name="onb_how_modes_work">Cómo funcionan los modos</string>
@@ -1225,7 +1225,7 @@
     <string name="guide_sec_qs">Configuración rápida y widgets de inicio</string>
     <string name="guide_qs_1">Pantalla de configuración rápida: agregue mosaicos integrados (Ultra tenue, Tiempo de espera de pantalla, Brillo) o cree un mosaico personalizado para cualquier acción del ciclo: DND, Escena, Volumen multimedia, Glyph (en teléfonos Glyph) o un corredor de modo.</string>
     <string name="guide_qs_2">Mantenga cualquier mosaico en la pantalla del sistema para abrir su pequeño menú de edición. Alternar pasos, Guardar, Restablecer, abrir el editor completo, Agregar a Configuración rápida o fijar un widget de inicio correspondiente allí mismo.</string>
-    <string name="guide_qs_3">Widgets de inicio: Acciones rápidas (ejecutar modos armados), Control de ciclo (seleccione cualquier acción y paso), Ultra tenue, Tiempo de espera de pantalla y Brillo. Cada uno muestra el valor actual y lo que hace el siguiente toque.</string>
+    <string name="guide_qs_3">Widgets de inicio: Acciones rápidas (ejecutar modos activados), Control de ciclo (elige cualquier acción y pasos), Ultra tenue, Tiempo de espera de pantalla y Brillo. Cada uno muestra el valor actual y lo que hará el siguiente toque.</string>
     <string name="guide_qs_4">Anclar desde Configuración rápida&gt; Pantalla de inicio. Si su iniciador no admite la fijación con un toque, la aplicación le indica que agregue el widget desde el selector de widgets de la pantalla de inicio.</string>
     <string name="guide_sec_works">Qué funciona en tu teléfono</string>
     <string name="guide_works_1_title">Nunca necesita configuración</string>
@@ -1239,7 +1239,7 @@
     <string name="guide_sec_first">Tu primer modo en 4 pasos</string>
     <string name="guide_first_1">Una instalación nueva ya incluye Pruébelo ahora. También puede instalarlo desde la lista a continuación.</string>
     <string name="guide_first_2">Ábrelo. El disparador es manual, por lo que se ejecuta solo cuando tocas Ejecutar.</string>
-    <string name="guide_first_3">Muestra un brindis y vibra. Sin Shizuku, ubicación, SMS o accesibilidad.</string>
+    <string name="guide_first_3">Muestra un mensaje y hace vibrar el teléfono. No necesita Shizuku ni acceso a la ubicación, los SMS o los servicios de accesibilidad.</string>
     <string name="guide_first_4">En la pantalla de inicio, toque Ejecutar en la tarjeta Pruébelo ahora.</string>
     <string name="guide_sec_starters">Modos de inicio: toque para instalar</string>
     <string name="guide_installed">Instalado</string>
@@ -1270,7 +1270,7 @@
 
     <!-- Starter modes -->
     <string name="starter_try_it_name">Pruébalo ahora</string>
-    <string name="starter_try_it_sub">Sin permisos adicionales. Abra el modo y toque Ejecutar. Muestra un brindis y una breve vibración.</string>
+    <string name="starter_try_it_sub">Sin permisos adicionales. Abre el modo y toca Ejecutar. Verás un mensaje y el teléfono vibrará brevemente.</string>
     <string name="starter_try_it_toast">Nothing Modes se está ejecutando</string>
     <string name="starter_quick_silence_name">Silencio rápido</string>
     <string name="starter_quick_silence_sub">Sin disparador: ejecútelo desde el mosaico de Configuración rápida cuando ingrese a una reunión. Acciones: DND Total, volumen del timbre 0.</string>
@@ -1377,7 +1377,7 @@
     <string name="list_sort_fastest">carrera más rápida</string>
     <string name="list_sort_name">Nombre A-Z</string>
     <string name="list_filter_active">Activo</string>
-    <string name="list_filter_armed">Armado</string>
+    <string name="list_filter_armed">Activado</string>
     <string name="list_filter_paused">En pausa</string>
     <string name="list_filter_needs_setup">Necesita configuración</string>
     <string name="list_filter_scheduled">Programado</string>
@@ -1432,7 +1432,7 @@
     <string name="list_duplicate">Duplicado</string>
     <string name="list_selected">Seleccionado</string>
     <string name="list_sel_count">%1$d SEL</string>
-    <string name="list_bulk_arm">Brazo</string>
+    <string name="list_bulk_arm">Activar</string>
     <string name="list_bulk_off">Apagado</string>
     <string name="list_bulk_del">Del</string>
     <plurals name="list_export_subject">
@@ -1445,7 +1445,7 @@
     </plurals>
 
     <!-- Home cards and navigation labels -->
-    <string name="nav_home">Hogar</string>
+    <string name="nav_home">Inicio</string>
     <string name="nav_studio">Estudio</string>
     <string name="nav_activity">Actividad</string>
     <string name="nav_system">Sistema</string>
@@ -1550,10 +1550,10 @@
     <string name="detail_hero_min_short">%1$dM</string>
     <string name="detail_hero_live">VIVIR</string>
     <string name="detail_hero_off">APAGADO</string>
-    <string name="detail_status_disarmed">Desarmado</string>
+    <string name="detail_status_disarmed">Desactivado</string>
     <string name="detail_status_paused">En pausa</string>
     <string name="detail_status_active_now">Activo ahora</string>
-    <string name="detail_status_armed">Armado</string>
+    <string name="detail_status_armed">Activado</string>
     <string name="detail_status_pending_review">Pendiente de revisión</string>
     <string name="detail_status_needs_review">Necesita revisión</string>
     <string name="detail_end_restore">Finalizar y restaurar</string>
@@ -1564,7 +1564,7 @@
     <string name="detail_pause_duration">Pausa %1$s</string>
     <string name="detail_dry_run">Ejecución en seco</string>
     <string name="detail_needs_review_banner">Se requiere configuración: a esta plantilla compartida se le quitaron los valores privados. Rellénelos y habilítelos.</string>
-    <string name="detail_disabled_banner">Deshabilitado: encienda el interruptor para armarlo.</string>
+    <string name="detail_disabled_banner">Desactivado - activa el interruptor para activarlo.</string>
     <string name="detail_paused_banner">En pausa: quedan %1$s; las ejecuciones automáticas se reanudan %2$s.</string>
     <string name="detail_resume">Reanudar</string>
     <string name="detail_next_run_banner">Siguiente ejecución %1$s.</string>
@@ -1890,11 +1890,11 @@
     <string name="settings_perm_post_notifs">Publicar notificaciones</string>
     <string name="settings_perm_post_notifs_info">Muestra la notificación del servicio en primer plano que mantiene los modos en ejecución, además del resultado de Mostrar acciones de notificación.</string>
     <string name="settings_perm_exact_alarm">alarma exacta</string>
-    <string name="settings_perm_exact_alarm_info">Permite que los activadores basados ​​en el tiempo se activen en el minuto exacto en lugar de retrasarse por lotes de dormitar.</string>
+    <string name="settings_perm_exact_alarm_info">Permite que los activadores basados en el tiempo se activen en el minuto exacto en lugar de retrasarse por lotes de dormitar.</string>
     <string name="settings_perm_bt_connect">Bluetooth conectar</string>
     <string name="settings_perm_bt_connect_info">Lee los dispositivos Bluetooth conectados para conocer las condiciones y los activadores de conexión.</string>
     <string name="settings_perm_bt_scan">Bluetooth escanear</string>
-    <string name="settings_perm_bt_scan_info">Encuentra dispositivos Bluetooth cercanos para activadores basados ​​en proximidad.</string>
+    <string name="settings_perm_bt_scan_info">Encuentra dispositivos Bluetooth cercanos para activadores basados en proximidad.</string>
     <string name="settings_shizuku_intro">Shizuku es una aplicación complementaria gratuita que permite Nothing Modes cambiar cosas que Android normalmente bloquea: modo oscuro, modo avión, datos móviles y más. Opcional: todo lo que no lo necesita sigue funcionando sin él.</string>
     <string name="settings_shizuku_not_installed">No instalado</string>
     <string name="settings_shizuku_not_running">No corriendo</string>
@@ -2142,7 +2142,7 @@
     <string name="glyph_prev_system_app">Aplicación del sistema</string>
     <string name="glyph_prev_found">Encontró</string>
     <string name="glyph_prev_not_found">Extraviado</string>
-    <string name="glyph_prev_owner_nm">NADA MODOS</string>
+    <string name="glyph_prev_owner_nm">NOTHING MODES</string>
     <string name="glyph_prev_owner_other">OTRO JUGUETE</string>
     <string name="glyph_prev_owner_nm_body">Esta aplicación actualmente controla las luces. Cada acción Glyph será visible.</string>
     <string name="glyph_prev_owner_other_body">Nada reserva la matriz para un juguete seleccionado. Abra la configuración del sistema Glyph y seleccione Nothing Modes. No podemos iniciar los juguetes de otras aplicaciones ni mostrar resultados mientras otro juguete posee las luces.</string>
@@ -2511,7 +2511,7 @@
     <string name="act_title_open_clock">reloj abierto</string>
     <string name="act_title_http_request">HTTP solicitud</string>
     <string name="act_title_shell_command">Comando de shell</string>
-    <string name="act_title_show_toast">mostrar brindis</string>
+    <string name="act_title_show_toast">Mostrar mensaje breve</string>
     <string name="act_title_speak_text">hablar texto</string>
     <string name="act_title_run_mode">Ejecutar automatización</string>
     <string name="act_title_set_mode_enabled">Habilitar la automatización</string>
@@ -2646,14 +2646,14 @@
     <string name="trig_cat_time">Tiempo</string>
     <string name="trig_cat_glyph">Glyph</string>
     <string name="trig_help_manual">Este modo no tiene disparador automático. Solo se ejecuta cuando presionas Ejecutar en su página de detalles.</string>
-    <string name="trig_help_immediate">Se dispara en el momento en que se activa el modo: útil para configuraciones de un solo disparo que se activa una vez.</string>
-    <string name="trig_help_boot">Se dispara después de que el teléfono termina de iniciarse. El modo debe estar armado cuando se reinicia el teléfono.</string>
+    <string name="trig_help_immediate">Se activa en cuanto el modo se activa - útil para configuraciones de un solo uso.</string>
+    <string name="trig_help_boot">Se ejecuta después de que el teléfono termine de iniciarse. El modo debe estar activado cuando el teléfono se reinicia.</string>
     <string name="trig_help_screenshot">Se activa cada vez que se guarda una nueva captura de pantalla en el almacén de medios. Se requiere permiso para las fotos.</string>
     <string name="trig_help_unlocked">Se activa cuando desbloqueas el teléfono con tu PIN, huella digital o rostro.</string>
     <string name="trig_help_locked">Se dispara cuando la pantalla se apaga y se activa el bloqueo, no cualquier pantalla apagada.</string>
     <string name="trig_help_failed_login">Se dispara cuando alguien intenta desbloquear el teléfono y falla. El administrador del dispositivo debe estar activo: el sistema solo informa fallas de bloqueo a los receptores del administrador.</string>
     <string name="trig_help_shake">Se dispara cuando le das al teléfono una sacudida rápida de dos tirones: un movimiento de muñeca lo dispara, el movimiento lento no. Hay un breve tiempo de reutilización entre incendios.</string>
-    <string name="trig_help_default">No hay nada que configurar: este disparador funciona tan pronto como se activa el modo.</string>
+    <string name="trig_help_default">No hay nada que configurar - este disparador funciona en cuanto el modo está activado.</string>
     <string name="trig_help_media_track">Se activa cada vez que el artista o título que se está reproduciendo cambia en una sesión multimedia activa. Se requiere acceso a notificaciones. Deja el filtro de la aplicación vacío para reaccionar ante cualquier jugador.</string>
     <string name="trig_help_alarm_dismissed">Se dispara cuando se descarta la alarma del reloj. Deje la etiqueta en blanco para que coincida con cualquier alarma.</string>
     <string name="trig_alarm_label_opt">La etiqueta de alarma contiene (opcional)</string>
@@ -2744,7 +2744,7 @@
     <string name="trig_sunrise">Amanecer</string>
     <string name="trig_sunset">Atardecer</string>
     <string name="trig_solar_info">Calculado en el dispositivo para la ubicación del activador. Se repite todos los días y se reprograma después de cada incendio.</string>
-    <string name="trig_offset_opt">Minutos compensados ​​(opcional)</string>
+    <string name="trig_offset_opt">Minutos compensados (opcional)</string>
     <string name="trig_offset_info">Incendios negativos antes del evento. Ejemplo: -30 incendios media hora antes del atardecer. Limitado a +/-12 horas.</string>
     <string name="trig_fixed_location">Ubicación fija</string>
     <string name="trig_fixed_loc_help">Las coordenadas fijas son bastante aproximadas para el amanecer y el atardecer. Permanecen dentro de este modo y eliminan el requisito de permiso de ubicación.</string>
@@ -3065,7 +3065,7 @@
     <string name="shizuku_channel_name">Shizuku estado</string>
     <string name="shizuku_channel_desc">Alertas cuando las automatizaciones privilegiadas no se pueden ejecutar porque se perdió el acceso a Shizuku</string>
     <string name="shizuku_lost_title">Shizuku acceso perdido</string>
-    <string name="shizuku_lost_text">Las automatizaciones que necesitan Shizuku están fallando: abra Shizuku, inícielo y verifique que Nothing Modes esté otorgado.</string>
+    <string name="shizuku_lost_text">Las automatizaciones que requieren Shizuku están fallando. Inicia Shizuku y comprueba que Nothing Modes tenga permiso para usarlo.</string>
     <string name="glyph_preflight_channel">Glyph configuración</string>
     <string name="glyph_skipped_title">Glyph acción omitida</string>
     <string name="glyph_skipped_text">Elija Nothing Modes en Glyph Toys para iluminar la matriz.</string>
@@ -3095,9 +3095,9 @@
     <string name="notif_mode_ended_restored">modo finalizado: %1$d configuración restaurada</string>
     <string name="notif_mode_ended">modo finalizado</string>
     <string name="notif_title_mode_ended">Modo finalizado</string>
-    <string name="notif_side_inside">adentro</string>
-    <string name="notif_side_outside">afuera</string>
-    <string name="notif_gate_pending">Fin pendiente: esperando hasta que estés en %1$s el área. Reintento automático en %2$d min.</string>
+    <string name="notif_side_inside">dentro</string>
+    <string name="notif_side_outside">fuera</string>
+    <string name="notif_gate_pending">Fin pendiente. Debes estar %1$s del área. Nuevo intento en %2$d min.</string>
     <string name="notif_snooze_label">Dormir minutos</string>
     <string name="notif_action_snooze">Siesta...</string>
     <string name="notif_gate_title">Fin pendiente · %1$s</string>

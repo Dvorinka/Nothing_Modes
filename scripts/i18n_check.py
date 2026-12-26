@@ -28,6 +28,8 @@ APP_LOCALES_KT = ROOT / "strings" / "src" / "main" / "kotlin" / "com" / "tdvorak
 APP_GRADLE = ROOT / "app" / "build.gradle.kts"
 
 FORMAT_RE = re.compile(r"%(?:(\d+)\$)?[-#+ 0,(]*(?:\d+)?(?:\.\d+)?[bBhHsScCdoxXeEfgGaA%]")
+BRANDS = ("Nothing Modes", "NOTHING MODES", "Nothing OS", "Shizuku")
+LITERAL_RE = re.compile(r"\{\w+\}|%(?:title|text|sender|package|placeholders)\b|%%")
 UNESCAPED_APOS_RE = re.compile(r"(?<!\\)'")
 EMOJI_RE = re.compile(
     "["
@@ -276,6 +278,10 @@ def main() -> int:
             if master_formatted != loc_formatted:
                 errors.append(f"{rel} [{k}]: formatted attribute mismatch master={master_formatted} locale={loc_formatted}")
             errors.extend(check_text_hygiene(rel, k, text, loc_formatted))
+            if any(brand in master_text and brand not in text for brand in BRANDS):
+                errors.append(f"{rel} [{k}]: missing product name")
+            if sorted(LITERAL_RE.findall(master_text)) != sorted(LITERAL_RE.findall(text)):
+                errors.append(f"{rel} [{k}]: literal token mismatch")
             if master_formatted and loc_formatted:
                 m_ph, _ = extract_placeholders(master_text)
                 l_ph, bad_multi = extract_placeholders(text)

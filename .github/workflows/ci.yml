@@ -49,13 +49,15 @@ jobs:
           restore-keys: gradle-
 
       - name: Check i18n translations
-        run: python3 scripts/i18n_check.py --strict
+        run: |
+          python3 scripts/test_i18n.py
+          python3 scripts/i18n_check.py --strict
 
       - name: Build + Test
         # Job containers are capped at 6g (kern KERN_JOB_MEMORY). Bound the
         # whole JVM budget: 2.6g daemon heap (Kotlin compiles in-process), 768m
-        # metaspace, max 3 worker forks — unbounded, the daemon gets OOM-killed.
-        run: ./gradlew test assembleDebug lint --no-daemon --parallel --build-cache --stacktrace -Dorg.gradle.workers.max=3 -Dkotlin.compiler.execution.strategy=in-process -Dorg.gradle.jvmargs='-Xmx2560m -XX:MaxMetaspaceSize=768m'
+        # metaspace, one worker. Keep Kotlin in the Gradle process.
+        run: ./gradlew test assembleDebug lint --no-daemon --no-parallel --build-cache --stacktrace --max-workers=1 -Pkotlin.compiler.execution.strategy=in-process -Dorg.gradle.jvmargs='-Xmx2560m -XX:MaxMetaspaceSize=768m'
 
       - name: Upload APK
         if: always()

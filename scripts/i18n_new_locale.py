@@ -2,7 +2,7 @@
 """Scaffold a new locale file in :strings from the English master strings.xml.
 
 Usage:
-    python3 scripts/i18n_new_locale.py de
+    python3 scripts/i18n_new_locale.py it
     python3 scripts/i18n_new_locale.py pt-rBR
 """
 
@@ -11,6 +11,7 @@ from __future__ import annotations
 import re
 import sys
 import xml.etree.ElementTree as ET
+from xml.sax.saxutils import escape
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -56,13 +57,13 @@ def main() -> int:
                 continue
             text = "".join(child.itertext())
             fmt_attr = ' formatted="false"' if child.attrib.get("formatted", "true").lower() == "false" else ""
-            lines.append(f'    <string name="{name}"{fmt_attr}>{text}</string>')
+            lines.append(f'    <string name="{name}"{fmt_attr}>{escape(text)}</string>')
         elif child.tag == "plurals":
             items = {i.attrib.get("quantity", ""): "".join(i.itertext()) for i in child.findall("item")}
             lines.append(f'    <plurals name="{name}">')
             for q in qtys:
                 sample = items.get(q, items.get("other", ""))
-                lines.append(f'        <item quantity="{q}">{sample}</item>')
+                lines.append(f'        <item quantity="{q}">{escape(sample)}</item>')
             lines.append("    </plurals>")
 
     lines.append("</resources>")

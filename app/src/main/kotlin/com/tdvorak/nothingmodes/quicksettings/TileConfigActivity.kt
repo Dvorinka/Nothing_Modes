@@ -20,6 +20,7 @@ import com.tdvorak.nothingmodes.quicksettings.cycle.CycleActions
 import com.tdvorak.nothingmodes.quicksettings.cycle.CycleSpec
 import com.tdvorak.nothingmodes.quicksettings.cycle.CycleSpecEditorScreen
 import com.tdvorak.nothingmodes.quicksettings.cycle.CycleTilePrefs
+import com.tdvorak.nothingmodes.quicksettings.cycle.localizedLabel
 import com.tdvorak.nothingmodes.ui.theme.NothingModesThemeDynamic
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -169,7 +170,7 @@ class TileConfigActivity : ComponentActivity() {
         CycleActions
             .all
             .firstOrNull { CycleTilePrefs.builtinKey(it.id) == key }
-            ?.label
+            ?.localizedLabel(this)
             ?: Regex("""tile_slot_(\d+)""")
                 .matchEntire(key)
                 ?.let { getString(StringsR.string.qs_custom_tile_n, it.groupValues[1].toIntOrNull() ?: 0) }

@@ -375,7 +375,7 @@
     <string name="act_desc_open_clock">खुली घड़ी: %1$s</string>
     <string name="act_desc_http">HTTP %1$s: %2$s</string>
     <string name="act_desc_shell">शैल: %1$s</string>
-    <string name="act_desc_toast">टोस्ट: %1$s</string>
+    <string name="act_desc_toast">संदेश: %1$s</string>
     <string name="act_desc_speak">बोलें: %1$s</string>
     <string name="act_desc_run_mode">स्वचालन चलाएँ: %1$s</string>
     <string name="act_desc_set_mode_enabled">स्वचालन सक्षम करें: %1$s</string>
@@ -742,7 +742,7 @@
     <string name="act_req_clear_notifs">सभी स्टेटस बार नोटिफिकेशन साफ़ करता है।</string>
     <string name="act_req_http">एक पृष्ठभूमि सक्रिय करता है HTTP अनुरोध - वेबहुक, होम असिस्टेंट, आईएफटीटीटी के लिए।</string>
     <string name="act_req_shell">Shizuku के अंदर एक शेल कमांड चलाता है - सिस्टम-केवल संचालन के लिए एस्केप हैच।</string>
-    <string name="act_req_toast" formatted="false">एक छोटा टोस्ट संदेश दिखाता है. %title, %text, %sender, %package प्लेसहोल्डर्स का समर्थन करता है।</string>
+    <string name="act_req_toast" formatted="false">छोटा संदेश दिखाता है। %title, %text, %sender और %package का इस्तेमाल कर सकते हैं।</string>
     <string name="act_req_speak" formatted="false">टेक्स्ट-टू-स्पीच के माध्यम से टेक्स्ट को ज़ोर से बोलता है. %title, %text, %sender, %package प्लेसहोल्डर्स का समर्थन करता है।</string>
     <string name="act_req_run_mode">अब कोई अन्य मोड या रूटीन चलाता है, भले ही यह सामान्य रूप से ट्रिगर की प्रतीक्षा करता हो।</string>
     <string name="act_req_set_mode_enabled">किसी अन्य स्वचालन को बिना चलाए चालू या बंद कर देता है।</string>
@@ -751,7 +751,7 @@
     <string name="act_req_force_stop">किसी ऐप को बलपूर्वक रोकें. आवश्यकता है Shizuku।</string>
     <string name="act_req_expand_status_bar">अधिसूचना शेड का विस्तार करता है. आवश्यकता है Shizuku।</string>
     <string name="act_req_send_broadcast">एक प्रसारण आशय भेजता है - डिवाइस-व्यापी या एक ऐप पर।</string>
-    <string name="act_req_set_variable">किसी मान को लगातार वैरिएबल में सहेजता है। {टोकन} का समर्थन करता है.</string>
+    <string name="act_req_set_variable">किसी मान को लगातार वैरिएबल में सहेजता है। {tokens} का समर्थन करता है.</string>
 
     <!-- Action feature descriptions -->
     <string name="act_feat_brightness">स्क्रीन की चमक सेट करता है।</string>
@@ -822,7 +822,7 @@
     <string name="act_feat_wallpaper">होम स्क्रीन, लॉक स्क्रीन या दोनों सेट करता है।</string>
     <string name="act_feat_http">एक पृष्ठभूमि HTTP अनुरोध सक्रिय करता है।</string>
     <string name="act_feat_shell">Shizuku के अंदर एक शेल कमांड चलाता है।</string>
-    <string name="act_feat_toast">एक छोटा टोस्ट संदेश दिखाता है.</string>
+    <string name="act_feat_toast">थोड़ी देर के लिए संदेश दिखाता है।</string>
     <string name="act_feat_speak" formatted="false">पाठ को ज़ोर से बोलता है (%placeholders का समर्थन करता है)।</string>
     <string name="act_feat_run_mode">अब दूसरा मोड या रूटीन चलाता है।</string>
     <string name="act_feat_set_mode_enabled">किसी अन्य स्वचालन को बिना चलाए चालू या बंद कर देता है।</string>
@@ -885,7 +885,7 @@
     <string name="disc_location_title">जगह</string>
     <string name="disc_location_body">Nothing Modes जियोफेंस ऑटोमेशन, स्थान की स्थिति और आपके द्वारा बनाए गए सूर्योदय/सूर्यास्त ट्रिगर्स को चलाने के लिए आपके स्थान का उपयोग करता है। स्थान आपके डिवाइस पर संसाधित किया जाता है और कभी भी बेचा, साझा या प्रसारित नहीं किया जाता है।</string>
     <string name="disc_bg_location_title">पृष्ठभूमि स्थान</string>
-    <string name="disc_bg_location_body">Nothing Modes स्थान को \"हर समय अनुमति दें\" पर सेट करने की आवश्यकता है ताकि आपके द्वारा सेट किया गया स्थान ऐप बंद होने पर एक मोड चला सके। अगली स्क्रीन पर: अनुमतियाँ, स्थान, हर समय अनुमति दें। स्थान आपके डिवाइस पर रहता है.</string>
+    <string name="disc_bg_location_body">ऐप बंद होने पर भी जगह के हिसाब से मोड शुरू करने के लिए Nothing Modes को हर समय लोकेशन की अनुमति चाहिए। अगली स्क्रीन पर अनुमतियाँ, फिर लोकेशन और फिर \"हर समय अनुमति दें\" चुनें। आपकी लोकेशन डिवाइस पर ही रहती है।</string>
     <string name="disc_calendar_title">कैलेंडर</string>
     <string name="disc_calendar_body">Nothing Modes आपके कैलेंडर को पढ़ता है ताकि कोई ईवेंट शुरू या समाप्त होने पर एक मोड चल सके। यह आपके द्वारा चुने गए शीर्षक, समय और कैलेंडर का उपयोग करता है। कैलेंडर डेटा आपके डिवाइस पर रहता है और कभी भी अपलोड या बेचा नहीं जाता है।</string>
     <string name="disc_send_sms_title">भेजें SMS</string>
@@ -1046,8 +1046,8 @@
     <string name="act_label_open_clock">घड़ी खोलो</string>
     <string name="act_label_http_request">HTTP अनुरोध</string>
     <string name="act_desc_cat_http_request">एक पृष्ठभूमि सक्रिय करता है HTTP अनुरोध - वेबहुक, होम असिस्टेंट, आईएफटीटीटी।</string>
-    <string name="act_label_show_toast">टोस्ट दिखाओ</string>
-    <string name="act_desc_cat_show_toast">एक छोटा टोस्ट संदेश दिखाता है.</string>
+    <string name="act_label_show_toast">छोटा संदेश दिखाएँ</string>
+    <string name="act_desc_cat_show_toast">थोड़ी देर के लिए संदेश दिखाता है।</string>
     <string name="act_label_speak_text">पाठ बोलें</string>
     <string name="act_desc_cat_speak_text">टेक्स्ट-टू-स्पीच के माध्यम से टेक्स्ट को ज़ोर से बोलता है।</string>
     <string name="act_label_shell_command">शैल आदेश</string>
@@ -1077,7 +1077,7 @@
     <string name="act_desc_cat_glyph_interface">Glyph इंटरफ़ेस के लिए मास्टर स्विच - नथिंग फोन के पीछे एलईडी लाइट सिस्टम। बंद प्रत्येक Glyph सुविधा को पूरे डिवाइस में अक्षम कर देता है। आवश्यकता है Shizuku।</string>
     <string name="act_label_write_setting">सेटिंग लिखें</string>
     <string name="act_label_set_variable">चर सेट करें</string>
-    <string name="act_desc_cat_set_variable">बाद की स्थितियों और संदेशों के लिए एक मान या {टोकन} को एक सतत चर में सहेजें।</string>
+    <string name="act_desc_cat_set_variable">बाद की स्थितियों और संदेशों के लिए एक मान या {token} को एक सतत चर में सहेजें।</string>
     <plurals name="act_cat_cta_add_n">
         <item quantity="one">बिल्डर में %d क्रिया जोड़ें</item>
         <item quantity="other">बिल्डर में %d क्रियाएँ जोड़ें</item>
@@ -1157,7 +1157,7 @@
     <string name="cap_unknown">क्षमता उपलब्ध नहीं: %1$s</string>
 
     <!-- Onboarding screen -->
-    <string name="onb_eyebrow">कुछ भी नहीं मोड 3.0</string>
+    <string name="onb_eyebrow">NOTHING MODES 3.0</string>
     <string name="onb_tagline">एक बार सेटअप करें. आपका फ़ोन मंद हो सकता है, शांत हो सकता है, चार्ज हो सकता है, या सेटिंग्स स्वचालित रूप से बदल सकता है।</string>
     <string name="onb_new_here">अब यहां?</string>
     <string name="onb_how_modes_work">मोड कैसे काम करते हैं</string>
@@ -1225,7 +1225,7 @@
     <string name="guide_sec_qs">त्वरित सेटिंग्स और होम विजेट</string>
     <string name="guide_qs_1">त्वरित सेटिंग्स स्क्रीन: अंतर्निहित टाइलें जोड़ें (अल्ट्रा डिम, स्क्रीन टाइमआउट, ब्राइटनेस) या किसी भी चक्र क्रिया के लिए एक कस्टम टाइल बनाएं - डीएनडी, दृश्य, मीडिया वॉल्यूम, Glyph (Glyph फोन पर), या एक मोड रनर।</string>
     <string name="guide_qs_2">इसके छोटे संपादन मेनू को खोलने के लिए सिस्टम शेड में किसी भी टाइल को पकड़ें। चरणों को टॉगल करें, सहेजें, रीसेट करें, पूर्ण संपादक खोलें, त्वरित सेटिंग्स में जोड़ें या मेल खाने वाले होम विजेट को वहीं पिन करें।</string>
-    <string name="guide_qs_3">होम विजेट: त्वरित क्रियाएं (सशस्त्र मोड चलाएं), चक्र नियंत्रण (कोई भी क्रिया और चरण चुनें), अल्ट्रा डिम, स्क्रीन टाइमआउट और चमक। प्रत्येक वर्तमान मान दिखाता है और अगला टैप क्या करता है।</string>
+    <string name="guide_qs_3">होम विजेट: त्वरित क्रियाएँ (सक्रिय मोड चलाएँ), चक्र नियंत्रण (कोई भी क्रिया और चरण चुनें), अल्ट्रा डिम, स्क्रीन टाइमआउट और चमक। प्रत्येक वर्तमान मान और अगले टैप का काम दिखाता है।</string>
     <string name="guide_qs_4">त्वरित सेटिंग्स &gt; होम स्क्रीन से पिन करें। यदि आपका लॉन्चर वन-टैप पिनिंग का समर्थन नहीं करता है, तो ऐप आपको होम स्क्रीन विजेट पिकर से विजेट जोड़ने के लिए कहता है।</string>
     <string name="guide_sec_works">आपके फ़ोन पर क्या काम करता है</string>
     <string name="guide_works_1_title">कभी भी सेटअप की आवश्यकता नहीं होती</string>
@@ -1239,7 +1239,7 @@
     <string name="guide_sec_first">4 चरणों में आपका पहला मोड</string>
     <string name="guide_first_1">एक ताज़ा इंस्टॉल में पहले से ही इसे अभी आज़माएं शामिल है। आप इसे नीचे दी गई सूची से भी इंस्टॉल कर सकते हैं।</string>
     <string name="guide_first_2">खोलो इसे। ट्रिगर मैनुअल है, इसलिए यह तभी चलता है जब आप रन पर टैप करते हैं।</string>
-    <string name="guide_first_3">यह एक टोस्ट दिखाता है और कंपन करता है। कोई Shizuku, स्थान, SMS, या पहुंच नहीं।</string>
+    <string name="guide_first_3">संदेश दिखाता है और फ़ोन में कंपन होता है। Shizuku, लोकेशन, SMS या सुलभता सेवाओं की ज़रूरत नहीं है।</string>
     <string name="guide_first_4">होम स्क्रीन पर, इसे अभी आज़माएं कार्ड पर चलाएँ टैप करें।</string>
     <string name="guide_sec_starters">स्टार्टर मोड - इंस्टॉल करने के लिए टैप करें</string>
     <string name="guide_installed">स्थापित</string>
@@ -1270,7 +1270,7 @@
 
     <!-- Starter modes -->
     <string name="starter_try_it_name">अब इसे आजमाओ</string>
-    <string name="starter_try_it_sub">कोई अतिरिक्त अनुमति नहीं. मोड खोलें और रन पर टैप करें। एक टोस्ट और एक छोटा कंपन दिखाता है।</string>
+    <string name="starter_try_it_sub">अतिरिक्त अनुमति की ज़रूरत नहीं है। मोड खोलकर चलाएँ पर टैप करें। एक संदेश दिखेगा और फ़ोन थोड़ी देर के लिए वाइब्रेट करेगा।</string>
     <string name="starter_try_it_toast">Nothing Modes चल रहा है</string>
     <string name="starter_quick_silence_name">त्वरित चुप्पी</string>
     <string name="starter_quick_silence_sub">कोई ट्रिगर नहीं - जब आप किसी मीटिंग में प्रवेश करते हैं तो इसे त्वरित सेटिंग्स टाइल से चलाएं। क्रियाएँ: डीएनडी कुल, रिंगर वॉल्यूम 0।</string>
@@ -1303,7 +1303,7 @@
     <string name="fb_cat_bug">कीड़ा</string>
     <string name="fb_cat_idea">विचार</string>
     <string name="fb_cat_other">अन्य</string>
-    <string name="fb_diag_header">संलग्न नैदानिक ​​संदर्भ</string>
+    <string name="fb_diag_header">संलग्न नैदानिक संदर्भ</string>
     <string name="fb_msg_label">संदेश</string>
     <string name="fb_note_label">आपका नोट (वैकल्पिक)</string>
     <string name="fb_msg_placeholder">क्या हुआ, या आप क्या बदलेंगे?</string>
@@ -1377,7 +1377,7 @@
     <string name="list_sort_fastest">सबसे तेज दौड़</string>
     <string name="list_sort_name">नाम A-Z</string>
     <string name="list_filter_active">सक्रिय</string>
-    <string name="list_filter_armed">हथियारबंद</string>
+    <string name="list_filter_armed">सक्रिय</string>
     <string name="list_filter_paused">रुका हुआ</string>
     <string name="list_filter_needs_setup">सेटअप की आवश्यकता है</string>
     <string name="list_filter_scheduled">अनुसूचित</string>
@@ -1432,7 +1432,7 @@
     <string name="list_duplicate">डुप्लिकेट</string>
     <string name="list_selected">चयनित</string>
     <string name="list_sel_count">%1$d एसईएल</string>
-    <string name="list_bulk_arm">हाथ</string>
+    <string name="list_bulk_arm">सक्रिय करें</string>
     <string name="list_bulk_off">बंद</string>
     <string name="list_bulk_del">डेल</string>
     <plurals name="list_export_subject">
@@ -1445,8 +1445,8 @@
     </plurals>
 
     <!-- Home cards and navigation labels -->
-    <string name="nav_home">घर</string>
-    <string name="nav_studio">STUDIO</string>
+    <string name="nav_home">होम</string>
+    <string name="nav_studio">स्टूडियो</string>
     <string name="nav_activity">गतिविधि</string>
     <string name="nav_system">प्रणाली</string>
     <string name="hc_next_up">अगला</string>
@@ -1550,10 +1550,10 @@
     <string name="detail_hero_min_short">%1$dM</string>
     <string name="detail_hero_live">रहना</string>
     <string name="detail_hero_off">बंद</string>
-    <string name="detail_status_disarmed">निरस्त्र</string>
+    <string name="detail_status_disarmed">निष्क्रिय</string>
     <string name="detail_status_paused">रुका हुआ</string>
     <string name="detail_status_active_now">अभी सक्रिय</string>
-    <string name="detail_status_armed">हथियारबंद</string>
+    <string name="detail_status_armed">सक्रिय</string>
     <string name="detail_status_pending_review">समीक्षा लंबित है</string>
     <string name="detail_status_needs_review">समीक्षा की जरूरत है</string>
     <string name="detail_end_restore">समाप्त करें और पुनर्स्थापित करें</string>
@@ -1564,7 +1564,7 @@
     <string name="detail_pause_duration">%1$s रोकें</string>
     <string name="detail_dry_run">पूर्वाभ्यास</string>
     <string name="detail_needs_review_banner">सेटअप आवश्यक - इस साझा टेम्पलेट से निजी मान हटा दिए गए थे। उन्हें भरें, फिर सक्षम करें।</string>
-    <string name="detail_disabled_banner">अक्षम - इसे बाँटने के लिए स्विच चालू करें।</string>
+    <string name="detail_disabled_banner">निष्क्रिय - सक्रिय करने के लिए स्विच चालू करें।</string>
     <string name="detail_paused_banner">रोका गया - %1$s शेष - स्वचालित रन फिर से शुरू %2$s।</string>
     <string name="detail_resume">फिर शुरू करना</string>
     <string name="detail_next_run_banner">अगला रन %1$s।</string>
@@ -2142,7 +2142,7 @@
     <string name="glyph_prev_system_app">सिस्टम ऐप</string>
     <string name="glyph_prev_found">मिला</string>
     <string name="glyph_prev_not_found">नहीं मिला</string>
-    <string name="glyph_prev_owner_nm">कुछ भी नहीं मोड</string>
+    <string name="glyph_prev_owner_nm">NOTHING MODES</string>
     <string name="glyph_prev_owner_other">एक और खिलौना</string>
     <string name="glyph_prev_owner_nm_body">यह ऐप वर्तमान में रोशनी को नियंत्रित करता है। प्रत्येक Glyph क्रिया दिखाई देगी।</string>
     <string name="glyph_prev_owner_other_body">एक चयनित खिलौने के लिए मैट्रिक्स में कुछ भी आरक्षित नहीं है। सिस्टम Glyph सेटिंग्स खोलें और Nothing Modes चुनें। हम अन्य ऐप्स के खिलौनों को शुरू नहीं कर सकते या आउटपुट नहीं दिखा सकते जबकि किसी अन्य खिलौने में लाइटें हैं।</string>
@@ -2286,7 +2286,7 @@
     <string name="cfg_grant_audio_capture">हेडफ़ोन के लिए ऑडियो कैप्चर प्रदान करें</string>
     <string name="cfg_text_to_copy">कॉपी करने के लिए पाठ</string>
     <string name="cfg_variable_name">चर का नाम</string>
-    <string name="cfg_value_tokens">मान ({टोकन} का समर्थन करता है)</string>
+    <string name="cfg_value_tokens">मान ({tokens} का समर्थन करता है)</string>
     <string name="cfg_policy_wrapper">चरण नीति रैपर (%1$s, विलंब %2$dms) के माध्यम से कॉन्फ़िगर किया गया।</string>
     <string name="cfg_text_to_transform">रूपांतरित करने के लिए पाठ</string>
     <string name="cfg_transform">परिवर्तन</string>
@@ -2511,7 +2511,7 @@
     <string name="act_title_open_clock">घड़ी खोलो</string>
     <string name="act_title_http_request">HTTP अनुरोध</string>
     <string name="act_title_shell_command">शैल आदेश</string>
-    <string name="act_title_show_toast">टोस्ट दिखाओ</string>
+    <string name="act_title_show_toast">छोटा संदेश दिखाएँ</string>
     <string name="act_title_speak_text">पाठ बोलें</string>
     <string name="act_title_run_mode">स्वचालन चलाएँ</string>
     <string name="act_title_set_mode_enabled">स्वचालन सक्षम करें</string>
@@ -2646,14 +2646,14 @@
     <string name="trig_cat_time">समय</string>
     <string name="trig_cat_glyph">Glyph</string>
     <string name="trig_help_manual">इस मोड में कोई स्वचालित ट्रिगर नहीं है. यह तभी चलता है जब आप इसके विवरण पृष्ठ पर रन दबाते हैं।</string>
-    <string name="trig_help_immediate">मोड सशस्त्र होते ही सक्रिय हो जाता है - आपके द्वारा एक बार ट्रिगर किए गए वन-शॉट सेटअप के लिए उपयोगी।</string>
-    <string name="trig_help_boot">फ़ोन चालू होने के बाद चालू हो जाता है। फ़ोन रीबूट होने पर मोड सशस्त्र होना चाहिए।</string>
+    <string name="trig_help_immediate">मोड सक्रिय होते ही यह चलता है - एक बार चलाने वाले सेटअप के लिए उपयोगी।</string>
+    <string name="trig_help_boot">फ़ोन पूरी तरह शुरू होने के बाद चलता है। फ़ोन रीबूट होने पर मोड सक्रिय होना चाहिए।</string>
     <string name="trig_help_screenshot">जब भी कोई नया स्क्रीनशॉट मीडिया स्टोर में सहेजा जाता है तो सक्रिय हो जाता है। फ़ोटो की अनुमति आवश्यक है.</string>
     <string name="trig_help_unlocked">जब आप अपने पिन, फ़िंगरप्रिंट या चेहरे से फ़ोन अनलॉक करते हैं तो सक्रिय हो जाता है।</string>
     <string name="trig_help_locked">जब स्क्रीन बंद हो जाती है और लॉक चालू हो जाता है तो सक्रिय हो जाता है - केवल कोई स्क्रीन-ऑफ नहीं।</string>
     <string name="trig_help_failed_login">जब कोई व्यक्ति फ़ोन को अनलॉक करने का प्रयास करता है और विफल हो जाता है तो सक्रिय हो जाता है। डिवाइस एडमिन सक्रिय होना चाहिए - सिस्टम केवल एडमिन रिसीवर्स को लॉक विफलताओं की रिपोर्ट करता है।</string>
     <string name="trig_help_shake">जब आप फोन को तेजी से डबल-जर्क हिलाते हैं तो आग लग जाती है - कलाई पलटने से आग लग जाती है, धीमी गति से हिलाने पर आग नहीं लगती। आग के बीच थोड़ी देर की ठंडक होती है।</string>
-    <string name="trig_help_default">सेट अप करने के लिए कुछ भी नहीं - यह ट्रिगर मोड सशस्त्र होते ही काम करता है।</string>
+    <string name="trig_help_default">सेट अप करने के लिए कुछ नहीं - यह ट्रिगर मोड सक्रिय होते ही काम करता है।</string>
     <string name="trig_help_media_track">जब भी सक्रिय मीडिया सत्र में वर्तमान में चल रहा कलाकार या शीर्षक बदलता है तो सक्रिय हो जाता है। अधिसूचना पहुंच आवश्यक है. किसी भी खिलाड़ी पर प्रतिक्रिया देने के लिए ऐप फ़िल्टर को खाली छोड़ दें।</string>
     <string name="trig_help_alarm_dismissed">जब घड़ी का अलार्म बंद हो जाता है तो आग लग जाती है। किसी भी अलार्म से मेल खाने के लिए लेबल को खाली छोड़ दें।</string>
     <string name="trig_alarm_label_opt">अलार्म लेबल में शामिल है (वैकल्पिक)</string>
@@ -3065,7 +3065,7 @@
     <string name="shizuku_channel_name">Shizuku स्थिति</string>
     <string name="shizuku_channel_desc">जब विशेषाधिकार प्राप्त ऑटोमेशन नहीं चल सकते, तो अलर्ट, क्योंकि Shizuku पहुंच खो गई थी</string>
     <string name="shizuku_lost_title">Shizuku पहुंच खो गई</string>
-    <string name="shizuku_lost_text">जिन ऑटोमेशनों को Shizuku की आवश्यकता है वे विफल हो रहे हैं - Shizuku खोलें, इसे शुरू करें, और जांचें कि Nothing Modes स्वीकृत है।</string>
+    <string name="shizuku_lost_text">Shizuku पर निर्भर ऑटोमेशन काम नहीं कर रहे हैं। Shizuku शुरू करें और जाँचें कि Nothing Modes को इसकी अनुमति मिली है।</string>
     <string name="glyph_preflight_channel">Glyph सेटअप</string>
     <string name="glyph_skipped_title">Glyph कार्रवाई छोड़ दी गई</string>
     <string name="glyph_skipped_text">मैट्रिक्स को रोशन करने के लिए Glyph Toys में Nothing Modes चुनें।</string>
@@ -3097,7 +3097,7 @@
     <string name="notif_title_mode_ended">मोड समाप्त हो गया</string>
     <string name="notif_side_inside">अंदर</string>
     <string name="notif_side_outside">बाहर</string>
-    <string name="notif_gate_pending">समाप्ति लंबित - आपके %1$s क्षेत्र में पहुंचने तक प्रतीक्षा करें। %2$d मिनट में स्वतः पुनः प्रयास करें।</string>
+    <string name="notif_gate_pending">समाप्ति लंबित - आपके क्षेत्र के %1$s होने का इंतज़ार है। %2$d मिनट में फिर कोशिश होगी।</string>
     <string name="notif_snooze_label">मिनटों को स्नूज़ करें</string>
     <string name="notif_action_snooze">झपकी लेना...</string>
     <string name="notif_gate_title">समाप्ति लंबित · %1$s</string>
