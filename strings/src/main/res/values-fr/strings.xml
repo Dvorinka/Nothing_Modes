@@ -1465,7 +1465,7 @@
     <string name="hc_next_up">Ensuite</string>
     <string name="hc_scheduled_in">Programmé dans %1$s</string>
     <string name="hc_start_now_cd">Démarrez %1$s maintenant</string>
-    <string name="hc_live">EN DIRECT</string>
+    <string name="hc_live">DIRECT</string>
     <string name="hc_active">ACTIF</string>
     <string name="hc_paused_readout">EN PAUSE %1$s</string>
     <string name="hc_priority_revert">P%1$d - %2$d RETOUR</string>
@@ -1561,7 +1561,7 @@
     <string name="detail_home_screen">Écran d\'accueil</string>
     <string name="detail_loading">Chargement...</string>
     <string name="detail_hero_min_short">%1$dM</string>
-    <string name="detail_hero_live">EN DIRECT</string>
+    <string name="detail_hero_live">DIRECT</string>
     <string name="detail_hero_off">DÉSACTIVÉ</string>
     <string name="detail_status_disarmed">Désactivé</string>
     <string name="detail_status_paused">En pause</string>
@@ -1998,9 +1998,9 @@
     <string name="settings_perm_manage">GÉRER</string>
     <string name="settings_perm_grant">ACCORDER</string>
     <string name="settings_perm_fix">CORRIGER</string>
-    <string name="settings_appearance">Apparence (pur rien)</string>
+    <string name="settings_appearance">Apparence (Pure Nothing)</string>
     <string name="settings_oled_dark">OLED sombre</string>
-    <string name="settings_warm_paper">Papier chaud</string>
+    <string name="settings_warm_paper">Papier chaleureux</string>
     <string name="settings_follow_system">Suivre le système</string>
     <string name="settings_android_device">Appareil Android</string>
     <string name="settings_nothing_device">Rien d\'appareil</string>

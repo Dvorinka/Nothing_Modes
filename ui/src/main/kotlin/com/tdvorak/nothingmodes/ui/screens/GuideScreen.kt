@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -229,12 +230,32 @@ fun GuideScreen(
                     )
                 }
                 Spacer(Modifier.height(NothingSpacing.sm))
-                Text(
-                    text = stringResource(StringsR.string.guide_title),
-                    style = MaterialTheme.typography.displaySmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontFamily = NothingFonts.doto(),
-                )
+                val guideTitle = stringResource(StringsR.string.guide_title)
+                val latinTitle = guideTitle.all { it.code <= 0x024F }
+                if (latinTitle) {
+                    Text(
+                        text = guideTitle,
+                        style =
+                            MaterialTheme.typography.displaySmall.copy(
+                                fontSize = if (guideTitle.length > 9) 21.sp else 26.sp,
+                                lineHeight = if (guideTitle.length > 9) 24.sp else 27.sp,
+                            ),
+                        color = MaterialTheme.colorScheme.primary,
+                        fontFamily = NothingFonts.doto(),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                } else {
+                    Text(
+                        text = guideTitle,
+                        style = MaterialTheme.typography.headlineMedium.copy(fontSize = 24.sp, lineHeight = 29.sp),
+                        color = MaterialTheme.colorScheme.primary,
+                        fontFamily = FontFamily.Default,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
                 Spacer(Modifier.height(NothingSpacing.sm))
                 Text(
                     text = stringResource(StringsR.string.guide_hero_sub),

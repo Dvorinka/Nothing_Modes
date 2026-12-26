@@ -14,6 +14,7 @@
 
 ### Fixed
 - Guide info rows no longer look like dead menus: tapping any info row expands full details, sections open or close, and Where things live entries navigate to their screens.
+- Long translated labels on the active-mode card no longer clip, and the Hindi guide title now fits cleanly in the hero header.
 
 ## [0.21.0]
 

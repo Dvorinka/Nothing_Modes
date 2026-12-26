@@ -921,7 +921,7 @@
     <string name="disc_audio_capture_body">Nothing Modes एंड्रॉइड से कैप्चर की अनुमति मांगता है ताकि Glyph संगीत विज़ुअलाइज़र हेडफ़ोन और Bluetooth सहित प्लेबैक सुन सके। कैप्चर केवल उस विज़ुअलाइज़र के लिए है. इस फ़ोन पर ऑडियो का विश्लेषण किया जाता है और इसे रिकॉर्ड, संग्रहीत या अपलोड नहीं किया जाता है। अगली स्क्रीन एंड्रॉइड का अपना कैप्चर प्रॉम्प्ट है।</string>
 
     <!-- Measurement units -->
-    <string name="units_system">प्रणालीगत चूक</string>
+    <string name="units_system">सिस्टम डिफ़ॉल्ट</string>
     <string name="units_metric">मीट्रिक - एम, सी, 24 घंटे</string>
     <string name="units_imperial">इंपीरियल - एमआई, एफ, एएम/पीएम</string>
     <string name="units_feet">पैर</string>
@@ -1465,7 +1465,7 @@
     <string name="hc_next_up">अगला</string>
     <string name="hc_scheduled_in">%1$s में शेड्यूल किया गया</string>
     <string name="hc_start_now_cd">%1$s अभी प्रारंभ करें</string>
-    <string name="hc_live">रहना</string>
+    <string name="hc_live">LIVE</string>
     <string name="hc_active">सक्रिय</string>
     <string name="hc_paused_readout">रोका गया %1$s</string>
     <string name="hc_priority_revert">P%1$d - %2$d वापसी</string>
@@ -1561,7 +1561,7 @@
     <string name="detail_home_screen">होम स्क्रीन</string>
     <string name="detail_loading">लोड हो रहा है...</string>
     <string name="detail_hero_min_short">%1$dM</string>
-    <string name="detail_hero_live">रहना</string>
+    <string name="detail_hero_live">LIVE</string>
     <string name="detail_hero_off">बंद</string>
     <string name="detail_status_disarmed">निष्क्रिय</string>
     <string name="detail_status_paused">रुका हुआ</string>
@@ -1937,7 +1937,7 @@
     <string name="settings_yes">हाँ</string>
     <string name="settings_no">नहीं</string>
     <string name="settings_more_about">अधिक सेटिंग्स और उसके बारे में</string>
-    <string name="settings_default_notifications">चूक अधिसूचनाएं</string>
+    <string name="settings_default_notifications">डिफ़ॉल्ट सूचनाएं</string>
     <string name="settings_default_notifications_note">त्वरित नियंत्रण डिफ़ॉल्ट रूप से चालू होते हैं - मोड को पॉज़, रोकने या समाप्त करने के लिए शेड में एक शांत कार्ड। कोई \'मोड चला\' पॉप-अप नहीं। यदि आप चाहें तो नीचे अतिरिक्त सूचनाएं जोड़ें, या सब कुछ शांत करने के लिए नियंत्रण हटा दें।</string>
     <string name="settings_quick_settings">त्वरित सेटिंग</string>
     <string name="settings_tiles_cycle">टाइलें एवं चक्र नियंत्रण</string>
@@ -1998,9 +1998,9 @@
     <string name="settings_perm_manage">प्रबंधित करना</string>
     <string name="settings_perm_grant">प्रदान करें</string>
     <string name="settings_perm_fix">ठीक करें</string>
-    <string name="settings_appearance">उपस्थिति (शुद्ध कुछ भी नहीं)</string>
+    <string name="settings_appearance">दिखावट (Pure Nothing)</string>
     <string name="settings_oled_dark">OLED डार्क</string>
-    <string name="settings_warm_paper">गर्म कागज</string>
+    <string name="settings_warm_paper">वार्म पेपर</string>
     <string name="settings_follow_system">सिस्टम का पालन करें</string>
     <string name="settings_android_device">एंड्रॉइड डिवाइस</string>
     <string name="settings_nothing_device">कुछ भी उपकरण नहीं</string>

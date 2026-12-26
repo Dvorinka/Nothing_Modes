@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -441,6 +442,9 @@ internal fun ActiveModeCard(
                         style = MaterialTheme.typography.displaySmall,
                         color = textColor,
                         fontFamily = NothingFonts.doto(),
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
 
@@ -497,13 +501,12 @@ internal fun ActiveModeCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(modifier = Modifier.weight(1f)) {
+                    Box(modifier = Modifier.wrapContentWidth()) {
                         Surface(
                             color = softPillBg,
                             shape = NothingShapes.pill,
                             modifier =
                                 Modifier
-                                    .fillMaxWidth()
                                     .height(36.dp)
                                     .clickable { if (pausedUntil != null) onResume() else pauseOpen = true },
                         ) {
@@ -583,6 +586,7 @@ internal fun ActiveModeCard(
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }

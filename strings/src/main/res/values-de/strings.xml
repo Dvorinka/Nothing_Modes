@@ -1436,7 +1436,7 @@
     <string name="list_end_and_restore_cd">%1$s beenden und wiederherstellen</string>
     <string name="list_start_cd">Starten Sie %1$s</string>
     <string name="list_more_options_cd">Weitere Optionen für %1$s</string>
-    <string name="list_end_and_restore">Beenden und wiederherstellen</string>
+    <string name="list_end_and_restore">Beenden &amp; zurücksetzen</string>
     <string name="list_start_now">Beginnen Sie jetzt</string>
     <string name="list_open_overview">Übersicht öffnen</string>
     <string name="list_visual_flow">Visueller Fluss</string>
@@ -1959,7 +1959,7 @@
     <string name="settings_send_feedback">Feedback senden</string>
     <string name="settings_send_feedback_sub">Fehlerbericht oder Idee - geht direkt in den Posteingang des Entwicklers.</string>
     <string name="settings_more">Mehr</string>
-    <string name="settings_how_to_use">Verwendung</string>
+    <string name="settings_how_to_use">So geht\'s</string>
     <string name="settings_setup_guide">Setup-Anleitung</string>
     <string name="settings_glyph_preview">Glyph-Vorschau</string>
     <string name="settings_notification_log">Benachrichtigungsprotokoll</string>
@@ -1998,7 +1998,7 @@
     <string name="settings_perm_manage">VERWALTEN</string>
     <string name="settings_perm_grant">GEWÄHREN</string>
     <string name="settings_perm_fix">BEHEBEN</string>
-    <string name="settings_appearance">Aussehen (reines Nichts)</string>
+    <string name="settings_appearance">Aussehen (Pure Nothing)</string>
     <string name="settings_oled_dark">OLED Dunkel</string>
     <string name="settings_warm_paper">Warmes Papier</string>
     <string name="settings_follow_system">Folgen Sie dem System</string>
