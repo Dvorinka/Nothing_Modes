@@ -54,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.tdvorak.nothingmodes.strings.R as StringsR
 import androidx.compose.ui.res.painterResource
@@ -126,6 +127,7 @@ private data class WidgetInfo(
 @Composable
 fun QuickSettingsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val newCustomTileTitle = stringResource(StringsR.string.qs_new_custom_tile)
     val lifecycleOwner = LocalLifecycleOwner.current
     var refreshTick by remember { mutableIntStateOf(0) }
@@ -334,7 +336,7 @@ fun QuickSettingsScreen(onBack: () -> Unit) {
                             openTileEditor(
                                 context,
                                 CycleTilePrefs.tileKey(slot),
-                                context.getString(StringsR.string.qs_custom_tile_n, slot),
+                                resources.getString(StringsR.string.qs_custom_tile_n, slot),
                                 quick = true,
                             )
                         },
@@ -400,6 +402,7 @@ internal fun ShowcaseCycleControls(
     onOpenQuickSettings: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val caps = remember {
         runCatching { CapabilityDetector(context.applicationContext).detect() }.getOrNull()
     }
@@ -469,7 +472,7 @@ internal fun ShowcaseCycleControls(
                         pinWidget(
                             context,
                             CycleWidgetReceiver::class.java,
-                            context.getString(StringsR.string.widget_cycle_label),
+                            resources.getString(StringsR.string.widget_cycle_label),
                         )
                     })
                 }
@@ -481,6 +484,7 @@ internal fun ShowcaseCycleControls(
 @Composable
 private fun ShowcaseCycleTile(action: CycleAction, modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val key = CycleTilePrefs.builtinKey(action.id)
     var current by remember(action) { mutableStateOf<String?>(null) }
@@ -531,8 +535,8 @@ private fun ShowcaseCycleTile(action: CycleAction, modifier: Modifier = Modifier
                                 null
                             }
                             is ControllerResult.Failure -> outcome.reason
-                            is ControllerResult.PermissionRequired -> context.getString(StringsR.string.qs_needs_permission)
-                            is ControllerResult.Unsupported -> context.getString(StringsR.string.qs_unavailable)
+                            is ControllerResult.PermissionRequired -> resources.getString(StringsR.string.qs_needs_permission)
+                            is ControllerResult.Unsupported -> resources.getString(StringsR.string.qs_unavailable)
                         }
                     } finally {
                         running = false

@@ -67,7 +67,7 @@
     <string name="action_use_current_location">Utiliser l\'emplacement actuel</string>
     <string name="action_delete">Supprimer</string>
     <string name="action_export">Exporter</string>
-    <string name="action_run">Courir</string>
+    <string name="action_run">Exécuter</string>
     <string name="action_all">Tous</string>
 
     <!-- Mode builder -->
@@ -197,7 +197,7 @@
     <string name="enum_aod_always_on">Toujours allumé</string>
     <string name="enum_aod_schedule">Calendrier</string>
     <string name="enum_volume_media">Médias</string>
-    <string name="enum_volume_ring">Anneau</string>
+    <string name="enum_volume_ring">Sonnerie</string>
     <string name="enum_volume_alarm">Alarme</string>
     <string name="enum_volume_notification">Notification</string>
     <string name="enum_namespace_system">Système</string>
@@ -229,7 +229,7 @@
     <string name="enum_gate_outside">Dehors</string>
     <string name="enum_gate_inside_area">À l\'intérieur de la zone</string>
     <string name="enum_gate_outside_area">En dehors de la zone</string>
-    <string name="enum_cal_start">Commencer</string>
+    <string name="enum_cal_start">Début</string>
     <string name="enum_cal_end">Fin</string>
     <string name="enum_location_high_accuracy">Haute précision</string>
     <string name="enum_location_battery_saving">Économie de batterie</string>
@@ -290,7 +290,7 @@
     <string name="enum_ringer_silent">Silencieux</string>
     <string name="enum_geofence_end_manual">Manuel</string>
     <string name="enum_geofence_end_on_exit">A la sortie</string>
-    <string name="enum_geofence_end_gated">Fermé</string>
+    <string name="enum_geofence_end_gated">Conditionné</string>
 
     <!-- Localized action descriptions -->
     <string name="act_desc_no_device">aucun appareil</string>
@@ -391,12 +391,12 @@
     <string name="act_desc_dnd_exceptions_empty">Faire taire les notifications lorsqu\'il est actif</string>
     <string name="act_desc_dnd_exceptions">Notifications de silence sauf : %1$s</string>
     <string name="act_desc_app_usage_limit">Limiter %1$s à %2$d min/jour pendant l\'activité</string>
-    <string name="act_desc_cleanup_clear_notifs">notifications claires</string>
+    <string name="act_desc_cleanup_clear_notifs">effacer les notifications</string>
     <string name="act_desc_cleanup_clear_cache">vider son propre cache</string>
     <string name="act_desc_cleanup_review_storage">stockage des avis</string>
     <string name="act_desc_cleanup">Nettoyage : %1$s</string>
     <string name="act_desc_cleanup_empty">Nettoyage : rien de sélectionné</string>
-    <string name="act_desc_ocr">Texte ROC : %1$s</string>
+    <string name="act_desc_ocr">Texte OCR : %1$s</string>
     <string name="act_desc_set_variable">Variable définie : %1$s = %2$s</string>
     <string name="act_desc_after_delay">après %1$s</string>
     <string name="act_desc_with_gate">%1$s - seulement si %2$s</string>
@@ -436,7 +436,7 @@
     <string name="badge_glyph">GLYPHE</string>
     <string name="badge_setup_needed">CONFIGURATION NÉCESSAIRE</string>
     <string name="badge_ready">PRÊT</string>
-    <string name="badge_explain_shizuku">Nécessite que Shizuku soit en cours d\'exécution et autorisé pour une exécution silencieuse. Certaines actions reviennent à l\'ouverture du panneau système.</string>
+    <string name="badge_explain_shizuku">Nécessite que Shizuku soit en cours d\'exécution et autorisé pour une exécution silencieuse. Certaines actions ouvrent le panneau système.</string>
     <string name="badge_explain_dnd">Nécessite un accès Ne pas déranger dans les paramètres système.</string>
     <string name="badge_explain_write">Nécessite l\'autorisation Modifier les paramètres système.</string>
     <string name="badge_explain_overlay">Nécessite un affichage par rapport à d\'autres applications pour Ultra Dim.</string>
@@ -513,8 +513,8 @@
     <string name="ws_anim_10">Échelle d\'animation 1x</string>
     <string name="ws_font_10">Échelle de police 1.0</string>
     <string name="ws_font_125">Échelle de police 1,25</string>
-    <string name="ws_show_taps">Afficher les robinets</string>
-    <string name="ws_hide_taps">Masquer les robinets</string>
+    <string name="ws_show_taps">Afficher les appuis</string>
+    <string name="ws_hide_taps">Masquer les appuis</string>
     <string name="ws_verified_keys_hint">Clés Nothing OS / Android vérifiées (appuyez pour remplir) :</string>
     <string name="ws_custom_hint">Clé/valeur personnalisée. Les écritures globales/sécurisées nécessitent Shizuku ; les écritures du système nécessitent l\'autorisation d\'écriture des paramètres.</string>
     <string name="ws_namespace">Espace de noms</string>
@@ -749,7 +749,7 @@
     <string name="act_req_reject_call">Met fin à la sonnerie ou à l\'appel actif. Nécessite Shizuku.</string>
     <string name="act_req_speakerphone">Les routes appellent l\'audio vers le haut-parleur.</string>
     <string name="act_req_force_stop">Forcer l\'arrêt d\'une application. Nécessite Shizuku.</string>
-    <string name="act_req_expand_status_bar">Agrandit la nuance de notification. Nécessite Shizuku.</string>
+    <string name="act_req_expand_status_bar">Déploie le panneau de notifications. Nécessite Shizuku.</string>
     <string name="act_req_send_broadcast">Envoie une intention de diffusion - sur l\'ensemble de l\'appareil ou vers une seule application.</string>
     <string name="act_req_set_variable">Enregistre une valeur dans une variable persistante. Prend en charge les {tokens}.</string>
 
@@ -829,7 +829,7 @@
     <string name="act_feat_reject_call">Met fin à la sonnerie ou à l\'appel actif.</string>
     <string name="act_feat_speakerphone">Les routes appellent l\'audio vers le haut-parleur.</string>
     <string name="act_feat_force_stop">Forcer l\'arrêt d\'une application.</string>
-    <string name="act_feat_expand_status_bar">Agrandit la nuance de notification.</string>
+    <string name="act_feat_expand_status_bar">Déploie le panneau de notifications.</string>
     <string name="act_feat_send_broadcast">Envoie une intention de diffusion.</string>
     <string name="act_feat_set_variable">Stocke une valeur dans une variable pour des conditions et des messages ultérieurs.</string>
 
@@ -837,7 +837,7 @@
     <string name="perm_req_header">AUTORISATION REQUISE</string>
     <string name="perm_disclosure_title">Divulgation des autorisations</string>
     <string name="perm_health_exact_alarms">Alarmes exactes</string>
-    <string name="perm_health_exact_alarms_detail">Le temps déclenche le feu à la minute exacte au lieu d\'être retardé par un lot de somnolence.</string>
+    <string name="perm_health_exact_alarms_detail">Les déclencheurs temporels se déclenchent à la minute exacte au lieu d\'être retardés par le regroupement Doze.</string>
     <string name="perm_health_exact_alarms_fix">Autoriser les alarmes exactes</string>
     <string name="perm_health_write_settings">Paramètres d\'écriture</string>
     <string name="perm_health_write_settings_detail">Luminosité, délai d\'expiration de l\'écran, rotation et autres actions de configuration du système.</string>
@@ -852,7 +852,7 @@
     <string name="perm_health_post_notifs_detail">Affiche la notification persistante et le résultat de Afficher les actions de notification. Les automatisations en arrière-plan fonctionnent toujours sans cela.</string>
     <string name="perm_health_post_notifs_fix">Autoriser les notifications</string>
     <string name="perm_health_location">Emplacement</string>
-    <string name="perm_health_location_detail">Les géofences nécessitent un accès précis + en arrière-plan lorsqu\'elles sont fermées ; les déclencheurs de lever/coucher du soleil n\'ont besoin que d\'un accès approximatif.</string>
+    <string name="perm_health_location_detail">Les géofences nécessitent un accès précis + en arrière-plan quand l\'application est fermée ; les déclencheurs de lever/coucher du soleil n\'ont besoin que d\'un accès approximatif.</string>
     <string name="perm_health_location_fix">Autoriser la localisation</string>
     <string name="perm_health_usage">Accès à l\'utilisation</string>
     <string name="perm_health_usage_detail">Déclencheurs d\'ouverture d\'application et conditions d\'état de l\'application. Permet également à Ultra Dim de se mettre en pause dans des applications sécurisées telles que Google Play.</string>
@@ -861,7 +861,7 @@
     <string name="perm_health_overlay_detail">Requis pour Ultra Dim lorsque l\'hôte d\'accessibilité approuvé n\'est pas disponible. Ultra Dim se cache désormais dans les applications sécurisées lorsque l\'accès à l\'utilisation est accordé.</string>
     <string name="perm_health_overlay_fix">Autoriser l\'affichage sur les applications</string>
     <string name="perm_health_notif_listener">Écouteur de notifications</string>
-    <string name="perm_health_notif_listener_detail">Déclencheurs de notification, déclencheurs de session multimédia et notifications claires.</string>
+    <string name="perm_health_notif_listener_detail">Déclencheurs de notification, déclencheurs de session multimédia et Effacer les notifications.</string>
     <string name="perm_health_notif_listener_fix">Accorder l\'accès aux notifications</string>
     <string name="perm_health_a11y">Service d\'accessibilité</string>
     <string name="perm_health_a11y_detail" formatted="false">Hôte de confiance en option pour ultra faible. Il maintient toute l\'intensité disponible dans des applications sécurisées ; la solution de secours est plafonnée à proximité de 80% and et utilise à la place la pause automatique de l\'application sécurisée.</string>
@@ -883,7 +883,7 @@
 
     <!-- Prominent permission disclosures -->
     <string name="disc_location_title">Emplacement</string>
-    <string name="disc_location_body">Nothing Modes utilise votre emplacement pour exécuter les automatisations de géoclôture, les conditions sur place et les déclencheurs de lever/coucher du soleil que vous créez. La localisation est traitée sur votre appareil et n\'est jamais vendue, partagée ou transmise.</string>
+    <string name="disc_location_body">Nothing Modes utilise votre emplacement pour exécuter les automatisations de géofence, les conditions de présence sur place et les déclencheurs de lever/coucher du soleil que vous créez. La localisation est traitée sur votre appareil et n\'est jamais vendue, partagée ou transmise.</string>
     <string name="disc_bg_location_title">Emplacement en arrière-plan</string>
     <string name="disc_bg_location_body">Pour activer un mode selon votre position même lorsque l\'application est fermée, Nothing Modes doit pouvoir accéder à votre position en permanence. Dans Autorisations, choisissez Localisation puis « Toujours autoriser ». Votre position reste sur cet appareil.</string>
     <string name="disc_calendar_title">Calendrier</string>
@@ -912,10 +912,10 @@
     <string name="disc_dnd_body">Nothing Modes modifie Ne pas déranger uniquement lorsqu\'un mode que vous créez l\'active ou le désactive. Android ouvre ensuite l\'accès à la politique de notification. Vous pouvez ignorer cela.</string>
     <string name="disc_notif_access_title">Accès aux notifications</string>
     <string name="disc_notif_access_body">Nothing Modes lit l\'application, le titre et le texte des notifications uniquement pour exécuter un déclencheur de notification ou une condition que vous créez. Ce contenu reste sur ce téléphone et n\'est pas téléchargé, vendu ou partagé. Android ouvre ensuite la liste d\'accès aux notifications. Vous pouvez ignorer cela.</string>
-    <string name="disc_usage_access_body">Nothing Modes vérifie quelle application est au premier plan uniquement pour un déclencheur ou une condition d\'ouverture d\'application que vous créez, et pour mettre Ultra Dim en pause dans des applications sécurisées telles que Google Play. Le chèque reste sur ce téléphone et n\'est pas téléchargé. Android ouvre ensuite l\'accès à l\'utilisation. Vous pouvez ignorer cela.</string>
-    <string name="disc_exact_alarm_body">Nothing Modes utilise des alarmes exactes afin qu\'un déclencheur temporel que vous créez puisse s\'exécuter à la minute que vous avez définie. Le Android ouvre ensuite les alarmes et les rappels. Vous pouvez ignorer cela. Les déclencheurs temporels peuvent alors s\'exécuter avec quelques minutes de retard.</string>
+    <string name="disc_usage_access_body">Nothing Modes vérifie quelle application est au premier plan uniquement pour un déclencheur ou une condition d\'ouverture d\'application que vous créez, et pour mettre Ultra Dim en pause dans des applications sécurisées telles que Google Play. La vérification reste sur ce téléphone et n\'est pas téléchargée. Android ouvre ensuite l\'accès à l\'utilisation. Vous pouvez ignorer cela.</string>
+    <string name="disc_exact_alarm_body">Nothing Modes utilise des alarmes exactes afin qu\'un déclencheur temporel que vous créez puisse s\'exécuter à la minute que vous avez définie. Android ouvre ensuite les alarmes et les rappels. Vous pouvez ignorer cela. Les déclencheurs temporels peuvent alors s\'exécuter avec quelques minutes de retard.</string>
     <string name="disc_battery_opt_title">Fonctionnement ininterrompu</string>
-    <string name="disc_battery_opt_body">Le Nothing Modes doit être exempté de l\'optimisation de la batterie afin que les modes puissent s\'exécuter lorsque l\'application est fermée. Sinon, le Android peut les retarder ou les arrêter pour économiser de l\'énergie. Android ouvre ensuite une confirmation du système.</string>
+    <string name="disc_battery_opt_body">Le Nothing Modes doit être exempté de l\'optimisation de la batterie afin que les modes puissent s\'exécuter lorsque l\'application est fermée. Sinon, Android peut les retarder ou les arrêter pour économiser de l\'énergie. Android ouvre ensuite une confirmation du système.</string>
     <string name="disc_overlay_body">Nothing Modes dessine un calque de gradation sur l\'écran uniquement lorsqu\'un mode ultra-dim que vous créez est activé. Il ne lit pas ce qui est à l\'écran. Android ouvre ensuite l\'affichage sur d\'autres applications.</string>
     <string name="disc_audio_capture_title">Capture audio</string>
     <string name="disc_audio_capture_body">Nothing Modes demande à Android l\'autorisation de capture afin que le visualiseur de musique Glyph puisse entendre la lecture, y compris les écouteurs et le Bluetooth. La capture est destinée uniquement à ce visualiseur. L\'audio est analysé sur ce téléphone et n\'est pas enregistré, stocké ou téléchargé. L\'écran suivant est l\'invite de capture du Android.</string>
@@ -1013,7 +1013,7 @@
     <string name="act_label_app_usage_limit">Limite d\'utilisation de l\'application</string>
     <string name="act_desc_cat_app_usage_limit">Pendant qu\'il est actif, quittez l\'application choisie une fois son budget quotidien dépensé - blocage d\'application en mode focus.</string>
     <string name="act_label_cleanup">Nettoyage</string>
-    <string name="act_desc_cat_cleanup">Effacez la nuance de notification et recherchez les applications inutilisées et les téléchargements obsolètes, en faisant apparaître une feuille de révision lorsque quelque chose mérite d\'être nettoyé.</string>
+    <string name="act_desc_cat_cleanup">Effacez le panneau de notifications et recherchez les applications inutilisées et les téléchargements obsolètes, en faisant apparaître une feuille de révision lorsque quelque chose mérite d\'être nettoyé.</string>
     <string name="act_label_volume">Volume</string>
     <string name="act_label_vibrate">Vibrer</string>
     <string name="act_label_ringer">Mode sonnerie</string>
@@ -1063,7 +1063,7 @@
     <string name="act_label_force_stop">Forcer l\'arrêt de l\'application</string>
     <string name="act_desc_cat_force_stop">Forcer l\'arrêt d\'une application. Nécessite Shizuku.</string>
     <string name="act_label_expand_status_bar">Développer la barre d\'état</string>
-    <string name="act_desc_cat_expand_status_bar">Agrandit la nuance de notification. Nécessite Shizuku.</string>
+    <string name="act_desc_cat_expand_status_bar">Déploie le panneau de notifications. Nécessite Shizuku.</string>
     <string name="act_label_send_broadcast">Envoyer la diffusion</string>
     <string name="act_desc_cat_send_broadcast">Envoie une intention de diffusion - interopérabilité avec d\'autres applications et automatisations.</string>
     <string name="act_label_glyph">Glyph</string>
@@ -1153,7 +1153,7 @@
     <string name="cap_shell_shizuku">Nécessite Shizuku - la commande s\'exécute dans son shell</string>
     <string name="cap_reject_call_shizuku">Nécessite Shizuku - la fin des appels est une opération réservée au système</string>
     <string name="cap_force_stop_shizuku">Nécessite Shizuku : l\'arrêt forcé des applications est une opération réservée au système.</string>
-    <string name="cap_expand_bar_shizuku">Nécessite Shizuku - l\'extension de la teinte est une opération réservée au système</string>
+    <string name="cap_expand_bar_shizuku">Nécessite Shizuku - l\'extension du panneau de notifications est une opération réservée au système</string>
     <string name="cap_unknown">Capacité non disponible : %1$s</string>
 
     <!-- Onboarding screen -->
@@ -1165,11 +1165,11 @@
     <string name="onb_reliable_modes">Modes fiables</string>
     <string name="onb_reliable_modes_hint">Seuls les deux premiers sont nécessaires pour les modes horaires de base. Les fonctionnalités facultatives restent masquées jusqu\'à ce que vous les souhaitiez.</string>
     <string name="onb_step_exact_alarm_desc">Les modes horaires démarrent à la minute près au lieu de plusieurs minutes de retard.</string>
-    <string name="onb_step_battery_desc">Empêche le Android de retarder ou de supprimer les modes lorsque l\'application est fermée.</string>
+    <string name="onb_step_battery_desc">Empêche Android de retarder ou de supprimer les modes lorsque l\'application est fermée.</string>
     <string name="onb_optional_perms">Autorisations de fonctionnalités facultatives</string>
     <string name="onb_optional_perms_sub">Luminosité, Ne pas déranger, notifications, lieux, déclencheurs d\'applications, Glyph et Shizuku. Les éditeurs Glyph et Light-Stripe restent cachés sur les téléphones sans ce matériel.</string>
     <string name="onb_hide">Cacher</string>
-    <string name="onb_show">Montrer</string>
+    <string name="onb_show">Afficher</string>
     <string name="onb_write_settings_title">Paramètres d\'écriture</string>
     <string name="onb_write_settings_desc">Nécessaire pour la luminosité, le délai d\'expiration de l\'écran et les commandes d\'affichage.</string>
     <string name="onb_notif_policy_title">Politique de notification</string>
@@ -1200,7 +1200,7 @@
     <string name="guide_title">Guide</string>
     <string name="guide_sec_how">Comment fonctionnent les modes</string>
     <string name="guide_row_trigger">DÉCLENCHEMENT</string>
-    <string name="guide_row_trigger_desc">Qu\'est-ce qui le démarre : l\'heure, une fenêtre horaire, Wi-Fi, Bluetooth, le chargement, une notification, l\'ouverture d\'une application ou un manuel. Un mode avec un déclencheur d\'état ou de fenêtre temporelle peut se terminer de lui-même ; une routine se déclenche une fois.</string>
+    <string name="guide_row_trigger_desc">Qu\'est-ce qui le démarre : l\'heure, une fenêtre horaire, Wi-Fi, Bluetooth, le chargement, une notification, l\'ouverture d\'une application ou le déclenchement manuel. Un mode avec un déclencheur d\'état ou de fenêtre temporelle peut se terminer de lui-même ; une routine se déclenche une fois.</string>
     <string name="guide_row_cond">CONDITION</string>
     <string name="guide_row_cond_desc">Contrôles supplémentaires en option. Le mode ne s\'exécute que lorsque le déclencheur se déclenche ET que toutes les conditions sont satisfaites.</string>
     <string name="guide_row_action">ACTION</string>
@@ -1211,20 +1211,20 @@
     <string name="guide_test_1">Ouvrez n\'importe quel mode ou routine et accédez à Visual Flow (ou ouvrez l\'écran Flow). La carte des nœuds Tap LED affiche l\'état simulé.</string>
     <string name="guide_test_2">Retournez les puces Wi-Fi, batterie ou charge pour tester les conditions de l\'appareil. Chaque nœud devient vert lorsqu\'il réussit et rouge lorsqu\'il échoue.</string>
     <string name="guide_test_3">Pour un déclencheur ou une condition de fenêtre temporelle, les puces de temps simulé sautent à l\'intérieur ou à l\'extérieur de la fenêtre. Un déclencheur de 22h00 à 06h50 est rouge en dehors de cette fenêtre, et la trace du flux s\'arrête au déclencheur rouge au lieu de prétendre que les étapes s\'appliqueront.</string>
-    <string name="guide_test_4">Appuyez sur Simuler le flux pour regarder la trace se déplacer via Déclencheur, Porte uniquement si, Appliquer, Brancher et Restaurer. La ligne du verdict dit exactement ce qui le bloque actuellement.</string>
-    <string name="guide_test_5">L\'exécution à sec dans le générateur affiche la même vérification lors de l\'édition : TRIGGER MET ou NOT MET, puis PASS/FAIL pour chaque condition et RUN/SKIP pour chaque étape.</string>
+    <string name="guide_test_4">Appuyez sur Simuler le flux pour regarder la trace se déplacer via Déclencheur, Condition uniquement-si, Appliquer, Brancher et Restaurer. La ligne du verdict dit exactement ce qui le bloque actuellement.</string>
+    <string name="guide_test_5">L\'exécution à blanc dans le générateur affiche la même vérification lors de l\'édition : DÉCLENCHEUR REMPLI ou NON REMPLI, puis RÉUSSI/ÉCHEC pour chaque condition et EXÉCUTER/IGNORER pour chaque étape.</string>
     <string name="guide_sec_types">Modes vs routines - Répartition automatique et intelligente</string>
     <string name="guide_types_1">La ligne de type contient Auto, Mode et Routine. Auto suit la forme : un déclencheur d\'état/de fenêtre ou une action de fin devient un mode ; un événement ponctuel devient une routine. Choisissez Mode ou Routine pour le remplacer.</string>
     <string name="guide_types_2">Lorsque la forme change, Auto détecte à nouveau et explique le choix sous les puces.</string>
-    <string name="guide_types_3">Smart Split recherche des étapes réutilisables dans des modes ou des routines plus longues et propose Split into routine. Il enregistre les étapes en tant que routine et les remplace ici par une étape de routine Run, afin que tous les autres modes puissent l\'appeler.</string>
+    <string name="guide_types_3">Smart Split recherche des étapes réutilisables dans des modes ou des routines plus longues et propose « Diviser en routine ». Il enregistre les étapes en tant que routine et les remplace ici par une étape « Exécuter la routine », afin que tous les autres modes puissent l\'appeler.</string>
     <string name="guide_types_4">La même carte Smart Split apparaît sur l\'aperçu d\'une automatisation enregistrée afin que les modes existants puissent être divisés sans ouvrir le générateur.</string>
     <string name="guide_sec_notifs">Notifications : contrôles rapides, pas de bruit</string>
-    <string name="guide_notifs_1">Par défaut, une exécution affiche uniquement des contrôles rapides : une carte silencieuse avec Pause, Stop et End now. Il n\'y a pas de fenêtre contextuelle « Mode exécuté » à fermer.</string>
+    <string name="guide_notifs_1">Par défaut, une exécution n\'affiche que des contrôles rapides : une carte silencieuse avec Pause, Arrêter et Terminer maintenant. Aucune fenêtre contextuelle « Mode exécuté » à fermer.</string>
     <string name="guide_notifs_2">Lorsqu\'un mode est actif, la carte reste en cours avec une minuterie ; La pause sur la carte vous permet de saisir des minutes ou de laisser vide pour le reste de la journée.</string>
     <string name="guide_notifs_3">Vous en voulez plus ? Ouvrez Paramètres &gt; Notifications par défaut, ou l\'éditeur de notification d\'un mode, et ajoutez Tôt, Au démarrage ou À la fin. L\'ajout d\'une règle à un mode remplace la règle par défaut ; supprimez les contrôles pour le faire taire complètement.</string>
     <string name="guide_sec_qs">Paramètres rapides et widgets d\'accueil</string>
     <string name="guide_qs_1">Écran de paramètres rapides : ajoutez des vignettes intégrées (Ultra faible, Délai d\'expiration de l\'écran, Luminosité) ou créez une vignette personnalisée pour toute action de cycle : NPD, Scène, Volume multimédia, Glyph (sur les téléphones Glyph) ou un mode runner.</string>
-    <string name="guide_qs_2">Maintenez n\'importe quelle vignette dans l\'ombre système pour ouvrir son petit menu d\'édition. Basculez les étapes, Enregistrer, Réinitialiser, ouvrez l\'éditeur complet, Ajouter aux paramètres rapides ou épinglez un widget d\'accueil correspondant directement ici.</string>
+    <string name="guide_qs_2">Maintenez n\'importe quelle vignette dans le panneau système pour ouvrir son petit menu d\'édition. Basculez les étapes, Enregistrer, Réinitialiser, ouvrez l\'éditeur complet, Ajouter aux paramètres rapides ou épinglez un widget d\'accueil correspondant directement ici.</string>
     <string name="guide_qs_3">Widgets d\'accueil : actions rapides (lancer les modes activés), contrôle du cycle (choisissez une action et des étapes), ultra faible, délai d\'écran et luminosité. Chacun affiche la valeur actuelle et ce que fera le prochain appui.</string>
     <string name="guide_qs_4">Épinglez depuis Paramètres rapides &gt; Écran d\'accueil. Si votre lanceur ne prend pas en charge l\'épinglage en un seul clic, l\'application vous demande d\'ajouter le widget à partir du sélecteur de widget de l\'écran d\'accueil.</string>
     <string name="guide_sec_works">Qu\'est-ce qui fonctionne sur votre téléphone</string>
@@ -1234,8 +1234,8 @@
     <string name="guide_works_2_sub">NPD, luminosité, délai d\'expiration de l\'écran, volume de la sonnerie. Accordé dans Paramètres &gt; Guide de configuration.</string>
     <string name="guide_works_3_title">Nécessite Shizuku (facultatif)</string>
     <string name="guide_works_3_sub">Mode sombre, données mobiles, bascules Wi-Fi et Bluetooth - éléments bloqués par Android pour les applications normales. Shizuku est une application compagnon gratuite ; ignorez-le si vous n\'en avez pas besoin.</string>
-    <string name="guide_works_4_title">Glyph et Light-Stripe - sécurisés par du matériel</string>
-    <string name="guide_works_4_sub">L\'onglet Glyph, l\'aperçu Glyph, l\'action du cycle Glyph et l\'éditeur de zone Light-Stripe n\'apparaissent que sur les téléphones équipés de ces lumières. L\'éditeur de zone est masqué sauf si le téléphone comporte une bande claire ; les téléphones matriciels reçoivent les commandes matricielles à la place.</string>
+    <string name="guide_works_4_title">Glyph et Light-Stripe - limité par le matériel</string>
+    <string name="guide_works_4_sub">L\'onglet Glyph, l\'aperçu Glyph, l\'action du cycle Glyph et l\'éditeur de zone Light-Stripe n\'apparaissent que sur les téléphones équipés de ces lumières. L\'éditeur de zone est masqué sauf si le téléphone comporte une bande lumineuse ; les téléphones matriciels reçoivent les commandes matricielles à la place.</string>
     <string name="guide_sec_first">Votre premier mode en 4 étapes</string>
     <string name="guide_first_1">Une nouvelle installation inclut déjà Essayez-le maintenant. Vous pouvez également l\'installer à partir de la liste ci-dessous.</string>
     <string name="guide_first_2">Ouvrez-le. Le déclencheur est manuel, il ne s\'exécute donc que lorsque vous appuyez sur Exécuter.</string>
@@ -1275,7 +1275,7 @@
     <string name="starter_quick_silence_name">Silence rapide</string>
     <string name="starter_quick_silence_sub">Aucun déclencheur : exécutez-le à partir de la vignette Paramètres rapides lorsque vous entrez dans une réunion. Actions : NPD Total, volume de la sonnerie 0.</string>
     <string name="starter_bedtime_name">Heure du coucher</string>
-    <string name="starter_bedtime_sub" formatted="false">Déclencheur : heure tous les soirs. Actions : DND Total, luminosité 20%, sdélai d\'expiration de l\'écran 30 s.</string>
+    <string name="starter_bedtime_sub" formatted="false">Déclencheur : heure tous les soirs. Actions : DND Total, luminosité 20%, délai d\'expiration de l\'écran 30 s.</string>
     <string name="starter_work_focus_name">Concentration sur le travail</string>
     <string name="starter_work_focus_sub">Installations désactivées : ouvrez-le, définissez le nom de votre travail Wi-Fi, puis activez-le. Action : Priorité du MDN.</string>
     <string name="starter_battery_calm_name">Batterie calme</string>
@@ -1295,7 +1295,7 @@
     <string name="split_steps_name">Étapes %1$s</string>
     <string name="split_noun_mode">mode</string>
     <string name="split_noun_routine">routine</string>
-    <string name="split_detail">Les étapes %1$d peuvent vivre dans une routine réutilisable. Ce %2$s l\'appelle ensuite avec une seule étape de routine Run - modifiez-le une fois et chaque appelant le récupère.</string>
+    <string name="split_detail">Les étapes %1$d peuvent vivre dans une routine réutilisable. Cet élément %2$s l\'appelle ensuite avec une seule étape « Exécuter la routine » - modifiez-la une fois et chaque appelant la réutilise.</string>
 
     <!-- Feedback dialog -->
     <string name="fb_title">Envoyer des commentaires</string>
@@ -1340,11 +1340,11 @@
 
     <!-- Quick Deck sheet -->
     <string name="qd_eyebrow">Contrôle universel</string>
-    <string name="qd_title">Pont rapide</string>
+    <string name="qd_title">Quick Deck</string>
     <string name="qd_none_active">Aucun mode actif en cours d\'exécution</string>
     <string name="qd_start_mode">Démarrer %1$s</string>
     <string name="qd_paused_mins">EN PAUSE %1$dM</string>
-    <string name="qd_time_left">%1$s GAUCHE - P%2$d</string>
+    <string name="qd_time_left">%1$s RESTANT - P%2$d</string>
     <string name="qd_live">EN DIRECT - P%1$d</string>
     <string name="qd_end">Fin</string>
     <string name="qd_15m">15m</string>
@@ -1374,7 +1374,7 @@
     <string name="list_missing_field_warning">%1$s - remplissez-le ou l\'automatisation ne fonctionnera pas</string>
     <string name="list_sort_active">Actif en premier</string>
     <string name="list_sort_priority">Priorité</string>
-    <string name="list_sort_fastest">Course la plus rapide</string>
+    <string name="list_sort_fastest">Exécution la plus rapide</string>
     <string name="list_sort_name">Nom A-Z</string>
     <string name="list_filter_active">Actif</string>
     <string name="list_filter_armed">Activé</string>
@@ -1427,14 +1427,14 @@
     <string name="list_start_now">Commencez maintenant</string>
     <string name="list_open_overview">Ouvrir l\'aperçu</string>
     <string name="list_visual_flow">Flux visuel</string>
-    <string name="list_unpin_deck">Désépingler le deck</string>
-    <string name="list_pin_deck">Épingler sur le deck</string>
+    <string name="list_unpin_deck">Désépingler de Quick Deck</string>
+    <string name="list_pin_deck">Épingler sur Quick Deck</string>
     <string name="list_duplicate">Double</string>
     <string name="list_selected">Choisi</string>
-    <string name="list_sel_count">SÉLECTION %1$d</string>
+    <string name="list_sel_count">%1$d sélectionnés</string>
     <string name="list_bulk_arm">Activer</string>
     <string name="list_bulk_off">Désactivé</string>
-    <string name="list_bulk_del">Del</string>
+    <string name="list_bulk_del">Supprimer</string>
     <plurals name="list_export_subject">
         <item quantity="one">Export Nothing Modes (%d automatisation)</item>
         <item quantity="other">Export Nothing Modes (%d automatisations)</item>
@@ -1468,7 +1468,7 @@
     <string name="hc_active_now">ACTIF MAINTENANT</string>
     <string name="hc_run_cd">Exécutez %1$s</string>
     <string name="hc_more_options">Plus d\'options</string>
-    <string name="hc_run_now">Courez maintenant</string>
+    <string name="hc_run_now">Exécuter maintenant</string>
     <string name="hc_stage_do">FAIRE</string>
     <string name="hc_stage_on_end">À LA FIN</string>
 
@@ -1479,7 +1479,7 @@
     <string name="elog_tab_executions">Exécutions</string>
     <string name="elog_tab_notifications">Notifications</string>
     <string name="elog_kind_already_active">Déjà actif - bord en double ignoré</string>
-    <string name="elog_kind_fired">Licencié</string>
+    <string name="elog_kind_fired">Déclenché</string>
     <string name="elog_kind_action_failed">L\'action a échoué</string>
     <string name="elog_kind_action_skipped">Action ignorée</string>
     <string name="elog_kind_replayed">Rejoué après déverrouillage</string>
@@ -1498,10 +1498,10 @@
     <string name="elog_exp_replayed">Cette action ne pouvait pas être exécutée lorsque le téléphone était verrouillé, donc Nothing Modes l\'a terminée après le déverrouillage.</string>
     <string name="elog_exp_started">Le mode est devenu actif et ses actions de démarrage ont été appliquées.</string>
     <string name="elog_exp_ended">Le mode est terminé. Les actions de restauration et de fin ont été appliquées là où elles étaient configurées.</string>
-    <string name="elog_exp_cooldown">Le déclencheur a été revu trop tôt. Le temps de recharge empêche les courses répétées et rapides.</string>
+    <string name="elog_exp_cooldown">Le déclencheur a été revu trop tôt. Le temps de recharge empêche les exécutions répétées et rapides.</string>
     <string name="elog_exp_conflict">Un autre mode actif contrôle déjà l\'un des mêmes paramètres, donc cette exécution a été ignorée plutôt que de se battre pour cela.</string>
     <string name="elog_exp_duplicate">Cet avantage précis du cycle de vie a déjà été géré. Il est enregistré ici afin que le saut soit visible au lieu d\'être silencieux.</string>
-    <string name="elog_exp_end_deferred">Le mode a atteint sa fin, mais sa porte de localisation n\'a pas été satisfaite. Nothing Modes a reporté la fin et revérifiera sa position au lieu de terminer aveuglément.</string>
+    <string name="elog_exp_end_deferred">Le mode a atteint sa fin, mais sa condition de localisation n\'a pas été satisfaite. Nothing Modes a reporté la fin et vérifiera à nouveau sa position au lieu de terminer aveuglément.</string>
     <string name="elog_exp_cond_not_met">Le déclencheur s\'est déclenché, mais au moins un seulement si la condition était fausse, donc aucune action n\'a été exécutée.</string>
     <string name="elog_exp_blocked_policy">La stratégie Android ou Nothing Modes a bloqué l\'exécution. Vérifiez les détails et l\'état des autorisations.</string>
     <string name="elog_exp_needs_review">Cette automatisation doit être révisée avant de pouvoir être exécutée, généralement parce que ses capacités ou ses règles ont changé.</string>
@@ -1521,7 +1521,7 @@
     <string name="elog_stats_summary">Événements %1$d - Rediffusions %2$d</string>
     <string name="elog_stats_failed">Échec du %1$d</string>
     <string name="elog_hour_window">FENÊTRE %1$s:00 - Événements %2$d</string>
-    <string name="elog_clear_hour">Heure claire</string>
+    <string name="elog_clear_hour">Effacer le filtre horaire</string>
     <string name="elog_all_modes">Tous les modes</string>
     <string name="elog_no_events_match">Aucun événement ne correspond au filtre actif.</string>
     <string name="elog_yesterday">Hier</string>
@@ -1541,7 +1541,7 @@
     <string name="detail_save_failed">Échec de l\'enregistrement : %1$s</string>
     <string name="detail_flow">Couler</string>
     <string name="detail_edit">Modifier</string>
-    <string name="detail_dry_run_check">Vérification de la marche à sec</string>
+    <string name="detail_dry_run_check">Vérification de l\'exécution à blanc</string>
     <string name="detail_conflicts_priority">Conflits et priorités</string>
     <string name="detail_stop_no_restore">Arrêter sans restaurer</string>
     <string name="detail_copy">Copie</string>
@@ -1562,10 +1562,10 @@
     <string name="detail_pause_active_mode">Suspendre le mode actif</string>
     <string name="detail_pause_today">Aujourd\'hui</string>
     <string name="detail_pause_duration">Pause %1$s</string>
-    <string name="detail_dry_run">Essai à sec</string>
+    <string name="detail_dry_run">Exécution à blanc</string>
     <string name="detail_needs_review_banner">Configuration requise : les valeurs privées de ce modèle partagé ont été supprimées. Remplissez-les, puis activez.</string>
     <string name="detail_disabled_banner">Désactivé - activez l\'interrupteur pour l\'activer.</string>
-    <string name="detail_paused_banner">En pause - %1$s à gauche - les exécutions automatiques reprennent %2$s.</string>
+    <string name="detail_paused_banner">En pause - il reste %1$s - les exécutions automatiques reprennent %2$s.</string>
     <string name="detail_resume">CV</string>
     <string name="detail_next_run_banner">Exécutez ensuite %1$s.</string>
     <string name="detail_skip">Sauter</string>
@@ -1591,12 +1591,12 @@
     <string name="detail_verdict_paused">En pause</string>
     <string name="detail_verdict_blocked_grant">Bloqué : accorder</string>
     <string name="detail_verdict_checking">Vérification</string>
-    <string name="detail_verdict_ready">Prêt à tirer</string>
+    <string name="detail_verdict_ready">Prêt à se déclencher</string>
     <string name="detail_verdict_blocked_condition">Bloqué : état</string>
     <string name="detail_will_it_fire">Est-ce que ça va tirer maintenant ?</string>
-    <string name="detail_predicted_apply_skip">Prédit : les actions %1$d s\'appliquent, la porte %2$d est ignorée.</string>
-    <string name="detail_enable_before_fire">Activez ce mode avant le tir automatique.</string>
-    <string name="detail_grant_before_fire">Accordez la fonctionnalité manquante dans Paramètres avant d\'activer le tir automatique.</string>
+    <string name="detail_predicted_apply_skip">Prévu : %1$d actions s\'appliquent, %2$d actions conditionnelles ignorées.</string>
+    <string name="detail_enable_before_fire">Activez ce mode avant le déclenchement automatique.</string>
+    <string name="detail_grant_before_fire">Accordez la fonctionnalité manquante dans Paramètres avant d\'activer le déclenchement automatique.</string>
     <string name="detail_paused_skip_note">Les exécutions automatiques sont ignorées pendant la pause.</string>
     <string name="detail_condition_false_note">Une condition est actuellement fausse ; retournez une puce ci-dessus pour simuler.</string>
     <string name="detail_checking_state_note">Vérification de l\'état actuel de l\'appareil.</string>
@@ -1610,7 +1610,7 @@
     <string name="detail_pin_quick_deck">Épingler sur Quick Deck</string>
     <string name="detail_pin_quick_deck_sub">Lancement en un seul clic depuis n\'importe quel écran</string>
     <string name="detail_open_flow">Circuit de flux visuel ouvert</string>
-    <string name="detail_open_flow_sub">Inspecter les portails, les branches et simuler</string>
+    <string name="detail_open_flow_sub">Inspecter les conditions, les branches et simuler</string>
     <string name="detail_delete_title">Supprimer cette automatisation ?</string>
     <string name="detail_requires_line">\nNécessite : %1$s</string>
     <string name="detail_no_extra_details">Aucun détail supplémentaire.</string>
@@ -1704,14 +1704,14 @@
     <string name="builder_enabled_sub">Éteint signifie qu\'il est enregistré mais ne se déclenche jamais</string>
     <string name="builder_notify_default_off">Par défaut : notifications désactivées</string>
     <string name="builder_notify_default_controls">Par défaut : contrôles rapides uniquement</string>
-    <string name="builder_dry_run_ready">Fonctionnement à sec : prêt à tirer</string>
-    <string name="builder_dry_run_blocked">Marche à sec : bloquée</string>
-    <string name="builder_trigger_met">DÉCLENCHEUR RENCONTRÉ</string>
-    <string name="builder_trigger_not_met">DÉCLENCHEUR NON RENCONTRÉ - ne se déclenchera pas pour le moment</string>
+    <string name="builder_dry_run_ready">Exécution à blanc : prêt à se déclencher</string>
+    <string name="builder_dry_run_blocked">Exécution à blanc : bloquée</string>
+    <string name="builder_trigger_met">DÉCLENCHEUR REMPLI</string>
+    <string name="builder_trigger_not_met">DÉCLENCHEUR NON REMPLI - ne se déclenchera pas pour le moment</string>
     <string name="builder_conditions_header">CONDITIONS</string>
     <string name="builder_pass_prefix">PASSER</string>
     <string name="builder_planned_actions_header">ACTIONS PRÉVUES (%1$d)</string>
-    <string name="builder_plan_run">COURIR</string>
+    <string name="builder_plan_run">EXÉCUTER</string>
     <string name="builder_plan_skip">SAUTER</string>
     <string name="builder_conflicts_header">CONFLITS (%1$d)</string>
     <string name="builder_leave_title">Partir sans économiser ?</string>
@@ -1737,8 +1737,8 @@
     <string name="builder_priority_level_cd">Niveau de priorité %1$d de %2$d</string>
     <string name="builder_low">FAIBLE</string>
     <string name="builder_high">HAUT</string>
-    <string name="builder_save_needs">Besoins : %1$s</string>
-    <string name="builder_save_needs_fallback">%1$s - ouvrira le(s) panneau(s) du système %2$d</string>
+    <string name="builder_save_needs">Nécessite : %1$s</string>
+    <string name="builder_save_needs_fallback">%1$s - ouvrira %2$d panneau(x) système(s)</string>
     <plurals name="builder_notify_default_n_rules">
         <item quantity="one">Par défaut : %d règle. Ajouter une règle ci-dessous remplace ce réglage.</item>
         <item quantity="other">Par défaut : %d règles. Ajouter une règle ci-dessous remplace ce réglage.</item>
@@ -1777,16 +1777,16 @@
     <string name="graph_always">Toujours</string>
     <string name="graph_no_unconditional_steps">Aucune démarche inconditionnelle</string>
     <string name="graph_n_unconditional_steps">Étapes inconditionnelles %1$d</string>
-    <string name="graph_no_gated_steps">Pas de marches fermées</string>
-    <string name="graph_n_gated_steps">Marches fermées %1$d</string>
-    <string name="graph_verdict_trigger_not_met">Déclencheur NON rencontré à %1$s - ce flux ne se déclenchera pas.</string>
-    <string name="graph_verdict_gate_failed">Uniquement si la porte échoue à %1$s, le flux s\'arrête avant l\'application.</string>
-    <string name="graph_verdict_branch_skipped">La porte passe à %1$s ; les marches fermées seront ignorées.</string>
-    <string name="graph_verdict_ready">Déclencheur rencontré à %1$s. Le portail et les marches sont prêts.</string>
+    <string name="graph_no_gated_steps">Aucune étape conditionnelle</string>
+    <string name="graph_n_gated_steps">%1$d étapes conditionnelles</string>
+    <string name="graph_verdict_trigger_not_met">Déclencheur NON rempli à %1$s - ce flux ne se déclenchera pas.</string>
+    <string name="graph_verdict_gate_failed">La condition uniquement-si échoue à %1$s - le flux s\'arrête avant Appliquer.</string>
+    <string name="graph_verdict_branch_skipped">La condition est satisfaite à %1$s ; les étapes conditionnelles seront ignorées.</string>
+    <string name="graph_verdict_ready">Déclencheur rempli à %1$s. La condition et les étapes sont prêtes.</string>
     <string name="graph_verdict_event_live">Déclencheur d\'événement - évalué en direct, pas par le simulateur.</string>
     <string name="graph_insp_k_trigger">NŒUD DE DÉCLENCHEMENT</string>
-    <string name="graph_insp_k_gate">PORTE DE CONDITION (%1$s)</string>
-    <string name="graph_insp_k_branch">PORTE DE BRANCHE</string>
+    <string name="graph_insp_k_gate">CONDITION (%1$s)</string>
+    <string name="graph_insp_k_branch">BRANCHE</string>
     <string name="graph_insp_k_restore">BOUCLE DE RESTAURATION DU CYCLE DE VIE</string>
     <string name="graph_insp_branch_title">SEULEMENT SI %1$s</string>
     <string name="graph_insp_restore_title">Vérification de la relecture (%1$d)</string>
@@ -1799,8 +1799,8 @@
     <string name="graph_running">En cours d\'exécution...</string>
     <string name="graph_simulate_flow">Simuler le flux</string>
     <string name="graph_node_trigger">DÉCLENCHEMENT</string>
-    <string name="graph_node_not_met">NON RENCONTRÉ</string>
-    <string name="graph_node_met">RENCONTRÉ</string>
+    <string name="graph_node_not_met">NON REMPLI</string>
+    <string name="graph_node_met">REMPLI</string>
     <string name="graph_node_only_if_true">SEULEMENT SI (VRAI)</string>
     <string name="graph_node_only_if_false">SEULEMENT SI (FAUX)</string>
     <string name="graph_node_apply_n">01-%1$s APPLIQUER</string>
@@ -1809,13 +1809,13 @@
     <string name="graph_sub_revert_readback">RETOUR / LECTURE RETOUR</string>
     <string name="graph_sub_one_way">CANDIDATURE À SENS UNIQUE</string>
     <string name="graph_node_skip_no">PASSER NON</string>
-    <string name="graph_node_yes_branch">OUI BRANCHE</string>
+    <string name="graph_node_yes_branch">BRANCHE OUI</string>
     <string name="graph_node_restore_loop">BOUCLE DE RESTAURATION</string>
     <string name="graph_tag_blocked_trigger">BLOQUÉ AU DÉCLENCHEMENT</string>
     <string name="graph_tag_steps_active">ÉTAPES %1$d ACTIVES</string>
     <string name="graph_tag_active_skip">%1$d ACTIF / %2$d SAUTER</string>
     <string name="graph_btn_toggle">Basculer vers %1$s</string>
-    <string name="graph_btn_configure_gate">Configurer la porte</string>
+    <string name="graph_btn_configure_gate">Configurer la condition</string>
     <string name="graph_btn_configure_branch">Configurer la branche</string>
     <string name="graph_btn_edit_trigger">Modifier le déclencheur</string>
     <string name="graph_btn_configure_step">Étape de configuration</string>
@@ -1834,11 +1834,11 @@
     <string name="graph_sim_test_inside">Test %1$s (à l\'intérieur)</string>
     <string name="graph_sim_test_outside">Test %1$s (extérieur)</string>
     <string name="graph_sim_window_status">Fenêtre %1$s-%2$s. Actuellement : %3$s.</string>
-    <string name="graph_sim_outside_not_met">dehors / pas rencontré</string>
-    <string name="graph_sim_met">rencontré</string>
-    <string name="graph_sim_trigger_not_met">Le déclencheur n\'est pas satisfait dans cet état simulé.</string>
+    <string name="graph_sim_outside_not_met">dehors / non rempli</string>
+    <string name="graph_sim_met">rempli</string>
+    <string name="graph_sim_trigger_not_met">Le déclencheur n\'est pas rempli dans cet état simulé.</string>
     <string name="graph_add">Ajouter</string>
-    <string name="graph_setup_badge">INSTALLATION</string>
+    <string name="graph_setup_badge">CONFIGURER</string>
     <plurals name="graph_restore_n_settings">
         <item quantity="one">Restaurer %d paramètre</item>
         <item quantity="other">Restaurer %d paramètres</item>
@@ -1852,19 +1852,19 @@
     <string name="settings_decrypt_failed">Échec du déchiffrement : %1$s</string>
     <string name="settings_wrong_passphrase">mauvaise phrase secrète</string>
     <string name="settings_permissions">Autorisations</string>
-    <string name="settings_hide_grants">Masquer les détails de la subvention</string>
-    <string name="settings_inspect_grants">Inspecter les subventions %1$d</string>
+    <string name="settings_hide_grants">Masquer les détails des autorisations</string>
+    <string name="settings_inspect_grants">Inspecter les %1$d autorisations</string>
     <string name="settings_variables_backup">Variables et sauvegarde</string>
     <string name="settings_variables_backup_sub">Jetons en direct %1$d + exportation JSON</string>
     <string name="settings_silence_monitor">Canal de surveillance du silence</string>
-    <string name="settings_silence_monitor_sub">Gardez FGS en vie, bannière d\'ombre silencieuse</string>
+    <string name="settings_silence_monitor_sub">Gardez le FGS en vie, bannière silencieuse dans le panneau de notifications</string>
     <string name="settings_crash_reports">Rapports d\'erreur (opt-in)</string>
     <string name="settings_crash_enabled">Rapports anonymes activés</string>
     <string name="settings_crash_disabled">Désactivé par défaut</string>
     <string name="settings_guide_about">Guide, confidentialité et à propos</string>
     <string name="settings_guide_about_sub">Nothing Modes v%1$s</string>
     <string name="settings_health_check">Bilan de santé</string>
-    <string name="settings_health_check_sub">Quels modes s\'interrompent par subvention manquante</string>
+    <string name="settings_health_check_sub">Quels modes s\'interrompent par manque d\'autorisation</string>
     <string name="settings_perm_write_settings">Paramètres d\'écriture</string>
     <string name="settings_perm_write_settings_info">Permet aux modes de modifier les paramètres du système tels que la luminosité, le mode sombre, le délai d\'expiration de l\'écran et d\'autres actions contrôlées par les paramètres d\'écriture.</string>
     <string name="settings_perm_notif_policy">Politique de notification</string>
@@ -1874,7 +1874,7 @@
     <string name="settings_perm_usage_access">Accès à l\'utilisation</string>
     <string name="settings_perm_usage_access_info">Détecte quelle application est au premier plan. Utilisé par les déclencheurs d\'ouverture d\'application et les conditions d\'application au premier plan.</string>
     <string name="settings_perm_location">Emplacement</string>
-    <string name="settings_perm_location_info">Exécute les déclencheurs de barrière géographique et les conditions de localisation en arrière-plan. La localisation reste sur votre appareil.</string>
+    <string name="settings_perm_location_info">Exécute les déclencheurs de géofence et les conditions de présence sur place en arrière-plan. La localisation reste sur votre appareil.</string>
     <string name="settings_perm_calendar">Calendrier</string>
     <string name="settings_perm_calendar_info">Lit les événements à venir afin que les modes puissent se déclencher lorsqu\'un événement du calendrier commence ou se termine, ou vérifie s\'il est actif.</string>
     <string name="settings_perm_send_sms">Envoyer des SMS</string>
@@ -1925,10 +1925,10 @@
     <string name="settings_no">Non</string>
     <string name="settings_more_about">Plus de paramètres et à propos</string>
     <string name="settings_default_notifications">Notifications par défaut</string>
-    <string name="settings_default_notifications_note">Les commandes rapides sont activées par défaut : une carte silencieuse à l\'ombre pour mettre en pause, arrêter ou terminer un mode. Aucune fenêtre contextuelle « mode exécuté ». Ajoutez des avertissements supplémentaires ci-dessous uniquement si vous le souhaitez, ou supprimez les contrôles pour tout faire taire.</string>
+    <string name="settings_default_notifications_note">Les commandes rapides sont activées par défaut : une carte silencieuse dans le panneau de notifications pour mettre en pause, arrêter ou terminer un mode. Aucune fenêtre contextuelle « mode exécuté ». Ajoutez des avertissements supplémentaires ci-dessous uniquement si vous le souhaitez, ou supprimez les contrôles pour tout faire taire.</string>
     <string name="settings_quick_settings">Paramètres rapides</string>
     <string name="settings_tiles_cycle">Tuiles et commandes de cycle</string>
-    <string name="settings_tiles_cycle_sub">Ultra faible luminosité, délai d\'expiration de l\'écran, luminosité et vignettes personnalisées pour faire défiler l\'ombre - ainsi que le widget de cycle.</string>
+    <string name="settings_tiles_cycle_sub">Ultra faible luminosité, délai d\'expiration de l\'écran, luminosité et vignettes personnalisées pour faire défiler le panneau de notifications, ainsi que le widget de cycle.</string>
     <string name="settings_creator_profile">Profil de créateur</string>
     <string name="settings_display_name">Nom d\'affichage</string>
     <string name="settings_display_name_ph">Votre nom ou pseudonyme</string>
@@ -1984,7 +1984,7 @@
     <string name="settings_perm_not_granted">NON ACCORDÉ</string>
     <string name="settings_perm_manage">GÉRER</string>
     <string name="settings_perm_grant">ACCORDER</string>
-    <string name="settings_perm_fix">RÉPARER</string>
+    <string name="settings_perm_fix">CORRIGER</string>
     <string name="settings_appearance">Apparence (pur rien)</string>
     <string name="settings_oled_dark">OLED sombre</string>
     <string name="settings_warm_paper">Papier chaud</string>
@@ -1992,7 +1992,7 @@
     <string name="settings_android_device">Appareil Android</string>
     <string name="settings_nothing_device">Rien d\'appareil</string>
     <string name="settings_matrix_size">Matrice %1$dx%2$d</string>
-    <string name="settings_light_stripe">Rayure claire</string>
+    <string name="settings_light_stripe">Bande lumineuse</string>
     <string name="settings_fgs">FGS</string>
     <string name="settings_var_hint">Utilisez les jetons {var_&lt;name&gt;} dans les modèles et les conditions.</string>
     <string name="settings_no_vars">Aucune variable stockée.</string>
@@ -2054,7 +2054,7 @@
     <string name="tpl_installing">Installation...</string>
     <string name="tpl_install">Installer</string>
     <string name="tpl_cap_glyph_matrix">Matrice Glyph</string>
-    <string name="tpl_cap_glyph_lights">Feux Glyph</string>
+    <string name="tpl_cap_glyph_lights">Lumières Glyph</string>
     <string name="tpl_cap_flashlight">Lampe de poche</string>
     <string name="tpl_cap_vibration">Vibration</string>
     <string name="tpl_cap_notif_access">Accès aux notifications</string>
@@ -2098,7 +2098,7 @@
     <string name="studio_erase">Effacer</string>
     <string name="studio_mirror_x">Miroir X</string>
     <string name="studio_invert">Inverser</string>
-    <string name="studio_clear">Clair</string>
+    <string name="studio_clear">Effacer</string>
     <string name="studio_not_nothing">Pas un appareil Nothing</string>
     <string name="studio_nm_active">Nothing Modes actif</string>
     <string name="studio_other_toy_tap">Un autre jouet actif : appuyez pour le réclamer</string>
@@ -2138,21 +2138,21 @@
     <!-- Wave B1 - GlyphPreviewScreen -->
     <string name="glyph_prev_no_hw">Pas de matériel Glyph</string>
     <string name="glyph_prev_hidden_body">Glyph Preview, le peintre Glyph et l\'éditeur de zone Light-Stripe n\'apparaissent que sur les téléphones Nothing dotés d\'une bande lumineuse ou d\'une matrice Glyph.</string>
-    <string name="glyph_prev_toys_system">Jouets Glyph (système)</string>
+    <string name="glyph_prev_toys_system">Glyph Toys (système)</string>
     <string name="glyph_prev_system_app">Application système</string>
     <string name="glyph_prev_found">Trouvé</string>
     <string name="glyph_prev_not_found">Pas trouvé</string>
     <string name="glyph_prev_owner_nm">NOTHING MODES</string>
     <string name="glyph_prev_owner_other">UN AUTRE JOUET</string>
     <string name="glyph_prev_owner_nm_body">Cette application contrôle actuellement les lumières. Chaque action Glyph sera visible.</string>
-    <string name="glyph_prev_owner_other_body">Rien ne réserve la matrice à un jouet sélectionné. Ouvrez les paramètres du système Glyph et choisissez Nothing Modes. Nous ne pouvons pas démarrer les jouets d\'autres applications ou afficher la sortie pendant qu\'un autre jouet possède les lumières.</string>
+    <string name="glyph_prev_owner_other_body">Nothing réserve la matrice à un jouet sélectionné. Ouvrez les paramètres du système Glyph et choisissez Nothing Modes. Nous ne pouvons pas démarrer les jouets d\'autres applications ou afficher la sortie pendant qu\'un autre jouet possède les lumières.</string>
     <string name="glyph_prev_aod_toy">Jouet toujours allumé : %1$s</string>
     <string name="glyph_prev_open_settings">Paramètres du système ouvert Glyph</string>
     <string name="glyph_prev_settings_note">Les paramètres système s\'ouvrent uniquement sur les téléphones Nothing dotés du gestionnaire Glyph Toys.</string>
     <string name="glyph_prev_studio">Glyph Studio</string>
-    <string name="glyph_prev_museum">Musée Glyph</string>
+    <string name="glyph_prev_museum">Glyph Museum</string>
     <string name="glyph_prev_feature_lib">Bibliothèque de fonctionnalités</string>
-    <string name="glyph_prev_museum_app">Application Musée</string>
+    <string name="glyph_prev_museum_app">Application Museum</string>
     <string name="glyph_prev_output">Sortie Glyph</string>
     <string name="glyph_prev_hw_detected">Matériel détecté</string>
     <string name="glyph_prev_no_hw_device">Aucun matériel Glyph sur cet appareil</string>
@@ -2167,7 +2167,7 @@
     <string name="glyph_pick_choose_icon">Choisir l\'icône</string>
     <string name="glyph_pick_search_ph">Recherchez des icônes, des préréglages ou des créateurs...</string>
     <string name="glyph_pick_importing">Importation...</string>
-    <string name="glyph_pick_museum_author">Musée Glyph - %1$s</string>
+    <string name="glyph_pick_museum_author">Glyph Museum - %1$s</string>
     <string name="glyph_pick_icon_label">ICÔNE</string>
     <string name="glyph_pick_open_bracket">[OUVRIR]</string>
     <plurals name="glyph_pick_n_frames">
@@ -2179,7 +2179,7 @@
     <string name="glyph_ed_design_not_found">modèle introuvable</string>
     <string name="glyph_ed_saved_as">Enregistré sous %1$s</string>
     <string name="glyph_ed_invalid_name">Nom invalide</string>
-    <string name="glyph_ed_send_museum">Envoyer au musée Glyph</string>
+    <string name="glyph_ed_send_museum">Envoyer vers Glyph Museum</string>
     <string name="glyph_ed_share_failed">Échec du partage</string>
     <string name="glyph_ed_clipboard_empty">Presse-papiers vide</string>
     <string name="glyph_ed_imported_as">Importé sous le nom %1$s</string>
@@ -2193,7 +2193,7 @@
     <string name="glyph_ed_select">SÉLECTIONNER</string>
     <string name="glyph_ed_fill">REMPLIR</string>
     <string name="glyph_ed_invert">INVERSER</string>
-    <string name="glyph_ed_fill_sel">SEL REMPLISSAGE</string>
+    <string name="glyph_ed_fill_sel">REMPLIR SÉL.</string>
     <string name="glyph_ed_clear_sel">EFFACER SÉL.</string>
     <string name="glyph_ed_invert_sel">SÉL. INVERS.</string>
     <string name="glyph_ed_deselect">DÉSÉLECTIONNER</string>
@@ -2219,15 +2219,15 @@
     <string name="glyph_ed_upload">Télécharger</string>
     <string name="glyph_ed_paste">Coller</string>
     <string name="glyph_ed_raw_data">Données brutes</string>
-    <string name="glyph_ed_open_museum">Musée Glyph ouvert</string>
+    <string name="glyph_ed_open_museum">Ouvrir Glyph Museum</string>
     <string name="glyph_ed_design_name">Nom du modèle</string>
-    <string name="glyph_ed_show">Montrer</string>
+    <string name="glyph_ed_show">Afficher</string>
     <string name="glyph_ed_saved_designs">Conceptions enregistrées</string>
     <string name="glyph_ed_no_saved">Aucune conception enregistrée pour l\'instant.</string>
     <string name="glyph_ed_library">Bibliothèque</string>
     <string name="glyph_ed_find_design">Trouver un modèle</string>
     <string name="glyph_ed_no_matching">Aucun modèle correspondant.</string>
-    <string name="glyph_ed_none_downloaded">Aucun design téléchargé. Ouvrez le musée Glyph pour en savoir plus.</string>
+    <string name="glyph_ed_none_downloaded">Aucun design téléchargé. Ouvrez Glyph Museum pour en trouver d\'autres.</string>
     <string name="glyph_ed_loading_preview">APERÇU DU CHARGEMENT</string>
     <string name="glyph_ed_import_failed">Échec de l\'importation</string>
     <string name="glyph_ed_target_25">25 × 25 · Téléphone 3</string>
@@ -2238,7 +2238,7 @@
     <string name="cfg_condition_title">Configurer la condition</string>
     <string name="cfg_wifi_enabled">Wi-Fi activé</string>
     <string name="cfg_bt_enabled">Bluetooth activé</string>
-    <string name="cfg_revert_when_ends">Revenir à la fin</string>
+    <string name="cfg_revert_when_ends">Rétablir à la fin</string>
     <string name="cfg_mobile_data_enabled">Données mobiles activées</string>
     <string name="cfg_airplane_enabled">Mode avion activé</string>
     <string name="cfg_dark_mode_enabled">Mode sombre activé</string>
@@ -2256,7 +2256,7 @@
     <string name="cfg_aod_tap_desc">L\'écran s\'allume lorsque vous appuyez dessus pendant que vous dormez.</string>
     <string name="cfg_aod_always_desc">L\'écran reste allumé à tout moment.</string>
     <string name="cfg_aod_schedule_desc">AOD n\'est actif que dans les heures ci-dessous.</string>
-    <string name="cfg_start">Commencer</string>
+    <string name="cfg_start">Début</string>
     <string name="cfg_end">Fin</string>
     <string name="cfg_hour">Heure</string>
     <string name="cfg_minute">Minute</string>
@@ -2339,7 +2339,7 @@
     <string name="cfg_led_zones_override">Zones LED (séparées par des virgules, zone de remplacement)</string>
     <string name="cfg_override_try_anyway">Remplacer : essayez quand même</string>
     <string name="cfg_dimming_intensity">INTENSITÉ DE GRADATION</string>
-    <string name="cfg_ultra_dim_a11y_note" formatted="false">Sans le service optionnel de réduction de l\'accessibilité, Android 12+ peut plafonner la superposition à près de 80 %. Avec l\'accès à l\'utilisation, Ultra Dim se met en pause dans des applications sécurisées telles que Google Play afin que les robinets continuent de fonctionner.</string>
+    <string name="cfg_ultra_dim_a11y_note" formatted="false">Sans le service optionnel de réduction de l\'accessibilité, Android 12+ peut plafonner la superposition à près de 80 %. Avec l\'accès à l\'utilisation, Ultra Dim se met en pause dans des applications sécurisées telles que Google Play afin que les appuis continuent de fonctionner.</string>
     <string name="cfg_previewing">Aperçu...</string>
     <string name="cfg_preview_on_screen">Aperçu à l\'écran</string>
     <string name="cfg_grant_overlay">Accorder l\'autorisation de superposition</string>
@@ -2348,7 +2348,7 @@
     <string name="cfg_enable_dim_controls">Activer les contrôles d\'atténuation</string>
     <string name="cfg_dnd_exceptions_help">Pendant que cette automatisation est active, les notifications de chaque application sont réduites au silence, à l\'exception de celles que vous choisissez ici. N\'en choisissez aucun pour tout faire taire. Nécessite un accès aux notifications.</string>
     <string name="cfg_cleanup_help">Fonctionne lorsque l\'automatisation se déclenche - associez-la à un déclencheur à répétition pour une maintenance hebdomadaire ou mensuelle. L\'examen du stockage recherche les applications rarement utilisées et les téléchargements obsolètes, puis publie une feuille d\'évaluation lorsque quelque chose mérite d\'être nettoyé. Rien n\'est supprimé sans votre confirmation.</string>
-    <string name="cfg_cleanup_clear_notifs">Effacer la nuance de notification</string>
+    <string name="cfg_cleanup_clear_notifs">Effacer le panneau de notifications</string>
     <string name="cfg_cleanup_clear_cache">Vider son propre cache</string>
     <string name="cfg_cleanup_review_storage">Scanner le stockage et faire apparaître la feuille de révision</string>
     <string name="cfg_app_limit_help">Pendant que cette automatisation est active, l\'ouverture de l\'application une fois son budget quotidien dépensé vous ramène à la maison. Le budget compte toute la journée, y compris le temps précédant le démarrage du mode. Nécessite un accès à l\'utilisation ; le rebond à domicile a besoin du service d\'accessibilité, sans lequel vous recevez un avertissement à la place.</string>
@@ -2372,7 +2372,7 @@
     <string name="cfg_screenshot_desc">Capture l\'écran et l\'enregistre dans le cache de l\'application. Nécessite Shizuku et peut ne pas fonctionner sur tous les appareils.</string>
     <string name="cfg_group_name">Nom du groupe</string>
     <string name="cfg_run_times">Temps d\'exécution (1-20)</string>
-    <string name="cfg_seconds_between_runs">Secondes entre les courses (max %1$d)</string>
+    <string name="cfg_seconds_between_runs">Secondes entre les exécutions (max %1$d)</string>
     <string name="cfg_wait_for">Attendre</string>
     <string name="cfg_custom_seconds">Secondes personnalisées</string>
     <string name="cfg_font_scale_upper">ÉCHELLE DE POLICE</string>
@@ -2395,7 +2395,7 @@
     <string name="cfg_glyph_type_progress">Progrès</string>
     <string name="cfg_glyph_type_countdown">Compte à rebours</string>
     <string name="cfg_glyph_type_music">Visualiseur de musique</string>
-    <string name="cfg_glyph_type_light_stripe">Rayure claire</string>
+    <string name="cfg_glyph_type_light_stripe">Bande lumineuse</string>
     <string name="cfg_glyph_type_light">Lumière</string>
     <string name="cfg_glyph_type_flashlight">Lampe de poche</string>
     <string name="cfg_glyph_flashlight_group">Lampe de poche Glyph</string>
@@ -2469,7 +2469,7 @@
     <string name="act_title_glyph_preset">Préréglage Glyph</string>
     <string name="act_title_glyph_text">Texte Glyph</string>
     <string name="act_title_glyph_scrolling">Texte défilant Glyph</string>
-    <string name="act_title_glyph_design">Conception Glyph</string>
+    <string name="act_title_glyph_design">Design Glyph</string>
     <string name="act_title_glyph_interface">Interface Glyph</string>
     <string name="act_title_glyph_number">Numéro Glyph</string>
     <string name="act_title_glyph_countdown">Compte à rebours Glyph</string>
@@ -2652,16 +2652,16 @@
     <string name="trig_help_unlocked">Se déclenche lorsque vous déverrouillez le téléphone avec votre code PIN, votre empreinte digitale ou votre visage.</string>
     <string name="trig_help_locked">Se déclenche lorsque l\'écran s\'éteint et que le verrouillage s\'enclenche - pas n\'importe quel écran éteint.</string>
     <string name="trig_help_failed_login">Se déclenche lorsque quelqu\'un essaie de déverrouiller le téléphone et échoue. L\'administrateur de l\'appareil doit être actif - le système signale uniquement les échecs de verrouillage aux récepteurs administrateurs.</string>
-    <string name="trig_help_shake">Se déclenche lorsque vous secouez rapidement le téléphone à double secousse - un mouvement du poignet le déclenche, mais pas un mouvement lent. Il y a un court temps de recharge entre les tirs.</string>
+    <string name="trig_help_shake">Se déclenche lorsque vous secouez rapidement le téléphone deux fois d\'un coup sec - un mouvement du poignet le déclenche, un mouvement lent non. Il y a un court délai entre les déclenchements.</string>
     <string name="trig_help_default">Rien à configurer - ce déclencheur fonctionne dès que le mode est activé.</string>
-    <string name="trig_help_media_track">Se déclenche chaque fois que l\'artiste ou le titre en cours de lecture change lors d\'une session multimédia active. L\'accès aux notifications est requis. Laissez le filtre d\'application vide pour réagir à n\'importe quel joueur.</string>
+    <string name="trig_help_media_track">Se déclenche chaque fois que l\'artiste ou le titre en cours de lecture change lors d\'une session multimédia active. L\'accès aux notifications est requis. Laissez le filtre d\'application vide pour réagir à n\'importe quel lecteur.</string>
     <string name="trig_help_alarm_dismissed">Se déclenche lorsqu\'une alarme d\'horloge est désactivée. Laissez l\'étiquette vide pour correspondre à n\'importe quelle alarme.</string>
     <string name="trig_alarm_label_opt">L\'étiquette d\'alarme contient (facultatif)</string>
-    <string name="trig_headphones_info">La connexion se déclenche lorsqu\'un casque filaire, USB, Bluetooth ou BLE est connecté ; Des feux déconnectés quand ils partent. Un mode utilisant celui-ci reste actif pendant que les écouteurs conservent l\'état.</string>
+    <string name="trig_headphones_info">Connecté se déclenche lorsqu\'un casque filaire, USB, Bluetooth ou BLE est connecté ; Déconnecté se déclenche lorsqu\'il est déconnecté. Un mode utilisant cela reste actif pendant que les écouteurs conservent l\'état.</string>
     <string name="trig_pkg_event">Événement de forfait</string>
     <string name="trig_installed">Installé</string>
     <string name="trig_removed">Supprimé</string>
-    <string name="trig_pkg_event_info">Installé se déclenche lorsqu\'une application est installée (y compris les chargements latéraux et les installations Play) ; Suppression des incendies lors de la désinstallation.</string>
+    <string name="trig_pkg_event_info">Installé se déclenche lorsqu\'une application est installée (y compris les installations sideload et Play) ; Supprimé se déclenche lorsqu\'une application est désinstallée.</string>
     <string name="trig_pkg_empty_help">Laissez le filtre d\'application vide pour chaque application : incluez les chargements latéraux et les installations Play.</string>
     <string name="trig_intent_info">Action de diffusion exacte à écouter, par ex. com.exemple.EVENT. Se déclenche lorsque cette diffusion arrive depuis n\'importe quelle application ou depuis une action Envoyer la diffusion.</string>
     <string name="trig_help_app_opened">Se déclenche lorsque cette application passe au premier plan. Un accès à l\'utilisation peut être requis pour détecter les modifications de premier plan.</string>
@@ -2671,12 +2671,12 @@
     <string name="trig_time_window_off_help">S\'exécute une fois par planification. Activez-le pour conserver le mode actif entre une heure de début et une heure de fin.</string>
     <string name="trig_days_none_every">Jours (aucun sélectionné = tous les jours)</string>
     <string name="trig_time_window_help">Se déclenche aux heures de début et de fin. Laissez les jours vides pour chaque jour.</string>
-    <string name="trig_screen_info">S\'allume lorsque l\'écran s\'allume ; Éteint quand il s\'éteint. Un mode utilisant cela reste actif pendant que l\'état est maintenu et se rétablit lorsqu\'il est inversé.</string>
+    <string name="trig_screen_info">S\'allume lorsque l\'écran s\'allume ; Éteint quand il s\'éteint. Un mode utilisant cela reste actif pendant que l\'état est maintenu et se rétablit lorsqu\'il est inversé.</string>
     <string name="trig_screen_help">Se déclenche lorsque l\'écran s\'allume ou s\'éteint.</string>
     <string name="trig_battery_info">Se déclenche lorsque la batterie dépasse ce pourcentage, en charge ou non.</string>
-    <string name="trig_battery_help">Pour le démarrage/arrêt de la charge et les sources d\'alimentation, utilisez la gâchette du chargeur. L\'économie d\'énergie, la limite de charge et le partage de la batterie se trouvent sous Batterie dans la liste des déclencheurs.</string>
+    <string name="trig_battery_help">Pour le démarrage/arrêt de la charge et les sources d\'alimentation, utilisez le déclencheur de charge. L\'économie d\'énergie, la limite de charge et le partage de batterie se trouvent sous Batterie dans la liste des déclencheurs.</string>
     <string name="trig_charging_onoff">Chargement marche/arrêt</string>
-    <string name="trig_charging_info">Allumé lorsque la charge commence ; Éteint quand il s\'arrête. Un mode utilisant cela reste actif pendant que l\'état est maintenu et se rétablit lorsqu\'il est inversé.</string>
+    <string name="trig_charging_info">En charge se déclenche lorsque la charge commence ; Hors charge se déclenche lorsqu\'elle s\'arrête. Un mode qui l\'utilise reste actif tant que l\'état est maintenu et se rétablit lorsqu\'il bascule.</string>
     <string name="trig_source_opt">Source (facultatif)</string>
     <string name="trig_source_info_prefix">Limite le déclenchement à un seul type de source d\'alimentation : \n\n</string>
     <string name="trig_source_info_suffix">\n\nANY (par défaut) se déclenche pour chaque source.</string>
@@ -2691,27 +2691,27 @@
     <string name="trig_torch_help_on">Se déclenche lorsque la lampe de poche de l\'appareil photo s\'allume. Aucune autorisation de caméra n\'est nécessaire pour lire l\'état.</string>
     <string name="trig_torch_help_off">Se déclenche lorsque la lampe de poche de l\'appareil photo s\'éteint. Aucune autorisation de caméra n\'est nécessaire pour lire l\'état.</string>
     <string name="trig_media_when">Quand les médias</string>
-    <string name="trig_media_starts">Commence à jouer</string>
-    <string name="trig_media_stops">Arrête de jouer</string>
-    <string name="trig_media_info">Commence à jouer des feux lorsque la lecture commence ; Arrête de jouer des feux lorsqu\'il s\'arrête ou se termine. Un mode utilisant ceci reste actif pendant que l\'état est maintenu.</string>
+    <string name="trig_media_starts">Lecture démarre</string>
+    <string name="trig_media_stops">Lecture s\'arrête</string>
+    <string name="trig_media_info">« Lecture démarre » se déclenche au début de la lecture ; « Lecture s\'arrête » se déclenche lorsqu\'elle se met en pause ou se termine. Un mode qui l\'utilise reste actif tant que l\'état est maintenu.</string>
     <string name="trig_media_match_any">Faites correspondre n\'importe quelle application</string>
-    <string name="trig_media_help">Se déclenche lorsqu\'une session multimédia démarre ou arrête la lecture. Choisissez une application pour la limiter à un seul joueur ou laissez-la non sélectionnée pour qu\'elle corresponde à toutes les applications multimédias.</string>
+    <string name="trig_media_help">Se déclenche lorsqu\'une session multimédia démarre ou arrête la lecture. Choisissez une application pour la limiter à un seul lecteur ou laissez-la non sélectionnée pour qu\'elle corresponde à toutes les applications multimédias.</string>
     <string name="trig_notif_help">Déclenchez lorsqu\'une application publie une notification. L\'auditeur lit le titre et le texte afin que vous puissiez les faire correspondre par contenu. L\'accès à l\'écouteur de notifications doit être accordé dans les paramètres système.</string>
     <string name="trig_notif_from">Depuis</string>
     <string name="trig_notif_one_app">Une application</string>
     <string name="trig_notif_any_app">N\'importe quelle application</string>
     <string name="trig_notif_any_info">Toute application ignore les notifications en cours (musique, navigation, téléchargements) ainsi que celles de cette application.</string>
-    <string name="trig_match_by">Faire correspondre le texte par</string>
-    <string name="trig_match_info">Contient : le texte apparaît n\'importe où. Exact : tout le texte lui est égal. Regex : une expression régulière, par ex. \b\d{6}\b pour un code à 6 chiffres. Tous ignorent le cas.</string>
+    <string name="trig_match_by">Mode de correspondance du texte</string>
+    <string name="trig_match_info">Contient : le texte apparaît n\'importe où. Exact : tout le texte correspond exactement. Regex : une expression régulière, par ex. \b\d{6}\b pour un code à 6 chiffres. La casse est ignorée.</string>
     <string name="trig_match_verb_contains">contient</string>
     <string name="trig_match_verb_is">est</string>
-    <string name="trig_match_verb_matches">matchs</string>
+    <string name="trig_match_verb_matches">correspond à</string>
     <string name="trig_title_match_label">Titre %1$s</string>
     <string name="trig_title_match_ph">par ex. Nouveau message</string>
-    <string name="trig_title_match_info">Se déclenche uniquement lorsque le titre de la notification %1$s est présent. Laissez vide pour ignorer le titre.</string>
+    <string name="trig_title_match_info">Se déclenche uniquement lorsque le titre de la notification %1$s ceci. Laissez vide pour ignorer le titre.</string>
     <string name="trig_text_match_label">Texte %1$s</string>
     <string name="trig_text_match_ph">par ex. arrivé</string>
-    <string name="trig_text_match_info">Se déclenche uniquement lorsque le corps de la notification contient le texte %1$s this. Laissez vide pour correspondre à n\'importe quel contenu.</string>
+    <string name="trig_text_match_info">Se déclenche uniquement lorsque le corps de la notification %1$s ceci. Laissez vide pour correspondre à n\'importe quel contenu.</string>
     <string name="trig_sender_opt">Expéditeur (facultatif)</string>
     <string name="trig_sender_ph">par ex. John</string>
     <string name="trig_sender_info">Correspond au nom de la personne ou de la conversation affiché sur les notifications de messagerie - le nom du contact ou du chat dans WhatsApp, Telegram, Messages, etc.</string>
@@ -2743,19 +2743,19 @@
     <string name="trig_solar_event">Événement solaire</string>
     <string name="trig_sunrise">Lever du soleil</string>
     <string name="trig_sunset">Coucher de soleil</string>
-    <string name="trig_solar_info">Calculé sur l\'appareil pour l\'emplacement du déclencheur. Il se répète tous les jours et se reprogramme après chaque incendie.</string>
+    <string name="trig_solar_info">Calculé sur l\'appareil pour l\'emplacement du déclencheur. Il se répète chaque jour et se reprogramme après chaque déclenchement.</string>
     <string name="trig_offset_opt">Minutes décalées (facultatif)</string>
-    <string name="trig_offset_info">Feux négatifs avant l\'événement. Exemple : -30 feux une demi-heure avant le coucher du soleil. Limité à +/-12 heures.</string>
+    <string name="trig_offset_info">Décalages négatifs avant l\'événement. Exemple : -30 déclenche une demi-heure avant le coucher du soleil. Limité à +/-12 heures.</string>
     <string name="trig_fixed_location">Emplacement fixe</string>
     <string name="trig_fixed_loc_help">Les coordonnées fixes sont suffisamment approximatives pour le lever et le coucher du soleil. Ils restent dans ce mode et suppriment l\'exigence d\'autorisation de localisation.</string>
     <string name="trig_solar_cached_rationale">Le lever et le coucher du soleil sont calculés à partir de l\'emplacement mis en cache le plus récent de l\'appareil. Nothing Modes n\'a pas besoin d\'un suivi continu pour ce déclencheur.</string>
     <string name="trig_solar_cached_help">Utilise chaque jour l\'emplacement du périphérique mis en cache le plus récent. Aucun suivi continu n\'est démarré ; si aucun correctif en cache n\'existe, le déclencheur attend plutôt que de deviner.</string>
-    <string name="trig_geofence_rationale">Les déclencheurs de géofence nécessitent un accès à la localisation pour placer la clôture et utiliser votre position actuelle.</string>
+    <string name="trig_geofence_rationale">Les déclencheurs de géofence nécessitent un accès à la localisation pour définir la zone et utiliser votre position actuelle.</string>
     <string name="trig_geofence_disclosure">Nothing Modes utilise votre emplacement pour exécuter des automatisations de géofence lorsque vous entrez ou quittez une zone que vous définissez. Cela fonctionne en arrière-plan afin que vos règles se déclenchent même lorsque l\'application est fermée. Votre localisation est traitée sur votre appareil et n\'est jamais vendue, partagée ou transmise.</string>
     <string name="trig_location_line">Emplacement : %1$s, %2$s</string>
     <string name="trig_radius_short">Rayon (%1$s)</string>
-    <string name="trig_radius_geo_ft">À quelle distance de la goupille atteint la clôture. 300 pieds est un bon début - en dessous d\'environ 150 pieds, la gigue GPS peut le déclencher accidentellement, en particulier à l\'intérieur.</string>
-    <string name="trig_radius_geo_m">À quelle distance de la goupille atteint la clôture. 100 m est un bon début - en dessous d\'environ 50 m, la gigue du GPS peut le déclencher accidentellement, en particulier à l\'intérieur.</string>
+    <string name="trig_radius_geo_ft">À quelle distance du repère s\'étend le géofence. 300 pieds est un bon début - en dessous d\'environ 150 pieds, la gigue GPS peut le déclencher accidentellement, en particulier à l\'intérieur.</string>
+    <string name="trig_radius_geo_m">À quelle distance du repère s\'étend le géofence. 100 m est un bon début - en dessous d\'environ 50 m, la gigue GPS peut le déclencher accidentellement, en particulier à l\'intérieur.</string>
     <string name="trig_transition">Transition</string>
     <string name="trig_transition_info">Quand le mode doit se déclencher. Enter = arriver à l\'intérieur de la zone, Exit = la quitter, Dwell = rester à l\'intérieur pendant le délai de séjour ci-dessous.</string>
     <string name="trig_dwell_delay">Délai de maintien (secondes)</string>
@@ -2763,22 +2763,22 @@
     <string name="trig_end_when_arrive">Finir quand j\'arrive</string>
     <string name="trig_end_when_leave">Finir quand je pars</string>
     <string name="trig_deactivation">Désactivation</string>
-    <string name="trig_deactivation_info">Comment se termine le mode. Manuel = reste allumé jusqu\'à ce que vous l\'arrêtiez. %1$s = se termine automatiquement sur le bord opposé. Gated = la fin attend que l\'exigence de position soit respectée - sinon elle réessaye sur la répétition ci-dessous et vous le demande.</string>
+    <string name="trig_deactivation_info">Comment se termine le mode. Manuel = reste actif jusqu\'à ce que vous l\'arrêtiez. %1$s = se termine automatiquement sur le bord opposé. Conditionné = la fin attend que l\'exigence de position soit respectée - sinon elle réessaie lors du report ci-dessous et vous demande.</string>
     <string name="trig_end_allowed_when">Fin autorisée lorsque</string>
     <string name="trig_end_allowed_info">Dehors = la fin attend que tu partes ; toujours à l\'intérieur lors d\'une nouvelle tentative, il se répète simplement. À l\'intérieur = l\'envers - par ex. un mode démarré à la sortie qui se termine une fois de retour à l\'intérieur.</string>
     <string name="trig_snooze_min">Répétition (minutes)</string>
     <string name="trig_snooze_info">Combien de temps entre les revérifications de position pendant que la fin est en attente. La notification tête haute accepte également un intervalle personnalisé ou un « Fin maintenant » immédiat.</string>
-    <string name="trig_geofence_help">Se déclenche lorsque vous entrez ou quittez la zone circulaire. Appuyez sur la carte pour déplacer l\'épingle. L\'accès à la localisation est requis.</string>
+    <string name="trig_geofence_help">Se déclenche lorsque vous entrez ou quittez la zone circulaire. Appuyez sur la carte pour déplacer le repère. L\'accès à la localisation est requis.</string>
     <string name="trig_geofence_manual_stop">Arrêt manuel</string>
     <string name="trig_geofence_gated_only">Uniquement lorsque la position le permet</string>
     <string name="trig_bg_loc_required">EMPLACEMENT EN ARRIÈRE-PLAN REQUIS</string>
-    <string name="trig_bg_loc_body">Sans « Autoriser tout le temps », cette barrière géographique ne se déclenche que lorsque l\'application est ouverte : elle reste silencieuse en arrière-plan.</string>
+    <string name="trig_bg_loc_body">Sans « Autoriser tout le temps », ce géofence ne se déclenche que lorsque l\'application est ouverte : il reste silencieux en arrière-plan.</string>
     <string name="trig_bg_loc_btn">Activer l\'emplacement en arrière-plan</string>
     <string name="trig_cal_rationale">Les déclencheurs de calendrier nécessitent un accès en lecture à vos calendriers.</string>
     <string name="trig_cal_disclosure">Nothing Modes lit votre calendrier pour déclencher des automatisations lorsque les événements commencent ou se terminent. Il accède uniquement au titre de l\'événement, à l\'heure de début et au nom du calendrier que vous choisissez. Les données du calendrier sont traitées sur votre appareil et ne sont jamais téléchargées, vendues ou partagées.</string>
-    <string name="trig_cal_match_by">Correspondance par</string>
+    <string name="trig_cal_match_by">Mode de correspondance</string>
     <string name="trig_cal_picked_events">Événements sélectionnés</string>
-    <string name="trig_cal_title_match">Match pour le titre</string>
+    <string name="trig_cal_title_match">Correspondance de titre</string>
     <string name="trig_cal_match_info">Événements sélectionnés : choisissez les événements à venir exacts dans votre calendrier. Correspondance de titre : se déclenche sur tout événement dont le titre contient le texte - pas besoin de sélectionner les événements à l\'avance.</string>
     <string name="trig_browse_events">Parcourir les événements à venir</string>
     <string name="trig_selected_count">Sélectionné · %1$d</string>
@@ -2798,12 +2798,12 @@
     <string name="trig_ds_info_dark_mode">Se déclenche lorsque le thème sombre du système est activé ou désactivé.</string>
     <string name="trig_ds_info_orientation">Se déclenche lorsque le téléphone pivote entre portrait et paysage. La rotation automatique doit être activée pour que le capteur puisse la piloter.</string>
     <string name="trig_ds_info_proximity">Se déclenche lorsque le téléphone est couvert (poche, face cachée, une main dessus) ou découvert. Idéal pour les automatisations de poche marche/arrêt.</string>
-    <string name="trig_ds_info_ambient_light">S\'allume lorsque la lumière ambiante traverse des seaux grossiers : moins de 1 lux est sombre, 1 à 39 lux est faible, 40+ lux est lumineux.</string>
+    <string name="trig_ds_info_ambient_light">Se déclenche lorsque la lumière ambiante franchit des seuils approximatifs : moins de 1 lux est sombre, 1 à 39 lux est faible, 40+ lux est lumineux.</string>
     <string name="trig_ds_info_pressure">Se déclenche lorsque la pression barométrique change d\'au moins 1 hPa. Aucun événement n\'est produit sur les appareils sans capteur de pression.</string>
     <string name="trig_ds_info_humidity">Se déclenche lorsque l\'humidité relative change d\'au moins 1 pour cent. Aucun événement n\'est produit sur les appareils sans capteur d\'humidité.</string>
     <string name="trig_ds_info_auto_rotate">Se déclenche lorsque la rotation automatique est activée ou désactivée.</string>
     <string name="trig_ds_info_aod">Se déclenche lorsque l\'affichage permanent est activé ou désactivé.</string>
-    <string name="trig_ds_info_doze">Se déclenche lorsque le Android entre ou quitte le mode veille profond Doze. Utilisez-le pour réagir lorsque le travail en arrière-plan est différé.</string>
+    <string name="trig_ds_info_doze">Se déclenche lorsque Android entre ou quitte le mode veille profond Doze. Utilisez-le pour réagir lorsque le travail en arrière-plan est différé.</string>
     <string name="trig_ds_info_external_display">Se déclenche lorsqu\'un téléviseur, un moniteur ou une cible miroir d\'écran se connecte ou se déconnecte. L\'envoi d\'une vidéo à un Chromecast ne compte pas ; la mise en miroir de l\'écran le fait.</string>
     <string name="trig_ds_info_thermal">Niveau de gravité thermique Android (0-6), signalé par le système : il ne s\'agit pas d\'une température. 0 aucun, 1 léger, 2 modéré, 3 grave, 4 critique, 5 d\'urgence, 6 arrêt.</string>
     <string name="trig_ds_info_wifi_radio">Se déclenche lorsque la radio Wi-Fi s\'allume ou s\'éteint.</string>
@@ -2814,7 +2814,7 @@
     <string name="trig_ds_info_mobile_data">Se déclenche lorsque les données mobiles sont activées ou désactivées.</string>
     <string name="trig_ds_info_data_saver">Se déclenche lorsque l\'économiseur de données s\'active ou se désactive.</string>
     <string name="trig_ds_info_ambient_display">Affichage ambiant</string>
-    <string name="trig_ds_info_glyph_iface">Se déclenche lorsque l\'interface Nothing Glyph (l\'interrupteur principal des feux arrière à LED) s\'allume ou s\'éteint.</string>
+    <string name="trig_ds_info_glyph_iface">Se déclenche lorsque l\'interface Nothing Glyph (l\'interrupteur principal des lumières LED arrière) s\'allume ou s\'éteint.</string>
     <string name="trig_ds_info_glyph_charge">Se déclenche lorsque le voyant de charge du Glyph s\'allume ou s\'éteint.</string>
     <string name="trig_ds_lbl_volume">Volume</string>
     <string name="trig_ds_lbl_external_display">Affichage externe / casting</string>
@@ -2836,7 +2836,7 @@
     <string name="trig_ds_val_vibrate">Vibrer</string>
     <string name="trig_ds_val_silent">Silencieux</string>
     <string name="trig_vol_media">Médias</string>
-    <string name="trig_vol_ring">Anneau</string>
+    <string name="trig_vol_ring">Sonnerie</string>
     <string name="trig_vol_alarm">Alarme</string>
     <string name="trig_ds_info_airplane">Se déclenche lorsque le mode avion est activé ou désactivé.</string>
     <string name="trig_ds_info_auto_sync">Se déclenche lorsque la synchronisation automatique est activée ou désactivée.</string>
@@ -2977,7 +2977,7 @@
     <string name="notify_when_triggers">Au déclenchement</string>
     <string name="notify_when_ends">À la fin</string>
     <string name="notify_quick_controls">Contrôles rapides</string>
-    <string name="notify_controls_sub">Fin, pause ou arrêt depuis l\'ombre</string>
+    <string name="notify_controls_sub">Fin, pause ou arrêt depuis le panneau de notifications</string>
     <string name="notify_one_headsup">Une notification</string>
     <string name="notify_min_short">min</string>
     <string name="info_about">À propos de %1$s</string>
@@ -3076,7 +3076,7 @@
     <string name="app_limit_channel">Limites d\'utilisation de l\'application</string>
     <string name="app_limit_paused_title">%1$s mis en pause par un mode actif</string>
     <string name="app_limit_reached_text">Limite quotidienne de %1$d min atteinte. Le mode met fin à la limite lorsqu\'il s\'éteint.</string>
-    <string name="svc_channel_modes">Modes de fonctionnement</string>
+    <string name="svc_channel_modes">Modes en cours d\'exécution</string>
     <string name="svc_channel_modes_desc">Exécute un mode que vous avez démarré</string>
     <string name="svc_running_mode">Exécution d\'un mode...</string>
     <string name="svc_channel_triggers">Déclencheurs en arrière-plan</string>
@@ -3088,7 +3088,7 @@
     <string name="unlock_finish_mode">Terminez votre mode</string>
     <string name="unlock_channel_name">Actions en attente</string>
     <string name="unlock_channel_desc">Actions en attente du déverrouillage de l\'appareil</string>
-    <string name="notif_just_ran">je viens de courir</string>
+    <string name="notif_just_ran">Vient de s\'exécuter</string>
     <string name="notif_more_n">+%1$d plus</string>
     <string name="notif_skipped_n">%1$d ignoré</string>
     <string name="notif_title_mode_ran">Mode exécuté</string>
@@ -3115,7 +3115,7 @@
     <string name="notif_restore_auto_sync">Synchronisation automatique</string>
     <string name="notif_restore_data_saver">Économiseur de données</string>
     <string name="notif_run_blocked_text">Les conditions ne sont pas remplies pour le moment - l\'exécuter quand même ?</string>
-    <string name="notif_run_blocked_title">Course bloquée · %1$s</string>
+    <string name="notif_run_blocked_title">Exécution bloquée · %1$s</string>
     <string name="notif_action_run_anyway">Exécuter quand même</string>
     <string name="notif_pause_input_label">minutes · vide = aujourd\'hui</string>
     <string name="notif_action_pause_runs">Mettre les exécutions en pause</string>
@@ -3125,11 +3125,11 @@
     <string name="notif_controls_other_text">Suspendez les futures exécutions ou arrêtez cette automatisation à partir d\'ici</string>
     <string name="notif_tomorrow">demain</string>
     <string name="notif_title_paused">En pause · %1$s</string>
-    <string name="notif_paused_text">%1$s à gauche · reprise des courses automatiques à %2$s</string>
+    <string name="notif_paused_text">Il reste %1$s · les exécutions automatiques reprennent à %2$s</string>
     <string name="notif_action_plus5">+5 min</string>
     <string name="notif_action_minus5">-5 min</string>
     <string name="notif_action_resume">Reprendre</string>
-    <string name="notif_before_text">incendies dans %1$d min%2$s</string>
+    <string name="notif_before_text">se déclenche dans %1$d min%2$s</string>
     <string name="notif_title_fires_soon">Le mode va bientôt se déclencher</string>
     <string name="notif_action_failed">Une action a échoué</string>
     <string name="notif_failure_text">%1$s - appuyez pour ouvrir le mode</string>
@@ -3144,7 +3144,7 @@
     <string name="notif_channel_gate">Le mode en attente se termine</string>
     <string name="notif_channel_gate_desc">Le mode se termine en attendant votre position ou un appui pour terminer</string>
     <string name="notif_channel_controls">Commandes de mode</string>
-    <string name="notif_channel_controls_desc">Mettre en pause, terminer ou arrêter les modes actifs depuis le store</string>
+    <string name="notif_channel_controls_desc">Pause, fin ou arrêt des modes actifs depuis le panneau de notifications</string>
     <string name="update_available_title">Mise à jour disponible</string>
     <string name="update_body_version">Nothing Modes %1$s est disponible.</string>
     <string name="update_kept_note">Vos automatismes et paramètres seront conservés.</string>
@@ -3156,7 +3156,7 @@
     <string name="share_nothing_to_import">Rien à importer dans le texte partagé</string>
     <string name="import_glyph_named">Conception Glyph importée sous le nom de %1$s</string>
     <string name="import_glyph_not_file">Il ne s\'agit pas d\'un fichier de conception de glyphes</string>
-    <string name="import_glyph_museum_failed">Impossible d\'importer cette publication du musée Glyph</string>
+    <string name="import_glyph_museum_failed">Impossible d\'importer cette publication de Glyph Museum</string>
     <string name="import_glyph_invalid">Conception de glyphe invalide</string>
     <string name="import_failed_reason">Échec de l\'importation : %1$s</string>
     <string name="import_unknown">inconnu</string>
@@ -3189,7 +3189,7 @@
     <string name="ud_text_off">Mode toujours actif. Touchez pour ajuster ou rallumer.</string>
     <string name="ud_channel_desc">Contrôle de l\'intensité en direct pour la superposition ultra-dim</string>
     <string name="ud_tile_needs_overlay">Nécessite l\'autorisation de superposition</string>
-    <string name="ud_tile_paused">En pause · %1$s gauche</string>
+    <string name="ud_tile_paused">En pause · %1$s restant</string>
     <string name="cycle_dnd">Ne pas déranger</string>
     <string name="cycle_scene">Scène</string>
     <string name="cycle_hint_timeout">Des valeurs comme 15 s, 30 s, 1 m, 5 m, jamais</string>
@@ -3281,7 +3281,7 @@
     <string name="widget_label_cycle">FAIRE DU VÉLO</string>
     <string name="widget_none_armed">Aucun activé</string>
     <string name="widget_tap_to_run">touchez pour exécuter</string>
-    <string name="widget_paused_mins">en pause - %1$dm gauche</string>
+    <string name="widget_paused_mins">en pause - il reste %1$d min</string>
     <string name="widget_next">suivant : %1$s</string>
     <string name="widget_cycle_title">Widget de cycle</string>
     <string name="widget_no_automations">Aucune automatisation pour l\'instant. Touchez pour ouvrir.</string>

@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.tdvorak.nothingmodes.strings.R as StringsR
 import com.tdvorak.nothingmodes.capabilities.CapabilityDetector
@@ -52,6 +53,7 @@ fun CycleSpecEditorScreen(
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     // Hardware-gated: the Glyph cycle action is only offered on phones whose
     // lights actually exist. Other actions with missing permissions remain
     // visible — the tile opens the permission fix when tapped.
@@ -206,7 +208,7 @@ fun CycleSpecEditorScreen(
                             onClick = {
                                 val steps = resolvedSteps
                                 if (steps.isNullOrEmpty() && !action.usesDynamicSteps) {
-                                    error = context.getString(StringsR.string.cycle_editor_parse_error)
+                                    error = resources.getString(StringsR.string.cycle_editor_parse_error)
                                     return@NothingPrimaryButton
                                 }
                                 onSave(CycleSpec(actionId, steps ?: emptyList()))
