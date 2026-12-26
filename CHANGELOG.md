@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.22.0]
 
 ### Added
 - Full multi-language support: every user-facing string now lives in the single `:strings` module (master English + complete Spanish, Hindi, Czech, German, and French resources covering 100% of strings and plurals), with an in-app language picker in Settings (`AppLocales` uses Android 13+ `LocaleManager` and a persisted pre-13 context wrapper).

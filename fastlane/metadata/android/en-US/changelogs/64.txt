@@ -1,0 +1,1 @@
+Full app localization in Spanish, Hindi, Czech, German and French with an in-app language picker, a redesigned How to Use guide with filters, checklists and quick links, and cleaner active-mode labels - v0.22.0.
