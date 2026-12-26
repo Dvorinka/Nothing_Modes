@@ -1264,7 +1264,7 @@
     <string name="guide_sec_starters">Startovací režimy - klepnutím nainstalujte</string>
     <string name="guide_installed">Instalováno</string>
     <string name="guide_install">Instalovat</string>
-    <string name="guide_sec_where">Kde věci žijí</string>
+    <string name="guide_sec_where">Kde co najdete</string>
     <string name="guide_where_templates_sub">Předpřipravené režimy k instalaci jedním klepnutím - Studio &gt; Šablony.</string>
     <string name="guide_where_activity_title">Protokol činnosti</string>
     <string name="guide_where_activity_sub">Historie spouštění a události oznámení - karta Aktivita ve spodním doku.</string>
@@ -1272,6 +1272,19 @@
     <string name="guide_where_setup_sub">Oprávnění a stav Shizuku - Nastavení &gt; Průvodce nastavením.</string>
     <string name="guide_where_qs_title">Rychlé nastavení</string>
     <string name="guide_where_qs_sub">Dlaždice, nabídka úprav po dlouhém stisknutí a domácí widgety - Nastavení &gt; Rychlá nastavení.</string>
+    <string name="guide_hero_sub">Klepnutím na záhlaví sekce ji otevřete nebo zavřete, informační řádky rozbalíte pro úplné podrobnosti a kroky si můžete odškrtávat, jak postupujete. Filtry průvodce zúží; Obnovit jej vrátí do výchozího stavu.</string>
+    <string name="guide_refresh">Obnovit</string>
+    <string name="guide_progress">%1$d / %2$d kroků označeno</string>
+    <string name="guide_filter_all">Vše</string>
+    <string name="guide_filter_basics">Základy</string>
+    <string name="guide_filter_flow">Test toku</string>
+    <string name="guide_filter_types">Režimy a rutiny</string>
+    <string name="guide_filter_notifs">Upozornění</string>
+    <string name="guide_filter_qs">Rychlé nastavení</string>
+    <string name="guide_filter_support">Co telefon umí</string>
+    <string name="guide_filter_first">První režim</string>
+    <string name="guide_filter_where">Kde co najdete</string>
+    <string name="settings_how_to_use_sub">Interaktivní průvodce: režimy, test toku, oprávnění, dlaždice a první kroky.</string>
 
     <!-- Permission health screen -->
     <string name="ph_title">Stav povolení</string>

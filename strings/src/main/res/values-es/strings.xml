@@ -1244,7 +1244,7 @@
     <string name="guide_sec_starters">Modos de inicio: toque para instalar</string>
     <string name="guide_installed">Instalado</string>
     <string name="guide_install">Instalar</string>
-    <string name="guide_sec_where">donde viven las cosas</string>
+    <string name="guide_sec_where">Dónde encontrar cada cosa</string>
     <string name="guide_where_templates_sub">Modos prediseñados para instalar con un toque: Studio &gt; Plantillas.</string>
     <string name="guide_where_activity_title">Registro de actividad</string>
     <string name="guide_where_activity_sub">Historial de ejecución y eventos de notificación: pestaña Actividad en el panel inferior.</string>
@@ -1252,6 +1252,19 @@
     <string name="guide_where_setup_sub">Permisos y estado de Shizuku - Configuración &gt; Guía de configuración.</string>
     <string name="guide_where_qs_title">Configuraciones rápidas</string>
     <string name="guide_where_qs_sub">Mosaicos, menú de edición de pulsación larga y widgets de inicio: Configuración &gt; Configuración rápida.</string>
+    <string name="guide_hero_sub">Toque la cabecera de una sección para abrirla o cerrarla, abra las filas de información para ver todos los detalles y marque los pasos a medida que avanza. Los filtros acotan la guía; Actualizar la restablece.</string>
+    <string name="guide_refresh">Actualizar</string>
+    <string name="guide_progress">%1$d / %2$d pasos marcados</string>
+    <string name="guide_filter_all">Todo</string>
+    <string name="guide_filter_basics">Conceptos básicos</string>
+    <string name="guide_filter_flow">Prueba de flujo</string>
+    <string name="guide_filter_types">Modos y rutinas</string>
+    <string name="guide_filter_notifs">Notificaciones</string>
+    <string name="guide_filter_qs">Configuración rápida</string>
+    <string name="guide_filter_support">Qué funciona</string>
+    <string name="guide_filter_first">Primer modo</string>
+    <string name="guide_filter_where">Dónde encontrar todo</string>
+    <string name="settings_how_to_use_sub">Guía interactiva: modos, prueba de flujo, permisos, mosaicos y primeros pasos.</string>
 
     <!-- Permission health screen -->
     <string name="ph_title">Estado del permiso</string>

@@ -260,7 +260,13 @@ fun NothingModesNavHost(navController: NavHostController = rememberNavController
         }
 
         composable(Routes.GUIDE) {
-            GuideScreen(onBack = { navController.popBackStackOr(Routes.AUTOMATION_LIST) })
+            GuideScreen(
+                onBack = { navController.popBackStackOr(Routes.AUTOMATION_LIST) },
+                onOpenTemplates = { navController.navigate(Routes.TEMPLATES) },
+                onOpenActivity = { navController.navigate(Routes.EXECUTION_LOG) },
+                onOpenSetup = { navController.navigate(Routes.ONBOARDING) },
+                onOpenQuickSettings = { navController.navigate(Routes.QUICK_SETTINGS) },
+            )
         }
 
         composable(Routes.AUTOMATION_LIST) { entry ->

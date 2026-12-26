@@ -1244,7 +1244,7 @@
     <string name="guide_sec_starters">Modes de démarrage - appuyez pour installer</string>
     <string name="guide_installed">Installé</string>
     <string name="guide_install">Installer</string>
-    <string name="guide_sec_where">Où vivent les choses</string>
+    <string name="guide_sec_where">Où se trouve quoi</string>
     <string name="guide_where_templates_sub">Modes prédéfinis à installer en un seul clic - Studio &gt; Modèles.</string>
     <string name="guide_where_activity_title">Journal d\'activité</string>
     <string name="guide_where_activity_sub">Historique d\'exécution et événements de notification - Onglet Activité dans le dock inférieur.</string>
@@ -1252,6 +1252,19 @@
     <string name="guide_where_setup_sub">Autorisations et statut Shizuku - Paramètres &gt; Guide de configuration.</string>
     <string name="guide_where_qs_title">Paramètres rapides</string>
     <string name="guide_where_qs_sub">Tuiles, menu d\'édition par appui long et widgets d\'accueil - Paramètres &gt; Paramètres rapides.</string>
+    <string name="guide_hero_sub">Appuyez sur l\'en-tête d\'une section pour l\'ouvrir ou la fermer, ouvrez les lignes d\'information pour tous les détails et cochez les étapes au fil de votre lecture. Les filtres ciblent le guide ; Actualiser le réinitialise.</string>
+    <string name="guide_refresh">Actualiser</string>
+    <string name="guide_progress">%1$d / %2$d étapes cochées</string>
+    <string name="guide_filter_all">Tout</string>
+    <string name="guide_filter_basics">Bases</string>
+    <string name="guide_filter_flow">Test du flux</string>
+    <string name="guide_filter_types">Modes et routines</string>
+    <string name="guide_filter_notifs">Notifications</string>
+    <string name="guide_filter_qs">Paramètres rapides</string>
+    <string name="guide_filter_support">Fonctions du téléphone</string>
+    <string name="guide_filter_first">Premier mode</string>
+    <string name="guide_filter_where">Où se trouve quoi</string>
+    <string name="settings_how_to_use_sub">Guide interactif : modes, test du flux, autorisations, vignettes et premières étapes.</string>
 
     <!-- Permission health screen -->
     <string name="ph_title">État des autorisations</string>

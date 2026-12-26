@@ -1197,7 +1197,7 @@
     <string name="onb_grant">Gewähren</string>
 
     <!-- Guide screen -->
-    <string name="guide_title">Führung</string>
+    <string name="guide_title">Anleitung</string>
     <string name="guide_sec_how">Wie Modi funktionieren</string>
     <string name="guide_row_trigger">AUSLÖSEN</string>
     <string name="guide_row_trigger_desc">Was startet: Uhrzeit, ein Zeitfenster, Wi-Fi, Bluetooth, Aufladen, eine Benachrichtigung, das Öffnen einer App oder manuell. Ein Modus mit einem Status- oder Zeitfenster-Trigger kann sich selbst beenden; eine Routine wird einmal ausgelöst.</string>
@@ -1244,7 +1244,7 @@
     <string name="guide_sec_starters">Startermodi - zum Installieren antippen</string>
     <string name="guide_installed">Installiert</string>
     <string name="guide_install">Installieren</string>
-    <string name="guide_sec_where">Wo Dinge leben</string>
+    <string name="guide_sec_where">Wo was zu finden ist</string>
     <string name="guide_where_templates_sub">Vorgefertigte Modi, die mit einem Fingertipp installiert werden können - Studio &gt; Vorlagen.</string>
     <string name="guide_where_activity_title">Aktivitätsprotokoll</string>
     <string name="guide_where_activity_sub">Ausführungsverlauf und Benachrichtigungsereignisse - Registerkarte „Aktivität\" im unteren Dock.</string>
@@ -1252,6 +1252,19 @@
     <string name="guide_where_setup_sub">Berechtigungen und Shizuku-Status - Einstellungen &gt; Setup-Anleitung.</string>
     <string name="guide_where_qs_title">Schnelleinstellungen</string>
     <string name="guide_where_qs_sub">Kacheln, das Bearbeitungsmenü durch langes Drücken und Home-Widgets - Einstellungen &gt; Schnelleinstellungen.</string>
+    <string name="guide_hero_sub">Tippen Sie auf eine Abschnittsüberschrift, um sie zu öffnen oder zu schließen, öffnen Sie Info-Zeilen für vollständige Details und haken Sie Schritte ab, während Sie folgen. Filter grenzen die Anleitung ein; Aktualisieren setzt sie zurück.</string>
+    <string name="guide_refresh">Aktualisieren</string>
+    <string name="guide_progress">%1$d / %2$d Schritte markiert</string>
+    <string name="guide_filter_all">Alle</string>
+    <string name="guide_filter_basics">Grundlagen</string>
+    <string name="guide_filter_flow">Flow-Test</string>
+    <string name="guide_filter_types">Modi &amp; Routinen</string>
+    <string name="guide_filter_notifs">Benachrichtigungen</string>
+    <string name="guide_filter_qs">Schnelleinstellungen</string>
+    <string name="guide_filter_support">Was Ihr Telefon kann</string>
+    <string name="guide_filter_first">Erster Modus</string>
+    <string name="guide_filter_where">Wo was zu finden ist</string>
+    <string name="settings_how_to_use_sub">Interaktive Anleitung: Modi, Flow-Test, Berechtigungen, Kacheln und erste Schritte.</string>
 
     <!-- Permission health screen -->
     <string name="ph_title">Berechtigungsgesundheit</string>

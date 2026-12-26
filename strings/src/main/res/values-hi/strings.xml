@@ -1244,7 +1244,7 @@
     <string name="guide_sec_starters">स्टार्टर मोड - इंस्टॉल करने के लिए टैप करें</string>
     <string name="guide_installed">इंस्टॉल है</string>
     <string name="guide_install">इंस्टॉल करें</string>
-    <string name="guide_sec_where">जहां चीजें रहती हैं</string>
+    <string name="guide_sec_where">चीजें कहां मिलती हैं</string>
     <string name="guide_where_templates_sub">एक टैप से इंस्टॉल करने के लिए प्रीबिल्ट मोड - स्टूडियो &gt; टेम्प्लेट।</string>
     <string name="guide_where_activity_title">गतिविधि लॉग</string>
     <string name="guide_where_activity_sub">निष्पादन इतिहास और अधिसूचना घटनाएँ - निचले डॉक में गतिविधि टैब।</string>
@@ -1252,6 +1252,19 @@
     <string name="guide_where_setup_sub">अनुमतियाँ और Shizuku स्थिति - सेटिंग्स &gt; सेटअप गाइड।</string>
     <string name="guide_where_qs_title">त्वरित सेटिंग</string>
     <string name="guide_where_qs_sub">टाइलें, लंबे समय तक प्रेस करने वाला संपादन मेनू और होम विजेट - सेटिंग्स &gt; त्वरित सेटिंग्स।</string>
+    <string name="guide_hero_sub">अनुभाग खोलने या बंद करने के लिए उसके शीर्षक पर टैप करें, पूरा विवरण देखने के लिए जानकारी पंक्तियाँ खोलें, और आगे बढ़ते हुए चरणों पर चिह्न लगाएँ। फ़िल्टर गाइड को सीमित करते हैं; ताज़ा करें इसे रीसेट करता है।</string>
+    <string name="guide_refresh">ताज़ा करें</string>
+    <string name="guide_progress">%1$d / %2$d चरण चिह्नित</string>
+    <string name="guide_filter_all">सभी</string>
+    <string name="guide_filter_basics">मूल बातें</string>
+    <string name="guide_filter_flow">फ़्लो परीक्षण</string>
+    <string name="guide_filter_types">मोड और रूटीन</string>
+    <string name="guide_filter_notifs">सूचनाएं</string>
+    <string name="guide_filter_qs">त्वरित सेटिंग्स</string>
+    <string name="guide_filter_support">फ़ोन समर्थन</string>
+    <string name="guide_filter_first">पहला मोड</string>
+    <string name="guide_filter_where">चीजें कहां मिलती हैं</string>
+    <string name="settings_how_to_use_sub">इंटरैक्टिव गाइड: मोड, फ़्लो परीक्षण, अनुमतियाँ, टाइलें और पहले चरण।</string>
 
     <!-- Permission health screen -->
     <string name="ph_title">अनुमति स्वास्थ्य</string>
@@ -1946,7 +1959,7 @@
     <string name="settings_send_feedback">प्रतिक्रिया भेजें</string>
     <string name="settings_send_feedback_sub">बग रिपोर्ट या विचार - सीधे डेवलपर के इनबॉक्स में जाता है।</string>
     <string name="settings_more">अधिक</string>
-    <string name="settings_how_to_use">का उपयोग कैसे करें</string>
+    <string name="settings_how_to_use">कैसे उपयोग करें</string>
     <string name="settings_setup_guide">सेटअप गाइड</string>
     <string name="settings_glyph_preview">Glyph पूर्वावलोकन</string>
     <string name="settings_notification_log">अधिसूचना लॉग</string>

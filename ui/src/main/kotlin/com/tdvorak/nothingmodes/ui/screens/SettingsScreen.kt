@@ -73,6 +73,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -479,6 +480,8 @@ fun SettingsScreen(
 
                         DevicePassportCard(capabilities)
                         Spacer(Modifier.height(14.dp))
+                        GuideSpotlightCard(onOpen = onGuide)
+                        Spacer(Modifier.height(14.dp))
                         var showGrants by rememberSaveable { mutableStateOf(false) }
                         NothingCardCompact {
                             val (granted, total) = healthSummary
@@ -687,30 +690,6 @@ fun SettingsScreen(
                                         onCheckedChange = { CrashReporting.setEnabled(it) },
                                     )
                                 },
-                            )
-                            NothingDivider()
-                            NothingListRow(
-                                title = stringResource(StringsR.string.settings_guide_about),
-                                subtitle = stringResource(StringsR.string.settings_guide_about_sub, versionName),
-                                leading = {
-                                    NothingIconCircle(size = 32f) {
-                                        Icon(
-                                            imageVector = ImageVector.vectorResource(R.drawable.showcase_help),
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onSurface,
-                                            modifier = Modifier.size(15.dp),
-                                        )
-                                    }
-                                },
-                                trailing = {
-                                    Icon(
-                                        imageVector = ImageVector.vectorResource(R.drawable.showcase_chev),
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(15.dp),
-                                    )
-                                },
-                                onClick = onGuide,
                             )
                         }
                         Spacer(Modifier.height(14.dp))
@@ -1353,11 +1332,6 @@ fun SettingsScreen(
                     NothingSectionHeader(text = stringResource(StringsR.string.settings_more))
                     NothingCard {
                         NothingListRow(
-                            title = stringResource(StringsR.string.settings_how_to_use),
-                            onClick = onGuide,
-                        )
-                        NothingDivider()
-                        NothingListRow(
                             title = stringResource(StringsR.string.settings_setup_guide),
                             onClick = onOnboarding,
                         )
@@ -1830,6 +1804,55 @@ private fun openShizuku(context: android.content.Context) {
             context.startActivity(
                 Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=moe.shizuku.privileged.api"))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }
+    }
+}
+
+@Composable
+private fun GuideSpotlightCard(onOpen: () -> Unit) {
+    NothingCardCompact(
+        modifier = Modifier.clip(NothingShapes.cardCompact).clickable(onClick = onOpen),
+        dotGrid = true,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            NothingIconCircle(size = 40f, accent = true) {
+                Icon(
+                    imageVector = ImageVector.vectorResource(R.drawable.showcase_help),
+                    contentDescription = null,
+                    tint = NothingColors.accent,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                NothingEyebrow(
+                    text = stringResource(StringsR.string.guide_title),
+                    showRedDot = true,
+                    color = NothingColors.accent,
+                )
+                Text(
+                    text = stringResource(StringsR.string.settings_how_to_use),
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = stringResource(StringsR.string.settings_how_to_use_sub),
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp, lineHeight = 16.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            NothingCompactPillButton(
+                text = stringResource(StringsR.string.action_open),
+                onClick = onOpen,
+                active = true,
             )
         }
     }

@@ -1253,6 +1253,19 @@
     <string name="guide_where_setup_sub">Permissions and Shizuku status - Settings &gt; Setup Guide.</string>
     <string name="guide_where_qs_title">Quick settings</string>
     <string name="guide_where_qs_sub">Tiles, the long-press edit menu and home widgets - Settings &gt; Quick settings.</string>
+    <string name="guide_hero_sub">Tap a section header to open or close it, open info rows for full details, and check steps as you follow along. Filter chips narrow the guide; Refresh resets it.</string>
+    <string name="guide_refresh">Refresh</string>
+    <string name="guide_progress">%1$d / %2$d steps checked</string>
+    <string name="guide_filter_all">All</string>
+    <string name="guide_filter_basics">Basics</string>
+    <string name="guide_filter_flow">Flow test</string>
+    <string name="guide_filter_types">Modes &amp; routines</string>
+    <string name="guide_filter_notifs">Notifications</string>
+    <string name="guide_filter_qs">Quick settings</string>
+    <string name="guide_filter_support">Phone support</string>
+    <string name="guide_filter_first">First run</string>
+    <string name="guide_filter_where">Where things live</string>
+    <string name="settings_how_to_use_sub">Interactive guide: modes, flow test, permissions, tiles and first steps.</string>
 
     <!-- Permission health screen -->
     <string name="ph_title">Permission health</string>
