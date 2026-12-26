@@ -1,7 +1,9 @@
 package com.tdvorak.nothingmodes.ui.util
 
+import android.content.Context
 import com.tdvorak.nothingmodes.capabilities.DeviceCapabilities
 import com.tdvorak.nothingmodes.engine.model.CapabilityIds
+import com.tdvorak.nothingmodes.strings.R as StringsR
 
 /** Capability IDs that are gated by hardware the phone simply does not have —
  *  a permission grant can never fix them, so catalog rows requiring them are
@@ -126,8 +128,22 @@ fun requirementBadges(required: Set<String>): List<String> {
 fun missingCapabilityHint(
     badges: List<String>,
     fallback: String,
-): String =
-    when {
+    context: Context? = null,
+): String {
+    val res =
+        when {
+            "SHIZUKU" in badges -> StringsR.string.req_shizuku_detail
+            "LOCATION" in badges -> StringsR.string.req_location
+            "PHONE" in badges -> StringsR.string.req_phone
+            "NOTIFICATIONS" in badges -> StringsR.string.req_notif
+            "USAGE ACCESS" in badges -> StringsR.string.req_usage
+            "CALENDAR" in badges -> StringsR.string.req_calendar
+            "GLYPH" in badges -> StringsR.string.req_nothing_phone
+            "SETUP NEEDED" in badges -> StringsR.string.req_setup
+            else -> return fallback
+        }
+    if (context != null) return context.getString(res)
+    return when {
         "SHIZUKU" in badges -> "Requires Shizuku - a free companion app"
         "LOCATION" in badges -> "Requires location permission"
         "PHONE" in badges -> "Requires phone permission"
@@ -138,3 +154,4 @@ fun missingCapabilityHint(
         "SETUP NEEDED" in badges -> "Needs setup"
         else -> fallback
     }
+}

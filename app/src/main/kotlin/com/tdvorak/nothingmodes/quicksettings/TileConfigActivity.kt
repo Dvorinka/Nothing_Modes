@@ -1,7 +1,10 @@
 package com.tdvorak.nothingmodes.quicksettings
 
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
+import com.tdvorak.nothingmodes.strings.AppLocales
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -17,6 +20,7 @@ import com.tdvorak.nothingmodes.quicksettings.cycle.CycleActions
 import com.tdvorak.nothingmodes.quicksettings.cycle.CycleSpec
 import com.tdvorak.nothingmodes.quicksettings.cycle.CycleSpecEditorScreen
 import com.tdvorak.nothingmodes.quicksettings.cycle.CycleTilePrefs
+import com.tdvorak.nothingmodes.quicksettings.cycle.localizedLabel
 import com.tdvorak.nothingmodes.ui.theme.NothingModesThemeDynamic
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -32,6 +36,10 @@ import kotlinx.coroutines.withContext
  * edited in place; the full editor stays one tap away.
  */
 class TileConfigActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocales.wrapContext(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val key = intent.getStringExtra(EXTRA_KEY) ?: keyForTileComponent()
@@ -162,11 +170,11 @@ class TileConfigActivity : ComponentActivity() {
         CycleActions
             .all
             .firstOrNull { CycleTilePrefs.builtinKey(it.id) == key }
-            ?.label
+            ?.localizedLabel(this)
             ?: Regex("""tile_slot_(\d+)""")
                 .matchEntire(key)
-                ?.let { "Custom tile ${it.groupValues[1]}" }
-            ?: "Custom tile"
+                ?.let { getString(StringsR.string.qs_custom_tile_n, it.groupValues[1].toIntOrNull() ?: 0) }
+            ?: getString(StringsR.string.qs_custom_tile_generic)
 
     companion object {
         private const val QS_TILE_PREFERENCES_ACTION = "android.service.quicksettings.action.QS_TILE_PREFERENCES"

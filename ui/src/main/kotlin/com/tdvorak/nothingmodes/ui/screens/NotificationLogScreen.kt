@@ -22,7 +22,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -85,7 +87,7 @@ fun NotificationLogScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            NothingTopBar(title = "Notification Log", onBack = onBack)
+            NothingTopBar(title = stringResource(StringsR.string.screen_notification_log), onBack = onBack)
         },
     ) { padding ->
         Column(
@@ -96,15 +98,15 @@ fun NotificationLogScreen(
         ) {
             if (entries.isEmpty()) {
                 NothingEmptyState(
-                    title = "No notifications logged",
-                    description = "Posted notifications will appear here",
+                    title = stringResource(StringsR.string.nlog_empty_title),
+                    description = stringResource(StringsR.string.nlog_empty_desc),
                 )
             } else {
                 NothingInput(
                     value = query,
                     onValueChange = { query = it },
-                    label = "Search",
-                    placeholder = "Filter by app, title, or text",
+                    label = stringResource(StringsR.string.action_search),
+                    placeholder = stringResource(StringsR.string.nlog_search_ph),
                     modifier =
                         Modifier.padding(
                             start = NothingSpacing.md,
@@ -114,8 +116,8 @@ fun NotificationLogScreen(
                 )
                 if (filtered.isEmpty()) {
                     NothingEmptyState(
-                        title = "No matches",
-                        description = "Try a different search term",
+                        title = stringResource(StringsR.string.nlog_no_matches),
+                        description = stringResource(StringsR.string.nlog_try_different),
                     )
                 } else {
                     LazyColumn(
@@ -129,7 +131,7 @@ fun NotificationLogScreen(
                             ),
                     ) {
                         item {
-                            NothingSectionHeader(text = "Recent (${filtered.size})")
+                            NothingSectionHeader(text = stringResource(StringsR.string.nlog_recent_count, filtered.size))
                             NothingCard {
                                 filtered.forEachIndexed { index, entry ->
                                     if (index > 0) NothingDivider()

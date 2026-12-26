@@ -1,6 +1,10 @@
 package com.tdvorak.nothingmodes.cleanup
 
+import com.tdvorak.nothingmodes.strings.R as StringsR
+import androidx.compose.ui.res.stringResource
+import android.content.Context
 import android.content.Intent
+import com.tdvorak.nothingmodes.strings.AppLocales
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -50,6 +54,10 @@ import com.tdvorak.nothingmodes.ui.theme.NothingTopBar
  * app itself never deletes anything silently.
  */
 class CleanupReviewActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocales.wrapContext(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -90,7 +98,7 @@ private fun CleanupReviewScreen(onBack: () -> Unit) {
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        NothingTopBar(title = "Storage review", onBack = onBack)
+        NothingTopBar(title = stringResource(StringsR.string.cleanup_notif_title), onBack = onBack)
         Column(
             modifier =
                 Modifier
@@ -121,7 +129,7 @@ private fun CleanupReviewScreen(onBack: () -> Unit) {
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 NothingCompactPillButton(
-                                    text = "Open usage access",
+                                    text = stringResource(StringsR.string.cleanup_open_usage),
                                     onClick = {
                                         context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
                                     },
@@ -173,7 +181,7 @@ private fun CleanupReviewScreen(onBack: () -> Unit) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     NothingCompactPillButton(
-                        text = "Open system storage",
+                        text = stringResource(StringsR.string.cleanup_open_storage),
                         onClick = {
                             runCatching {
                                 context.startActivity(Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS))
@@ -233,7 +241,7 @@ private fun UnusedAppRow(app: AppUsageFact) {
                 )
             }
             NothingCompactPillButton(
-                text = "Uninstall",
+                text = stringResource(StringsR.string.cleanup_uninstall),
                 onClick = {
                     runCatching {
                         context.startActivity(
@@ -281,7 +289,7 @@ private fun StaleDownloadRow(
             // Below API 30 there is no batch delete confirmation; the row is
             // informational there and the system storage screen does the work.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                NothingCompactPillButton(text = "Delete", onClick = onDelete)
+                NothingCompactPillButton(text = stringResource(StringsR.string.cleanup_delete), onClick = onDelete)
             }
         }
     }

@@ -33,6 +33,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -144,21 +146,21 @@ fun OnboardingScreen(
                 NothingRedDot(size = 6f)
                 Spacer(modifier = Modifier.width(NothingSpacing.xs))
                 Text(
-                    text = "NOTHING MODES 3.0",
+                    text = stringResource(StringsR.string.onb_eyebrow),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = NothingFonts.mono(),
                 )
             }
             Text(
-                text = "Nothing Modes",
+                text = stringResource(StringsR.string.app_name),
                 style = MaterialTheme.typography.displayMedium,
                 color = MaterialTheme.colorScheme.primary,
                 fontFamily = NothingFonts.doto(),
                 modifier = Modifier.padding(top = NothingSpacing.xs),
             )
             Text(
-                text = "Set up once. Your phone can dim, silence, charge, or change settings automatically.",
+                text = stringResource(StringsR.string.onb_tagline),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = NothingSpacing.sm),
@@ -166,15 +168,15 @@ fun OnboardingScreen(
 
             Spacer(modifier = Modifier.height(NothingSpacing.xxl))
 
-            NothingSectionHeader(text = "New Here?")
+            NothingSectionHeader(text = stringResource(StringsR.string.onb_new_here))
             NothingCard {
                 NothingListRow(
-                    title = "How modes work",
-                    subtitle = "Plain-language tour: when something happens, what your phone does, and what needs permission.",
+                    title = stringResource(StringsR.string.onb_how_modes_work),
+                    subtitle = stringResource(StringsR.string.onb_how_modes_work_sub),
                     onClick = onGuide,
                     trailing = {
                         NothingCompactPillButton(
-                            text = "Open",
+                            text = stringResource(StringsR.string.action_open),
                             active = true,
                             onClick = onGuide,
                         )
@@ -185,9 +187,9 @@ fun OnboardingScreen(
             // Vast gap - new context
             Spacer(modifier = Modifier.height(NothingSpacing.xxl))
 
-            NothingSectionHeader(text = "Reliable modes")
+            NothingSectionHeader(text = stringResource(StringsR.string.onb_reliable_modes))
             Text(
-                text = "Only the first two are needed for basic time modes. Optional features stay hidden until you want them.",
+                text = stringResource(StringsR.string.onb_reliable_modes_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = NothingSpacing.sm),
@@ -197,15 +199,15 @@ fun OnboardingScreen(
                 NothingCardLarge {
                     OnboardingStep(
                         step = 1,
-                        title = "Exact alarms",
-                        description = "Time modes start on the minute instead of several minutes late.",
+                        title = stringResource(StringsR.string.perm_health_exact_alarms),
+                        description = stringResource(StringsR.string.onb_step_exact_alarm_desc),
                         done = capabilities.hasExactAlarm,
                         onAction = { setupPrompt = SpecialAccess.EXACT_ALARM },
                     )
                     OnboardingStep(
                         step = 2,
-                        title = "Uninterrupted running",
-                        description = "Stops Android from delaying or killing modes while the app is closed.",
+                        title = stringResource(StringsR.string.disc_battery_opt_title),
+                        description = stringResource(StringsR.string.onb_step_battery_desc),
                         done = isIgnoringBatteryOptimizations(context),
                         onAction = { setupPrompt = SpecialAccess.BATTERY_OPTIMIZATION },
                     )
@@ -215,12 +217,12 @@ fun OnboardingScreen(
 
                 NothingCard {
                     NothingListRow(
-                        title = "Optional feature permissions",
-                        subtitle = "Brightness, Do Not Disturb, notifications, places, app triggers, Glyph, and Shizuku. Glyph and Light-Stripe editors stay hidden on phones without that hardware.",
+                        title = stringResource(StringsR.string.onb_optional_perms),
+                        subtitle = stringResource(StringsR.string.onb_optional_perms_sub),
                         onClick = { optionalSetupOpen = !optionalSetupOpen },
                         trailing = {
                             NothingCompactPillButton(
-                                text = if (optionalSetupOpen) "Hide" else "Show",
+                                text = stringResource(if (optionalSetupOpen) StringsR.string.onb_hide else StringsR.string.onb_show),
                                 active = optionalSetupOpen,
                                 onClick = { optionalSetupOpen = !optionalSetupOpen },
                             )
@@ -230,36 +232,36 @@ fun OnboardingScreen(
                     if (optionalSetupOpen) {
                         OnboardingStep(
                             step = 3,
-                            title = "Write Settings",
-                            description = "Needed for brightness, screen timeout, and display controls.",
+                            title = stringResource(StringsR.string.onb_write_settings_title),
+                            description = stringResource(StringsR.string.onb_write_settings_desc),
                             done = capabilities.hasWriteSettings,
                             onAction = { setupPrompt = SpecialAccess.WRITE_SETTINGS },
                         )
                         OnboardingStep(
                             step = 4,
-                            title = "Notification Policy",
-                            description = "Needed to silence the phone or restore sound automatically.",
+                            title = stringResource(StringsR.string.onb_notif_policy_title),
+                            description = stringResource(StringsR.string.onb_notif_policy_desc),
                             done = capabilities.hasNotificationPolicyAccess,
                             onAction = { setupPrompt = SpecialAccess.NOTIFICATION_POLICY },
                         )
                         OnboardingStep(
                             step = 5,
-                            title = "Notification Access",
-                            description = "Only needed when a mode should react to a notification.",
+                            title = stringResource(StringsR.string.onb_notif_access_title),
+                            description = stringResource(StringsR.string.onb_notif_access_desc),
                             done = capabilities.hasNotificationListenerAccess,
                             onAction = { setupPrompt = SpecialAccess.NOTIFICATION_LISTENER },
                         )
                         OnboardingStep(
                             step = 6,
-                            title = "Usage Access",
-                            description = "App-opened triggers, plus Ultra Dim auto-pause in secure apps.",
+                            title = stringResource(StringsR.string.perm_health_usage),
+                            description = stringResource(StringsR.string.onb_usage_access_desc),
                             done = capabilities.hasUsageAccess,
                             onAction = { setupPrompt = SpecialAccess.USAGE_ACCESS },
                         )
                         OnboardingStep(
                             step = 7,
-                            title = "Location",
-                            description = "Needed for places, sunrise/sunset, and Wi-Fi network names. Stays on this phone.",
+                            title = stringResource(StringsR.string.perm_health_location),
+                            description = stringResource(StringsR.string.onb_location_desc),
                             done = capabilities.hasLocationPermission,
                             onAction = {
                                 showLocationDisclosure = true
@@ -269,8 +271,13 @@ fun OnboardingScreen(
                         if (capabilities.isNothingDevice) {
                             OnboardingStep(
                                 step = 8,
-                                title = "Glyph",
-                                description = "Stripe: ${if (capabilities.hasGlyphLightStripe) "Available" else "Unavailable"}. Matrix: ${if (capabilities.hasGlyphMatrix) "Available" else "Unavailable"}.",
+                                title = stringResource(StringsR.string.cat_glyph),
+                                description =
+                                    stringResource(
+                                        StringsR.string.onb_glyph_status,
+                                        stringResource(if (capabilities.hasGlyphLightStripe) StringsR.string.onb_available else StringsR.string.onb_unavailable),
+                                        stringResource(if (capabilities.hasGlyphMatrix) StringsR.string.onb_available else StringsR.string.onb_unavailable),
+                                    ),
                                 done = capabilities.hasGlyphLightStripe || capabilities.hasGlyphMatrix,
                                 onAction = {},
                             )
@@ -278,16 +285,17 @@ fun OnboardingScreen(
 
                         OnboardingStep(
                             step = if (capabilities.isNothingDevice) 9 else 8,
-                            title = "Shizuku (Optional)",
+                            title = stringResource(StringsR.string.onb_shizuku_title),
                             description =
-                                when (shizukuStatus) {
-                                    ShizukuGatewayStatus.NOT_INSTALLED ->
-                                        "Shizuku is a free companion app that lets Nothing Modes change settings Android normally blocks - dark mode, mobile data, and more. Optional; skip if you don't need those."
-                                    ShizukuGatewayStatus.INSTALLED_NOT_RUNNING -> "Installed - open Shizuku and tap Start in it first."
-                                    ShizukuGatewayStatus.RUNNING_NOT_AUTHORIZED -> "Running - tap to allow Nothing Modes to use it."
-                                    ShizukuGatewayStatus.AUTHORIZED -> "Connected - system-level actions are available."
-                                    ShizukuGatewayStatus.UNSUPPORTED -> "Shizuku is installed but too old - update it first."
-                                },
+                                stringResource(
+                                    when (shizukuStatus) {
+                                        ShizukuGatewayStatus.NOT_INSTALLED -> StringsR.string.onb_shizuku_not_installed
+                                        ShizukuGatewayStatus.INSTALLED_NOT_RUNNING -> StringsR.string.onb_shizuku_not_running
+                                        ShizukuGatewayStatus.RUNNING_NOT_AUTHORIZED -> StringsR.string.onb_shizuku_not_auth
+                                        ShizukuGatewayStatus.AUTHORIZED -> StringsR.string.onb_shizuku_auth
+                                        ShizukuGatewayStatus.UNSUPPORTED -> StringsR.string.onb_shizuku_unsupported
+                                    },
+                                ),
                             done = shizukuStatus == ShizukuGatewayStatus.AUTHORIZED,
                             onAction = {
                                 when (shizukuStatus) {
@@ -320,14 +328,12 @@ fun OnboardingScreen(
 
             Spacer(modifier = Modifier.height(NothingSpacing.xxl))
 
-            NothingSectionHeader(text = "Privacy")
+            NothingSectionHeader(text = stringResource(StringsR.string.onb_privacy))
             NothingCard {
                 val crashEnabled by CrashReporting.enabled.collectAsState()
                 NothingListRow(
-                    title = "Crash & error reports",
-                    subtitle =
-                        "Optional - anonymous reports go to the developer's own server, " +
-                            "no third-party SDKs. Off unless you turn it on; change anytime in Settings.",
+                    title = stringResource(StringsR.string.onb_crash_title),
+                    subtitle = stringResource(StringsR.string.onb_crash_sub),
                     trailing = {
                         NothingToggle(
                             checked = crashEnabled,
@@ -339,7 +345,7 @@ fun OnboardingScreen(
 
             Spacer(modifier = Modifier.height(NothingSpacing.xxl))
             NothingPillButton(
-                text = "Get Started",
+                text = stringResource(StringsR.string.onb_get_started),
                 onClick = onComplete,
                 modifier =
                     Modifier
@@ -350,7 +356,7 @@ fun OnboardingScreen(
         }
 
         setupPrompt?.let { access ->
-            val copy = specialAccessDisclosure(access)
+            val copy = specialAccessDisclosure(access, context)
             PermissionDisclosureDialog(
                 title = copy.title,
                 body = copy.body,
@@ -389,11 +395,8 @@ fun OnboardingScreen(
 
         if (showLocationDisclosure) {
             PermissionDisclosureDialog(
-                title = "Location disclosure",
-                body =
-                    "Nothing Modes uses your location to run geofence automations when you enter or leave an area you define. " +
-                        "This works in the background so your rules fire even when the app is closed. " +
-                        "Your location is processed on your device and is never sold, shared, or transmitted.",
+                title = stringResource(StringsR.string.onb_location_disc_title),
+                body = stringResource(StringsR.string.onb_location_disc_body),
                 onConfirm = {
                     showLocationDisclosure = false
                     locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
@@ -434,14 +437,14 @@ private fun OnboardingStep(
         trailing = {
             if (done) {
                 Text(
-                    text = "DONE",
+                    text = stringResource(StringsR.string.onb_done),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
                     fontFamily = NothingFonts.mono(),
                 )
             } else {
                 NothingCompactPillButton(
-                    text = "Grant",
+                    text = stringResource(StringsR.string.onb_grant),
                     active = true,
                     onClick = onAction,
                 )

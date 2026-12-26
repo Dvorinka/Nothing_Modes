@@ -51,8 +51,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import android.content.Context
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -109,21 +113,50 @@ private const val LOG_PAGE_SIZE = 15
 private const val HISTOGRAM_BUCKETS = 12
 private const val DAY_MS = 24L * 3_600_000L
 
-private enum class ActivityFilter(val label: String) {
-    ALL("All"), FAILED("Failed"), MODES("Modes"), ROUTINES("Routines"), REPLAYS("Replays"), SUPPRESSED("Suppressed"),
+private enum class ActivityFilter(val labelRes: Int) {
+    ALL(StringsR.string.action_all),
+    FAILED(StringsR.string.elog_filter_failed),
+    MODES(StringsR.string.screen_modes),
+    ROUTINES(StringsR.string.screen_routines),
+    REPLAYS(StringsR.string.elog_filter_replays),
+    SUPPRESSED(StringsR.string.elog_filter_suppressed),
 }
 
-private enum class ActivityTab(val label: String) {
-    EXECUTIONS("Executions"),
-    NOTIFICATIONS("Notifications"),
+private enum class ActivityTab(val labelRes: Int) {
+    EXECUTIONS(StringsR.string.elog_tab_executions),
+    NOTIFICATIONS(StringsR.string.elog_tab_notifications),
 }
 
 /** User-facing label for an audit kind - raw enum names read as jargon. */
 internal fun auditKindLabel(
     kind: String,
     detail: String = "",
-): String =
-    when {
+    context: Context? = null,
+): String {
+    if (context != null) {
+        if (kind == "SUPPRESSED_DUPLICATE" && detail == "already_active") {
+            return context.getString(StringsR.string.elog_kind_already_active)
+        }
+        val res =
+            when (kind) {
+                "FIRED" -> StringsR.string.elog_kind_fired
+                "ACTION_FAILED" -> StringsR.string.elog_kind_action_failed
+                "ACTION_SKIPPED" -> StringsR.string.elog_kind_action_skipped
+                "ACTION_REPLAYED" -> StringsR.string.elog_kind_replayed
+                "MODE_ACTIVATED" -> StringsR.string.elog_kind_started
+                "MODE_DEACTIVATED" -> StringsR.string.elog_kind_ended
+                "SUPPRESSED_COOLDOWN" -> StringsR.string.elog_kind_cooldown
+                "SUPPRESSED_CONFLICT" -> StringsR.string.elog_kind_conflict
+                "SUPPRESSED_DUPLICATE" -> StringsR.string.elog_kind_duplicate
+                "CONDITIONS_NOT_MET" -> StringsR.string.elog_kind_cond_not_met
+                "BLOCKED_POLICY" -> StringsR.string.elog_kind_blocked_policy
+                "RULE_NEEDS_REVIEW" -> StringsR.string.elog_kind_needs_review
+                "ERROR" -> StringsR.string.elog_kind_error
+                else -> return kind.replace("_", " ").lowercase().replaceFirstChar { it.uppercase() }
+            }
+        return context.getString(res)
+    }
+    return when {
         kind == "SUPPRESSED_DUPLICATE" && detail == "already_active" -> "Already active - duplicate edge ignored"
         else ->
             when (kind) {
@@ -143,6 +176,7 @@ internal fun auditKindLabel(
                 else -> kind.replace("_", " ").lowercase().replaceFirstChar { it.uppercase() }
             }
     }
+}
 
 internal fun isReportableAuditEvent(
     kind: String,
@@ -166,8 +200,32 @@ internal fun computeExecutionStats(entries: List<AuditEntry>): ExecutionStats {
     return ExecutionStats(total, fired, activated, deactivated, suppressed, notMet, errors, rate)
 }
 
-internal fun auditKindExplanation(kind: String): String =
-    when (kind) {
+internal fun auditKindExplanation(
+    kind: String,
+    context: Context? = null,
+): String {
+    if (context != null) {
+        val res =
+            when (kind) {
+                "FIRED" -> StringsR.string.elog_exp_fired
+                "ACTION_FAILED" -> StringsR.string.elog_exp_action_failed
+                "ACTION_SKIPPED" -> StringsR.string.elog_exp_action_skipped
+                "ACTION_REPLAYED" -> StringsR.string.elog_exp_replayed
+                "MODE_ACTIVATED" -> StringsR.string.elog_exp_started
+                "MODE_DEACTIVATED" -> StringsR.string.elog_exp_ended
+                "SUPPRESSED_COOLDOWN" -> StringsR.string.elog_exp_cooldown
+                "SUPPRESSED_CONFLICT" -> StringsR.string.elog_exp_conflict
+                "SUPPRESSED_DUPLICATE" -> StringsR.string.elog_exp_duplicate
+                "END_DEFERRED" -> StringsR.string.elog_exp_end_deferred
+                "CONDITIONS_NOT_MET" -> StringsR.string.elog_exp_cond_not_met
+                "BLOCKED_POLICY" -> StringsR.string.elog_exp_blocked_policy
+                "RULE_NEEDS_REVIEW" -> StringsR.string.elog_exp_needs_review
+                "ERROR" -> StringsR.string.elog_exp_error
+                else -> StringsR.string.elog_exp_default
+            }
+        return context.getString(res)
+    }
+    return when (kind) {
         "FIRED" -> "The trigger was seen and the automation started running its actions."
         "ACTION_FAILED" -> "The automation started, but this action did not complete. The detail is the controller's error; permissions, Shizuku, or a missing device capability are the usual causes."
         "ACTION_SKIPPED" -> "The automation fired, but this action's own only-if requirement was false or unavailable when that apply pass started. The rest of the automation still ran."
@@ -184,6 +242,7 @@ internal fun auditKindExplanation(kind: String): String =
         "ERROR" -> "Something unexpected failed inside the automation engine. The detail is the technical error."
         else -> "Engine event recorded by Nothing Modes."
     }
+}
 
 internal val REPORTABLE_AUDIT_KINDS =
     setOf(
@@ -440,15 +499,16 @@ fun ExecutionLogScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val latency = entry.latencyMillis.takeIf { it > 0 }?.let(::formatLatency)
                     NothingEyebrow(listOfNotNull(formattedTime, latency).joinToString(" - "), modifier = Modifier.weight(1f))
-                    NothingCircleIconButton(ImageVector.vectorResource(R.drawable.showcase_close), "Close", { diagnosticEntry = null }, subtle = true, sizeDp = 30f)
+                    NothingCircleIconButton(ImageVector.vectorResource(R.drawable.showcase_close), stringResource(StringsR.string.action_close), { diagnosticEntry = null }, subtle = true, sizeDp = 30f)
                 }
+                val diagCtx = LocalContext.current
                 Text(
-                    text = "$modeName - ${auditKindLabel(entry.kind, entry.detail)}",
+                    text = "$modeName - ${auditKindLabel(entry.kind, entry.detail, diagCtx)}",
                     style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
                     fontFamily = SpaceGrotesk,
                 )
                 Text(
-                    text = entry.detail.ifBlank { auditKindLabel(entry.kind) },
+                    text = entry.detail.ifBlank { auditKindLabel(entry.kind, context = diagCtx) },
                     style = MaterialTheme.typography.bodySmall,
                     fontFamily = NothingFonts.mono(),
                     color = color,
@@ -457,15 +517,15 @@ fun ExecutionLogScreen(
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                 )
                 Text(
-                    text = auditKindExplanation(entry.kind),
+                    text = auditKindExplanation(entry.kind, diagCtx),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NothingCompactPillButton("Copy report", { clipboard.setText(AnnotatedString(report)) }, Modifier.weight(1f))
+                    NothingCompactPillButton(stringResource(StringsR.string.elog_copy_report), { clipboard.setText(AnnotatedString(report)) }, Modifier.weight(1f))
                     if (onOpenAutomation != null && entry.automationId in names) {
                         NothingCompactPillButton(
-                            "Open mode",
+                            stringResource(StringsR.string.elog_open_mode),
                             {
                                 diagnosticEntry = null
                                 onOpenAutomation(entry.automationId)
@@ -476,7 +536,7 @@ fun ExecutionLogScreen(
                     }
                 }
                 if (isReportableAuditEvent(entry.kind, entry.detail)) {
-                    NothingGhostButton("Report issue", {
+                    NothingGhostButton(stringResource(StringsR.string.elog_report_issue), {
                         reportContext = report
                         diagnosticEntry = null
                     })
@@ -495,7 +555,7 @@ fun ExecutionLogScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         ActivityTab.entries.forEach { item ->
-                            NothingEditorialTab(item.label, tab == item) { tab = item }
+                            NothingEditorialTab(stringResource(item.labelRes), tab == item) { tab = item }
                         }
                     }
                 }
@@ -509,8 +569,8 @@ fun ExecutionLogScreen(
                             contentAlignment = Alignment.Center,
                         ) {
                             NothingEmptyState(
-                                title = "No notifications logged",
-                                description = "Posted notifications appear here for 1-tap routine creation",
+                                title = stringResource(StringsR.string.nlog_empty_title),
+                                description = stringResource(StringsR.string.elog_notifs_empty_desc),
                                 icon = ImageVector.vectorResource(R.drawable.showcase_bell),
                             )
                         }
@@ -527,7 +587,7 @@ fun ExecutionLogScreen(
                             verticalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
                         ) {
                             item {
-                                NothingSearchPill(notificationQuery, { notificationQuery = it }, "Filter captured alerts")
+                                NothingSearchPill(notificationQuery, { notificationQuery = it }, stringResource(StringsR.string.elog_filter_alerts_ph))
                             }
                             item {
                                 Row(
@@ -535,17 +595,17 @@ fun ExecutionLogScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    NothingEyebrow("Captured alerts (${visibleNotifications.size})")
+                                    NothingEyebrow(stringResource(StringsR.string.elog_captured_alerts, visibleNotifications.size))
                                     if (onOpenFullNotificationLog != null) {
                                         NothingCompactPillButton(
-                                            text = "Full log",
+                                            text = stringResource(StringsR.string.elog_full_log),
                                             onClick = onOpenFullNotificationLog,
                                         )
                                     }
                                 }
                             }
                             if (visibleNotifications.isEmpty()) {
-                                item { Text("No notifications match this search", style = MaterialTheme.typography.bodySmall) }
+                                item { Text(stringResource(StringsR.string.elog_no_notifs_match), style = MaterialTheme.typography.bodySmall) }
                             }
                             item {
                                 Column {
@@ -569,7 +629,7 @@ fun ExecutionLogScreen(
                                             Spacer(modifier = Modifier.width(NothingSpacing.sm))
                                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                                 Text(
-                                                    text = "${appLabel(note.packageName)} - ${note.title.ifEmpty { "Notification" }}",
+                                                    text = "${appLabel(note.packageName)} - ${note.title.ifEmpty { stringResource(StringsR.string.enum_volume_notification) }}",
                                                     style = MaterialTheme.typography.titleSmall,
                                                     color = MaterialTheme.colorScheme.onSurface,
                                                     maxLines = 1,
@@ -593,7 +653,7 @@ fun ExecutionLogScreen(
                                             Spacer(modifier = Modifier.width(NothingSpacing.xs))
                                             if (onCreateRoutineFromNotification != null) {
                                                 NothingCompactPillButton(
-                                                    text = "+ Routine",
+                                                    text = stringResource(StringsR.string.elog_add_routine_chip),
                                                     onClick = { onCreateRoutineFromNotification(note.packageName) },
                                                 )
                                             }
@@ -609,8 +669,8 @@ fun ExecutionLogScreen(
                         contentAlignment = Alignment.Center,
                     ) {
                         NothingEmptyState(
-                            title = "No executions yet",
-                            description = "Modes and routines will appear here when they run",
+                            title = stringResource(StringsR.string.elog_empty_title),
+                            description = stringResource(StringsR.string.elog_empty_desc),
                             icon = ImageVector.vectorResource(R.drawable.showcase_activity),
                         )
                     }
@@ -638,11 +698,11 @@ fun ExecutionLogScreen(
                                         style = MaterialTheme.typography.displayMedium.copy(fontSize = 50.sp, lineHeight = 48.sp),
                                     )
                                     Spacer(Modifier.height(6.dp))
-                                    NothingEyebrow("${stats.totalEvents} events - $replayCount replays")
+                                    NothingEyebrow(stringResource(StringsR.string.elog_stats_summary, stats.totalEvents, replayCount))
                                 }
                                 if (stats.errorCount > 0) {
                                     NothingMicroTag(
-                                        "${stats.errorCount} failed",
+                                        stringResource(StringsR.string.elog_stats_failed, stats.errorCount),
                                         tone = NothingBadgeTone.RED,
                                         modifier = Modifier.padding(top = 6.dp),
                                     )
@@ -692,8 +752,8 @@ fun ExecutionLogScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                NothingEyebrow("${hourLabel(bucket.startMillis)}:00 WINDOW - ${bucket.total} events", Modifier.weight(1f))
-                                NothingCompactPillButton("Clear hour", {
+                                NothingEyebrow(stringResource(StringsR.string.elog_hour_window, hourLabel(bucket.startMillis), bucket.total), Modifier.weight(1f))
+                                NothingCompactPillButton(stringResource(StringsR.string.elog_clear_hour), {
                                     selectedBucketIndex = null
                                     page = 0
                                 })
@@ -718,7 +778,7 @@ fun ExecutionLogScreen(
                                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                                     ) {
                                         Text(
-                                            text = selectedModeId?.let { names[it] ?: it }?.take(16) ?: "All modes",
+                                            text = selectedModeId?.let { names[it] ?: it }?.take(16) ?: stringResource(StringsR.string.elog_all_modes),
                                             style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, fontFamily = SpaceGrotesk),
                                             color = MaterialTheme.colorScheme.onSurface,
                                             maxLines = 1,
@@ -734,7 +794,7 @@ fun ExecutionLogScreen(
                                 NothingPopover(modeMenu, { modeMenu = false }) {
                                     (listOf(null) + modeFilterOptions).forEach { id ->
                                         NothingPopoverItem(
-                                            label = id?.let { names[it] ?: it } ?: "All modes",
+                                            label = id?.let { names[it] ?: it } ?: stringResource(StringsR.string.elog_all_modes),
                                             checked = selectedModeId == id,
                                             onClick = {
                                                 selectedModeId = id
@@ -750,7 +810,7 @@ fun ExecutionLogScreen(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
                                 ActivityFilter.entries.forEach { option ->
-                                    NothingFilterChip(option.label, option == filter, {
+                                    NothingFilterChip(stringResource(option.labelRes), option == filter, {
                                         filter = option
                                         page = 0
                                     })
@@ -765,7 +825,7 @@ fun ExecutionLogScreen(
                         Column {
                             if (pageEntries.isEmpty()) {
                                 Text(
-                                    text = "No events match the active filter.",
+                                    text = stringResource(StringsR.string.elog_no_events_match),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(vertical = NothingSpacing.md),
@@ -786,8 +846,8 @@ fun ExecutionLogScreen(
                                     val today = LocalDate.now(zone)
                                     NothingEyebrow(
                                         when (day) {
-                                            today -> "Today"
-                                            today.minusDays(1) -> "Yesterday"
+                                            today -> stringResource(StringsR.string.qd_today)
+                                            today.minusDays(1) -> stringResource(StringsR.string.elog_yesterday)
                                             else -> day.toString()
                                         },
                                         Modifier.padding(vertical = 6.dp),
@@ -801,8 +861,9 @@ fun ExecutionLogScreen(
                                     } else {
                                         ""
                                     }
+                                val entryCtx = LocalContext.current
                                 NothingListRow(
-                                    title = auditKindLabel(entry.kind, entry.detail),
+                                    title = auditKindLabel(entry.kind, entry.detail, entryCtx),
                                     titleColor = if (isError) NothingColors.accent else null,
                                     subtitle =
                                         (names[entry.automationId] ?: entry.automationId) +
@@ -860,7 +921,7 @@ fun ExecutionLogScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                 ) {
                                     Text(
-                                        text = "< NEWER",
+                                        text = stringResource(StringsR.string.elog_newer),
                                         style = MaterialTheme.typography.labelSmall,
                                         color =
                                             if (safePage > 0) {
@@ -882,7 +943,7 @@ fun ExecutionLogScreen(
                                         modifier = Modifier.padding(NothingSpacing.sm),
                                     )
                                     Text(
-                                        text = "OLDER >",
+                                        text = stringResource(StringsR.string.elog_older),
                                         style = MaterialTheme.typography.labelSmall,
                                         color =
                                             if (safePage < pageCount - 1) {

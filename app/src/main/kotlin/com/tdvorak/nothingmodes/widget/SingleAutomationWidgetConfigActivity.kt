@@ -1,7 +1,9 @@
 package com.tdvorak.nothingmodes.widget
 
 import android.appwidget.AppWidgetManager
+import android.content.Context
 import android.content.Intent
+import com.tdvorak.nothingmodes.strings.AppLocales
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -30,6 +32,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.res.stringResource
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -74,6 +78,10 @@ class WidgetConfigViewModel
 @AndroidEntryPoint
 class SingleAutomationWidgetConfigActivity : ComponentActivity() {
     private var appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocales.wrapContext(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -144,7 +152,7 @@ private fun WidgetConfigScreen(
                     .padding(NothingSpacing.md),
         ) {
             Text(
-                text = "SELECT AUTOMATION",
+                text = stringResource(StringsR.string.widget_select_automation),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.primary,
                 fontFamily = SpaceMono,
@@ -153,7 +161,7 @@ private fun WidgetConfigScreen(
 
             if (items.isEmpty()) {
                 Text(
-                    text = "No automations available. Create one first.",
+                    text = stringResource(StringsR.string.widget_no_automations_config),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -224,7 +232,7 @@ private fun AutomationPickerRow(
                 )
             }
             Text(
-                text = automation.name.ifBlank { "Untitled" },
+                text = automation.name.ifBlank { stringResource(StringsR.string.notif_untitled) },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(start = NothingSpacing.md),

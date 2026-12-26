@@ -1,5 +1,6 @@
 package com.tdvorak.nothingmodes.automation.lifecycle
 
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationChannel
@@ -1184,10 +1185,10 @@ class AutomationService : Service() {
             val channel =
                 NotificationChannel(
                     CHANNEL_ID,
-                    "Running modes",
+                    getString(StringsR.string.svc_channel_modes),
                     NotificationManager.IMPORTANCE_LOW,
                 ).apply {
-                    description = "Runs a mode you started"
+                    description = getString(StringsR.string.svc_channel_modes_desc)
                 }
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
@@ -1196,8 +1197,8 @@ class AutomationService : Service() {
     private fun buildNotification(): Notification =
         NotificationCompat
             .Builder(this, CHANNEL_ID)
-            .setContentTitle("Nothing Modes")
-            .setContentText("Running a mode...")
+            .setContentTitle(getString(StringsR.string.app_name))
+            .setContentText(getString(StringsR.string.svc_running_mode))
             .setSmallIcon(R.drawable.ic_notification)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
@@ -1205,8 +1206,8 @@ class AutomationService : Service() {
     private fun buildProgressNotification(): Notification =
         NotificationCompat
             .Builder(this, CHANNEL_ID)
-            .setContentTitle("Nothing Modes")
-            .setContentText("Running a mode...")
+            .setContentTitle(getString(StringsR.string.app_name))
+            .setContentText(getString(StringsR.string.svc_running_mode))
             .setSmallIcon(R.drawable.ic_notification)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setProgress(0, 0, true)

@@ -15,6 +15,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import androidx.compose.ui.unit.dp
 import com.tdvorak.nothingmodes.ui.theme.NothingDestructiveButton
 import com.tdvorak.nothingmodes.ui.theme.NothingFonts
@@ -82,12 +84,12 @@ fun UnsavedChangesDialog(
                         horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
                     ) {
                         NothingSecondaryButton(
-                            text = "Cancel",
+                            text = stringResource(StringsR.string.action_cancel),
                             onClick = onCancel,
                             modifier = Modifier.weight(1f),
                         )
                         NothingDestructiveButton(
-                            text = "Discard",
+                            text = stringResource(StringsR.string.action_discard),
                             onClick = onDiscard,
                             modifier = Modifier.weight(1f),
                         )

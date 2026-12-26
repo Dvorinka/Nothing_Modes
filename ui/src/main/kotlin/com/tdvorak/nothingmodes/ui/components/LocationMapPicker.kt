@@ -1,5 +1,8 @@
 package com.tdvorak.nothingmodes.ui.components
 
+import androidx.compose.ui.platform.LocalResources
+import com.tdvorak.nothingmodes.strings.R as StringsR
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -69,6 +72,7 @@ fun LocationMapPicker(
     showCurrentLocation: Boolean = true,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val isDark = isSystemInDarkTheme()
     val focusManager = LocalFocusManager.current
@@ -115,7 +119,7 @@ fun LocationMapPicker(
             if (address != null) {
                 onPick(address.latitude, address.longitude)
             } else {
-                android.widget.Toast.makeText(context, "Address not found", android.widget.Toast.LENGTH_SHORT).show()
+                android.widget.Toast.makeText(context, resources.getString(StringsR.string.loc_address_not_found), android.widget.Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -192,15 +196,15 @@ fun LocationMapPicker(
             com.tdvorak.nothingmodes.ui.theme.NothingInput(
                 value = addressQuery,
                 onValueChange = { addressQuery = it },
-                label = "Search address",
-                placeholder = "Street, city, place...",
+                label = stringResource(StringsR.string.loc_search_address),
+                placeholder = stringResource(StringsR.string.loc_search_placeholder),
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
                 keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { searchAddress() }),
-                infoText = "Suggestions appear as you type — tap one, or tap the map.",
+                infoText = stringResource(StringsR.string.loc_search_info),
             )
             if (searching) {
                 androidx.compose.material3.Text(
-                    text = "Searching...",
+                    text = stringResource(StringsR.string.loc_searching),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = com.tdvorak.nothingmodes.ui.theme.NothingFonts.mono(),
@@ -251,7 +255,7 @@ fun LocationMapPicker(
             androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(com.tdvorak.nothingmodes.ui.theme.NothingSpacing.sm))
         }
         androidx.compose.material3.Text(
-            text = "Tap the map to place the point.",
+            text = stringResource(StringsR.string.loc_tap_map),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontFamily = com.tdvorak.nothingmodes.ui.theme.NothingFonts.mono(),
@@ -270,7 +274,7 @@ fun LocationMapPicker(
         if (showCurrentLocation) {
             androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(com.tdvorak.nothingmodes.ui.theme.NothingSpacing.sm))
             com.tdvorak.nothingmodes.ui.theme.NothingPillButton(
-                text = "Use current location",
+                text = stringResource(StringsR.string.loc_use_current),
                 onClick = {
                     val fine =
                         context.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) ==

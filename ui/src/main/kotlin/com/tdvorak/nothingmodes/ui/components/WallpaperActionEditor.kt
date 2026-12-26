@@ -1,5 +1,8 @@
 package com.tdvorak.nothingmodes.ui.components
 
+import androidx.compose.ui.platform.LocalResources
+import com.tdvorak.nothingmodes.strings.R as StringsR
+import androidx.compose.ui.res.stringResource
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -119,7 +122,7 @@ fun WallpaperActionEditor(
         if (thumbnail != null) {
             Image(
                 bitmap = thumbnail!!.asImageBitmap(),
-                contentDescription = "Selected wallpaper",
+                contentDescription = stringResource(StringsR.string.wp_selected_wallpaper),
                 modifier =
                     Modifier
                         .fillMaxWidth()
@@ -130,7 +133,7 @@ fun WallpaperActionEditor(
             Spacer(modifier = Modifier.height(NothingSpacing.sm))
         } else if (action.uri.isNotBlank()) {
             Text(
-                text = "Selected: ${Uri.parse(action.uri).lastPathSegment ?: action.uri}",
+                text = stringResource(StringsR.string.wp_selected_prefix, Uri.parse(action.uri).lastPathSegment ?: action.uri),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -138,14 +141,14 @@ fun WallpaperActionEditor(
         }
 
         NothingPrimaryButton(
-            text = if (action.uri.isBlank()) "Pick and crop image" else "Replace image",
+            text = stringResource(if (action.uri.isBlank()) StringsR.string.wp_pick_and_crop else StringsR.string.wp_replace_image),
             onClick = { imagePicker.launch("image/*") },
             modifier = Modifier.fillMaxWidth(),
         )
         if (action.uri.isNotBlank()) {
             Spacer(modifier = Modifier.height(NothingSpacing.sm))
             NothingSecondaryButton(
-                text = "Adjust crop",
+                text = stringResource(StringsR.string.wp_adjust_crop),
                 onClick = { cropSource = Uri.parse(action.uri) },
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -154,7 +157,7 @@ fun WallpaperActionEditor(
         val managedPrefix = Uri.fromFile(File(context.filesDir, "wallpapers")).toString()
         if (action.uri.startsWith(managedPrefix)) {
             Text(
-                text = "Cropped image saved in app storage.",
+                text = stringResource(StringsR.string.wp_cropped_saved),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -162,7 +165,7 @@ fun WallpaperActionEditor(
             NothingInput(
                 value = action.uri,
                 onValueChange = { onActionChange(action.copy(uri = it)) },
-                label = "Image URI (advanced)",
+                label = stringResource(StringsR.string.wp_image_uri),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -193,10 +196,10 @@ private fun WallpaperTargetSelector(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
-        NothingLabel(text = "Apply to")
+        NothingLabel(text = stringResource(StringsR.string.wp_apply_to))
         Spacer(modifier = Modifier.height(NothingSpacing.xs))
         Row(horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm)) {
-            listOf("home" to "Home", "lock" to "Lock", "both" to "Both").forEach { (option, label) ->
+            listOf("home" to stringResource(StringsR.string.wp_home), "lock" to stringResource(StringsR.string.wp_lock), "both" to stringResource(StringsR.string.wp_both)).forEach { (option, label) ->
                 NothingCompactPillButton(
                     text = label,
                     onClick = { onValueChange(option) },
@@ -216,6 +219,7 @@ private fun WallpaperCropDialog(
     onCrop: (Uri, String) -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val configuration = LocalConfiguration.current
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
@@ -262,18 +266,18 @@ private fun WallpaperCropDialog(
                         .navigationBarsPadding(),
             ) {
                 NothingTopBar(
-                    title = "Adjust wallpaper",
+                    title = stringResource(StringsR.string.wp_adjust_title),
                     onBack = { if (!saving) onDismiss() },
                 )
                 Column(modifier = Modifier.padding(horizontal = NothingSpacing.lg)) {
                     Text(
-                        text = "Pinch to zoom and drag to frame the wallpaper.",
+                        text = stringResource(StringsR.string.wp_pinch_hint),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Spacer(modifier = Modifier.height(NothingSpacing.xs))
                     Text(
-                        text = "Only the crop is saved. The wallpaper changes when the automation runs.",
+                        text = stringResource(StringsR.string.wp_only_crop_saved),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -346,7 +350,7 @@ private fun WallpaperCropDialog(
                             loadFailed -> {
                                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                     Text(
-                                        text = "Could not load this image",
+                                        text = stringResource(StringsR.string.wp_could_not_load),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -374,7 +378,7 @@ private fun WallpaperCropDialog(
                     horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
                 ) {
                     NothingSecondaryButton(
-                        text = "Reset",
+                        text = stringResource(StringsR.string.wp_reset),
                         onClick = {
                             zoom = 1f
                             offset = Offset.Zero
@@ -383,7 +387,7 @@ private fun WallpaperCropDialog(
                         modifier = Modifier.weight(1f),
                     )
                     NothingPrimaryButton(
-                        text = if (saving) "Saving…" else "Use crop",
+                        text = stringResource(if (saving) StringsR.string.wp_saving else StringsR.string.wp_use_crop),
                         onClick = {
                             val image = bitmap ?: return@NothingPrimaryButton
                             val crop =
@@ -407,7 +411,7 @@ private fun WallpaperCropDialog(
                                 if (stored != null) {
                                     onCrop(stored, selectedWhich)
                                 } else {
-                                    Toast.makeText(context, "Could not save crop", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, resources.getString(StringsR.string.wp_save_failed), Toast.LENGTH_SHORT).show()
                                 }
                             }
                         },

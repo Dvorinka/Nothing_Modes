@@ -12,6 +12,7 @@ import com.tdvorak.nothingmodes.engine.model.Automation
 import com.tdvorak.nothingmodes.engine.model.CapabilityIds
 import com.tdvorak.nothingmodes.engine.model.CapabilityRequirements
 import com.tdvorak.nothingmodes.engine.model.Trigger
+import com.tdvorak.nothingmodes.strings.R as StringsR
 
 /**
  * One system grant plus the enabled modes that need it — the unit the
@@ -126,64 +127,64 @@ fun permissionHealth(
     val rows =
         mutableListOf(
             PermissionHealth(
-                label = "Exact alarms",
-                detail = "Time triggers fire at the exact minute instead of being delayed by doze batching.",
+                label = context.getString(StringsR.string.perm_health_exact_alarms),
+                detail = context.getString(StringsR.string.perm_health_exact_alarms_detail),
                 granted = caps.hasExactAlarm,
                 affectedModes =
                     enabled
                         .filter { it.trigger is Trigger.Time || it.trigger is Trigger.TimeWindow || it.trigger is Trigger.Solar }
                         .map { it.name },
-                fixLabel = "Allow exact alarms",
+                fixLabel = context.getString(StringsR.string.perm_health_exact_alarms_fix),
                 fix = { ctx ->
                     openSystemSettings(ctx, appIntent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM))
                 },
             ),
             PermissionHealth(
-                label = "Write settings",
-                detail = "Brightness, screen timeout, rotation and other system-setting actions.",
+                label = context.getString(StringsR.string.perm_health_write_settings),
+                detail = context.getString(StringsR.string.perm_health_write_settings_detail),
                 granted = caps.hasWriteSettings,
                 affectedModes = affectedBy(WRITE_SETTINGS_IDS),
-                fixLabel = "Allow write settings",
+                fixLabel = context.getString(StringsR.string.perm_health_write_settings_fix),
                 fix = { ctx ->
                     openSystemSettings(ctx, appIntent(Settings.ACTION_MANAGE_WRITE_SETTINGS))
                 },
             ),
             PermissionHealth(
-                label = "Do Not Disturb",
-                detail = "Lets modes change DND and silence the phone automatically.",
+                label = context.getString(StringsR.string.perm_health_dnd),
+                detail = context.getString(StringsR.string.perm_health_dnd_detail),
                 granted = caps.hasNotificationPolicyAccess,
                 affectedModes = affectedBy(setOf(CapabilityIds.ACTION_SET_DND)),
-                fixLabel = "Open DND settings",
+                fixLabel = context.getString(StringsR.string.perm_health_dnd_fix),
                 fix = { ctx ->
                     openSystemSettings(ctx, Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
                 },
             ),
             PermissionHealth(
-                label = "Battery optimization",
-                detail = "Can reduce OEM background delays for alarms, receivers, and monitors; automations still run without it.",
+                label = context.getString(StringsR.string.perm_health_battery),
+                detail = context.getString(StringsR.string.perm_health_battery_detail),
                 granted = isIgnoringBatteryOptimizations(context),
                 affectedModes = backgroundAffectedModes,
-                fixLabel = "Exclude app",
+                fixLabel = context.getString(StringsR.string.perm_health_battery_fix),
                 fix = { ctx ->
                     openSystemSettings(ctx, appIntent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS))
                 },
                 degradedOnly = true,
             ),
             PermissionHealth(
-                label = "Post notifications",
-                detail = "Shows the keep-alive notification and output from Show notification actions. Background automations still run without it.",
+                label = context.getString(StringsR.string.perm_health_post_notifs),
+                detail = context.getString(StringsR.string.perm_health_post_notifs_detail),
                 granted = caps.hasPostNotifications,
                 affectedModes = notificationAffectedModes,
-                fixLabel = "Allow notifications",
+                fixLabel = context.getString(StringsR.string.perm_health_post_notifs_fix),
                 fix = { ctx -> openAppPermissionPage(ctx, Manifest.permission.POST_NOTIFICATIONS) },
                 degradedOnly = notificationActionModes.isEmpty(),
             ),
             PermissionHealth(
-                label = "Location",
-                detail = "Geofences need precise + background access while closed; sunrise/sunset triggers need only approximate access.",
+                label = context.getString(StringsR.string.perm_health_location),
+                detail = context.getString(StringsR.string.perm_health_location_detail),
                 granted = locationGranted,
                 affectedModes = locationAffectedModes,
-                fixLabel = "Allow location",
+                fixLabel = context.getString(StringsR.string.perm_health_location_fix),
                 fix = { ctx ->
                     openAppPermissionPage(
                         ctx,
@@ -198,31 +199,31 @@ fun permissionHealth(
                 },
             ),
             PermissionHealth(
-                label = "Usage access",
-                detail = "App-opened triggers and app-state conditions. Also lets Ultra Dim pause itself in secure apps such as Google Play.",
+                label = context.getString(StringsR.string.perm_health_usage),
+                detail = context.getString(StringsR.string.perm_health_usage_detail),
                 granted = caps.hasUsageAccess,
                 affectedModes = affectedBy(USAGE_ACCESS_IDS),
-                fixLabel = "Grant usage access",
+                fixLabel = context.getString(StringsR.string.perm_health_usage_fix),
                 fix = { ctx ->
                     openSystemSettings(ctx, Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
                 },
             ),
             PermissionHealth(
-                label = "Display over other apps",
-                detail = "Required for Ultra Dim when the trusted accessibility host is unavailable. Ultra Dim now hides itself in secure apps when usage access is granted.",
+                label = context.getString(StringsR.string.perm_health_overlay),
+                detail = context.getString(StringsR.string.perm_health_overlay_detail),
                 granted = caps.hasOverlayPermission || UltraDimController.accessibilityServiceEnabled(context),
                 affectedModes = affectedBy(setOf(CapabilityIds.ACTION_SET_ULTRA_DIM)),
-                fixLabel = "Allow display over apps",
+                fixLabel = context.getString(StringsR.string.perm_health_overlay_fix),
                 fix = { ctx ->
                     openSystemSettings(ctx, appIntent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))
                 },
             ),
             PermissionHealth(
-                label = "Notification listener",
-                detail = "Notification triggers, media-session triggers and Clear notifications.",
+                label = context.getString(StringsR.string.perm_health_notif_listener),
+                detail = context.getString(StringsR.string.perm_health_notif_listener_detail),
                 granted = caps.hasNotificationListenerAccess,
                 affectedModes = affectedBy(NOTIFICATION_LISTENER_IDS),
-                fixLabel = "Grant notification access",
+                fixLabel = context.getString(StringsR.string.perm_health_notif_listener_fix),
                 fix = { ctx ->
                     openSystemSettings(ctx, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                 },
@@ -234,11 +235,11 @@ fun permissionHealth(
     if (UltraDimController.serviceDeclared(context)) {
         rows +=
             PermissionHealth(
-                label = "Accessibility service",
-                detail = "Optional trusted host for ultra dim. It keeps full intensity available in secure apps; the fallback is capped near 80% and uses secure-app auto-pause instead.",
+                label = context.getString(StringsR.string.perm_health_a11y),
+                detail = context.getString(StringsR.string.perm_health_a11y_detail),
                 granted = UltraDimController.accessibilityServiceEnabled(context),
                 affectedModes = affectedBy(setOf(CapabilityIds.ACTION_SET_ULTRA_DIM)),
-                fixLabel = "Enable service",
+                fixLabel = context.getString(StringsR.string.perm_health_a11y_fix),
                 fix = { ctx ->
                     openSystemSettings(ctx, UltraDimController.accessibilitySettingsIntent())
                 },

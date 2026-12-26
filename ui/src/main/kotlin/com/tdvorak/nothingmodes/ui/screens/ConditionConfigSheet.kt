@@ -1,5 +1,7 @@
 package com.tdvorak.nothingmodes.ui.screens
 
+import android.content.Context
+import com.tdvorak.nothingmodes.capabilities.localizedRingerMode
 import com.tdvorak.nothingmodes.ui.theme.SpaceGrotesk
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,7 +26,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import com.tdvorak.nothingmodes.engine.model.CallState
 import com.tdvorak.nothingmodes.engine.model.ChargerSource
 import com.tdvorak.nothingmodes.engine.model.CmpOp
@@ -42,6 +47,7 @@ import com.tdvorak.nothingmodes.ui.theme.NothingRadio
 import com.tdvorak.nothingmodes.ui.theme.NothingShapes
 import com.tdvorak.nothingmodes.ui.theme.NothingSpacing
 import com.tdvorak.nothingmodes.ui.theme.NothingToggle
+import com.tdvorak.nothingmodes.ui.theme.NothingTypedSelector
 import com.tdvorak.nothingmodes.engine.runtime.AutomationStore
 import com.tdvorak.nothingmodes.ui.util.booleanStateLabel
 import com.tdvorak.nothingmodes.ui.util.numericStateLabel
@@ -69,6 +75,7 @@ fun ConditionConfigSheet(
 ) {
     var current by remember(condition) { mutableStateOf(condition) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val context = LocalContext.current
     val units = rememberUnits()
 
     ModalBottomSheet(
@@ -90,13 +97,13 @@ fun ConditionConfigSheet(
                     .verticalScroll(rememberScrollState()),
         ) {
             Text(
-                text = conditionTitle(condition),
+                text = conditionTitle(context, condition),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
                 fontFamily = SpaceGrotesk,
             )
             Text(
-                text = conditionTypeDescription(condition),
+                text = localizedConditionTypeDescription(context, condition),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = NothingFonts.mono(),
@@ -148,41 +155,40 @@ fun ConditionConfigSheet(
 
                 is Condition.DarkModeActive ->
                     BooleanConditionContent(
-                        label = "Dark mode active",
+                        label = stringResource(StringsR.string.cond_cfg_dark_active),
                         checked = c.active,
                         onChange = { current = c.copy(active = it) },
                     )
 
                 is Condition.PowerSaving ->
                     BooleanConditionContent(
-                        label = "Power saving on",
+                        label = stringResource(StringsR.string.cond_cfg_power_saving_on),
                         checked = c.on,
                         onChange = { current = c.copy(on = it) },
                     )
 
                 is Condition.MediaPlaying ->
                     BooleanConditionContent(
-                        label = "Media playing",
+                        label = stringResource(StringsR.string.cond_cfg_media_playing),
                         checked = c.playing,
                         onChange = { current = c.copy(playing = it) },
                     )
 
                 is Condition.OrientationIs ->
-                    NothingEnumSelector(
-                        label = "Orientation",
-                        value = c.orientation.name.lowercase().replaceFirstChar { it.titlecase() },
-                        options = listOf("Portrait", "Landscape"),
-                        onSelect = {
-                            current =
-                                c.copy(
-                                    orientation =
-                                        if (it == "Landscape") {
-                                            DeviceOrientation.LANDSCAPE
-                                        } else {
-                                            DeviceOrientation.PORTRAIT
-                                        },
-                                )
+                    NothingTypedSelector(
+                        label = stringResource(StringsR.string.cfg_orientation),
+                        selected = c.orientation,
+                        options = listOf(DeviceOrientation.PORTRAIT, DeviceOrientation.LANDSCAPE),
+                        optionLabel = {
+                            stringResource(
+                                if (it == DeviceOrientation.LANDSCAPE) {
+                                    StringsR.string.cfg_landscape
+                                } else {
+                                    StringsR.string.cond_cfg_portrait
+                                },
+                            )
                         },
+                        onSelect = { current = c.copy(orientation = it) },
                         modifier = Modifier.fillMaxWidth(),
                     )
 
@@ -194,21 +200,21 @@ fun ConditionConfigSheet(
 
                 is Condition.AirplaneModeOn ->
                     BooleanConditionContent(
-                        label = "Airplane mode on",
+                        label = stringResource(StringsR.string.cond_cfg_airplane_on),
                         checked = c.on,
                         onChange = { current = c.copy(on = it) },
                     )
 
                 is Condition.NfcEnabled ->
                     BooleanConditionContent(
-                        label = "NFC enabled",
+                        label = stringResource(StringsR.string.cond_cfg_nfc_enabled),
                         checked = c.enabled,
                         onChange = { current = c.copy(enabled = it) },
                     )
 
                 is Condition.LocationEnabled ->
                     BooleanConditionContent(
-                        label = "Location enabled",
+                        label = stringResource(StringsR.string.cond_cfg_location_enabled),
                         checked = c.enabled,
                         onChange = { current = c.copy(enabled = it) },
                     )
@@ -239,28 +245,28 @@ fun ConditionConfigSheet(
 
                 is Condition.HeadphonesConnected ->
                     BooleanConditionContent(
-                        label = "Connected",
+                        label = stringResource(StringsR.string.state_connected),
                         checked = c.connected,
                         onChange = { current = c.copy(connected = it) },
                     )
 
                 is Condition.DataSaverOn ->
                     BooleanConditionContent(
-                        label = "Data saver on",
+                        label = stringResource(StringsR.string.cond_cfg_data_saver_on),
                         checked = c.on,
                         onChange = { current = c.copy(on = it) },
                     )
 
                 is Condition.AutoSyncOn ->
                     BooleanConditionContent(
-                        label = "Auto-sync on",
+                        label = stringResource(StringsR.string.cond_cfg_auto_sync_on),
                         checked = c.on,
                         onChange = { current = c.copy(on = it) },
                     )
 
                 is Condition.AutoRotateOn ->
                     BooleanConditionContent(
-                        label = "Auto-rotate on",
+                        label = stringResource(StringsR.string.cond_cfg_auto_rotate_on),
                         checked = c.on,
                         onChange = { current = c.copy(on = it) },
                     )
@@ -324,46 +330,43 @@ fun ConditionConfigSheet(
                         NothingInput(
                             value = c.name,
                             onValueChange = { current = c.copy(name = it) },
-                            label = "Variable name",
+                            label = stringResource(StringsR.string.cfg_variable_name),
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Spacer(modifier = Modifier.height(NothingSpacing.sm))
-                        NothingEnumSelector(
-                            label = "Operator",
-                            value = cmpOpLabel(c.op),
-                            options = CmpOp.entries.map { cmpOpLabel(it) },
-                            onSelect = { label ->
-                                CmpOp.entries.firstOrNull { cmpOpLabel(it) == label }?.let {
-                                    current = c.copy(op = it)
-                                }
-                            },
+                        NothingTypedSelector(
+                            label = stringResource(StringsR.string.cond_cfg_operator),
+                            selected = c.op,
+                            options = CmpOp.entries,
+                            optionLabel = { localizedEnumLabel(context, it) },
+                            onSelect = { current = c.copy(op = it) },
                         )
                         Spacer(modifier = Modifier.height(NothingSpacing.sm))
                         NothingInput(
                             value = c.expected,
                             onValueChange = { current = c.copy(expected = it) },
-                            label = "Expected value",
+                            label = stringResource(StringsR.string.cond_cfg_expected_value),
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
 
                 is Condition.NetworkMetered ->
                     BooleanConditionContent(
-                        label = "Active network is metered",
+                        label = stringResource(StringsR.string.cond_cfg_metered),
                         checked = c.metered,
                         onChange = { current = c.copy(metered = it) },
                     )
 
                 is Condition.BooleanState ->
                     BooleanConditionContent(
-                        label = booleanStateLabel(c.key),
+                        label = booleanStateLabel(c.key, context),
                         checked = c.on,
                         onChange = { current = c.copy(on = it) },
                     )
 
                 else -> {
                     Text(
-                        text = conditionDescription(current, units),
+                        text = localizedConditionDescription(context, current, units),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontFamily = NothingFonts.mono(),
@@ -372,9 +375,9 @@ fun ConditionConfigSheet(
             }
 
             NothingBottomActionBar(
-                primaryText = "Done",
+                primaryText = stringResource(StringsR.string.action_done),
                 onPrimaryClick = { onDone(current) },
-                secondaryText = "Cancel",
+                secondaryText = stringResource(StringsR.string.action_cancel),
                 onSecondaryClick = onDismiss,
                 containerColor = MaterialTheme.colorScheme.surface,
             )
@@ -382,56 +385,66 @@ fun ConditionConfigSheet(
     }
 }
 
-internal fun cmpOpLabel(op: CmpOp): String =
-    when (op) {
-        CmpOp.EQ -> "Equals"
-        CmpOp.NEQ -> "Not equal"
-        CmpOp.GT -> "Above"
-        CmpOp.LT -> "Below"
-        CmpOp.GTE -> "At least"
-        CmpOp.LTE -> "At most"
-        CmpOp.CONTAINS -> "Contains"
+internal fun cmpOpLabel(
+    op: CmpOp,
+    context: Context? = null,
+): String =
+    if (context != null) {
+        localizedEnumLabel(context, op)
+    } else {
+        when (op) {
+            CmpOp.EQ -> "Equals"
+            CmpOp.NEQ -> "Not equal"
+            CmpOp.GT -> "Above"
+            CmpOp.LT -> "Below"
+            CmpOp.GTE -> "At least"
+            CmpOp.LTE -> "At most"
+            CmpOp.CONTAINS -> "Contains"
+        }
     }
 
-private fun conditionTitle(condition: Condition): String =
+private fun conditionTitle(
+    context: Context,
+    condition: Condition,
+): String =
     when (condition) {
-        is Condition.BatteryLevel -> "Battery level"
-        is Condition.Charging -> "Charging status"
-        is Condition.ScreenStateCondition -> "Screen state"
-        is Condition.WifiConnected -> "Wi-Fi"
-        is Condition.BluetoothConnected -> "Bluetooth"
-        is Condition.TimeWindow -> "Time period"
-        is Condition.DayOfWeekCondition -> "Day of week"
-        is Condition.AppInForeground -> "App in foreground"
-        is Condition.CurrentModeActive -> "Mode active"
-        is Condition.DarkModeActive -> "Dark mode"
-        is Condition.PowerSaving -> "Power saving"
-        is Condition.MediaPlaying -> "Media playing"
-        is Condition.OrientationIs -> "Orientation"
-        is Condition.RingerMode -> "Ringer mode"
-        is Condition.AirplaneModeOn -> "Airplane mode"
-        is Condition.NfcEnabled -> "NFC"
-        is Condition.LocationEnabled -> "Location services"
-        is Condition.CallStateCondition -> "Call state"
-        is Condition.AlarmRinging -> "Alarm ringing"
-        is Condition.ScreenTime -> "Screen time"
-        is Condition.HeadphonesConnected -> "Headphones"
-        is Condition.DataSaverOn -> "Data saver"
-        is Condition.AutoSyncOn -> "Auto-sync"
-        is Condition.AutoRotateOn -> "Auto-rotate"
-        is Condition.VolumeLevel -> "Volume level"
-        is Condition.ScreenOffFor -> "Screen off for"
-        is Condition.ChargingSource -> "Charging source"
-        is Condition.BatteryTemp -> "Battery temperature"
-        is Condition.ThermalLevel -> "Thermal status"
-        is Condition.BooleanState -> booleanStateLabel(condition.key)
-        is Condition.NumericState -> numericStateLabel(condition.key)
-        is Condition.AtLocation -> "At location"
-        is Condition.EventActive -> "Calendar event active"
-        is Condition.NotificationPresent -> "Notification present"
-        is Condition.VariableCompare -> "Variable check"
-        is Condition.NetworkMetered -> "Metered network"
-        else -> "Condition"
+        is Condition.BatteryLevel -> context.getString(StringsR.string.cond_title_battery)
+        is Condition.Charging -> context.getString(StringsR.string.cond_title_charging)
+        is Condition.ScreenStateCondition -> context.getString(StringsR.string.cond_title_screen_state)
+        is Condition.WifiConnected -> context.getString(StringsR.string.cond_title_wifi)
+        is Condition.BluetoothConnected -> context.getString(StringsR.string.cond_title_bt)
+        is Condition.TimeWindow -> context.getString(StringsR.string.cond_title_time_period)
+        is Condition.DayOfWeekCondition -> context.getString(StringsR.string.cond_title_day_of_week)
+        is Condition.AppInForeground -> context.getString(StringsR.string.cond_title_app_fg)
+        is Condition.CurrentModeActive -> context.getString(StringsR.string.cond_title_mode_active)
+        is Condition.DarkModeActive -> context.getString(StringsR.string.cond_title_dark_mode)
+        is Condition.PowerSaving -> context.getString(StringsR.string.cond_title_power_saving)
+        is Condition.MediaPlaying -> context.getString(StringsR.string.cond_title_media_playing)
+        is Condition.OrientationIs -> context.getString(StringsR.string.cond_title_orientation)
+        is Condition.RingerMode -> context.getString(StringsR.string.cond_title_ringer)
+        is Condition.AirplaneModeOn -> context.getString(StringsR.string.cond_title_airplane)
+        is Condition.NfcEnabled -> context.getString(StringsR.string.cond_title_nfc)
+        is Condition.LocationEnabled -> context.getString(StringsR.string.cond_title_location)
+        is Condition.CallStateCondition -> context.getString(StringsR.string.cond_title_call_state)
+        is Condition.AlarmRinging -> context.getString(StringsR.string.cond_title_alarm_ringing)
+        is Condition.ScreenTime -> context.getString(StringsR.string.cond_title_screen_time)
+        is Condition.HeadphonesConnected -> context.getString(StringsR.string.cond_title_headphones)
+        is Condition.DataSaverOn -> context.getString(StringsR.string.cond_title_data_saver)
+        is Condition.AutoSyncOn -> context.getString(StringsR.string.cond_title_auto_sync)
+        is Condition.AutoRotateOn -> context.getString(StringsR.string.cond_title_auto_rotate)
+        is Condition.VolumeLevel -> context.getString(StringsR.string.cond_title_volume)
+        is Condition.ScreenOffFor -> context.getString(StringsR.string.cond_title_screen_off_for)
+        is Condition.ChargingSource -> context.getString(StringsR.string.cond_title_charging_source)
+        is Condition.BatteryTemp -> context.getString(StringsR.string.cond_title_battery_temp)
+        is Condition.ThermalLevel -> context.getString(StringsR.string.cond_title_thermal)
+        is Condition.BooleanState -> booleanStateLabel(condition.key, context)
+        is Condition.NumericState -> numericStateLabel(condition.key, context)
+        is Condition.AtLocation -> context.getString(StringsR.string.cond_title_at_location)
+        is Condition.EventActive -> context.getString(StringsR.string.cond_title_event_active)
+        is Condition.NotificationPresent -> context.getString(StringsR.string.cond_title_notif_present)
+        is Condition.VariableCompare -> context.getString(StringsR.string.cond_title_var_check)
+        is Condition.NetworkMetered -> context.getString(StringsR.string.cond_title_metered)
+        else -> context.getString(StringsR.string.cond_title_fallback)
     }
 
 @Composable
@@ -443,7 +456,7 @@ private fun BatteryLevelSheetContent(
         NothingInput(
             value = condition.level.toString(),
             onValueChange = { onChange(condition.copy(level = it.toIntOrNull() ?: condition.level)) },
-            label = "Level (%)",
+            label = stringResource(StringsR.string.cond_cfg_level_pct),
             modifier = Modifier.fillMaxWidth(),
         )
 
@@ -451,12 +464,12 @@ private fun BatteryLevelSheetContent(
 
         val belowSelected = condition.op == CmpOp.LT
         RadioOption(
-            text = "Below",
+            text = stringResource(StringsR.string.cond_cfg_below),
             selected = belowSelected,
             onClick = { onChange(condition.copy(op = CmpOp.LT)) },
         )
         RadioOption(
-            text = "Equal to or above",
+            text = stringResource(StringsR.string.cond_cfg_gte),
             selected = !belowSelected,
             onClick = { onChange(condition.copy(op = CmpOp.GTE)) },
         )
@@ -470,12 +483,12 @@ private fun ChargingSheetContent(
 ) {
     Column {
         RadioOption(
-            text = "Charging",
+            text = stringResource(StringsR.string.cond_cfg_charging),
             selected = condition.isCharging,
             onClick = { onChange(condition.copy(isCharging = true)) },
         )
         RadioOption(
-            text = "Not charging",
+            text = stringResource(StringsR.string.cond_cfg_not_charging),
             selected = !condition.isCharging,
             onClick = { onChange(condition.copy(isCharging = false)) },
         )
@@ -489,12 +502,12 @@ private fun ScreenStateSheetContent(
 ) {
     Column {
         RadioOption(
-            text = "On",
+            text = stringResource(StringsR.string.state_on),
             selected = condition.state == ScreenState.ON,
             onClick = { onChange(condition.copy(state = ScreenState.ON)) },
         )
         RadioOption(
-            text = "Off",
+            text = stringResource(StringsR.string.state_off),
             selected = condition.state == ScreenState.OFF,
             onClick = { onChange(condition.copy(state = ScreenState.OFF)) },
         )
@@ -509,8 +522,8 @@ private fun SsidSheetContent(
     NothingInput(
         value = ssid,
         onValueChange = onChange,
-        label = "SSID (blank = any)",
-        infoText = "The Wi-Fi network name, exactly as it appears in the system Wi-Fi list. Leave blank to match any connected network.",
+        label = stringResource(StringsR.string.cond_cfg_ssid_any),
+        infoText = stringResource(StringsR.string.cond_cfg_ssid_info),
         modifier = Modifier.fillMaxWidth(),
     )
 }
@@ -520,6 +533,7 @@ private fun DeviceNameSheetContent(
     name: String,
     onChange: (String) -> Unit,
 ) {
+    val context = LocalContext.current
     var showDevicePicker by remember { mutableStateOf(false) }
     Column {
         com.tdvorak.nothingmodes.ui.components.PermissionGate(
@@ -528,19 +542,20 @@ private fun DeviceNameSheetContent(
                     android.Manifest.permission.BLUETOOTH_CONNECT,
                     android.Manifest.permission.BLUETOOTH_SCAN,
                 ),
-            rationale = "Listing your paired Bluetooth devices needs the nearby-devices permission.",
+            rationale = stringResource(StringsR.string.cfg_nearby_rationale),
             disclosure =
                 com.tdvorak.nothingmodes.ui.components.combinedDisclosure(
                     listOf(
                         android.Manifest.permission.BLUETOOTH_CONNECT,
                         android.Manifest.permission.BLUETOOTH_SCAN,
                     ),
+                    context,
                 ),
-            disclosureTitle = "Nearby devices",
+            disclosureTitle = stringResource(StringsR.string.cfg_nearby_devices),
             modifier = Modifier.fillMaxWidth(),
         ) {
             com.tdvorak.nothingmodes.ui.theme.NothingPillButton(
-                text = "Pick paired device",
+                text = stringResource(StringsR.string.cfg_pick_paired_device),
                 onClick = { showDevicePicker = true },
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -549,8 +564,8 @@ private fun DeviceNameSheetContent(
         NothingInput(
             value = name,
             onValueChange = onChange,
-            label = "Device name (blank = any)",
-            infoText = "The Bluetooth device's broadcast name — e.g. the name your earbuds or car stereo report. Blank matches any connected device.",
+            label = stringResource(StringsR.string.cond_cfg_device_name_any),
+            infoText = stringResource(StringsR.string.cond_cfg_bt_name_info),
             modifier = Modifier.fillMaxWidth(),
         )
     }
@@ -572,7 +587,7 @@ private fun PackageSheetContent(
 ) {
     Column {
         Text(
-            text = "The app to watch. Pick it — package names are handled for you.",
+            text = stringResource(StringsR.string.cond_cfg_pkg_watch_help),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontFamily = NothingFonts.mono(),
@@ -604,7 +619,7 @@ private fun ModeIdSheetContent(
 
     Column {
         Text(
-            text = "True while the chosen mode is active — useful for modes that should not overlap.",
+            text = stringResource(StringsR.string.cond_cfg_mode_active_help),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontFamily = NothingFonts.mono(),
@@ -612,9 +627,11 @@ private fun ModeIdSheetContent(
         )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
         if (modes.isNotEmpty()) {
+            val selectedPair = modes.firstOrNull { it.first == modeId }
+            val chooseText = stringResource(StringsR.string.cond_cfg_choose)
             NothingEnumSelector(
-                label = "Mode",
-                value = modes.firstOrNull { it.first == modeId }?.let { "${it.second} (${it.first})" } ?: "Choose…",
+                label = stringResource(StringsR.string.cond_cfg_mode_label),
+                value = selectedPair?.let { "${it.second} (${it.first})" } ?: chooseText,
                 options = modes.map { "${it.second} (${it.first})" },
                 onSelect = { selected ->
                     modes.firstOrNull { "${it.second} (${it.first})" == selected }?.let { onChange(it.first) }
@@ -625,8 +642,8 @@ private fun ModeIdSheetContent(
             NothingInput(
                 value = modeId,
                 onValueChange = onChange,
-                label = "Mode ID",
-                infoText = "The mode's ID, from its detail page.",
+                label = stringResource(StringsR.string.cond_cfg_mode_id),
+                infoText = stringResource(StringsR.string.cond_cfg_mode_id_info),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -644,13 +661,13 @@ private fun TimeWindowSheetContent(
             horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
         ) {
             com.tdvorak.nothingmodes.ui.components.NothingTimeField(
-                label = "Starts",
+                label = stringResource(StringsR.string.cond_cfg_starts),
                 value = condition.startLocal,
                 onValueChange = { onChange(condition.copy(startLocal = it)) },
                 modifier = Modifier.weight(1f),
             )
             com.tdvorak.nothingmodes.ui.components.NothingTimeField(
-                label = "Ends",
+                label = stringResource(StringsR.string.cond_cfg_ends),
                 value = condition.endLocal,
                 onValueChange = { onChange(condition.copy(endLocal = it)) },
                 modifier = Modifier.weight(1f),
@@ -740,10 +757,11 @@ private fun RingerModeSheetContent(
     mode: String,
     onChange: (String) -> Unit,
 ) {
+    val context = LocalContext.current
     val modes = listOf("silent", "vibrate", "normal")
     modes.forEach { m ->
         RadioOption(
-            text = m.replaceFirstChar { it.uppercase() },
+            text = localizedRingerMode(context, m),
             selected = mode == m,
             onClick = { onChange(m) },
         )
@@ -755,9 +773,10 @@ private fun CallStateSheetContent(
     state: CallState,
     onChange: (CallState) -> Unit,
 ) {
+    val context = LocalContext.current
     CallState.entries.forEach { s ->
         RadioOption(
-            text = s.name.enumLabel(),
+            text = localizedEnumLabel(context, s),
             selected = state == s,
             onClick = { onChange(s) },
         )
@@ -772,7 +791,7 @@ private fun AlarmRingingSheetContent(
     // ponytail: Alarm title matching is not yet wired to a live alarm provider.
     //          This input is stored for when the broadcast receiver is added.
     Text(
-        text = "Match alarm title (optional)",
+        text = stringResource(StringsR.string.cond_cfg_match_alarm_title),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         fontFamily = NothingFonts.mono(),
@@ -782,9 +801,9 @@ private fun AlarmRingingSheetContent(
     NothingInput(
         value = titleMatch,
         onValueChange = onChange,
-        label = "Title contains",
-        placeholder = "Leave blank for any alarm",
-        infoText = "Only alarms whose title contains this text match — e.g. 'Wake up' skips timers. Blank matches every alarm.",
+        label = stringResource(StringsR.string.cond_cfg_title_contains),
+        placeholder = stringResource(StringsR.string.cond_cfg_alarm_ph),
+        infoText = stringResource(StringsR.string.cond_cfg_alarm_info),
         modifier = Modifier.fillMaxWidth(),
     )
 }
@@ -796,16 +815,17 @@ private fun VolumeLevelSheetContent(
 ) {
     Column {
         Text(
-            text = "Volume is tracked per channel — pick which one to check.",
+            text = stringResource(StringsR.string.cond_cfg_volume_hint),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontFamily = NothingFonts.mono(),
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(modifier = Modifier.height(NothingSpacing.xs))
+        val context = LocalContext.current
         VolumeStream.entries.forEach { stream ->
             RadioOption(
-                text = stream.name.enumLabel(),
+                text = localizedEnumLabel(context, stream),
                 selected = condition.stream == stream,
                 onClick = { onChange(condition.copy(stream = stream)) },
             )
@@ -818,7 +838,7 @@ private fun VolumeLevelSheetContent(
         )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
         Text(
-            text = "Operator",
+            text = stringResource(StringsR.string.cond_cfg_operator),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontFamily = NothingFonts.mono(),
@@ -826,7 +846,7 @@ private fun VolumeLevelSheetContent(
         )
         CmpOp.entries.forEach { op ->
             RadioOption(
-                text = cmpOpLabel(op),
+                text = cmpOpLabel(op, context),
                 selected = condition.op == op,
                 onClick = { onChange(condition.copy(op = op)) },
             )
@@ -839,17 +859,18 @@ private fun ScreenOffForSheetContent(
     condition: Condition.ScreenOffFor,
     onChange: (Condition.ScreenOffFor) -> Unit,
 ) {
+    val context = LocalContext.current
     Column {
         NothingInput(
             value = condition.minutes.toString(),
             onValueChange = { onChange(condition.copy(minutes = it.toIntOrNull() ?: condition.minutes)) },
-            label = "Minutes",
-            infoText = "How long the screen must stay off before the condition holds. Pairs with the operator below.",
+            label = stringResource(StringsR.string.cond_cfg_minutes),
+            infoText = stringResource(StringsR.string.cond_cfg_screen_off_info),
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
         Text(
-            text = "Operator",
+            text = stringResource(StringsR.string.cond_cfg_operator),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontFamily = NothingFonts.mono(),
@@ -857,7 +878,7 @@ private fun ScreenOffForSheetContent(
         )
         CmpOp.entries.forEach { op ->
             RadioOption(
-                text = cmpOpLabel(op),
+                text = cmpOpLabel(op, context),
                 selected = condition.op == op,
                 onClick = { onChange(condition.copy(op = op)) },
             )
@@ -870,6 +891,7 @@ private fun ChargingSourceSheetContent(
     source: ChargerSource,
     onChange: (ChargerSource) -> Unit,
 ) {
+    val context = LocalContext.current
     ChargerSource.entries.forEach { s ->
         Row(
             modifier =
@@ -883,13 +905,13 @@ private fun ChargingSourceSheetContent(
             NothingRadio(selected = source == s, onClick = { onChange(s) })
             Column {
                 Text(
-                    text = s.name.enumLabel(),
+                    text = localizedEnumLabel(context, s),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     fontFamily = NothingFonts.mono(),
                 )
                 Text(
-                    text = chargerSourceDescription(s),
+                    text = localizedChargerSourceDescription(context, s),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = NothingFonts.mono(),
@@ -904,6 +926,7 @@ private fun BatteryTempSheetContent(
     condition: Condition.BatteryTemp,
     onChange: (Condition.BatteryTemp) -> Unit,
 ) {
+    val context = LocalContext.current
     val units = rememberUnits()
     Column {
         NothingInput(
@@ -912,17 +935,12 @@ private fun BatteryTempSheetContent(
                 onChange(condition.copy(celsius = units.inputToCelsius(it) ?: condition.celsius))
             },
             label = units.tempUnit,
-            infoText =
-                if (units.fahrenheit) {
-                    "Battery temperature threshold. Above ~104 °F the battery is getting hot; below ~41 °F charging slows down."
-                } else {
-                    "Battery temperature threshold. Above ~40 °C the battery is getting hot; below ~5 °C charging slows down."
-                },
+            infoText = stringResource(if (units.fahrenheit) StringsR.string.cond_cfg_temp_info_f else StringsR.string.cond_cfg_temp_info_c),
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
         Text(
-            text = "Operator",
+            text = stringResource(StringsR.string.cond_cfg_operator),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontFamily = NothingFonts.mono(),
@@ -930,7 +948,7 @@ private fun BatteryTempSheetContent(
         )
         CmpOp.entries.forEach { op ->
             RadioOption(
-                text = cmpOpLabel(op),
+                text = cmpOpLabel(op, context),
                 selected = condition.op == op,
                 onClick = { onChange(condition.copy(op = op)) },
             )
@@ -943,17 +961,18 @@ private fun ThermalLevelSheetContent(
     condition: Condition.ThermalLevel,
     onChange: (Condition.ThermalLevel) -> Unit,
 ) {
+    val context = LocalContext.current
     Column {
         NothingInput(
             value = condition.level.toString(),
             onValueChange = { onChange(condition.copy(level = it.toIntOrNull() ?: condition.level)) },
-            label = "Level (0 none .. 6 shutdown)",
-            infoText = "Android thermal level: 0 = cool, 3 = heavy load, 4+ = the system is throttling to cool down.",
+            label = stringResource(StringsR.string.cond_cfg_level_thermal),
+            infoText = stringResource(StringsR.string.cond_cfg_thermal_info),
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
         Text(
-            text = "Operator",
+            text = stringResource(StringsR.string.cond_cfg_operator),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontFamily = NothingFonts.mono(),
@@ -961,7 +980,7 @@ private fun ThermalLevelSheetContent(
         )
         CmpOp.entries.forEach { op ->
             RadioOption(
-                text = cmpOpLabel(op),
+                text = cmpOpLabel(op, context),
                 selected = condition.op == op,
                 onClick = { onChange(condition.copy(op = op)) },
             )
@@ -974,17 +993,14 @@ private fun NumericStateSheetContent(
     condition: Condition.NumericState,
     onChange: (Condition.NumericState) -> Unit,
 ) {
-    val opLabels = remember { CmpOp.entries.map { cmpOpLabel(it) } }
+    val context = LocalContext.current
     Column {
-        NothingEnumSelector(
-            label = "Operator",
-            value = cmpOpLabel(condition.op),
-            options = opLabels,
-            onSelect = { label ->
-                CmpOp.entries.getOrNull(opLabels.indexOf(label))?.let {
-                    onChange(condition.copy(op = it))
-                }
-            },
+        NothingTypedSelector(
+            label = stringResource(StringsR.string.cond_cfg_operator),
+            selected = condition.op,
+            options = CmpOp.entries,
+            optionLabel = { localizedEnumLabel(context, it) },
+            onSelect = { onChange(condition.copy(op = it)) },
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
@@ -993,8 +1009,8 @@ private fun NumericStateSheetContent(
             onValueChange = { text ->
                 text.toDoubleOrNull()?.let { onChange(condition.copy(value = it)) }
             },
-            label = "Value",
-            infoText = "The number this device value is compared against, using the operator above.",
+            label = stringResource(StringsR.string.cond_cfg_value),
+            infoText = stringResource(StringsR.string.cond_cfg_numeric_info),
             modifier = Modifier.fillMaxWidth(),
         )
     }
@@ -1005,6 +1021,7 @@ private fun AtLocationSheetContent(
     condition: Condition.AtLocation,
     onChange: (Condition.AtLocation) -> Unit,
 ) {
+    val context = LocalContext.current
     val units = rememberUnits()
     Column {
         com.tdvorak.nothingmodes.ui.components.PermissionGate(
@@ -1013,12 +1030,13 @@ private fun AtLocationSheetContent(
                     android.Manifest.permission.ACCESS_FINE_LOCATION,
                     android.Manifest.permission.ACCESS_COARSE_LOCATION,
                 ),
-            rationale = "Checking your location against this area needs location access.",
+            rationale = stringResource(StringsR.string.cond_cfg_loc_rationale),
             disclosure =
                 com.tdvorak.nothingmodes.ui.components.permissionDisclosure(
                     android.Manifest.permission.ACCESS_FINE_LOCATION,
+                    context,
                 ).body,
-            disclosureTitle = "Location",
+            disclosureTitle = stringResource(StringsR.string.settings_perm_location),
             modifier = Modifier.fillMaxWidth(),
         ) {
             com.tdvorak.nothingmodes.ui.components.LocationMapPicker(
@@ -1031,7 +1049,7 @@ private fun AtLocationSheetContent(
         }
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
         Text(
-            text = "Tap the map to place the point. Radius ${units.formatDistance(condition.radiusM)} around it.",
+            text = stringResource(StringsR.string.cond_cfg_map_tap_radius, units.formatDistance(condition.radiusM)),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontFamily = NothingFonts.mono(),
@@ -1043,15 +1061,8 @@ private fun AtLocationSheetContent(
             onValueChange = { text ->
                 units.inputToDistance(text)?.let { onChange(condition.copy(radiusM = it)) }
             },
-            label = "Radius (${units.distanceUnit})",
-            infoText =
-                if (units.miles) {
-                    "How far from the point counts as \"at location\". Below ~150 ft GPS " +
-                        "jitter can flip the condition in and out — use 300 ft or more."
-                } else {
-                    "How far from the point counts as \"at location\". Below ~50 m GPS " +
-                        "jitter can flip the condition in and out — use 100 m or more."
-                },
+            label = stringResource(StringsR.string.cond_cfg_radius_unit, units.distanceUnit),
+            infoText = stringResource(if (units.miles) StringsR.string.cond_cfg_radius_info_ft else StringsR.string.cond_cfg_radius_info_m),
             modifier = Modifier.fillMaxWidth(),
         )
     }
@@ -1065,8 +1076,8 @@ private fun EventActiveSheetContent(
     NothingInput(
         value = condition.titleMatch,
         onValueChange = { onChange(condition.copy(titleMatch = it)) },
-        label = "Title contains",
-        infoText = "Matches when a calendar event title contains this text, case-insensitive. Blank matches any event.",
+        label = stringResource(StringsR.string.cond_cfg_title_contains),
+        infoText = stringResource(StringsR.string.cond_cfg_event_info),
         modifier = Modifier.fillMaxWidth(),
     )
 }
@@ -1078,7 +1089,7 @@ private fun NotificationPresentSheetContent(
 ) {
     Column {
         Text(
-            text = "The app whose notification to watch for.",
+            text = stringResource(StringsR.string.cond_cfg_notif_watch_help),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontFamily = NothingFonts.mono(),
@@ -1090,8 +1101,8 @@ private fun NotificationPresentSheetContent(
         NothingInput(
             value = condition.titleMatch,
             onValueChange = { onChange(condition.copy(titleMatch = it)) },
-            label = "Title contains (optional)",
-            infoText = "Only matches when the notification title contains this text. Blank matches any notification from the app.",
+            label = stringResource(StringsR.string.cond_cfg_title_contains_opt),
+            infoText = stringResource(StringsR.string.cond_cfg_notif_title_info),
             modifier = Modifier.fillMaxWidth(),
         )
     }

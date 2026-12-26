@@ -7,6 +7,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,9 +27,18 @@ enum class UnitSystem {
         get() =
             when (this) {
                 SYSTEM -> "System default"
-                METRIC -> "Metric — m, °C, 24h"
-                IMPERIAL -> "Freedom — mi, °F, AM/PM"
+                METRIC -> "Metric - m, C, 24h"
+                IMPERIAL -> "Imperial - mi, F, AM/PM"
             }
+
+    fun localizedLabel(context: Context): String =
+        context.getString(
+            when (this) {
+                SYSTEM -> StringsR.string.units_system
+                METRIC -> StringsR.string.units_metric
+                IMPERIAL -> StringsR.string.units_imperial
+            },
+        )
 }
 
 /** Concrete display units after [UnitSystem.SYSTEM] resolves against the

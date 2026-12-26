@@ -1,5 +1,6 @@
 package com.tdvorak.nothingmodes.ui.screens
 
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -67,6 +69,9 @@ import com.tdvorak.nothingmodes.engine.runtime.TriggerMatcher
 import com.tdvorak.nothingmodes.ui.R
 import com.tdvorak.nothingmodes.ui.theme.NothingBadgeTone
 import com.tdvorak.nothingmodes.ui.theme.NothingCircleIconButton
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import com.tdvorak.nothingmodes.ui.theme.NothingColors
 import com.tdvorak.nothingmodes.ui.theme.NothingFonts
 import com.tdvorak.nothingmodes.ui.theme.NothingIconCircle
@@ -137,7 +142,7 @@ fun PrimaryNavigationBar(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 BarTab(
-                    label = "Home",
+                    label = stringResource(StringsR.string.nav_home),
                     icon = ImageVector.vectorResource(R.drawable.showcase_layers),
                     selected = selected == PrimaryDestination.HOME,
                     showDot = modesActive || routinesActive,
@@ -145,7 +150,7 @@ fun PrimaryNavigationBar(
                     modifier = Modifier.weight(1f),
                 )
                 BarTab(
-                    label = "Studio",
+                    label = stringResource(StringsR.string.nav_studio),
                     icon = ImageVector.vectorResource(R.drawable.showcase_studio),
                     selected = selected == PrimaryDestination.STUDIO,
                     showDot = dimActive,
@@ -153,7 +158,7 @@ fun PrimaryNavigationBar(
                     modifier = Modifier.weight(1f),
                 )
                 BarTab(
-                    label = "Activity",
+                    label = stringResource(StringsR.string.nav_activity),
                     icon = ImageVector.vectorResource(R.drawable.showcase_activity),
                     selected = selected == PrimaryDestination.ACTIVITY,
                     showDot = false,
@@ -161,7 +166,7 @@ fun PrimaryNavigationBar(
                     modifier = Modifier.weight(1f),
                 )
                 BarTab(
-                    label = "System",
+                    label = stringResource(StringsR.string.nav_system),
                     icon = ImageVector.vectorResource(R.drawable.showcase_sliders),
                     selected = selected == PrimaryDestination.SYSTEM,
                     showDot = hasMissingGrants,
@@ -271,16 +276,16 @@ internal fun NextUpCard(
                         )
                     }
                     Column {
-                        NothingEyebrow("Next up", showRedDot = true)
+                        NothingEyebrow(stringResource(StringsR.string.hc_next_up), showRedDot = true)
                         Text(
-                            text = automation.name.ifBlank { "Untitled" },
+                            text = automation.name.ifBlank { stringResource(StringsR.string.state_untitled) },
                             style = MaterialTheme.typography.headlineSmall.copy(fontSize = 22.sp, lineHeight = 24.sp),
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            text = "Scheduled in $countdown",
+                            text = stringResource(StringsR.string.hc_scheduled_in, countdown),
                             style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 14.sp),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -294,7 +299,7 @@ internal fun NextUpCard(
                 )
             }
             NothingPrimaryButton(
-                text = "Start ${automation.name.ifBlank { "mode" }} now",
+                text = stringResource(StringsR.string.hc_start_now_cd, automation.name.ifBlank { stringResource(StringsR.string.split_noun_mode) }),
                 onClick = onRun,
                 icon = ImageVector.vectorResource(R.drawable.showcase_play),
                 modifier = Modifier.fillMaxWidth(),
@@ -315,6 +320,8 @@ internal fun ActiveModeCard(
     modifier: Modifier = Modifier,
 ) {
     val units = rememberUnits()
+    val context = LocalContext.current
+    val resources = LocalResources.current
     val picture = rememberModePicture(automation.pictureUri, maxDim = 1080)
     var pauseOpen by remember { mutableStateOf(false) }
     val textColor =
@@ -345,7 +352,7 @@ internal fun ActiveModeCard(
             val minutes = (windowProgress.first + 59L) / 60L
             "${minutes / 60}:${(minutes % 60).toString().padStart(2, '0')}"
         }
-        else -> "LIVE"
+        else -> resources.getString(StringsR.string.hc_live)
     }
 
     Surface(
@@ -418,14 +425,14 @@ internal fun ActiveModeCard(
                                     pulse = pausedUntil == null,
                                 )
                                 Text(
-                                    text = if (pausedUntil != null) "PAUSED $readout" else "ACTIVE",
+                                    text = if (pausedUntil != null) stringResource(StringsR.string.hc_paused_readout, readout) else stringResource(StringsR.string.hc_active),
                                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 0.9.sp),
                                     color = subColor,
                                     fontFamily = NothingFonts.mono(),
                                 )
                             }
                             Text(
-                                text = "P${automation.priority} - $revertCount REVERT",
+                                text = stringResource(StringsR.string.hc_priority_revert, automation.priority, revertCount),
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
                                 color = subColor,
                                 fontFamily = NothingFonts.mono(),
@@ -437,6 +444,9 @@ internal fun ActiveModeCard(
                         style = MaterialTheme.typography.displaySmall,
                         color = textColor,
                         fontFamily = NothingFonts.doto(),
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
 
@@ -447,7 +457,7 @@ internal fun ActiveModeCard(
                 ) {
                     Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
                         Text(
-                            text = automation.name.ifBlank { "Untitled" },
+                            text = automation.name.ifBlank { stringResource(StringsR.string.state_untitled) },
                             style = MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp, lineHeight = 27.6.sp, letterSpacing = (-0.65).sp),
                             color = textColor,
                             fontFamily = SpaceGrotesk,
@@ -458,7 +468,7 @@ internal fun ActiveModeCard(
                         val summary =
                             automation.actions
                                 .take(2)
-                                .joinToString(", ") { actionDescriptionWithGate(it, units) }
+                                .joinToString(", ") { localizedActionDescriptionWithGate(context, it, units) }
                         if (summary.isNotBlank()) {
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
@@ -472,7 +482,7 @@ internal fun ActiveModeCard(
                     }
                     NothingCircleIconButton(
                         icon = ImageVector.vectorResource(R.drawable.showcase_flow),
-                        contentDescription = "Open visual flow",
+                        contentDescription = stringResource(StringsR.string.hc_open_flow),
                         onClick = onFlow,
                         sizeDp = 36f,
                         inverted = picture == null,
@@ -493,13 +503,12 @@ internal fun ActiveModeCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(modifier = Modifier.weight(1f)) {
+                    Box(modifier = Modifier.wrapContentWidth()) {
                         Surface(
                             color = softPillBg,
                             shape = NothingShapes.pill,
                             modifier =
                                 Modifier
-                                    .fillMaxWidth()
                                     .height(36.dp)
                                     .clickable { if (pausedUntil != null) onResume() else pauseOpen = true },
                         ) {
@@ -516,7 +525,7 @@ internal fun ActiveModeCard(
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = if (pausedUntil != null) "Resume" else "Pause",
+                                    text = stringResource(if (pausedUntil != null) StringsR.string.hc_resume else StringsR.string.hc_pause),
                                     style = MaterialTheme.typography.bodySmall.copy(fontFamily = SpaceGrotesk, fontSize = 12.sp),
                                     color = textColor,
                                     fontWeight = FontWeight.SemiBold,
@@ -533,10 +542,15 @@ internal fun ActiveModeCard(
                             }
                         }
                         NothingPopover(pauseOpen, { pauseOpen = false }) {
-                            NothingPopoverLabel("Pause active mode")
-                            listOf("15m" to 15, "30m" to 30, "1h" to 60, "Today" to null).forEach { (label, mins) ->
+                            NothingPopoverLabel(stringResource(StringsR.string.hc_pause_active_mode))
+                            listOf(
+                                stringResource(StringsR.string.qd_15m) to 15,
+                                stringResource(StringsR.string.qd_30m) to 30,
+                                stringResource(StringsR.string.qd_1h) to 60,
+                                stringResource(StringsR.string.qd_today) to null,
+                            ).forEach { (label, mins) ->
                                 NothingPopoverItem(
-                                    label = "Pause $label",
+                                    label = stringResource(StringsR.string.hc_pause_label, label),
                                     onClick = {
                                         pauseOpen = false
                                         onPause(mins)
@@ -568,12 +582,13 @@ internal fun ActiveModeCard(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "End & Restore",
+                                text = stringResource(StringsR.string.list_end_and_restore),
                                 style = MaterialTheme.typography.bodySmall.copy(fontFamily = SpaceGrotesk, fontSize = 12.sp),
                                 color = solidPillFg,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -609,13 +624,15 @@ private class TimelineStage(
 /** The stages a routine card shows, in run order. Empty stages are left out. */
 @Composable
 private fun timelineStages(automation: Automation): List<TimelineStage> {
+    val context = LocalContext.current
+    val resources = LocalResources.current
     val units = rememberUnits()
     val appLabel = rememberAppLabelResolver()
     val stages = mutableListOf<TimelineStage>()
     stages +=
         TimelineStage(
             "If",
-            listOf(iconForTrigger(automation.trigger) to triggerDescription(automation.trigger, units, appLabel)),
+            listOf(iconForTrigger(automation.trigger) to localizedTriggerDescription(context, automation.trigger, units, appLabel)),
         )
     val onlyIf = flattenConditions(automation.conditions)
     if (onlyIf.isNotEmpty()) {
@@ -626,24 +643,25 @@ private fun timelineStages(automation: Automation): List<TimelineStage> {
                     iconForCondition(condition) to
                         if (condition is Condition.AtLocation) {
                             // Never print saved coordinates on the home screen.
-                            "Within ${units.formatDistance(condition.radiusM)} of a saved place"
+                            resources.getString(StringsR.string.hc_within_saved_place, units.formatDistance(condition.radiusM))
                         } else {
-                            conditionDescription(condition, units)
+                            localizedConditionDescription(context, condition, units)
                         }
                 },
             )
     }
-    stages += TimelineStage("Then", automation.actions.toRows(units))
+    val moreLabel: (Int) -> String = { resources.getString(StringsR.string.common_n_more, it) }
+    stages += TimelineStage("Then", automation.actions.toRows(context, units, moreLabel))
     if (automation.isLifecycle) {
         // An explicit end value for a setting replaces its revert.
         val endKeys = automation.endActions.flatMap { it.affectedSettings }.toSet()
         val reverts =
             automation.actions
                 .filter { it.supportsRestore && it.affectedSettings.none { key -> key in endKeys } }
-                .map { iconForAction(it) to "Restore: ${actionTitle(it)}" }
-        val rows = capTimelineRows(reverts + automation.endActions.toActionRows(units))
+                .map { iconForAction(it) to resources.getString(StringsR.string.hc_restore_prefix, localizedActionTitle(context, it)) }
+        val rows = capTimelineRows(reverts + automation.endActions.toActionRows(context, units), moreLabel)
         if (rows.isNotEmpty()) {
-            val label = if (automation.type == AutomationType.ROUTINE) "When routine ends" else "When mode ends"
+            val label = stringResource(if (automation.type == AutomationType.ROUTINE) StringsR.string.hc_when_routine_ends else StringsR.string.hc_when_mode_ends)
             stages += TimelineStage(label, rows)
         }
     }
@@ -652,15 +670,23 @@ private fun timelineStages(automation: Automation): List<TimelineStage> {
 
 private const val MAX_ROWS = 4
 
-private fun List<Action>.toRows(units: DisplayUnits): List<Pair<ImageVector, String>> =
-    capTimelineRows(toActionRows(units))
+private fun List<Action>.toRows(
+    context: android.content.Context,
+    units: DisplayUnits,
+    moreLabel: (Int) -> String,
+): List<Pair<ImageVector, String>> = capTimelineRows(toActionRows(context, units), moreLabel)
 
-private fun List<Action>.toActionRows(units: DisplayUnits): List<Pair<ImageVector, String>> =
-    map { iconForAction(it) to actionDescriptionWithGate(it, units) }
+private fun List<Action>.toActionRows(
+    context: android.content.Context,
+    units: DisplayUnits,
+): List<Pair<ImageVector, String>> = map { iconForAction(it) to localizedActionDescriptionWithGate(context, it, units) }
 
-internal fun capTimelineRows(rows: List<Pair<ImageVector, String>>): List<Pair<ImageVector, String>> {
+internal fun capTimelineRows(
+    rows: List<Pair<ImageVector, String>>,
+    moreLabel: (Int) -> String = { "+$it more" },
+): List<Pair<ImageVector, String>> {
     if (rows.size <= MAX_ROWS) return rows
-    return rows.take(MAX_ROWS - 1) + (rows[MAX_ROWS - 1].first to "+${rows.size - (MAX_ROWS - 1)} more")
+    return rows.take(MAX_ROWS - 1) + (rows[MAX_ROWS - 1].first to moreLabel(rows.size - (MAX_ROWS - 1)))
 }
 
 /** Routine card matching showcase micro-tag rows (IF / ONLY IF / DO / ON END). */
@@ -725,7 +751,7 @@ internal fun RoutineTimelineCard(
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = automation.name.ifBlank { "Untitled" },
+                            text = automation.name.ifBlank { stringResource(StringsR.string.state_untitled) },
                             style = MaterialTheme.typography.titleMedium,
                             fontFamily = SpaceGrotesk,
                             fontWeight = FontWeight.SemiBold,
@@ -736,9 +762,9 @@ internal fun RoutineTimelineCard(
                         Text(
                             text =
                                 if (isActive) {
-                                    "ACTIVE NOW"
+                                    stringResource(StringsR.string.hc_active_now)
                                 } else {
-                                    "${automation.actions.size} ACT - P${automation.priority}"
+                                    stringResource(StringsR.string.list_actions_priority, automation.actions.size, automation.priority).uppercase()
                                 },
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
                             color = if (isActive) NothingColors.accent else NothingColors.muted,
@@ -756,7 +782,7 @@ internal fun RoutineTimelineCard(
                     ) {
                         NothingCircleIconButton(
                             icon = ImageVector.vectorResource(R.drawable.showcase_play),
-                            contentDescription = "Run ${automation.name}",
+                            contentDescription = stringResource(StringsR.string.hc_run_cd, automation.name),
                             onClick = onRun,
                             sizeDp = 30f,
                             subtle = true,
@@ -771,7 +797,7 @@ internal fun RoutineTimelineCard(
                         Box {
                             Icon(
                                 imageVector = ImageVector.vectorResource(R.drawable.showcase_more),
-                                contentDescription = "More options",
+                                contentDescription = stringResource(StringsR.string.hc_more_options),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier =
                                     Modifier
@@ -781,16 +807,16 @@ internal fun RoutineTimelineCard(
                                         .padding(4.dp),
                             )
                             NothingPopover(menuOpen, { menuOpen = false }) {
-                                NothingPopoverLabel(automation.name.ifBlank { "Untitled" })
-                                NothingPopoverItem("Run now", { menuOpen = false; onRun() }, ImageVector.vectorResource(R.drawable.showcase_play))
+                                NothingPopoverLabel(automation.name.ifBlank { stringResource(StringsR.string.state_untitled) })
+                                NothingPopoverItem(stringResource(StringsR.string.hc_run_now), { menuOpen = false; onRun() }, ImageVector.vectorResource(R.drawable.showcase_play))
                                 NothingPopoverItem(
-                                    if (isPinned) "Unpin deck" else "Pin to deck",
+                                    stringResource(if (isPinned) StringsR.string.list_unpin_deck else StringsR.string.list_pin_deck),
                                     { menuOpen = false; onTogglePin() },
                                     ImageVector.vectorResource(R.drawable.showcase_deck),
                                 )
-                                NothingPopoverItem("Visual flow", { menuOpen = false; onFlow() }, ImageVector.vectorResource(R.drawable.showcase_flow))
-                                NothingPopoverItem("Duplicate", { menuOpen = false; onDuplicate() }, ImageVector.vectorResource(R.drawable.showcase_copy))
-                                NothingPopoverItem("Delete", { menuOpen = false; onDelete() }, ImageVector.vectorResource(R.drawable.showcase_trash), danger = true)
+                                NothingPopoverItem(stringResource(StringsR.string.list_visual_flow), { menuOpen = false; onFlow() }, ImageVector.vectorResource(R.drawable.showcase_flow))
+                                NothingPopoverItem(stringResource(StringsR.string.list_duplicate), { menuOpen = false; onDuplicate() }, ImageVector.vectorResource(R.drawable.showcase_copy))
+                                NothingPopoverItem(stringResource(StringsR.string.action_delete), { menuOpen = false; onDelete() }, ImageVector.vectorResource(R.drawable.showcase_trash), danger = true)
                             }
                         }
                     }
@@ -801,11 +827,12 @@ internal fun RoutineTimelineCard(
                 stages.forEach { stage ->
                     val (chipLabel, tone) =
                         when (stage.label) {
-                            "If" -> "IF" to NothingBadgeTone.NEUTRAL
-                            "Only if" -> "ONLY IF" to NothingBadgeTone.AMBER
-                            "Then" -> "DO" to NothingBadgeTone.GREEN
-                            else -> "ON END" to NothingBadgeTone.NEUTRAL
+                            "If" -> stringResource(StringsR.string.builder_if).uppercase() to NothingBadgeTone.NEUTRAL
+                            "Only if" -> stringResource(StringsR.string.builder_only_if).uppercase() to NothingBadgeTone.AMBER
+                            "Then" -> stringResource(StringsR.string.hc_stage_do) to NothingBadgeTone.GREEN
+                            else -> stringResource(StringsR.string.hc_stage_on_end) to NothingBadgeTone.NEUTRAL
                         }
+                    val ifLabel = stringResource(StringsR.string.builder_if).uppercase()
                     val summary = stage.rows.joinToString(", ") { it.second }
                     Row(
                         verticalAlignment = Alignment.Top,
@@ -820,7 +847,7 @@ internal fun RoutineTimelineCard(
                             text = summary,
                             style = MaterialTheme.typography.bodySmall,
                             color =
-                                if (chipLabel == "IF") {
+                                if (chipLabel == ifLabel) {
                                     MaterialTheme.colorScheme.onSurface
                                 } else {
                                     MaterialTheme.colorScheme.onSurfaceVariant

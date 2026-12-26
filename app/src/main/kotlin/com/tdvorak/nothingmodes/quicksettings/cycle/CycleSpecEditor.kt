@@ -21,6 +21,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import com.tdvorak.nothingmodes.capabilities.CapabilityDetector
 import com.tdvorak.nothingmodes.ui.theme.NothingCard
 import com.tdvorak.nothingmodes.ui.theme.NothingCheckbox
@@ -50,6 +53,7 @@ fun CycleSpecEditorScreen(
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     // Hardware-gated: the Glyph cycle action is only offered on phones whose
     // lights actually exist. Other actions with missing permissions remain
     // visible — the tile opens the permission fix when tapped.
@@ -86,19 +90,20 @@ fun CycleSpecEditorScreen(
                             .verticalScroll(rememberScrollState())
                             .padding(NothingSpacing.md),
                 ) {
+                    val actionLabels = availableActions.map { it.localizedLabel(context) }
                     NothingEnumSelector(
-                        label = "Action",
-                        value = action.label,
-                        options = availableActions.map { it.label },
+                        label = stringResource(StringsR.string.cycle_editor_action),
+                        value = action.localizedLabel(context),
+                        options = actionLabels,
                         onSelect = { label ->
-                            availableActions.firstOrNull { it.label == label }?.let { picked ->
+                            availableActions.firstOrNull { it.localizedLabel(context) == label }?.let { picked ->
                                 actionId = picked.id
                                 selected = picked.defaultSteps.toSet()
                                 stepsText = ""
                                 error = null
                             }
                         },
-                        infoText = "Each tap on the tile or widget applies the next step, then wraps around.",
+                        infoText = stringResource(StringsR.string.cycle_editor_info),
                     )
                     Spacer(modifier = Modifier.height(NothingSpacing.md))
 
@@ -106,13 +111,13 @@ fun CycleSpecEditorScreen(
                         val allowed = action.allowedValues
                         if (action.usesDynamicSteps) {
                             Text(
-                                text = "Cycles through your armed manual automations - the step list is live.",
+                                text = stringResource(StringsR.string.cycle_editor_dynamic),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontFamily = NothingFonts.mono(),
                             )
                         } else if (allowed != null) {
-                            NothingLabel(text = "STEPS (IN ORDER)")
+                            NothingLabel(text = stringResource(StringsR.string.cycle_editor_steps_in_order))
                             Spacer(modifier = Modifier.height(NothingSpacing.xs))
                             allowed.forEachIndexed { index, value ->
                                 if (index > 0) NothingDivider()
@@ -125,7 +130,7 @@ fun CycleSpecEditorScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                 ) {
                                     Text(
-                                        text = action.format(value),
+                                        text = action.localizedFormat(context, value),
                                         style = MaterialTheme.typography.bodyLarge,
                                         color = MaterialTheme.colorScheme.onSurface,
                                         fontFamily = NothingFonts.mono(),
@@ -146,9 +151,9 @@ fun CycleSpecEditorScreen(
                                     stepsText = it
                                     error = null
                                 },
-                                label = "STEPS",
-                                placeholder = action.stepsHint,
-                                infoText = "Comma-separated. Each tap moves to the next value.",
+                                label = stringResource(StringsR.string.cycle_editor_steps),
+                                placeholder = action.localizedStepsHint(context),
+                                infoText = stringResource(StringsR.string.cycle_editor_steps_info),
                             )
                         }
                     }
@@ -165,11 +170,14 @@ fun CycleSpecEditorScreen(
                     Text(
                         text =
                             if (action.usesDynamicSteps) {
-                                "Each tap runs the next armed manual automation"
+                                stringResource(StringsR.string.cycle_editor_dynamic_short)
                             } else if (resolvedSteps.isNullOrEmpty()) {
-                                "Add at least one step"
+                                stringResource(StringsR.string.cycle_editor_add_step)
                             } else {
-                                "Cycles: " + resolvedSteps.joinToString(" → ") { action.format(it) }
+                                stringResource(
+                                    StringsR.string.cycle_editor_cycles_prefix,
+                                    resolvedSteps.joinToString(" → ") { action.localizedFormat(context, it) },
+                                )
                             },
                         style = MaterialTheme.typography.bodySmall,
                         color =
@@ -196,18 +204,18 @@ fun CycleSpecEditorScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         NothingPrimaryButton(
-                            text = "Save",
+                            text = stringResource(StringsR.string.action_save),
                             onClick = {
                                 val steps = resolvedSteps
                                 if (steps.isNullOrEmpty() && !action.usesDynamicSteps) {
-                                    error = "Could not parse the steps — check the format"
+                                    error = resources.getString(StringsR.string.cycle_editor_parse_error)
                                     return@NothingPrimaryButton
                                 }
                                 onSave(CycleSpec(actionId, steps ?: emptyList()))
                             },
                         )
                         if (initial != null) {
-                            NothingGhostButton(text = "Clear", onClick = { onSave(null) })
+                            NothingGhostButton(text = stringResource(StringsR.string.action_clear), onClick = { onSave(null) })
                         }
                     }
                 }

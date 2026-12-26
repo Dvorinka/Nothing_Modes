@@ -60,7 +60,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -75,6 +77,7 @@ import com.tdvorak.nothingmodes.nothing.GlyphFrameCodec
 import com.tdvorak.nothingmodes.nothing.GlyphRasterizer
 import com.tdvorak.nothingmodes.nothing.GlyphResult
 import com.tdvorak.nothingmodes.nothing.NothingGlyphMatrixProvider
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import com.tdvorak.nothingmodes.ui.theme.NothingCard
 import com.tdvorak.nothingmodes.ui.theme.NothingColors
 import com.tdvorak.nothingmodes.ui.theme.NothingDivider
@@ -211,7 +214,7 @@ class GlyphEditorViewModel
                 store.designJson(designName) ?: run {
                     _shareResult.value =
                         com.tdvorak.nothingmodes.data.community.CommunityApi.SubmitResult
-                            .Failed("design not found")
+                            .Failed(context.getString(StringsR.string.glyph_ed_design_not_found))
                     return
                 }
             viewModelScope.launch {
@@ -231,7 +234,7 @@ class GlyphEditorViewModel
                         )
                     }.getOrElse {
                         com.tdvorak.nothingmodes.data.community.CommunityApi.SubmitResult.Failed(
-                            it.message ?: "submit failed",
+                            it.message ?: context.getString(StringsR.string.detail_submit_failed),
                         )
                     }
                 _sharing.value = false
@@ -269,6 +272,7 @@ fun GlyphEditorScreen(
     viewModel: GlyphEditorViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val clipboard = LocalClipboardManager.current
 
     var gridSize by remember { mutableStateOf(viewModel.matrixSize.takeIf { it > 0 } ?: 25) }
@@ -443,10 +447,10 @@ fun GlyphEditorScreen(
         val trimmed = name.trim().ifEmpty { "custom_${savedNames.size + 1}" }
         val json = encodeCurrent()
         if (viewModel.save(trimmed, json)) {
-            Toast.makeText(context, "Saved as $trimmed", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getString(StringsR.string.glyph_ed_saved_as, trimmed), Toast.LENGTH_SHORT).show()
             refreshNames()
         } else {
-            Toast.makeText(context, "Invalid name", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getString(StringsR.string.glyph_ed_invalid_name), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -467,24 +471,24 @@ fun GlyphEditorScreen(
                     putExtra(Intent.EXTRA_STREAM, uri)
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
-            context.startActivity(Intent.createChooser(intent, "Send to Glyph Museum"))
+            context.startActivity(Intent.createChooser(intent, resources.getString(StringsR.string.glyph_ed_send_museum)))
         }.onFailure {
-            Toast.makeText(context, "Share failed", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getString(StringsR.string.glyph_ed_share_failed), Toast.LENGTH_SHORT).show()
         }
     }
 
     fun importRawJson() {
         val text = clipboard.getText()?.text
         if (text.isNullOrBlank()) {
-            Toast.makeText(context, "Clipboard empty", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getString(StringsR.string.glyph_ed_clipboard_empty), Toast.LENGTH_SHORT).show()
             return
         }
         val stored = viewModel.importJson(text)
         if (stored != null) {
-            Toast.makeText(context, "Imported as $stored", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getString(StringsR.string.glyph_ed_imported_as, stored), Toast.LENGTH_SHORT).show()
             refreshNames()
         } else {
-            Toast.makeText(context, "Invalid design JSON", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getString(StringsR.string.glyph_ed_invalid_json), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -521,7 +525,7 @@ fun GlyphEditorScreen(
         if (bitmap != null) {
             applyBitmap(bitmap)
         } else {
-            Toast.makeText(context, "Could not load media", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getString(StringsR.string.glyph_ed_load_media_failed), Toast.LENGTH_SHORT).show()
         }
         pendingImport = null
     }
@@ -541,7 +545,7 @@ fun GlyphEditorScreen(
         val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
         val clip = manager?.primaryClip
         if (clip == null || clip.itemCount == 0) {
-            Toast.makeText(context, "No image in clipboard", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getString(StringsR.string.glyph_ed_no_clipboard_image), Toast.LENGTH_SHORT).show()
             return
         }
         val item = clip.getItemAt(0)
@@ -551,9 +555,9 @@ fun GlyphEditorScreen(
                 runCatching {
                     decodeSampledBitmap(context.contentResolver, uri, 1024)
                 }.getOrNull()
-            if (bitmap != null) applyBitmap(bitmap) else Toast.makeText(context, "Could not load image", Toast.LENGTH_SHORT).show()
+            if (bitmap != null) applyBitmap(bitmap) else Toast.makeText(context, resources.getString(StringsR.string.glyph_ed_load_image_failed), Toast.LENGTH_SHORT).show()
         } else {
-            Toast.makeText(context, "No image in clipboard", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getString(StringsR.string.glyph_ed_no_clipboard_image), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -613,7 +617,7 @@ fun GlyphEditorScreen(
 
     if (showTextDialog) {
         TextImportDialog(
-            label = "Text",
+            label = stringResource(StringsR.string.glyph_ed_text),
             value = dialogText,
             onValueChange = { dialogText = it },
             onConfirm = { importText(Typeface.DEFAULT_BOLD, 0.55f) },
@@ -626,7 +630,7 @@ fun GlyphEditorScreen(
 
     if (showEmojiDialog) {
         TextImportDialog(
-            label = "Emoji",
+            label = stringResource(StringsR.string.glyph_ed_emoji),
             value = dialogText,
             onValueChange = { dialogText = it },
             onConfirm = { importText(Typeface.DEFAULT, 0.72f) },
@@ -706,12 +710,12 @@ fun GlyphEditorScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "EDIT · FRAME ${frameIndex + 1}/${frames.size}",
+                            text = stringResource(StringsR.string.glyph_ed_edit_frame, frameIndex + 1, frames.size),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontFamily = NothingFonts.mono(),
                         )
-                        GlyphPill(label = "DONE") { fullscreen = false }
+                        GlyphPill(label = stringResource(StringsR.string.action_done)) { fullscreen = false }
                     }
                     Spacer(modifier = Modifier.height(NothingSpacing.sm))
                     // Tool modes: paint draws, select marquees a region for ops.
@@ -720,22 +724,22 @@ fun GlyphEditorScreen(
                         horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
                     ) {
                         GlyphPill(
-                            label = "PAINT",
+                            label = stringResource(StringsR.string.studio_paint),
                             modifier = Modifier.weight(1f),
                         ) { paintMode = PaintMode.PAINT }
                         GlyphPill(
-                            label = "SELECT",
+                            label = stringResource(StringsR.string.glyph_ed_select),
                             modifier = Modifier.weight(1f),
                         ) { paintMode = PaintMode.SELECT }
-                        GlyphPill(label = "FILL", modifier = Modifier.weight(1f)) {
+                        GlyphPill(label = stringResource(StringsR.string.glyph_ed_fill), modifier = Modifier.weight(1f)) {
                             replaceCurrent(GlyphFrameCodec.fill(currentFrame(), gridSize, brush))
                         }
-                        GlyphPill(label = "CLEAR", modifier = Modifier.weight(1f)) {
+                        GlyphPill(label = stringResource(StringsR.string.studio_clear), modifier = Modifier.weight(1f)) {
                             replaceCurrent(IntArray(gridSize * gridSize))
                             selAnchor = null
                             selEnd = null
                         }
-                        GlyphPill(label = "INVERT", modifier = Modifier.weight(1f)) {
+                        GlyphPill(label = stringResource(StringsR.string.glyph_ed_invert), modifier = Modifier.weight(1f)) {
                             replaceCurrent(GlyphFrameCodec.invert(currentFrame(), gridSize))
                         }
                     }
@@ -745,11 +749,11 @@ fun GlyphEditorScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
                         ) {
-                            GlyphPill(label = "FILL SEL", modifier = Modifier.weight(1f)) { applySelection(brush) }
-                            GlyphPill(label = "CLEAR SEL", modifier = Modifier.weight(1f)) { applySelection(0) }
-                            GlyphPill(label = "INVERT SEL", modifier = Modifier.weight(1f)) { invertSelection() }
+                            GlyphPill(label = stringResource(StringsR.string.glyph_ed_fill_sel), modifier = Modifier.weight(1f)) { applySelection(brush) }
+                            GlyphPill(label = stringResource(StringsR.string.glyph_ed_clear_sel), modifier = Modifier.weight(1f)) { applySelection(0) }
+                            GlyphPill(label = stringResource(StringsR.string.glyph_ed_invert_sel), modifier = Modifier.weight(1f)) { invertSelection() }
                             GlyphPill(
-                                label = "DESELECT",
+                                label = stringResource(StringsR.string.glyph_ed_deselect),
                                 modifier = Modifier.weight(1f),
                             ) {
                                 selAnchor = null
@@ -842,7 +846,7 @@ fun GlyphEditorScreen(
                         horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
                     ) {
                         Text(
-                            text = "OPACITY",
+                            text = stringResource(StringsR.string.glyph_ed_opacity),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontFamily = NothingFonts.mono(),
@@ -873,11 +877,11 @@ fun GlyphEditorScreen(
                         GlyphPill(label = "<", modifier = Modifier.weight(1f), enabled = frames.size > 1) {
                             frameIndex = (frameIndex - 1).coerceAtLeast(0)
                         }
-                        GlyphPill(label = "+ FRAME", modifier = Modifier.weight(1f)) { addBlankFrame() }
+                        GlyphPill(label = stringResource(StringsR.string.glyph_ed_add_frame), modifier = Modifier.weight(1f)) { addBlankFrame() }
                         GlyphPill(label = ">", modifier = Modifier.weight(1f), enabled = frames.size > 1) {
                             frameIndex = (frameIndex + 1).coerceAtMost(frames.lastIndex)
                         }
-                        GlyphPill(label = "PLAY", modifier = Modifier.weight(1f)) { showCurrent() }
+                        GlyphPill(label = stringResource(StringsR.string.studio_play), modifier = Modifier.weight(1f)) { showCurrent() }
                     }
                 }
             }
@@ -886,7 +890,7 @@ fun GlyphEditorScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = { NothingTopBar(title = "Glyph Studio", onBack = onBack) },
+        topBar = { NothingTopBar(title = stringResource(StringsR.string.glyph_prev_studio), onBack = onBack) },
     ) { padding ->
         Column(
             modifier =
@@ -915,7 +919,7 @@ fun GlyphEditorScreen(
                             )
                         }
                         Text(
-                            text = "This device has no Glyph Matrix. Designs are saved for other phones.",
+                            text = stringResource(StringsR.string.glyph_ed_no_matrix_banner),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
@@ -925,7 +929,7 @@ fun GlyphEditorScreen(
             }
 
             NothingEnumSelector(
-                label = "Target",
+                label = stringResource(StringsR.string.glyph_ed_target),
                 value = targets.first { it.size == gridSize }.label,
                 options = targets.map { it.label },
                 onSelect = { selected ->
@@ -963,10 +967,11 @@ fun GlyphEditorScreen(
             ) {
                 Text(
                     text =
-                        "${GlyphFrameCodec.activeCount(
-                            currentFrame(),
-                            gridSize,
-                        )} / ${GlyphFrameCodec.ledCount(gridSize)} pixels active",
+                        stringResource(
+                            StringsR.string.glyph_ed_pixels_active,
+                            GlyphFrameCodec.activeCount(currentFrame(), gridSize),
+                            GlyphFrameCodec.ledCount(gridSize),
+                        ),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = NothingFonts.mono(),
@@ -977,7 +982,7 @@ fun GlyphEditorScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = NothingFonts.mono(),
                 )
-                GlyphPill(label = "Expand") { fullscreen = true }
+                GlyphPill(label = stringResource(StringsR.string.glyph_ed_expand)) { fullscreen = true }
             }
             Spacer(modifier = Modifier.height(NothingSpacing.md))
 
@@ -990,7 +995,7 @@ fun GlyphEditorScreen(
             ) {
                 item {
                     NothingCard {
-                        SectionHeader(label = "Animation", section = EditorSection.ANIMATION)
+                        SectionHeader(label = stringResource(StringsR.string.glyph_ed_animation), section = EditorSection.ANIMATION)
                         AnimatedVisibility(visible = EditorSection.ANIMATION in expanded) {
                             Column(modifier = Modifier.fillMaxWidth()) {
                                 val stripState = rememberLazyListState()
@@ -1016,10 +1021,10 @@ fun GlyphEditorScreen(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
                                 ) {
-                                    GlyphPill("ADD", Modifier.weight(1f)) { addBlankFrame() }
-                                    GlyphPill("COPY", Modifier.weight(1f)) { duplicateFrame() }
+                                    GlyphPill(stringResource(StringsR.string.action_add), Modifier.weight(1f)) { addBlankFrame() }
+                                    GlyphPill(stringResource(StringsR.string.detail_copy), Modifier.weight(1f)) { duplicateFrame() }
                                     GlyphPill(
-                                        "DELETE",
+                                        stringResource(StringsR.string.action_delete),
                                         Modifier.weight(1f),
                                         enabled = frames.size > 1,
                                     ) { deleteFrame() }
@@ -1030,14 +1035,14 @@ fun GlyphEditorScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
                                 ) {
-                                    NothingLabel(text = "Duration")
+                                    NothingLabel(text = stringResource(StringsR.string.glyph_ed_duration))
                                     NothingInput(
                                         value = durations[frameIndex].toString(),
                                         onValueChange = { text ->
                                             val parsed = text.filter { it.isDigit() }.toIntOrNull() ?: 0
                                             setDuration(parsed)
                                         },
-                                        label = "ms",
+                                        label = stringResource(StringsR.string.glyph_ed_ms),
                                         placeholder = "100",
                                         modifier = Modifier.weight(1f),
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -1045,7 +1050,7 @@ fun GlyphEditorScreen(
                                 }
                                 Spacer(modifier = Modifier.height(NothingSpacing.sm))
                                 NothingPillButton(
-                                    text = "Play",
+                                    text = stringResource(StringsR.string.studio_play),
                                     onClick = { showCurrent() },
                                     modifier = Modifier.fillMaxWidth(),
                                 )
@@ -1057,7 +1062,7 @@ fun GlyphEditorScreen(
                 item {
                     Spacer(modifier = Modifier.height(NothingSpacing.md))
                     NothingCard {
-                        SectionHeader(label = "Brush", section = EditorSection.BRUSH)
+                        SectionHeader(label = stringResource(StringsR.string.glyph_ed_brush), section = EditorSection.BRUSH)
                         AnimatedVisibility(visible = EditorSection.BRUSH in expanded) {
                             Column(modifier = Modifier.fillMaxWidth()) {
                                 Row(
@@ -1065,13 +1070,13 @@ fun GlyphEditorScreen(
                                     horizontalArrangement = Arrangement.spacedBy(NothingSpacing.md),
                                 ) {
                                     RadioRow(
-                                        label = "Drag to paint",
+                                        label = stringResource(StringsR.string.glyph_ed_drag_to_paint),
                                         selected = paintMode == PaintMode.PAINT,
                                         onClick = { paintMode = PaintMode.PAINT },
                                         modifier = Modifier.weight(1f),
                                     )
                                     RadioRow(
-                                        label = "Select",
+                                        label = stringResource(StringsR.string.glyph_ed_select_label),
                                         selected = paintMode == PaintMode.SELECT,
                                         onClick = { paintMode = PaintMode.SELECT },
                                         modifier = Modifier.weight(1f),
@@ -1084,7 +1089,7 @@ fun GlyphEditorScreen(
                                     horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
                                 ) {
                                     Text(
-                                        text = "Opacity",
+                                        text = stringResource(StringsR.string.glyph_ed_opacity_label),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         fontFamily = NothingFonts.mono(),
@@ -1119,22 +1124,22 @@ fun GlyphEditorScreen(
                 item {
                     Spacer(modifier = Modifier.height(NothingSpacing.md))
                     NothingCard {
-                        SectionHeader(label = "Actions", section = EditorSection.ACTIONS)
+                        SectionHeader(label = stringResource(StringsR.string.glyph_ed_actions), section = EditorSection.ACTIONS)
                         AnimatedVisibility(visible = EditorSection.ACTIONS in expanded) {
                             Column(modifier = Modifier.fillMaxWidth()) {
                                 ActionRow(
                                     listOf(
-                                        "Fill" to { replaceCurrent(GlyphFrameCodec.fill(currentFrame(), gridSize, brush)) },
-                                        "Clear" to { replaceCurrent(IntArray(gridSize * gridSize)) },
-                                        "Invert" to { replaceCurrent(GlyphFrameCodec.invert(currentFrame(), gridSize)) },
+                                        stringResource(StringsR.string.glyph_ed_fill_label) to { replaceCurrent(GlyphFrameCodec.fill(currentFrame(), gridSize, brush)) },
+                                        stringResource(StringsR.string.studio_clear) to { replaceCurrent(IntArray(gridSize * gridSize)) },
+                                        stringResource(StringsR.string.studio_invert) to { replaceCurrent(GlyphFrameCodec.invert(currentFrame(), gridSize)) },
                                     ),
                                 )
                                 Spacer(modifier = Modifier.height(NothingSpacing.sm))
                                 ActionRow(
                                     listOf(
-                                        "Mirror" to { replaceCurrent(GlyphFrameCodec.flipHorizontal(currentFrame(), gridSize)) },
-                                        "Flip" to { replaceCurrent(GlyphFrameCodec.flipVertical(currentFrame(), gridSize)) },
-                                        "Rotate" to { replaceCurrent(GlyphFrameCodec.rotate90(currentFrame(), gridSize)) },
+                                        stringResource(StringsR.string.glyph_ed_mirror) to { replaceCurrent(GlyphFrameCodec.flipHorizontal(currentFrame(), gridSize)) },
+                                        stringResource(StringsR.string.glyph_ed_flip) to { replaceCurrent(GlyphFrameCodec.flipVertical(currentFrame(), gridSize)) },
+                                        stringResource(StringsR.string.glyph_ed_rotate) to { replaceCurrent(GlyphFrameCodec.rotate90(currentFrame(), gridSize)) },
                                     ),
                                 )
                             }
@@ -1145,23 +1150,23 @@ fun GlyphEditorScreen(
                 item {
                     Spacer(modifier = Modifier.height(NothingSpacing.md))
                     NothingCard {
-                        SectionHeader(label = "Import", section = EditorSection.IMPORT)
+                        SectionHeader(label = stringResource(StringsR.string.glyph_ed_import), section = EditorSection.IMPORT)
                         AnimatedVisibility(visible = EditorSection.IMPORT in expanded) {
                             Column(modifier = Modifier.fillMaxWidth()) {
                                 ActionRow(
                                     listOf(
-                                        "Upload" to {
+                                        stringResource(StringsR.string.glyph_ed_upload) to {
                                             pendingImport = ImportType.IMAGE
                                             mediaPicker.launch("image/*")
                                         },
-                                        "Paste" to { pasteImage() },
-                                        "Text" to { showTextDialog = true },
+                                        stringResource(StringsR.string.glyph_ed_paste) to { pasteImage() },
+                                        stringResource(StringsR.string.glyph_ed_text) to { showTextDialog = true },
                                     ),
                                 )
                                 Spacer(modifier = Modifier.height(NothingSpacing.sm))
                                 ActionRow(
                                     listOf(
-                                        "Emoji" to { showEmojiDialog = true },
+                                        stringResource(StringsR.string.glyph_ed_emoji) to { showEmojiDialog = true },
                                         "GIF" to {
                                             pendingImport = ImportType.GIF
                                             mediaPicker.launch("image/gif")
@@ -1174,13 +1179,13 @@ fun GlyphEditorScreen(
                                 )
                                 Spacer(modifier = Modifier.height(NothingSpacing.sm))
                                 GlyphPill(
-                                    label = "Raw data",
+                                    label = stringResource(StringsR.string.glyph_ed_raw_data),
                                     modifier = Modifier.fillMaxWidth(),
                                     onClick = { importRawJson() },
                                 )
                                 Spacer(modifier = Modifier.height(NothingSpacing.sm))
                                 GlyphPill(
-                                    label = "Open Glyph Museum",
+                                    label = stringResource(StringsR.string.glyph_ed_open_museum),
                                     modifier = Modifier.fillMaxWidth(),
                                     onClick = { onOpenMuseum() },
                                 )
@@ -1194,7 +1199,7 @@ fun GlyphEditorScreen(
                     NothingInput(
                         value = name,
                         onValueChange = { name = it },
-                        label = "Design name",
+                        label = stringResource(StringsR.string.glyph_ed_design_name),
                         placeholder = "my_glyph",
                     )
                     Spacer(modifier = Modifier.height(NothingSpacing.sm))
@@ -1203,17 +1208,17 @@ fun GlyphEditorScreen(
                         horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
                     ) {
                         NothingPillButton(
-                            text = "Save",
+                            text = stringResource(StringsR.string.action_save),
                             onClick = { saveCurrent() },
                             modifier = Modifier.weight(1f),
                         )
                         NothingPillButton(
-                            text = "Show",
+                            text = stringResource(StringsR.string.glyph_ed_show),
                             onClick = { showCurrent() },
                             modifier = Modifier.weight(1f),
                         )
                         NothingPillButton(
-                            text = "Export",
+                            text = stringResource(StringsR.string.action_export),
                             onClick = { shareCurrent() },
                             modifier = Modifier.weight(1f),
                         )
@@ -1223,12 +1228,12 @@ fun GlyphEditorScreen(
 
                 item {
                     NothingCard {
-                        SectionHeader(label = "Saved designs", section = EditorSection.SAVED)
+                        SectionHeader(label = stringResource(StringsR.string.glyph_ed_saved_designs), section = EditorSection.SAVED)
                         AnimatedVisibility(visible = EditorSection.SAVED in expanded) {
                             Column(modifier = Modifier.fillMaxWidth()) {
                                 if (savedNames.isEmpty()) {
                                     Text(
-                                        text = "No saved designs yet.",
+                                        text = stringResource(StringsR.string.glyph_ed_no_saved),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         fontFamily = NothingFonts.mono(),
@@ -1239,7 +1244,7 @@ fun GlyphEditorScreen(
                                         val author = remember(entry) { viewModel.author(entry) }
                                         NothingListRow(
                                             title = entry,
-                                            subtitle = author?.let { "by @$it" } ?: "",
+                                            subtitle = author?.let { stringResource(StringsR.string.tpl_by_handle, it) } ?: "",
                                             onClick = {
                                                 viewModel.designJson(entry)?.let { json ->
                                                     runCatching { GlyphFrameCodec.decode(json) }
@@ -1253,7 +1258,7 @@ fun GlyphEditorScreen(
                                             trailing = {
                                                 Row {
                                                     Text(
-                                                        text = "SHARE",
+                                                        text = stringResource(StringsR.string.tpl_share_upper),
                                                         style = MaterialTheme.typography.labelSmall,
                                                         color = MaterialTheme.colorScheme.onSurface,
                                                         fontFamily = NothingFonts.mono(),
@@ -1291,14 +1296,14 @@ fun GlyphEditorScreen(
                 item {
                     Spacer(modifier = Modifier.height(NothingSpacing.md))
                     NothingCard {
-                        SectionHeader(label = "Library", section = EditorSection.LIBRARY)
+                        SectionHeader(label = stringResource(StringsR.string.glyph_ed_library), section = EditorSection.LIBRARY)
                         AnimatedVisibility(visible = EditorSection.LIBRARY in expanded) {
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
                             ) {
                                 GlyphPill(
-                                    label = "Open Glyph Museum",
+                                    label = stringResource(StringsR.string.glyph_ed_open_museum),
                                     modifier = Modifier.fillMaxWidth(),
                                     onClick = { onOpenMuseum() },
                                 )
@@ -1306,17 +1311,17 @@ fun GlyphEditorScreen(
                                     com.tdvorak.nothingmodes.ui.theme.NothingInput(
                                         value = glyphSearch,
                                         onValueChange = { glyphSearch = it },
-                                        label = "Search",
-                                        placeholder = "Find a design",
+                                        label = stringResource(StringsR.string.action_search),
+                                        placeholder = stringResource(StringsR.string.glyph_ed_find_design),
                                     )
                                     Row(
                                         horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
                                         modifier = Modifier.fillMaxWidth(),
                                     ) {
                                         listOf(
-                                            "newest" to "Newest",
-                                            "download" to "Most downloaded",
-                                            "alpha" to "A-Z",
+                                            "newest" to stringResource(StringsR.string.tpl_sort_newest),
+                                            "download" to stringResource(StringsR.string.tpl_sort_downloads),
+                                            "alpha" to stringResource(StringsR.string.tpl_sort_alpha),
                                         ).forEach { (key, label) ->
                                             NothingTag(
                                                 text = label,
@@ -1344,7 +1349,7 @@ fun GlyphEditorScreen(
                                     }
                                     if (visibleLibrary.isEmpty()) {
                                         Text(
-                                            text = "No matching designs.",
+                                            text = stringResource(StringsR.string.glyph_ed_no_matching),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             fontFamily = NothingFonts.mono(),
@@ -1360,7 +1365,7 @@ fun GlyphEditorScreen(
                                     }
                                 } else {
                                     Text(
-                                        text = "No designs downloaded. Open Glyph Museum to find more.",
+                                        text = stringResource(StringsR.string.glyph_ed_none_downloaded),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         fontFamily = NothingFonts.mono(),
@@ -1422,7 +1427,7 @@ fun GlyphEditorScreen(
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
-                        text = "by @${item.handle}${if (item.summary.isNotBlank()) " · ${item.summary}" else ""}",
+                        text = stringResource(StringsR.string.tpl_by_handle, item.handle) + if (item.summary.isNotBlank()) " · ${item.summary}" else "",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontFamily = NothingFonts.mono(),
@@ -1452,7 +1457,7 @@ fun GlyphEditorScreen(
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
-                                text = "LOADING PREVIEW",
+                                text = stringResource(StringsR.string.glyph_ed_loading_preview),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontFamily = NothingFonts.mono(),
@@ -1461,7 +1466,7 @@ fun GlyphEditorScreen(
                     }
                     Spacer(modifier = Modifier.height(NothingSpacing.md))
                     com.tdvorak.nothingmodes.ui.theme.NothingPrimaryButton(
-                        text = "Import",
+                        text = stringResource(StringsR.string.glyph_ed_import),
                         enabled = !importing,
                         onClick = {
                             importing = true
@@ -1471,7 +1476,7 @@ fun GlyphEditorScreen(
                                 Toast
                                     .makeText(
                                         context,
-                                        if (stored != null) "Imported as $stored" else "Import failed",
+                                        if (stored != null) resources.getString(StringsR.string.glyph_ed_imported_as, stored) else resources.getString(StringsR.string.glyph_ed_import_failed),
                                         Toast.LENGTH_SHORT,
                                     ).show()
                                 refreshNames()
@@ -1743,7 +1748,7 @@ private fun TextImportDialog(
         },
         confirmButton = {
             Text(
-                text = "Import",
+                text = stringResource(StringsR.string.glyph_ed_import),
                 modifier = Modifier.clickable { onConfirm() }.padding(NothingSpacing.md),
                 color = MaterialTheme.colorScheme.primary,
                 fontFamily = NothingFonts.mono(),
@@ -1751,7 +1756,7 @@ private fun TextImportDialog(
         },
         dismissButton = {
             Text(
-                text = "Cancel",
+                text = stringResource(StringsR.string.action_cancel),
                 modifier = Modifier.clickable { onDismiss() }.padding(NothingSpacing.md),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = NothingFonts.mono(),

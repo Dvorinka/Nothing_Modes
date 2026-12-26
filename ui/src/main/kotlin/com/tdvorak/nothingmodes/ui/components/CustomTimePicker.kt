@@ -1,5 +1,9 @@
 package com.tdvorak.nothingmodes.ui.components
 
+import com.tdvorak.nothingmodes.ui.screens.localizedTriggerDescription
+import com.tdvorak.nothingmodes.strings.R as StringsR
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -52,16 +56,16 @@ private enum class Recurrence {
     YEARLY,
     ;
 
-    val label: String
+    val labelRes: Int
         get() =
             when (this) {
-                ONCE -> "Once"
-                DAILY -> "Daily"
-                WEEKDAYS -> "Weekdays"
-                WEEKENDS -> "Weekends"
-                WEEKLY -> "Weekly"
-                MONTHLY -> "Monthly"
-                YEARLY -> "Yearly"
+                ONCE -> StringsR.string.time_rec_once
+                DAILY -> StringsR.string.time_rec_daily
+                WEEKDAYS -> StringsR.string.time_rec_weekdays
+                WEEKENDS -> StringsR.string.time_rec_weekends
+                WEEKLY -> StringsR.string.time_rec_weekly
+                MONTHLY -> StringsR.string.time_rec_monthly
+                YEARLY -> StringsR.string.time_rec_yearly
             }
 }
 
@@ -196,22 +200,21 @@ fun CustomTimePicker(
         onUpdate(schedule.toTrigger())
     }
 
-    val options = Recurrence.entries.map { it.label }
+    val options = Recurrence.entries.map { stringResource(it.labelRes) to it }
 
     NothingEnumSelector(
-        label = "Recurrence",
-        value = schedule.recurrence.label,
-        options = options,
+        label = stringResource(StringsR.string.time_recurrence),
+        value = stringResource(schedule.recurrence.labelRes),
+        options = options.map { it.first },
         onSelect = { label ->
-            val selected = Recurrence.entries.first { it.label == label }
-            update { copy(recurrence = selected) }
+            options.firstOrNull { it.first == label }?.let { update { copy(recurrence = it.second) } }
         },
     )
     Spacer(modifier = Modifier.height(NothingSpacing.md))
 
     // Time — tappable wheel picker instead of raw text fields.
     NothingTimeField(
-        label = "At",
+        label = stringResource(StringsR.string.time_at),
         value = "%02d:%02d".format(schedule.hour, schedule.minute),
         onValueChange = { v ->
             val parts = v.split(":")
@@ -224,7 +227,7 @@ fun CustomTimePicker(
 
     if (schedule.recurrence == Recurrence.WEEKLY) {
         Spacer(modifier = Modifier.height(NothingSpacing.md))
-        NothingLabel(text = "Day of week")
+        NothingLabel(text = stringResource(StringsR.string.time_day_of_week))
         Spacer(modifier = Modifier.height(NothingSpacing.xs))
         NothingDaySelector(
             selected = schedule.daysOfWeek,
@@ -236,17 +239,17 @@ fun CustomTimePicker(
             horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
         ) {
             NothingPillButton(
-                text = "Every day",
+                text = stringResource(StringsR.string.time_every_day),
                 onClick = { update { copy(daysOfWeek = EngineDayOfWeek.entries.toSet()) } },
                 modifier = Modifier.weight(1f),
             )
             NothingPillButton(
-                text = "Weekdays",
+                text = stringResource(StringsR.string.common_weekdays),
                 onClick = { update { copy(daysOfWeek = setOf(EngineDayOfWeek.MONDAY, EngineDayOfWeek.TUESDAY, EngineDayOfWeek.WEDNESDAY, EngineDayOfWeek.THURSDAY, EngineDayOfWeek.FRIDAY)) } },
                 modifier = Modifier.weight(1f),
             )
             NothingPillButton(
-                text = "Weekend",
+                text = stringResource(StringsR.string.common_weekend),
                 onClick = { update { copy(daysOfWeek = setOf(EngineDayOfWeek.SATURDAY, EngineDayOfWeek.SUNDAY)) } },
                 modifier = Modifier.weight(1f),
             )
@@ -256,7 +259,7 @@ fun CustomTimePicker(
     if (schedule.recurrence == Recurrence.ONCE) {
         Spacer(modifier = Modifier.height(NothingSpacing.md))
         NothingDateField(
-            label = "Date",
+            label = stringResource(StringsR.string.time_date),
             date =
                 LocalDate.of(
                     schedule.year.coerceIn(1970, 2100),
@@ -271,7 +274,7 @@ fun CustomTimePicker(
     } else if (schedule.recurrence == Recurrence.MONTHLY || schedule.recurrence == Recurrence.YEARLY) {
         Spacer(modifier = Modifier.height(NothingSpacing.md))
         if (schedule.recurrence == Recurrence.YEARLY) {
-            NothingLabel(text = "Months")
+            NothingLabel(text = stringResource(StringsR.string.time_months))
             Spacer(modifier = Modifier.height(NothingSpacing.xs))
             MonthGrid(
                 selected = schedule.months,
@@ -279,7 +282,7 @@ fun CustomTimePicker(
             )
             Spacer(modifier = Modifier.height(NothingSpacing.sm))
         }
-        NothingLabel(text = "Day of month")
+        NothingLabel(text = stringResource(StringsR.string.time_day_of_month))
         Spacer(modifier = Modifier.height(NothingSpacing.xs))
         // 7-column grid, like a calendar — easier than a raw number field.
         val days = (1..31).toList()
@@ -308,17 +311,17 @@ fun CustomTimePicker(
             horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
         ) {
             NothingPillButton(
-                text = "1st of month",
+                text = stringResource(StringsR.string.time_first_of_month),
                 onClick = { update { copy(daysOfMonth = setOf(1)) } },
                 modifier = Modifier.weight(1f),
             )
             NothingPillButton(
-                text = "15th",
+                text = stringResource(StringsR.string.time_15th),
                 onClick = { update { copy(daysOfMonth = if (15 in daysOfMonth) daysOfMonth - 15 else daysOfMonth + 15) } },
                 modifier = Modifier.weight(1f),
             )
             NothingPillButton(
-                text = "Last day",
+                text = stringResource(StringsR.string.time_last_day),
                 onClick = { update { copy(daysOfMonth = setOf(-1)) } },
                 modifier = Modifier.weight(1f),
             )
@@ -326,7 +329,7 @@ fun CustomTimePicker(
     }
 
     Spacer(modifier = Modifier.height(NothingSpacing.sm))
-    val preview = triggerDescription(schedule.toTrigger(), rememberUnits())
+    val preview = localizedTriggerDescription(LocalContext.current, schedule.toTrigger(), rememberUnits())
     Text(
         text = preview,
         style = MaterialTheme.typography.labelSmall,

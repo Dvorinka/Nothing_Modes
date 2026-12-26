@@ -1,5 +1,6 @@
 package com.tdvorak.nothingmodes.ui.screens
 
+import androidx.compose.ui.platform.LocalResources
 import com.tdvorak.nothingmodes.engine.model.conditionGate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material.icons.outlined.ContentCopy
@@ -11,6 +12,7 @@ import com.tdvorak.nothingmodes.ui.theme.NothingCircleIconButton
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.ExpandLess
 import com.tdvorak.nothingmodes.ui.theme.SpaceGrotesk
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -80,6 +82,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.contentDescription
@@ -93,6 +96,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import com.tdvorak.nothingmodes.capabilities.CapabilitiesCache
 import com.tdvorak.nothingmodes.capabilities.CapabilityResolver
 import com.tdvorak.nothingmodes.capabilities.DeviceCapabilities
+import com.tdvorak.nothingmodes.capabilities.localizedActionDescription
 import com.tdvorak.nothingmodes.data.prefs.NotificationPreferences
 import com.tdvorak.nothingmodes.engine.model.Action
 import com.tdvorak.nothingmodes.engine.model.ActionErrorPolicy
@@ -119,9 +123,11 @@ import com.tdvorak.nothingmodes.engine.model.withRestore
 import com.tdvorak.nothingmodes.engine.runtime.ConditionEvaluator
 import com.tdvorak.nothingmodes.engine.runtime.ConflictResolver
 import com.tdvorak.nothingmodes.engine.runtime.PlannedActionDisposition
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import com.tdvorak.nothingmodes.ui.R
 import com.tdvorak.nothingmodes.ui.components.InfoFieldLabel
 import com.tdvorak.nothingmodes.ui.components.NotifyRulesEditor
+import com.tdvorak.nothingmodes.ui.components.localizedBadgeLabel
 import com.tdvorak.nothingmodes.ui.theme.NothingBadgeTone
 import com.tdvorak.nothingmodes.ui.theme.NothingCard
 import androidx.compose.ui.text.SpanStyle
@@ -194,6 +200,7 @@ fun CustomAutomationBuilderScreen(
     val dryRunTriggerPass by viewModel.dryRunTriggerPass.collectAsState()
     val allAutomations by viewModel.allAutomations.collectAsState()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var tagsText by rememberSaveable(automationId) { mutableStateOf("") }
     var pinnedToDeck by remember(automationId) {
@@ -224,13 +231,13 @@ fun CustomAutomationBuilderScreen(
 
     val combinedCondition = state.combinedCondition()
     val resolution =
-        remember(state.trigger, state.endTrigger, state.actions, combinedCondition, caps) {
-            CapabilityResolver(caps).resolve(
+        remember(state.trigger, state.endTrigger, state.actions, combinedCondition, caps, context) {
+            CapabilityResolver(caps, context).resolve(
                 automationId ?: "new",
                 CapabilityRequirements.derive(state.trigger, state.actions, combinedCondition, endTrigger = state.endTrigger),
             )
         }
-    val saveHint = saveSummary(resolution, state.actions)
+    val saveHint = saveSummary(context, resolution, state.actions)
 
     androidx.compose.runtime.LaunchedEffect(automationId, initialType) {
         if (automationId != null) {
@@ -304,8 +311,20 @@ fun CustomAutomationBuilderScreen(
     androidx.compose.runtime.LaunchedEffect(saved) {
         if (saved) {
             viewModel.clearSaved()
-            val noun = if (state.effectiveType() == AutomationType.ROUTINE) "Routine" else "Mode"
-            onSaved(if (automationId != null) "$noun updated" else "$noun saved")
+            val noun =
+                resources.getString(
+                    if (state.effectiveType() == AutomationType.ROUTINE) {
+                        StringsR.string.builder_noun_routine
+                    } else {
+                        StringsR.string.builder_noun_mode
+                    },
+                )
+            onSaved(
+                resources.getString(
+                    if (automationId != null) StringsR.string.builder_updated else StringsR.string.builder_saved,
+                    noun,
+                ),
+            )
         }
     }
 
@@ -318,14 +337,14 @@ fun CustomAutomationBuilderScreen(
                 onBack = { if (dirty) showDiscardDialog = true else onBack() },
                 actions = listOf(
                     TopBarAction(
-                        label = "Undo",
+                        label = stringResource(StringsR.string.builder_undo),
                         icon = ImageVector.vectorResource(R.drawable.showcase_undo),
                         enabled = canUndo,
                         onClick = { viewModel.undo() },
                     ),
-                    TopBarAction("Dry", onClick = { viewModel.runDryRun() }),
+                    TopBarAction(stringResource(StringsR.string.builder_dry), onClick = { viewModel.runDryRun() }),
                     TopBarAction(
-                        label = "Save",
+                        label = stringResource(StringsR.string.action_save),
                         enabled = dirty && state.actions.isNotEmpty(),
                         solid = true,
                         onClick = { viewModel.save() },
@@ -354,9 +373,11 @@ fun CustomAutomationBuilderScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        val changeIconCd = stringResource(StringsR.string.builder_change_icon)
+                        val nameCd = stringResource(StringsR.string.builder_automation_name)
                         NothingIconCircle(
                             size = 48f,
-                            modifier = Modifier.clickable { showIconPicker = true }.semantics { contentDescription = "Change icon" },
+                            modifier = Modifier.clickable { showIconPicker = true }.semantics { contentDescription = changeIconCd },
                         ) {
                             Icon(
                                 if (state.icon.isBlank()) iconForTrigger(state.trigger) else iconForName(state.icon),
@@ -368,13 +389,13 @@ fun CustomAutomationBuilderScreen(
                         BasicTextField(
                             value = state.name,
                             onValueChange = viewModel::updateName,
-                            modifier = Modifier.weight(1f).semantics { contentDescription = "Automation name" },
+                            modifier = Modifier.weight(1f).semantics { contentDescription = nameCd },
                             singleLine = true,
                             textStyle = nameStyle.copy(color = MaterialTheme.colorScheme.onSurface),
                             cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
                             decorationBox = { input ->
                                 Box {
-                                    if (state.name.isEmpty()) Text("Untitled", style = nameStyle, color = NothingColors.muted)
+                                    if (state.name.isEmpty()) Text(stringResource(StringsR.string.state_untitled), style = nameStyle, color = NothingColors.muted)
                                     input()
                                 }
                             },
@@ -382,21 +403,21 @@ fun CustomAutomationBuilderScreen(
                     }
                     val type = state.effectiveType()
                     val typeAdvice =
-                        remember(state.trigger, state.endActions) {
-                            adviseAutomationType(state.trigger, state.endActions)
+                        remember(state.trigger, state.endActions, context) {
+                            adviseAutomationType(state.trigger, state.endActions, context)
                         }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        NothingFilterChip("Auto", !state.typeChosen, { viewModel.useAutoType() })
-                        NothingFilterChip("Mode", type == AutomationType.MODE, { viewModel.updateType(AutomationType.MODE) })
-                        NothingFilterChip("Routine", type == AutomationType.ROUTINE, { viewModel.updateType(AutomationType.ROUTINE) })
+                        NothingFilterChip(stringResource(StringsR.string.builder_auto), !state.typeChosen, { viewModel.useAutoType() })
+                        NothingFilterChip(stringResource(StringsR.string.builder_noun_mode), type == AutomationType.MODE, { viewModel.updateType(AutomationType.MODE) })
+                        NothingFilterChip(stringResource(StringsR.string.builder_noun_routine), type == AutomationType.ROUTINE, { viewModel.updateType(AutomationType.ROUTINE) })
                         Spacer(Modifier.weight(1f))
                         if (state.actions.isNotEmpty()) {
                             NothingMicroTag(
-                                text = if (resolution.canRun) "Ready on phone" else "Needs setup",
+                                text = stringResource(if (resolution.canRun) StringsR.string.builder_ready_on_phone else StringsR.string.builder_needs_setup),
                                 tone = if (resolution.canRun) NothingBadgeTone.GREEN else NothingBadgeTone.AMBER,
                             )
                         }
@@ -410,8 +431,8 @@ fun CustomAutomationBuilderScreen(
                         )
                     }
                     val split =
-                        remember(state.name, state.actions, type) {
-                            splitSuggestion(state.name, state.actions, type)
+                        remember(state.name, state.actions, type, context) {
+                            splitSuggestion(state.name, state.actions, type, context)
                         }
                     if (split != null) {
                         NothingCardCompact(Modifier.fillMaxWidth()) {
@@ -420,12 +441,15 @@ fun CustomAutomationBuilderScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                NothingEyebrow("Smart split")
-                                NothingMicroTag("${split.actionCount} reusable steps", tone = NothingBadgeTone.AMBER)
+                                NothingEyebrow(stringResource(StringsR.string.detail_smart_split))
+                                NothingMicroTag(
+                                    pluralStringResource(StringsR.plurals.detail_n_reusable_steps, split.actionCount, split.actionCount),
+                                    tone = NothingBadgeTone.AMBER,
+                                )
                             }
                             Spacer(Modifier.height(3.dp))
                             Text(
-                                text = "Reuse these steps as a routine",
+                                text = stringResource(StringsR.string.detail_reuse_steps_title),
                                 style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
@@ -436,7 +460,7 @@ fun CustomAutomationBuilderScreen(
                             )
                             Spacer(Modifier.height(8.dp))
                             NothingCompactPillButton(
-                                text = "Split into routine",
+                                text = stringResource(StringsR.string.detail_split_into_routine),
                                 onClick = {
                                     viewModel.splitActionsIntoRoutine { msg ->
                                         scope.launch { snackbarHostState.showSnackbar(msg) }
@@ -460,9 +484,9 @@ fun CustomAutomationBuilderScreen(
                         onConfigureTrigger?.invoke(Json.encodeToString(state.trigger))
                     }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        NothingEyebrow("01 When trigger", Modifier.weight(1f))
+                        NothingEyebrow(stringResource(StringsR.string.builder_01_when), Modifier.weight(1f))
                         Text(
-                            "Change",
+                            stringResource(StringsR.string.builder_change),
                             style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium),
                             color = NothingColors.accent,
                             fontFamily = NothingFonts.sans(),
@@ -471,8 +495,8 @@ fun CustomAutomationBuilderScreen(
                     }
                     val label = rememberAppLabelResolver()
                     val units = rememberUnits()
-                    val triggerDesc = triggerDescription(state.trigger, units, label)
-                    val triggerTitle = triggerTypeLabel(state.trigger, units)
+                    val triggerDesc = localizedTriggerDescription(context, state.trigger, units, label)
+                    val triggerTitle = localizedTriggerTypeDescription(context, state.trigger)
                     Text(
                         text =
                             if (triggerTitle.isNotBlank() && triggerDesc != triggerTitle) {
@@ -529,15 +553,13 @@ fun CustomAutomationBuilderScreen(
                         }
                     }
                     val endTriggerOptions: List<Pair<String, Trigger?>> =
-                        remember(window != null) {
-                            listOf(
-                                (if (window != null) "Window ends" else "None") to null,
-                                "Alarm dismissed" to Trigger.AlarmDismissed(),
-                                "Device locked" to Trigger.DeviceLocked,
-                                "Screen off" to Trigger.ScreenStateTrigger(ScreenState.OFF),
-                                "Charger unplugged" to Trigger.ChargerConnected(connected = false),
-                            )
-                        }
+                        listOf(
+                            stringResource(if (window != null) StringsR.string.builder_end_window_ends else StringsR.string.builder_end_none) to null,
+                            stringResource(StringsR.string.builder_end_alarm_dismissed) to Trigger.AlarmDismissed(),
+                            stringResource(StringsR.string.builder_end_device_locked) to Trigger.DeviceLocked,
+                            stringResource(StringsR.string.builder_end_screen_off) to Trigger.ScreenStateTrigger(ScreenState.OFF),
+                            stringResource(StringsR.string.builder_end_charger_unplugged) to Trigger.ChargerConnected(connected = false),
+                        )
                     Row(
                         modifier =
                             Modifier
@@ -573,10 +595,10 @@ fun CustomAutomationBuilderScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        NothingEyebrow("02 Only if", Modifier.weight(1f))
+                        NothingEyebrow(stringResource(StringsR.string.builder_02_only_if), Modifier.weight(1f))
                         ConditionMode.entries.forEach { mode ->
                             NothingFilterChip(
-                                text = mode.name,
+                                text = localizedEnumLabel(context, mode),
                                 selected = state.conditionMode == mode,
                                 onClick = { viewModel.updateConditionMode(mode) },
                                 onCard = true,
@@ -586,7 +608,7 @@ fun CustomAutomationBuilderScreen(
                     }
                     if (state.conditions.isEmpty()) {
                         Text(
-                            "Always runs when triggered.",
+                            stringResource(StringsR.string.builder_always_runs_dot),
                             style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontFamily = NothingFonts.sans(),
@@ -597,8 +619,9 @@ fun CustomAutomationBuilderScreen(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
+                            val condUnits = rememberUnits()
                             state.conditions.forEachIndexed { index, condition ->
-                                val condLabel = conditionDescription(condition, rememberUnits())
+                                val condLabel = localizedConditionDescription(context, condition, condUnits)
                                 Row(
                                     Modifier
                                         .clip(NothingShapes.pill)
@@ -627,7 +650,7 @@ fun CustomAutomationBuilderScreen(
                                     ) {
                                         Icon(
                                             imageVector = ImageVector.vectorResource(R.drawable.showcase_close),
-                                            contentDescription = "Remove $condLabel",
+                                            contentDescription = stringResource(StringsR.string.builder_remove_named, condLabel),
                                             tint = NothingColors.muted,
                                             modifier = Modifier.size(10.dp),
                                         )
@@ -637,7 +660,7 @@ fun CustomAutomationBuilderScreen(
                         }
                     }
                     Text(
-                        "+ Add condition",
+                        stringResource(StringsR.string.builder_add_condition_plus),
                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium),
                         color = NothingColors.accent,
                         fontFamily = NothingFonts.sans(),
@@ -654,9 +677,9 @@ fun CustomAutomationBuilderScreen(
                     isLast = state.endActions.isEmpty() && state.actions.none { it.canRestore },
                 ) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        NothingEyebrow("03 Then (${state.actions.size} steps)", Modifier.weight(1f))
+                        NothingEyebrow(stringResource(StringsR.string.builder_03_then_steps, state.actions.size), Modifier.weight(1f))
                         Text(
-                            "TAP TO EDIT",
+                            stringResource(StringsR.string.builder_tap_to_edit),
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
                             color = NothingColors.muted,
                             fontFamily = NothingFonts.mono(),
@@ -664,7 +687,7 @@ fun CustomAutomationBuilderScreen(
                     }
                     if (state.actions.isEmpty()) {
                         Text(
-                            "No actions yet - add what this automation should do below.",
+                            stringResource(StringsR.string.builder_no_actions_yet),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontFamily = NothingFonts.mono(),
@@ -711,9 +734,9 @@ fun CustomAutomationBuilderScreen(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        NothingCompactPillButton("+ Action", { onAddAction?.invoke() }, active = true)
-                        NothingCompactPillButton("+ Wait 5s", { viewModel.addAction(Action.Wait(5_000L)) })
-                        NothingCompactPillButton("+ Set Var", {
+                        NothingCompactPillButton(stringResource(StringsR.string.builder_add_action_plus), { onAddAction?.invoke() }, active = true)
+                        NothingCompactPillButton(stringResource(StringsR.string.builder_add_wait_5s), { viewModel.addAction(Action.Wait(5_000L)) })
+                        NothingCompactPillButton(stringResource(StringsR.string.builder_add_set_var), {
                             editingActionIndex = -1
                             editingChildIndex = -1
                             actionSheetAction = Action.SetVariable()
@@ -738,11 +761,17 @@ fun CustomAutomationBuilderScreen(
                     val units = rememberUnits()
                     val endLocal = (state.trigger as? Trigger.TimeWindow)?.endLocal
                     NothingSignalRailItem(Icons.Outlined.CheckCircle, iconTone = NothingPodTone.GREEN, isLast = true) {
-                        NothingEyebrow(if (endLocal == null) "04 When it ends" else "04 Ends at ${units.formatLocalTime(endLocal)}")
+                        NothingEyebrow(
+                            if (endLocal == null) {
+                                stringResource(StringsR.string.builder_04_when_ends)
+                            } else {
+                                stringResource(StringsR.string.builder_04_ends_at, units.formatLocalTime(endLocal))
+                            },
+                        )
                         val restorable = restorableActions
                         if (restorable.isEmpty() && state.endActions.isEmpty()) {
                             Text(
-                                text = "No revertible changes - it just stops.",
+                                text = stringResource(StringsR.string.builder_no_revertible),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontFamily = NothingFonts.mono(),
@@ -766,12 +795,12 @@ fun CustomAutomationBuilderScreen(
                                     }
                                 Column {
                                     NothingListRow(
-                                        title = actionDescription(action),
+                                        title = localizedActionDescription(context, action),
                                         subtitle =
                                             when (endChoice) {
-                                                EndChoice.REVERT -> "Revert to previous value"
-                                                EndChoice.KEEP -> "Keep the new value"
-                                                EndChoice.SET -> "Set to: ${actionDescription(endAction!!)}"
+                                                EndChoice.REVERT -> stringResource(StringsR.string.builder_end_revert_sub)
+                                                EndChoice.KEEP -> stringResource(StringsR.string.builder_end_keep_sub)
+                                                EndChoice.SET -> stringResource(StringsR.string.builder_end_set_sub, localizedActionDescription(context, endAction!!))
                                             },
                                         onClick = {
                                             editingActionIndex = index
@@ -793,11 +822,13 @@ fun CustomAutomationBuilderScreen(
                                             val selected = choice == endChoice
                                             Text(
                                                 text =
-                                                    when (choice) {
-                                                        EndChoice.REVERT -> "REVERT"
-                                                        EndChoice.KEEP -> "KEEP"
-                                                        EndChoice.SET -> "SET…"
-                                                    },
+                                                    stringResource(
+                                                        when (choice) {
+                                                            EndChoice.REVERT -> StringsR.string.builder_end_revert_chip
+                                                            EndChoice.KEEP -> StringsR.string.builder_end_keep_chip
+                                                            EndChoice.SET -> StringsR.string.builder_end_set_chip
+                                                        },
+                                                    ),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color =
                                                     if (selected) {
@@ -867,8 +898,8 @@ fun CustomAutomationBuilderScreen(
                                 }
                             orphanEndActions.forEach { (endIndex, endAction) ->
                                 NothingListRow(
-                                    title = actionDescriptionWithGate(endAction, units),
-                                    subtitle = "Also runs when it ends",
+                                    title = localizedActionDescriptionWithGate(context, endAction, units),
+                                    subtitle = stringResource(StringsR.string.builder_also_runs_end),
                                     onClick = {
                                         editingEndActionIndex = endIndex
                                         endActionSheetAction = endAction
@@ -883,7 +914,7 @@ fun CustomAutomationBuilderScreen(
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Outlined.Delete,
-                                                contentDescription = "Remove",
+                                                contentDescription = stringResource(StringsR.string.builder_remove),
                                                 tint = NothingColors.accent,
                                                 modifier = Modifier.size(20.dp),
                                             )
@@ -894,7 +925,7 @@ fun CustomAutomationBuilderScreen(
                         }
                         if (state.actions.any { it.isGlyphAction }) {
                             Text(
-                                text = "Glyph lights always turn off when it ends.",
+                                text = stringResource(StringsR.string.builder_glyph_turnoff_note),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontFamily = NothingFonts.mono(),
@@ -923,10 +954,10 @@ fun CustomAutomationBuilderScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        NothingEyebrow("Engine options")
+                        NothingEyebrow(stringResource(StringsR.string.builder_engine_options))
                         Icon(
                             imageVector = ImageVector.vectorResource(if (showAdvanced) R.drawable.showcase_up else R.drawable.showcase_chev_down),
-                            contentDescription = if (showAdvanced) "Collapse" else "Expand",
+                            contentDescription = stringResource(if (showAdvanced) StringsR.string.builder_collapse else StringsR.string.builder_expand),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(14.dp),
                         )
@@ -941,7 +972,7 @@ fun CustomAutomationBuilderScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            Text("Priority", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
+                            Text(stringResource(StringsR.string.builder_priority), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
                             Text(
                                 text = "P${state.priority}",
                                 style = MaterialTheme.typography.labelSmall,
@@ -992,7 +1023,7 @@ fun CustomAutomationBuilderScreen(
                                     modifier = Modifier.size(14.dp),
                                 )
                                 Text(
-                                    text = "Shares settings with ${liveConflicts.joinToString(", ") { it.otherName }.take(80)}",
+                                    text = stringResource(StringsR.string.builder_shares_settings_with, liveConflicts.joinToString(", ") { it.otherName }.take(80)),
                                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
                                     color = NothingColors.warning,
                                 )
@@ -1005,9 +1036,10 @@ fun CustomAutomationBuilderScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            Text("Cooldown", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
+                            Text(stringResource(StringsR.string.builder_cooldown), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                listOf(0L to "Off", 1L to "1m", 5L to "5m", 15L to "15m", 60L to "60m").forEach { (mins, label) ->
+                                val offLabel = stringResource(StringsR.string.state_off)
+                                listOf(0L to offLabel, 1L to "1m", 5L to "5m", 15L to "15m", 60L to "60m").forEach { (mins, label) ->
                                     NothingFilterChip(
                                         text = label,
                                         selected = state.cooldownMs == mins * 60_000L,
@@ -1026,7 +1058,7 @@ fun CustomAutomationBuilderScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text("Pin to Quick Deck", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
+                                Text(stringResource(StringsR.string.detail_pin_quick_deck), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
                                 NothingToggle(
                                     checked = pinnedToDeck,
                                     onCheckedChange = {
@@ -1041,10 +1073,15 @@ fun CustomAutomationBuilderScreen(
                             horizontalArrangement = Arrangement.spacedBy(5.dp),
                             verticalArrangement = Arrangement.spacedBy(5.dp),
                         ) {
-                            listOf("Night", "Scheduled", "Audio", "Commute").forEach { tag ->
+                            listOf(
+                                "Night" to StringsR.string.builder_tag_night,
+                                "Scheduled" to StringsR.string.builder_tag_scheduled,
+                                "Audio" to StringsR.string.builder_tag_audio,
+                                "Commute" to StringsR.string.builder_tag_commute,
+                            ).forEach { (tag, tagRes) ->
                                 val hasTag = state.tags.any { it.equals(tag, ignoreCase = true) }
                                 NothingFilterChip(
-                                    text = tag,
+                                    text = stringResource(tagRes),
                                     selected = hasTag,
                                     onCard = true,
                                     compact = true,
@@ -1066,8 +1103,8 @@ fun CustomAutomationBuilderScreen(
                                     raw.split(',').map { it.trim() }.filter { it.isNotEmpty() }.distinct(),
                                 )
                             },
-                            label = "Tags",
-                            placeholder = "sleep, commute, battery",
+                            label = stringResource(StringsR.string.builder_tags),
+                            placeholder = stringResource(StringsR.string.builder_tags_placeholder),
                         )
 
                         Spacer(Modifier.height(10.dp))
@@ -1075,16 +1112,16 @@ fun CustomAutomationBuilderScreen(
                         Spacer(Modifier.height(8.dp))
                         if (state.pictureUri.isNotBlank()) {
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                NothingCompactPillButton("Change picture", { pictureLauncher.launch(arrayOf("image/*")) })
-                                NothingCompactPillButton("Remove picture", { viewModel.updatePictureUri("") })
+                                NothingCompactPillButton(stringResource(StringsR.string.builder_change_picture), { pictureLauncher.launch(arrayOf("image/*")) })
+                                NothingCompactPillButton(stringResource(StringsR.string.builder_remove_picture), { viewModel.updatePictureUri("") })
                             }
                         } else {
-                            NothingCompactPillButton("Add picture", { pictureLauncher.launch(arrayOf("image/*")) })
+                            NothingCompactPillButton(stringResource(StringsR.string.builder_add_picture), { pictureLauncher.launch(arrayOf("image/*")) })
                         }
                         Spacer(Modifier.height(8.dp))
                         NothingListRow(
-                            title = "Enabled",
-                            subtitle = "Off means it is saved but never fires",
+                            title = stringResource(StringsR.string.state_enabled),
+                            subtitle = stringResource(StringsR.string.builder_enabled_sub),
                             onClick = { viewModel.updateEnabled(!state.enabled) },
                             trailing = {
                                 NothingToggle(
@@ -1095,19 +1132,19 @@ fun CustomAutomationBuilderScreen(
                         )
                         NothingDivider()
                         Text(
-                            text = stringResource(R.string.builder_notify).uppercase(),
+                            text = stringResource(StringsR.string.builder_notify).uppercase(),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontFamily = NothingFonts.mono(),
                             modifier = Modifier.padding(top = 10.dp, bottom = 4.dp),
                         )
                         val defaultNotifySummary =
-                            remember {
+                            remember(context, resources) {
                                 val defaults = NotificationPreferences(context).getDefaultRules()
                                 when {
-                                    defaults.isEmpty() -> "Default: notifications off"
-                                    defaults.all { it == NotifyRule.Controls } -> "Default: quick controls only"
-                                    else -> "Default: ${defaults.size} rule${if (defaults.size == 1) "" else "s"} - adding one below overrides the default"
+                                    defaults.isEmpty() -> resources.getString(StringsR.string.builder_notify_default_off)
+                                    defaults.all { it == NotifyRule.Controls } -> resources.getString(StringsR.string.builder_notify_default_controls)
+                                    else -> context.resources.getQuantityString(StringsR.plurals.builder_notify_default_n_rules, defaults.size, defaults.size)
                                 }
                             }
                         NotifyRulesEditor(
@@ -1151,7 +1188,7 @@ fun CustomAutomationBuilderScreen(
                             if (dryRunBlocked) NothingRedDot(size = 7f)
                             if (dryRunBlocked) Spacer(modifier = Modifier.width(NothingSpacing.sm))
                             Text(
-                                text = if (!dryRunBlocked) "Dry run: ready to fire" else "Dry run: blocked",
+                                text = stringResource(if (!dryRunBlocked) StringsR.string.builder_dry_run_ready else StringsR.string.builder_dry_run_blocked),
                                 style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp),
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurface,
@@ -1160,7 +1197,7 @@ fun CustomAutomationBuilderScreen(
                         }
                         NothingCircleIconButton(
                             icon = ImageVector.vectorResource(R.drawable.showcase_close),
-                            contentDescription = "Close",
+                            contentDescription = stringResource(StringsR.string.action_close),
                             onClick = { viewModel.clearDryRun() },
                             subtle = true,
                             sizeDp = 30f,
@@ -1169,7 +1206,7 @@ fun CustomAutomationBuilderScreen(
                     Spacer(modifier = Modifier.height(NothingSpacing.sm))
                     dryRunTriggerPass?.let { pass ->
                         Text(
-                            text = if (pass) "TRIGGER  MET" else "TRIGGER  NOT MET — will not fire right now",
+                            text = stringResource(if (pass) StringsR.string.builder_trigger_met else StringsR.string.builder_trigger_not_met),
                             style = MaterialTheme.typography.bodySmall,
                             color = if (pass) MaterialTheme.colorScheme.onSurface else NothingColors.accent,
                             fontFamily = NothingFonts.mono(),
@@ -1179,7 +1216,7 @@ fun CustomAutomationBuilderScreen(
                     }
                     if (diag.conditions.isNotEmpty()) {
                         Text(
-                            text = "CONDITIONS",
+                            text = stringResource(StringsR.string.builder_conditions_header),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontFamily = NothingFonts.mono(),
@@ -1188,7 +1225,7 @@ fun CustomAutomationBuilderScreen(
                         diag.conditions.forEach { check ->
                             val passed = check.result == ConditionEvaluator.Result.MET
                             Text(
-                                text = (if (passed) "PASS  " else "${check.result.name}  ") + "${check.label} (${check.actual})",
+                                text = (if (passed) stringResource(StringsR.string.builder_pass_prefix) else "${check.result.name}  ") + "${check.label} (${check.actual})",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = if (passed) MaterialTheme.colorScheme.onSurface else NothingColors.accent,
                                 fontFamily = NothingFonts.mono(),
@@ -1198,7 +1235,7 @@ fun CustomAutomationBuilderScreen(
                         Spacer(modifier = Modifier.height(NothingSpacing.md))
                     }
                     Text(
-                        text = "PLANNED ACTIONS (${diag.actions.size})",
+                        text = stringResource(StringsR.string.builder_planned_actions_header, diag.actions.size),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontFamily = NothingFonts.mono(),
@@ -1206,10 +1243,12 @@ fun CustomAutomationBuilderScreen(
                     Spacer(modifier = Modifier.height(NothingSpacing.xs))
                     diag.actions.forEachIndexed { idx, step ->
                         val tag =
-                            when (step.disposition) {
-                                PlannedActionDisposition.APPLY -> "RUN"
-                                PlannedActionDisposition.SKIPPED_GATE -> "SKIP"
-                            }
+                            stringResource(
+                                when (step.disposition) {
+                                    PlannedActionDisposition.APPLY -> StringsR.string.builder_plan_run
+                                    PlannedActionDisposition.SKIPPED_GATE -> StringsR.string.builder_plan_skip
+                                },
+                            )
                         Text(
                             text = "${(idx + 1).toString().padStart(2, '0')} [$tag] ${step.description}",
                             style = MaterialTheme.typography.bodySmall,
@@ -1226,7 +1265,7 @@ fun CustomAutomationBuilderScreen(
                     if (diag.conflicts.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(NothingSpacing.md))
                         Text(
-                            text = "CONFLICTS (${diag.conflicts.size})",
+                            text = stringResource(StringsR.string.builder_conflicts_header, diag.conflicts.size),
                             style = MaterialTheme.typography.labelSmall,
                             color = NothingColors.accent,
                             fontFamily = NothingFonts.mono(),
@@ -1244,7 +1283,7 @@ fun CustomAutomationBuilderScreen(
                     }
                     Spacer(modifier = Modifier.height(NothingSpacing.lg))
                     NothingPillButton(
-                        text = "Close",
+                        text = stringResource(StringsR.string.action_close),
                         onClick = { viewModel.clearDryRun() },
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -1374,14 +1413,14 @@ fun CustomAutomationBuilderScreen(
                 ) {
                     Column(modifier = Modifier.padding(NothingSpacing.lg)) {
                         Text(
-                            text = "Leave without saving?",
+                            text = stringResource(StringsR.string.builder_leave_title),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                             fontFamily = NothingFonts.mono(),
                         )
                         Spacer(modifier = Modifier.height(NothingSpacing.sm))
                         Text(
-                            text = "You have unsaved changes.",
+                            text = stringResource(StringsR.string.builder_leave_body),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -1391,7 +1430,7 @@ fun CustomAutomationBuilderScreen(
                             verticalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
                         ) {
                             NothingPillButton(
-                                text = "Save",
+                                text = stringResource(StringsR.string.action_save),
                                 onClick = {
                                     showDiscardDialog = false
                                     viewModel.save()
@@ -1400,7 +1439,7 @@ fun CustomAutomationBuilderScreen(
                                 modifier = Modifier.fillMaxWidth(),
                             )
                             NothingSecondaryButton(
-                                text = "Save as draft",
+                                text = stringResource(StringsR.string.builder_save_as_draft),
                                 onClick = {
                                     showDiscardDialog = false
                                     viewModel.saveDraft(automationId) { onBack() }
@@ -1412,12 +1451,12 @@ fun CustomAutomationBuilderScreen(
                                 horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
                             ) {
                                 NothingSecondaryButton(
-                                    text = "Cancel",
+                                    text = stringResource(StringsR.string.action_cancel),
                                     onClick = { showDiscardDialog = false },
                                     modifier = Modifier.weight(1f),
                                 )
                                 NothingDestructiveButton(
-                                    text = "Discard",
+                                    text = stringResource(StringsR.string.action_discard),
                                     onClick = {
                                         showDiscardDialog = false
                                         viewModel.discardDraft()
@@ -1448,14 +1487,14 @@ fun CustomAutomationBuilderScreen(
                 ) {
                     Column(modifier = Modifier.padding(NothingSpacing.lg)) {
                         Text(
-                            text = "Resume unsaved draft?",
+                            text = stringResource(StringsR.string.builder_resume_draft_title),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                             fontFamily = NothingFonts.mono(),
                         )
                         Spacer(modifier = Modifier.height(NothingSpacing.sm))
                         Text(
-                            text = "\"${draft.name}\" was saved as a draft. Continue editing it?",
+                            text = stringResource(StringsR.string.builder_resume_draft_body, draft.name),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -1465,12 +1504,12 @@ fun CustomAutomationBuilderScreen(
                             verticalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
                         ) {
                             NothingPillButton(
-                                text = "Resume draft",
+                                text = stringResource(StringsR.string.builder_resume_draft),
                                 onClick = { viewModel.resumeDraft() },
                                 modifier = Modifier.fillMaxWidth(),
                             )
                             NothingDestructiveButton(
-                                text = "Delete draft",
+                                text = stringResource(StringsR.string.builder_delete_draft),
                                 onClick = { viewModel.discardDraft() },
                                 modifier = Modifier.fillMaxWidth(),
                             )
@@ -1538,6 +1577,7 @@ private fun ReorderableListItemScope.ActionRow(
     onUngroup: () -> Unit,
     onToggleCollapsed: () -> Unit,
 ) {
+    val context = LocalContext.current
     val units = rememberUnits()
     val unwrapped = action.ungatedSelf()
     val group = unwrapped as? Action.Group
@@ -1561,9 +1601,9 @@ private fun ReorderableListItemScope.ActionRow(
                 Modifier.weight(1f).clickable { onConfigure(action) },
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                val label = actionDescription(unwrapped)
+                val label = localizedActionDescription(context, unwrapped)
                 Text(
-                    text = actionRailTitle(unwrapped, units),
+                    text = actionRailTitle(unwrapped, units, context),
                     style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp),
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -1571,14 +1611,14 @@ private fun ReorderableListItemScope.ActionRow(
                 val metadata = listOfNotNull(
                     detail.takeIf { it.isNotEmpty() },
                     policy?.delayMs?.takeIf { it > 0L }?.let { "+${it / 1_000L}s" },
-                    "Reverts".takeIf { action.canRestore },
+                    stringResource(StringsR.string.builder_reverts).takeIf { action.canRestore },
                 ).joinToString(" - ")
                 if (metadata.isNotEmpty()) {
                     Text(metadata, style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                gate?.let { NothingMicroTag("If: ${conditionDescription(it, units)}", tone = NothingBadgeTone.AMBER) }
-                if (policy?.onError == ActionErrorPolicy.RETRY_ONCE) NothingMicroTag("Retry once")
-                if (policy?.onError == ActionErrorPolicy.STOP) NothingMicroTag("Stop on error")
+                gate?.let { NothingMicroTag(stringResource(StringsR.string.builder_if_chip, localizedConditionDescription(context, it, units)), tone = NothingBadgeTone.AMBER) }
+                if (policy?.onError == ActionErrorPolicy.RETRY_ONCE) NothingMicroTag(stringResource(StringsR.string.builder_retry_once))
+                if (policy?.onError == ActionErrorPolicy.STOP) NothingMicroTag(stringResource(StringsR.string.builder_stop_on_error))
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
@@ -1590,7 +1630,7 @@ private fun ReorderableListItemScope.ActionRow(
                 ) {
                     Icon(
                         imageVector = ImageVector.vectorResource(R.drawable.showcase_up),
-                        contentDescription = "Move step up",
+                        contentDescription = stringResource(StringsR.string.builder_move_step_up),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (index > 0) 1f else 0.22f),
                         modifier = Modifier.size(13.dp),
                     )
@@ -1604,7 +1644,7 @@ private fun ReorderableListItemScope.ActionRow(
                 ) {
                     Icon(
                         imageVector = ImageVector.vectorResource(R.drawable.showcase_chev_down),
-                        contentDescription = "Move step down",
+                        contentDescription = stringResource(StringsR.string.builder_move_step_down),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (!isLast) 1f else 0.22f),
                         modifier = Modifier.size(13.dp),
                     )
@@ -1613,7 +1653,7 @@ private fun ReorderableListItemScope.ActionRow(
             Box {
                 Icon(
                     imageVector = ImageVector.vectorResource(R.drawable.showcase_more),
-                    contentDescription = "Step menu",
+                    contentDescription = stringResource(StringsR.string.builder_step_menu),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
                         .size(24.dp)
@@ -1622,32 +1662,32 @@ private fun ReorderableListItemScope.ActionRow(
                         .padding(4.dp),
                 )
                 NothingPopover(menuOpen, { menuOpen = false }) {
-                    NothingPopoverItem("Configure step", {
+                    NothingPopoverItem(stringResource(StringsR.string.builder_configure_step), {
                         menuOpen = false
                         onConfigure(action)
                     }, Icons.Outlined.Tune)
-                    NothingPopoverItem("Duplicate", {
+                    NothingPopoverItem(stringResource(StringsR.string.builder_duplicate), {
                         menuOpen = false
                         onDuplicate()
                     }, Icons.Outlined.ContentCopy)
                     if (group != null) {
-                        NothingPopoverItem(if (group.collapsed) "Show grouped steps" else "Hide grouped steps", {
+                        NothingPopoverItem(stringResource(if (group.collapsed) StringsR.string.builder_show_grouped else StringsR.string.builder_hide_grouped), {
                             menuOpen = false
                             onToggleCollapsed()
                         })
-                        NothingPopoverItem("Ungroup", {
+                        NothingPopoverItem(stringResource(StringsR.string.builder_ungroup), {
                             menuOpen = false
                             onUngroup()
                         }, Icons.Outlined.LinkOff)
                     }
                     if (!isLast) {
-                        NothingPopoverItem("Group with next", {
+                        NothingPopoverItem(stringResource(StringsR.string.builder_group_with_next), {
                             menuOpen = false
                             onGroupWithNext()
                         }, Icons.Outlined.Link)
                     }
                     NothingDivider()
-                    NothingPopoverItem("Remove", {
+                    NothingPopoverItem(stringResource(StringsR.string.builder_remove), {
                         menuOpen = false
                         onRemove()
                     }, Icons.Outlined.Delete, danger = true)
@@ -1657,7 +1697,7 @@ private fun ReorderableListItemScope.ActionRow(
         if (group != null && !group.collapsed) {
             group.actions.forEachIndexed { childIndex, child ->
                 NothingListRow(
-                    title = actionDescriptionWithGate(child, units),
+                    title = localizedActionDescriptionWithGate(context, child, units),
                     modifier = Modifier.padding(start = 24.dp),
                     onClick = { onConfigureChild(childIndex, child) },
                 )
@@ -1675,7 +1715,8 @@ private fun ReorderableListItemScope.ConditionRow(
     onRemove: () -> Unit,
     onConfigure: (Condition) -> Unit,
 ) {
-    val label = conditionDescription(condition, rememberUnits())
+    val context = LocalContext.current
+    val label = localizedConditionDescription(context, condition, rememberUnits())
     Row(
         Modifier.padding(vertical = 3.dp).clip(NothingShapes.pill)
             .background(MaterialTheme.colorScheme.surfaceVariant)
@@ -1695,7 +1736,7 @@ private fun ReorderableListItemScope.ConditionRow(
         ) {
             Icon(
                 imageVector = Icons.Outlined.Close,
-                contentDescription = "Remove $label",
+                contentDescription = stringResource(StringsR.string.builder_remove_named, label),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(11.dp),
             )
@@ -1743,7 +1784,7 @@ private fun <T> NothingPickerDialog(
                         fontFamily = NothingFonts.mono(),
                     )
                     Text(
-                        text = "CLOSE",
+                        text = stringResource(StringsR.string.action_close).uppercase(),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontFamily = NothingFonts.mono(),
@@ -1801,6 +1842,7 @@ private fun PrioritySegmentedBar(
         ) {
             for (i in 0 until total) {
                 val active = i < filled
+                val priorityCd = stringResource(StringsR.string.builder_priority_level_cd, i + 1, total)
                 Box(
                     modifier =
                         Modifier
@@ -1813,7 +1855,7 @@ private fun PrioritySegmentedBar(
                                     MaterialTheme.colorScheme.outlineVariant
                                 },
                             ).clickable { onSegmentClick(i + 1) }
-                            .semantics { contentDescription = "Priority level ${i + 1} of $total" },
+                            .semantics { contentDescription = priorityCd },
                 )
             }
         }
@@ -1823,13 +1865,13 @@ private fun PrioritySegmentedBar(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                text = "LOW",
+                text = stringResource(StringsR.string.builder_low),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = NothingFonts.mono(),
             )
             Text(
-                text = "HIGH",
+                text = stringResource(StringsR.string.builder_high),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = NothingFonts.mono(),
@@ -1948,11 +1990,12 @@ internal fun conditionTypeDescription(condition: Condition): String =
     }
 
 private fun saveSummary(
+    context: Context,
     resolution: com.tdvorak.nothingmodes.capabilities.CapabilityResolution,
     actions: List<Action>,
 ): String {
     if (resolution.canRun) return ""
-    val badges = requirementBadges(resolution.missing)
+    val badges = requirementBadges(resolution.missing).map { localizedBadgeLabel(context, it) }
     val needsShizuku = CapabilityIds.SHIZUKU_REQUIRED in resolution.missing
     val fallbackCount =
         if (needsShizuku) {
@@ -1960,8 +2003,8 @@ private fun saveSummary(
         } else {
             0
         }
-    val summary = "Needs: " + badges.joinToString(", ")
-    return if (fallbackCount > 0) "$summary · will open $fallbackCount system panel(s)" else summary
+    val summary = context.getString(StringsR.string.builder_save_needs, badges.joinToString(", "))
+    return if (fallbackCount > 0) context.getString(StringsR.string.builder_save_needs_fallback, summary, fallbackCount) else summary
 }
 
 private val PANEL_FALLBACK_ACTIONS =

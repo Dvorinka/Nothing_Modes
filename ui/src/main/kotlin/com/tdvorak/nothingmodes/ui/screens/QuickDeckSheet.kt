@@ -35,7 +35,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -125,7 +128,14 @@ fun LiveModeFloatingPill(
                 pulse = !paused,
             )
             Text(
-                text = (if (activeCount == 1) label else "$activeCount modes active").uppercase(),
+                text =
+                    (
+                        if (activeCount == 1) {
+                            label
+                        } else {
+                            pluralStringResource(StringsR.plurals.qd_modes_active, activeCount, activeCount)
+                        }
+                    ).uppercase(),
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 0.45.sp),
                 color = MaterialTheme.colorScheme.onSurface,
                 fontFamily = NothingFonts.mono(),
@@ -134,7 +144,7 @@ fun LiveModeFloatingPill(
             )
             if (dimPercent > 0) {
                 Text(
-                    text = "DIM $dimPercent%",
+                    text = stringResource(StringsR.string.qd_dim_badge, dimPercent),
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 0.45.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = NothingFonts.mono(),
@@ -193,12 +203,12 @@ fun QuickDeckSheet(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    NothingEyebrow("Universal control", showRedDot = true)
-                    Text("Quick Deck", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                    NothingEyebrow(stringResource(StringsR.string.qd_eyebrow), showRedDot = true)
+                    Text(stringResource(StringsR.string.qd_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                 }
                 NothingCircleIconButton(
                     icon = ImageVector.vectorResource(R.drawable.showcase_close),
-                    contentDescription = "Close",
+                    contentDescription = stringResource(StringsR.string.action_close),
                     onClick = onDismiss,
                     subtle = true,
                 )
@@ -211,13 +221,13 @@ fun QuickDeckSheet(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            "No active mode running",
+                            stringResource(StringsR.string.qd_none_active),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.weight(1f),
                         )
                         pinnedAutomations.firstOrNull()?.let { automation ->
-                            NothingCompactPillButton("Start ${automation.name}", { onRunNow(automation) }, active = true)
+                            NothingCompactPillButton(stringResource(StringsR.string.qd_start_mode, automation.name), { onRunNow(automation) }, active = true)
                         }
                     }
                 }
@@ -229,12 +239,17 @@ fun QuickDeckSheet(
                     val remaining = window?.let { activeWindowProgress(it, now)?.first }
                     val meta =
                         when {
-                            pausedUntil != null -> "PAUSED ${((pausedUntil - now + 59_999L) / 60_000L).coerceAtLeast(1L)}M"
+                            pausedUntil != null ->
+                                stringResource(
+                                    StringsR.string.qd_paused_mins,
+                                    ((pausedUntil - now + 59_999L) / 60_000L).coerceAtLeast(1L).toInt(),
+                                )
                             remaining != null -> {
                                 val mins = (remaining + 59L) / 60L
-                                "${mins / 60}:${(mins % 60).toString().padStart(2, '0')} LEFT - P${automation.priority}"
+                                val clock = "${mins / 60}:${(mins % 60).toString().padStart(2, '0')}"
+                                stringResource(StringsR.string.qd_time_left, clock, automation.priority)
                             }
-                            else -> "LIVE - P${automation.priority}"
+                            else -> stringResource(StringsR.string.qd_live, automation.priority)
                         }
                     Surface(color = MaterialTheme.colorScheme.inverseSurface, shape = NothingShapes.cardCompact) {
                         Column(
@@ -283,7 +298,7 @@ fun QuickDeckSheet(
                                     modifier = Modifier.clickable { onEndNow(automation) },
                                 ) {
                                     Text(
-                                        "End",
+                                        stringResource(StringsR.string.qd_end),
                                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, fontFamily = SpaceGrotesk),
                                         fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.inverseSurface,
@@ -295,7 +310,12 @@ fun QuickDeckSheet(
                                 Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
-                                listOf("15m" to 15, "30m" to 30, "1h" to 60, "Today" to null).forEach { (label, mins) ->
+                                listOf(
+                                    stringResource(StringsR.string.qd_15m) to 15,
+                                    stringResource(StringsR.string.qd_30m) to 30,
+                                    stringResource(StringsR.string.qd_1h) to 60,
+                                    stringResource(StringsR.string.qd_today) to null,
+                                ).forEach { (label, mins) ->
                                     Surface(
                                         color = NothingColors.invPill,
                                         shape = NothingShapes.pill,
@@ -324,7 +344,7 @@ fun QuickDeckSheet(
             cycleControls()
             if (pinnedAutomations.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NothingEyebrow(if (pinnedIds.isEmpty()) "Suggested quick launch" else "Pinned quick launch")
+                    NothingEyebrow(stringResource(if (pinnedIds.isEmpty()) StringsR.string.qd_suggested_launch else StringsR.string.qd_pinned_launch))
                     Row(
                         Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -332,7 +352,7 @@ fun QuickDeckSheet(
                         pinnedAutomations.forEach { automation ->
                             val active = automation.id.value in activeIds
                             NothingCompactPillButton(
-                                text = automation.name.ifBlank { "Untitled" },
+                                text = automation.name.ifBlank { stringResource(StringsR.string.state_untitled) },
                                 active = active,
                                 icon =
                                     if (automation.icon.isNotBlank()) iconForName(automation.icon)
@@ -343,7 +363,7 @@ fun QuickDeckSheet(
                     }
                 }
             }
-            NothingCompactPillButton("Manage Quick Settings", {
+            NothingCompactPillButton(stringResource(StringsR.string.qd_manage_qs), {
                 onDismiss()
                 onOpenQuickSettings()
             })
@@ -386,7 +406,7 @@ internal fun LiveUltraDimCard() {
         },
     )
     if (showOverlayDisclosure) {
-        val copy = specialAccessDisclosure(SpecialAccess.OVERLAY)
+        val copy = specialAccessDisclosure(SpecialAccess.OVERLAY, context)
         PermissionDisclosureDialog(
             title = copy.title,
             body = copy.body,

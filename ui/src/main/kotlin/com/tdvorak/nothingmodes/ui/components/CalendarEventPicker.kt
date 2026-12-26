@@ -1,5 +1,7 @@
 package com.tdvorak.nothingmodes.ui.components
 
+import com.tdvorak.nothingmodes.strings.R as StringsR
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.content.ContentUris
 import android.content.Context
@@ -262,14 +264,14 @@ fun CalendarEventPickerDialog(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "UPCOMING EVENTS",
+                        text = stringResource(StringsR.string.cal_pick_upcoming),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary,
                         fontFamily = NothingFonts.mono(),
                     )
                     TextButton(onClick = onDismiss) {
                         Text(
-                            text = "CLOSE",
+                            text = stringResource(StringsR.string.action_close).uppercase(),
                             style = MaterialTheme.typography.labelSmall,
                             color = NothingColors.accent,
                             fontFamily = NothingFonts.mono(),
@@ -292,8 +294,8 @@ fun CalendarEventPickerDialog(
                             query = it
                             limit = PAGE_SIZE
                         },
-                        label = "Search events",
-                        placeholder = "Filter by title...",
+                        label = stringResource(StringsR.string.cal_pick_search),
+                        placeholder = stringResource(StringsR.string.cal_pick_filter_ph),
                     )
                 }
 
@@ -308,7 +310,7 @@ fun CalendarEventPickerDialog(
                             .padding(horizontal = NothingSpacing.md, vertical = NothingSpacing.xs),
                 ) {
                     com.tdvorak.nothingmodes.ui.theme
-                        .NothingLabel(text = "Calendar")
+                        .NothingLabel(text = stringResource(StringsR.string.cal_pick_calendar))
                     Spacer(modifier = Modifier.height(NothingSpacing.xs))
                     Surface(
                         color = MaterialTheme.colorScheme.background,
@@ -332,13 +334,13 @@ fun CalendarEventPickerDialog(
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text(
-                                text = (selectedCalendar?.name ?: "All calendars").uppercase(),
+                                text = (selectedCalendar?.name ?: stringResource(StringsR.string.cal_pick_all_calendars)).uppercase(),
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 fontFamily = NothingFonts.mono(),
                             )
                             Text(
-                                text = if (calendarListOpen) "[CLOSE]" else "[OPEN]",
+                                text = if (calendarListOpen) stringResource(StringsR.string.cal_pick_close_bracket) else stringResource(StringsR.string.cal_pick_open_bracket),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontFamily = NothingFonts.mono(),
@@ -396,7 +398,7 @@ fun CalendarEventPickerDialog(
 
                 if (calendars.isEmpty() && !isLoading) {
                     Text(
-                        text = "No calendars found. Grant READ_CALENDAR permission.",
+                        text = stringResource(StringsR.string.cal_pick_no_calendars),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontFamily = NothingFonts.mono(),
@@ -453,7 +455,7 @@ fun CalendarEventPickerDialog(
                         if (hasMore) {
                             item {
                                 NothingPillButton(
-                                    text = "Load more",
+                                    text = stringResource(StringsR.string.cal_pick_load_more),
                                     onClick = { limit += PAGE_SIZE },
                                     modifier =
                                         Modifier
@@ -477,7 +479,7 @@ fun CalendarEventPickerDialog(
                             .padding(NothingSpacing.md),
                 ) {
                     NothingPillButton(
-                        text = if (selectedIds.isEmpty()) "Done" else "Done · ${selectedIds.size} selected",
+                        text = if (selectedIds.isEmpty()) stringResource(StringsR.string.action_done) else stringResource(StringsR.string.cal_pick_done_selected, selectedIds.size),
                         onClick = {
                             onSelect(selectedIds.mapNotNull { knownEvents[it] })
                         },

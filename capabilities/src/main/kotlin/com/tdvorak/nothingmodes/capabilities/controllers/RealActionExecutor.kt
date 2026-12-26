@@ -1,5 +1,6 @@
 package com.tdvorak.nothingmodes.capabilities.controllers
 
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.app.KeyguardManager
@@ -1465,7 +1466,7 @@ class RealActionExecutor(
         val channel =
             NotificationChannel(
                 NOTIFICATION_CHANNEL_ID,
-                "Automation Notifications",
+                context.getString(StringsR.string.cleanup_notif_channel),
                 NotificationManager.IMPORTANCE_DEFAULT,
             )
         nm.createNotificationChannel(channel)
@@ -1483,8 +1484,8 @@ class RealActionExecutor(
         val files = findings.oldDownloads.size
         val parts =
             buildList {
-                if (apps > 0) add(if (apps == 1) "1 unused app" else "$apps unused apps")
-                if (files > 0) add(if (files == 1) "1 stale download" else "$files stale downloads")
+                if (apps > 0) add(context.resources.getQuantityString(StringsR.plurals.cleanup_unused_apps, apps, apps))
+                if (files > 0) add(context.resources.getQuantityString(StringsR.plurals.cleanup_stale_downloads, files, files))
             }
         val smallIcon =
             context.resources
@@ -1494,8 +1495,8 @@ class RealActionExecutor(
         val notification =
             androidx.core.app.NotificationCompat
                 .Builder(context, NOTIFICATION_CHANNEL_ID)
-                .setContentTitle("Storage review")
-                .setContentText(parts.joinToString(" · ") + " — tap to review")
+                .setContentTitle(context.getString(StringsR.string.cleanup_notif_title))
+                .setContentText(context.getString(StringsR.string.cleanup_notif_text, parts.joinToString(" · ")))
                 .setSmallIcon(smallIcon)
                 .setContentIntent(pendingIntent)
                 .setAutoCancel(true)
@@ -1747,7 +1748,7 @@ class RealActionExecutor(
             val channel =
                 NotificationChannel(
                     NOTIFICATION_CHANNEL_ID,
-                    "Automation Notifications",
+                    context.getString(StringsR.string.cleanup_notif_channel),
                     NotificationManager.IMPORTANCE_DEFAULT,
                 )
             nm.createNotificationChannel(channel)

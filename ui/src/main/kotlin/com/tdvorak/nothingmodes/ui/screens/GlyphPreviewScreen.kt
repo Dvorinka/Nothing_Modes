@@ -1,5 +1,6 @@
 package com.tdvorak.nothingmodes.ui.screens
 
+import androidx.compose.ui.platform.LocalResources
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -29,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -36,6 +38,7 @@ import com.tdvorak.nothingmodes.capabilities.CapabilitiesCache
 import com.tdvorak.nothingmodes.nothing.GlyphToysBridge
 import com.tdvorak.nothingmodes.nothing.NothingGlyphMatrixProvider
 import com.tdvorak.nothingmodes.nothing.NothingGlyphProvider
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import com.tdvorak.nothingmodes.ui.theme.NothingCard
 import com.tdvorak.nothingmodes.ui.theme.NothingColors
 import com.tdvorak.nothingmodes.ui.theme.NothingDivider
@@ -96,7 +99,7 @@ fun GlyphPreviewScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            NothingTopBar(title = "Glyph Preview", onBack = onBack)
+            NothingTopBar(title = stringResource(StringsR.string.screen_glyph_preview), onBack = onBack)
         },
     ) { padding ->
         LazyColumn(
@@ -111,15 +114,15 @@ fun GlyphPreviewScreen(
         ) {
             if (!hasGlyphHardware) {
                 item {
-                    NothingSectionHeader(text = "No Glyph hardware")
+                    NothingSectionHeader(text = stringResource(StringsR.string.glyph_prev_no_hw))
                     NothingCard {
                         Text(
-                            text = "Glyph tools are hidden on this phone.",
+                            text = stringResource(StringsR.string.studio_glyph_hidden_title),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         Text(
-                            text = "Glyph Preview, the Glyph painter and the Light-Stripe Zone Editor only appear on Nothing phones with a Glyph light strip or matrix.",
+                            text = stringResource(StringsR.string.glyph_prev_hidden_body),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = NothingSpacing.sm),
@@ -129,16 +132,16 @@ fun GlyphPreviewScreen(
             } else {
             // ── System Glyph Toys integration ──────────────────────────────
             item {
-                NothingSectionHeader(text = "Glyph Toys (system)")
+                NothingSectionHeader(text = stringResource(StringsR.string.glyph_prev_toys_system))
                 NothingCard {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        NothingLabel(text = "System app")
+                        NothingLabel(text = stringResource(StringsR.string.glyph_prev_system_app))
                         Text(
-                            text = if (systemInstalled) "Found" else "Not found",
+                            text = stringResource(if (systemInstalled) StringsR.string.glyph_prev_found else StringsR.string.glyph_prev_not_found),
                             style = MaterialTheme.typography.bodyMedium,
                             color =
                                 if (systemInstalled) {
@@ -163,9 +166,9 @@ fun GlyphPreviewScreen(
                                 .padding(vertical = NothingSpacing.sm),
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        NothingLabel(text = "Matrix owner")
+                        NothingLabel(text = stringResource(StringsR.string.studio_matrix_owner))
                         Text(
-                            text = if (weOwnMatrix) "NOTHING MODES" else "ANOTHER TOY",
+                            text = stringResource(if (weOwnMatrix) StringsR.string.glyph_prev_owner_nm else StringsR.string.glyph_prev_owner_other),
                             style = MaterialTheme.typography.bodyMedium,
                             color =
                                 if (weOwnMatrix) {
@@ -177,20 +180,14 @@ fun GlyphPreviewScreen(
                         )
                     }
                     Text(
-                        text =
-                            if (weOwnMatrix) {
-                                "This app currently controls the lights. Every Glyph action will be visible."
-                            } else {
-                                "Nothing reserves the matrix for one selected toy. Open system Glyph settings and pick Nothing Modes. " +
-                                    "We cannot start other apps' toys or show output while another toy owns the lights."
-                            },
+                        text = stringResource(if (weOwnMatrix) StringsR.string.glyph_prev_owner_nm_body else StringsR.string.glyph_prev_owner_other_body),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
 
                     activeAodToy?.let {
                         Text(
-                            text = "Always-on toy: $it",
+                            text = stringResource(StringsR.string.glyph_prev_aod_toy, it),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontFamily = NothingFonts.mono(),
@@ -204,7 +201,7 @@ fun GlyphPreviewScreen(
                         horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
                     ) {
                         GlyphLinkButton(
-                            "Open system Glyph settings",
+                            stringResource(StringsR.string.glyph_prev_open_settings),
                             Modifier.weight(1f),
                         ) {
                             // Light-stripe devices (e.g. Phone (4a)) have no Glyph
@@ -217,7 +214,7 @@ fun GlyphPreviewScreen(
                     }
                     if (!systemInstalled) {
                         Text(
-                            text = "System settings open only on Nothing phones with the Glyph Toys manager.",
+                            text = stringResource(StringsR.string.glyph_prev_settings_note),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontFamily = NothingFonts.mono(),
@@ -230,14 +227,14 @@ fun GlyphPreviewScreen(
                         horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
                     ) {
                         GlyphLinkButton(
-                            "Glyph Studio",
+                            stringResource(StringsR.string.glyph_prev_studio),
                             Modifier.weight(1f),
                         ) {
                             onOpenEditor()
                             true
                         }
                         GlyphLinkButton(
-                            "Glyph Museum",
+                            stringResource(StringsR.string.glyph_prev_museum),
                             Modifier.weight(1f),
                         ) {
                             onOpenMuseum()
@@ -252,14 +249,14 @@ fun GlyphPreviewScreen(
                         horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
                     ) {
                         GlyphLinkButton(
-                            "Feature Library",
+                            stringResource(StringsR.string.glyph_prev_feature_lib),
                             Modifier.weight(1f),
                         ) {
                             onOpenLibrary()
                             true
                         }
                         GlyphLinkButton(
-                            "Museum App",
+                            stringResource(StringsR.string.glyph_prev_museum_app),
                             Modifier.weight(1f),
                         ) {
                             openGlyphMuseum(context)
@@ -278,9 +275,9 @@ fun GlyphPreviewScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        NothingLabel(text = "Glyph output")
+                        NothingLabel(text = stringResource(StringsR.string.glyph_prev_output))
                         Text(
-                            text = if (viewModel.glyphAvailable) "Hardware detected" else "No Glyph hardware on this device",
+                            text = stringResource(if (viewModel.glyphAvailable) StringsR.string.glyph_prev_hw_detected else StringsR.string.glyph_prev_no_hw_device),
                             style = MaterialTheme.typography.bodyMedium,
                             color =
                                 if (viewModel.glyphAvailable) {
@@ -292,7 +289,7 @@ fun GlyphPreviewScreen(
                         )
                     }
                     Text(
-                        text = "Real Glyph output happens inside a mode via the Glyph preset action. This screen only shows status and deep links.",
+                        text = stringResource(StringsR.string.glyph_prev_output_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = NothingSpacing.sm),
@@ -334,6 +331,7 @@ private fun GlyphLinkButton(
     onClick: () -> Boolean,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val resources = LocalResources.current
     Box(
         modifier =
             modifier
@@ -345,7 +343,7 @@ private fun GlyphLinkButton(
                         Toast
                             .makeText(
                                 context,
-                                "Not available on this device",
+                                resources.getString(StringsR.string.glyph_prev_unavailable_toast),
                                 Toast.LENGTH_SHORT,
                             ).show()
                     }

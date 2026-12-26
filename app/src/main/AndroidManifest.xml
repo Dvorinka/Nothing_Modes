@@ -43,7 +43,7 @@
         android:largeHeap="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
-        android:label="Nothing Modes"
+        android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.NothingModes.Splash">
         <meta-data
@@ -59,7 +59,7 @@
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|density|uiMode|fontScale|locale|layoutDirection"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|density|uiMode|fontScale|layoutDirection"
             android:theme="@style/Theme.NothingModes.Splash">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -108,7 +108,7 @@
         <receiver
             android:name=".widget.NothingModesWidgetReceiver"
             android:exported="true"
-            android:label="Nothing Modes">
+            android:label="@string/app_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -137,7 +137,7 @@
         <receiver
             android:name=".widget.SingleAutomationWidgetReceiver"
             android:exported="true"
-            android:label="Nothing Mode Action">
+            android:label="@string/widget_single_action_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -150,7 +150,7 @@
             android:name=".quicksettings.UltraDimTileService"
             android:exported="true"
             android:icon="@drawable/ic_tile_ultra_dim"
-            android:label="Ultra dim"
+            android:label="@string/tile_ultra_dim_label"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
@@ -164,7 +164,7 @@
             android:name=".quicksettings.cycle.ScreenTimeoutTileService"
             android:exported="true"
             android:icon="@drawable/ic_tile_timeout"
-            android:label="Screen timeout"
+            android:label="@string/tile_screen_timeout_label"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
@@ -175,7 +175,7 @@
             android:name=".quicksettings.cycle.BrightnessTileService"
             android:exported="true"
             android:icon="@drawable/ic_tile_brightness"
-            android:label="Brightness"
+            android:label="@string/tile_brightness_label"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
@@ -186,7 +186,7 @@
             android:name=".quicksettings.cycle.CustomCycleTileService1"
             android:exported="true"
             android:icon="@drawable/ic_tile_cycle"
-            android:label="Custom tile 1"
+            android:label="@string/tile_custom_1_label"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
@@ -197,7 +197,7 @@
             android:name=".quicksettings.cycle.CustomCycleTileService2"
             android:exported="true"
             android:icon="@drawable/ic_tile_cycle"
-            android:label="Custom tile 2"
+            android:label="@string/tile_custom_2_label"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
@@ -208,7 +208,7 @@
             android:name=".quicksettings.cycle.CustomCycleTileService3"
             android:exported="true"
             android:icon="@drawable/ic_tile_cycle"
-            android:label="Custom tile 3"
+            android:label="@string/tile_custom_3_label"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
@@ -219,7 +219,7 @@
             android:name=".quicksettings.cycle.CustomCycleTileService4"
             android:exported="true"
             android:icon="@drawable/ic_tile_cycle"
-            android:label="Custom tile 4"
+            android:label="@string/tile_custom_4_label"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
@@ -230,7 +230,7 @@
             android:name=".quicksettings.cycle.CustomCycleTileService5"
             android:exported="true"
             android:icon="@drawable/ic_tile_cycle"
-            android:label="Custom tile 5"
+            android:label="@string/tile_custom_5_label"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
@@ -241,7 +241,7 @@
             android:name=".quicksettings.cycle.CustomCycleTileService6"
             android:exported="true"
             android:icon="@drawable/ic_tile_cycle"
-            android:label="Custom tile 6"
+            android:label="@string/tile_custom_6_label"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
@@ -285,7 +285,7 @@
         <receiver
             android:name=".widget.CycleWidgetReceiver"
             android:exported="true"
-            android:label="Cycle control">
+            android:label="@string/widget_cycle_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -298,7 +298,7 @@
         <receiver
             android:name=".widget.UltraDimWidgetReceiver"
             android:exported="true"
-            android:label="Ultra dim">
+            android:label="@string/tile_ultra_dim_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -311,7 +311,7 @@
         <receiver
             android:name=".widget.ScreenTimeoutWidgetReceiver"
             android:exported="true"
-            android:label="Screen timeout">
+            android:label="@string/tile_screen_timeout_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -324,7 +324,7 @@
         <receiver
             android:name=".widget.BrightnessWidgetReceiver"
             android:exported="true"
-            android:label="Brightness">
+            android:label="@string/tile_brightness_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

@@ -18,6 +18,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import androidx.core.content.ContextCompat
 import com.tdvorak.nothingmodes.ui.util.openSystemSettings
 import com.tdvorak.nothingmodes.ui.theme.NothingCard
@@ -37,7 +39,7 @@ fun PermissionGate(
     rationale: String,
     modifier: Modifier = Modifier,
     disclosure: String? = null,
-    disclosureTitle: String = "Permission disclosure",
+    disclosureTitle: String = stringResource(StringsR.string.perm_disclosure_title),
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -85,7 +87,7 @@ fun PermissionGate(
                 verticalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
             ) {
                 Text(
-                    text = "PERMISSION REQUIRED",
+                    text = stringResource(StringsR.string.perm_req_header),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
                     fontFamily = NothingFonts.mono(),
@@ -98,7 +100,7 @@ fun PermissionGate(
                 )
                 Spacer(modifier = Modifier.height(NothingSpacing.xs))
                 NothingPillButton(
-                    text = "Grant permission",
+                    text = stringResource(StringsR.string.action_grant_permission),
                     onClick = {
                         if (disclosure.isNullOrBlank()) {
                             launcher.launch(permissions.toTypedArray())
@@ -112,7 +114,7 @@ fun PermissionGate(
                 // showing it — give a direct path to the app settings page.
                 if (requestAttempted && !allGranted) {
                     NothingPillButton(
-                        text = "Open app settings",
+                        text = stringResource(StringsR.string.perm_open_app_settings),
                         onClick = {
                             val intent =
                                 android.content.Intent(

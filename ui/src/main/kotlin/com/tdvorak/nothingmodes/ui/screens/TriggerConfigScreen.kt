@@ -57,6 +57,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -113,6 +114,7 @@ import com.tdvorak.nothingmodes.ui.theme.NothingCircleIconButton
 import com.tdvorak.nothingmodes.ui.theme.NothingColors
 import com.tdvorak.nothingmodes.ui.theme.NothingDragHandle
 import com.tdvorak.nothingmodes.ui.theme.NothingEnumSelector
+import com.tdvorak.nothingmodes.ui.theme.NothingTypedSelector
 import com.tdvorak.nothingmodes.ui.theme.NothingFonts
 import com.tdvorak.nothingmodes.ui.theme.NothingInput
 import com.tdvorak.nothingmodes.ui.theme.NothingListRow
@@ -132,6 +134,7 @@ import com.tdvorak.nothingmodes.ui.util.requirementBadges
 import com.tdvorak.nothingmodes.ui.util.popBackStackOr
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import com.tdvorak.nothingmodes.ui.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -168,94 +171,118 @@ private data class DeviceStateSpec(
     val altKeys: List<Pair<String, String>> = emptyList(),
 )
 
-private val BOOL_VALUES = listOf("true" to "On", "false" to "Off")
+private fun boolValues(context: android.content.Context): List<Pair<String, String>> =
+    listOf(
+        "true" to context.getString(StringsR.string.state_on),
+        "false" to context.getString(StringsR.string.state_off),
+    )
 
 /** Android thermal severity levels — PowerManager.THERMAL_STATUS_*. */
-private val THERMAL_VALUES =
+private fun thermalValues(context: android.content.Context): List<Pair<String, String>> =
     listOf(
-        "0" to "None",
-        "1" to "Light",
-        "2" to "Moderate",
-        "3" to "Severe",
-        "4" to "Critical",
-        "5" to "Emergency",
-        "6" to "Shutdown",
+        "0" to context.getString(StringsR.string.trig_thermal_none),
+        "1" to context.getString(StringsR.string.trig_thermal_light),
+        "2" to context.getString(StringsR.string.trig_thermal_moderate),
+        "3" to context.getString(StringsR.string.trig_thermal_severe),
+        "4" to context.getString(StringsR.string.trig_thermal_critical),
+        "5" to context.getString(StringsR.string.trig_thermal_emergency),
+        "6" to context.getString(StringsR.string.trig_thermal_shutdown),
     )
 
-private val VOLUME_STREAMS =
+private fun volumeStreams(context: android.content.Context): List<Pair<String, String>> =
     listOf(
-        DeviceStateKeys.VOLUME_MEDIA to "Media",
-        DeviceStateKeys.VOLUME_RING to "Ring",
-        DeviceStateKeys.VOLUME_ALARM to "Alarm",
+        DeviceStateKeys.VOLUME_MEDIA to context.getString(StringsR.string.trig_vol_media),
+        DeviceStateKeys.VOLUME_RING to context.getString(StringsR.string.trig_vol_ring),
+        DeviceStateKeys.VOLUME_ALARM to context.getString(StringsR.string.trig_vol_alarm),
     )
 
-private fun deviceStateSpecs(): List<DeviceStateSpec> =
-    listOf(
+private fun deviceStateSpecs(context: android.content.Context): List<DeviceStateSpec> {
+    val bool = boolValues(context)
+    val categoryDevice = context.getString(StringsR.string.trig_cat_device)
+    val categoryBattery = context.getString(StringsR.string.trig_cat_battery)
+    val categoryConnections = context.getString(StringsR.string.trig_cat_connections)
+    val categoryLocation = context.getString(StringsR.string.trig_cat_location)
+    val categoryGlyph = context.getString(StringsR.string.trig_cat_glyph)
+    return listOf(
         // Battery — charging on/off lives on the dedicated Charger trigger.
-        DeviceStateSpec(DeviceStateKeys.POWER_SAVING, "Battery", Icons.Outlined.BatterySaver, BOOL_VALUES,
-            info = "Fires when the system battery saver turns on or off."),
-        DeviceStateSpec(DeviceStateKeys.CHARGING_LIMIT, "Battery", Icons.Outlined.BatteryChargingFull, null,
-            info = "Nothing OS charge limit percent (battery protection). Fires when the limit value changes."),
-        DeviceStateSpec(DeviceStateKeys.BATTERY_SHARE, "Battery", Icons.Outlined.BatteryChargingFull, BOOL_VALUES,
-            info = "Nothing OS reverse wireless charging (battery share). Fires when it turns on or off."),
+        DeviceStateSpec(DeviceStateKeys.POWER_SAVING, categoryBattery, Icons.Outlined.BatterySaver, bool,
+            info = context.getString(StringsR.string.trig_ds_info_power_saving)),
+        DeviceStateSpec(DeviceStateKeys.CHARGING_LIMIT, categoryBattery, Icons.Outlined.BatteryChargingFull, null,
+            info = context.getString(StringsR.string.trig_ds_info_charging_limit)),
+        DeviceStateSpec(DeviceStateKeys.BATTERY_SHARE, categoryBattery, Icons.Outlined.BatteryChargingFull, bool,
+            info = context.getString(StringsR.string.trig_ds_info_battery_share)),
         // Device
-        DeviceStateSpec(DeviceStateKeys.DND_ACTIVE, "Device", Icons.Outlined.DoNotDisturbOn, BOOL_VALUES,
-            info = "Fires when Do Not Disturb turns on or off."),
-        DeviceStateSpec(DeviceStateKeys.RINGER_MODE, "Device", Icons.Outlined.VolumeUp, listOf("normal" to "Normal", "vibrate" to "Vibrate", "silent" to "Silent"),
-            info = "Fires when the ringer switches between normal, vibrate, and silent."),
-        DeviceStateSpec(DeviceStateKeys.VOLUME_MEDIA, "Device", Icons.Outlined.VolumeUp, null,
-            label = "Volume",
-            info = "Fires when the picked volume stream changes — or reaches a level.",
-            altKeys = VOLUME_STREAMS),
-        DeviceStateSpec(DeviceStateKeys.HEADPHONES, "Device", Icons.Outlined.Headphones, BOOL_VALUES,
-            info = "Fires when headphones connect or disconnect — wired, Bluetooth, BLE, and USB headsets all count."),
-        DeviceStateSpec(DeviceStateKeys.DARK_MODE, "Device", Icons.Outlined.DarkMode, BOOL_VALUES,
-            info = "Fires when the system dark theme turns on or off."),
-        DeviceStateSpec(DeviceStateKeys.ORIENTATION, "Device", Icons.Outlined.Rotate90DegreesCcw, listOf("portrait" to "Portrait", "landscape" to "Landscape"),
-            info = "Fires when the phone rotates between portrait and landscape. Auto-rotate must be on for the sensor to drive this."),
-        DeviceStateSpec(DeviceStateKeys.PROXIMITY, "Device", Icons.Outlined.NearMe, listOf("near" to "Near (covered)", "far" to "Far (uncovered)"),
-            info = "Fires when the phone is covered (pocket, face-down, a hand over it) or uncovered. Great for pocket-on/off automations."),
-        DeviceStateSpec(DeviceStateKeys.AMBIENT_LIGHT, "Device", Icons.Outlined.WbSunny, listOf("dark" to "Dark", "dim" to "Dim", "bright" to "Bright"),
-            info = "Fires when ambient light crosses coarse buckets: under 1 lux is dark, 1–39 lux dim, 40+ lux bright."),
-        DeviceStateSpec(DeviceStateKeys.PRESSURE_HPA, "Device", Icons.Outlined.Speed, null,
-            info = "Fires when barometric pressure changes by at least 1 hPa. No events are produced on devices without a pressure sensor."),
-        DeviceStateSpec(DeviceStateKeys.RELATIVE_HUMIDITY, "Device", Icons.Outlined.WaterDrop, null,
-            info = "Fires when relative humidity changes by at least 1 percent. No events are produced on devices without a humidity sensor."),
-        DeviceStateSpec(DeviceStateKeys.AUTO_ROTATE, "Device", Icons.Outlined.ScreenRotation, BOOL_VALUES,
-            info = "Fires when auto-rotate turns on or off."),
-        DeviceStateSpec(DeviceStateKeys.AOD, "Device", Icons.Outlined.WatchLater, BOOL_VALUES,
-            info = "Fires when Always-on Display turns on or off."),
-        DeviceStateSpec(DeviceStateKeys.DOZE_IDLE, "Device", Icons.Outlined.Bedtime, BOOL_VALUES,
-            info = "Fires when Android enters or leaves deep Doze idle mode. Use it to react when background work is being deferred."),
-        DeviceStateSpec(DeviceStateKeys.EXTERNAL_DISPLAY, "Device", Icons.Outlined.Cast, BOOL_VALUES,
-            label = "External display / casting",
-            info = "Fires when a TV, monitor or screen-mirroring target connects or disconnects. Sending one video to a Chromecast does not count; mirroring the screen does."),
-        DeviceStateSpec(DeviceStateKeys.THERMAL, "Device", Icons.Outlined.Thermostat, THERMAL_VALUES,
-            info = "Android thermal severity level (0–6), reported by the system — not a temperature. " +
-                "0 none, 1 light, 2 moderate, 3 severe, 4 critical, 5 emergency, 6 shutdown."),
+        DeviceStateSpec(DeviceStateKeys.DND_ACTIVE, categoryDevice, Icons.Outlined.DoNotDisturbOn, bool,
+            info = context.getString(StringsR.string.trig_ds_info_dnd)),
+        DeviceStateSpec(DeviceStateKeys.RINGER_MODE, categoryDevice, Icons.Outlined.VolumeUp, listOf(
+            "normal" to context.getString(StringsR.string.trig_ds_val_normal),
+            "vibrate" to context.getString(StringsR.string.trig_ds_val_vibrate),
+            "silent" to context.getString(StringsR.string.trig_ds_val_silent),
+        ),
+            info = context.getString(StringsR.string.trig_ds_info_ringer)),
+        DeviceStateSpec(DeviceStateKeys.VOLUME_MEDIA, categoryDevice, Icons.Outlined.VolumeUp, null,
+            label = context.getString(StringsR.string.trig_ds_lbl_volume),
+            info = context.getString(StringsR.string.trig_ds_info_volume),
+            altKeys = volumeStreams(context)),
+        DeviceStateSpec(DeviceStateKeys.HEADPHONES, categoryDevice, Icons.Outlined.Headphones, bool,
+            info = context.getString(StringsR.string.trig_ds_info_headphones)),
+        DeviceStateSpec(DeviceStateKeys.DARK_MODE, categoryDevice, Icons.Outlined.DarkMode, bool,
+            info = context.getString(StringsR.string.trig_ds_info_dark_mode)),
+        DeviceStateSpec(DeviceStateKeys.ORIENTATION, categoryDevice, Icons.Outlined.Rotate90DegreesCcw, listOf(
+            "portrait" to context.getString(StringsR.string.trig_ds_val_portrait),
+            "landscape" to context.getString(StringsR.string.trig_ds_val_landscape),
+        ),
+            info = context.getString(StringsR.string.trig_ds_info_orientation)),
+        DeviceStateSpec(DeviceStateKeys.PROXIMITY, categoryDevice, Icons.Outlined.NearMe, listOf(
+            "near" to context.getString(StringsR.string.trig_ds_val_near),
+            "far" to context.getString(StringsR.string.trig_ds_val_far),
+        ),
+            info = context.getString(StringsR.string.trig_ds_info_proximity)),
+        DeviceStateSpec(DeviceStateKeys.AMBIENT_LIGHT, categoryDevice, Icons.Outlined.WbSunny, listOf(
+            "dark" to context.getString(StringsR.string.trig_ds_val_dark),
+            "dim" to context.getString(StringsR.string.trig_ds_val_dim),
+            "bright" to context.getString(StringsR.string.trig_ds_val_bright),
+        ),
+            info = context.getString(StringsR.string.trig_ds_info_ambient_light)),
+        DeviceStateSpec(DeviceStateKeys.PRESSURE_HPA, categoryDevice, Icons.Outlined.Speed, null,
+            info = context.getString(StringsR.string.trig_ds_info_pressure)),
+        DeviceStateSpec(DeviceStateKeys.RELATIVE_HUMIDITY, categoryDevice, Icons.Outlined.WaterDrop, null,
+            info = context.getString(StringsR.string.trig_ds_info_humidity)),
+        DeviceStateSpec(DeviceStateKeys.AUTO_ROTATE, categoryDevice, Icons.Outlined.ScreenRotation, bool,
+            info = context.getString(StringsR.string.trig_ds_info_auto_rotate)),
+        DeviceStateSpec(DeviceStateKeys.AOD, categoryDevice, Icons.Outlined.WatchLater, bool,
+            info = context.getString(StringsR.string.trig_ds_info_aod)),
+        DeviceStateSpec(DeviceStateKeys.DOZE_IDLE, categoryDevice, Icons.Outlined.Bedtime, bool,
+            info = context.getString(StringsR.string.trig_ds_info_doze)),
+        DeviceStateSpec(DeviceStateKeys.EXTERNAL_DISPLAY, categoryDevice, Icons.Outlined.Cast, bool,
+            label = context.getString(StringsR.string.trig_ds_lbl_external_display),
+            info = context.getString(StringsR.string.trig_ds_info_external_display)),
+        DeviceStateSpec(DeviceStateKeys.THERMAL, categoryDevice, Icons.Outlined.Thermostat, thermalValues(context),
+            info = context.getString(StringsR.string.trig_ds_info_thermal)),
         // Connections
-        DeviceStateSpec(DeviceStateKeys.WIFI_RADIO, "Connections", Icons.Outlined.Wifi, BOOL_VALUES,
-            info = "Fires when the Wi-Fi radio turns on or off."),
-        DeviceStateSpec(DeviceStateKeys.BLUETOOTH_RADIO, "Connections", Icons.Outlined.Bluetooth, BOOL_VALUES,
-            info = "Fires when the Bluetooth radio turns on or off."),
-        DeviceStateSpec(DeviceStateKeys.NFC, "Connections", Icons.Outlined.Nfc, BOOL_VALUES,
-            info = "Fires when NFC turns on or off."),
-        DeviceStateSpec(DeviceStateKeys.LOCATION, "Location", Icons.Outlined.LocationOn, BOOL_VALUES,
-            info = "Fires when location services turn on or off."),
-        DeviceStateSpec(DeviceStateKeys.HOTSPOT, "Connections", Icons.Outlined.WifiTethering, BOOL_VALUES,
-            info = "Fires when the mobile hotspot turns on or off."),
-        DeviceStateSpec(DeviceStateKeys.MOBILE_DATA, "Connections", Icons.Outlined.SignalCellularAlt, BOOL_VALUES,
-            info = "Fires when mobile data turns on or off."),
-        DeviceStateSpec(DeviceStateKeys.DATA_SAVER, "Connections", Icons.Outlined.DataSaverOn, BOOL_VALUES,
-            info = "Fires when data saver turns on or off."),
-        DeviceStateSpec(DeviceStateKeys.AIRPLANE, "Connections", Icons.Outlined.AirplanemodeActive, BOOL_VALUES,
-            info = "Fires when airplane mode turns on or off."),
+        DeviceStateSpec(DeviceStateKeys.WIFI_RADIO, categoryConnections, Icons.Outlined.Wifi, bool,
+            info = context.getString(StringsR.string.trig_ds_info_wifi_radio)),
+        DeviceStateSpec(DeviceStateKeys.BLUETOOTH_RADIO, categoryConnections, Icons.Outlined.Bluetooth, bool,
+            info = context.getString(StringsR.string.trig_ds_info_bt_radio)),
+        DeviceStateSpec(DeviceStateKeys.NFC, categoryConnections, Icons.Outlined.Nfc, bool,
+            info = context.getString(StringsR.string.trig_ds_info_nfc)),
+        DeviceStateSpec(DeviceStateKeys.LOCATION, categoryLocation, Icons.Outlined.LocationOn, bool,
+            info = context.getString(StringsR.string.trig_ds_info_location)),
+        DeviceStateSpec(DeviceStateKeys.HOTSPOT, categoryConnections, Icons.Outlined.WifiTethering, bool,
+            info = context.getString(StringsR.string.trig_ds_info_hotspot)),
+        DeviceStateSpec(DeviceStateKeys.MOBILE_DATA, categoryConnections, Icons.Outlined.SignalCellularAlt, bool,
+            info = context.getString(StringsR.string.trig_ds_info_mobile_data)),
+        DeviceStateSpec(DeviceStateKeys.DATA_SAVER, categoryConnections, Icons.Outlined.DataSaverOn, bool,
+            info = context.getString(StringsR.string.trig_ds_info_data_saver)),
+        DeviceStateSpec(DeviceStateKeys.AIRPLANE, categoryConnections, Icons.Outlined.AirplanemodeActive, bool,
+            info = context.getString(StringsR.string.trig_ds_info_airplane)),
         // Glyph
-        DeviceStateSpec(DeviceStateKeys.GLYPH_INTERFACE, "Glyph", Icons.Outlined.Lightbulb, BOOL_VALUES,
-            info = "Fires when the Nothing Glyph interface (the rear LED lights master switch) turns on or off."),
-        DeviceStateSpec(DeviceStateKeys.GLYPH_CHARGE_LED, "Glyph", Icons.Outlined.FlashlightOn, BOOL_VALUES,
-            info = "Fires when the Glyph charging indicator LED turns on or off."),
+        DeviceStateSpec(DeviceStateKeys.GLYPH_INTERFACE, categoryGlyph, Icons.Outlined.Lightbulb, bool,
+            info = context.getString(StringsR.string.trig_ds_info_glyph_iface)),
+        DeviceStateSpec(DeviceStateKeys.GLYPH_CHARGE_LED, categoryGlyph, Icons.Outlined.FlashlightOn, bool,
+            info = context.getString(StringsR.string.trig_ds_info_glyph_charge)),
     )
+}
 
 /** Default value for a new device-state trigger of the given key. */
 private fun defaultDeviceStateValue(spec: DeviceStateSpec): String =
@@ -270,49 +297,57 @@ private fun defaultDeviceStateValue(spec: DeviceStateSpec): String =
             else -> "true"
         }
 
-private fun triggerTypes(): List<TriggerType> =
-    listOf(
+private fun triggerTypes(context: android.content.Context): List<TriggerType> {
+    val catSchedule = context.getString(StringsR.string.trig_cat_schedule)
+    val catBattery = context.getString(StringsR.string.trig_cat_battery)
+    val catDevice = context.getString(StringsR.string.trig_cat_device)
+    val catApps = context.getString(StringsR.string.trig_cat_apps)
+    val catConnections = context.getString(StringsR.string.trig_cat_connections)
+    val catLocation = context.getString(StringsR.string.trig_cat_location)
+    val catManual = context.getString(StringsR.string.trig_cat_manual)
+    fun label(id: Int): String = context.getString(id)
+    return listOf(
         // Time / Day covers one-shot times AND windowed modes — toggle inside.
-        TriggerType("Time / Day", "Schedule", Icons.Outlined.Schedule, Trigger.Time(cron = "0 12 * * *", tz = defaultTimeZone())),
-        TriggerType("Sunrise / sunset", "Schedule", Icons.Outlined.WbTwilight, Trigger.Solar(SolarEvent.SUNRISE)),
-        TriggerType("Calendar", "Schedule", Icons.Outlined.CalendarMonth, Trigger.CalendarEvent()),
-        TriggerType("Manual", "Manual", Icons.Outlined.TouchApp, Trigger.Manual),
-        TriggerType("Boot", "Device", Icons.Outlined.PowerSettingsNew, Trigger.Boot),
-        TriggerType("Screenshot", "Device", Icons.Outlined.Devices, Trigger.ScreenshotTaken),
-        TriggerType("NFC tag", "Device", Icons.Outlined.Nfc, Trigger.NfcTag()),
-        TriggerType("Screen", "Device", Icons.Outlined.Devices, Trigger.ScreenStateTrigger(ScreenState.ON)),
-        TriggerType("Battery", "Battery", Icons.Outlined.BatteryFull, Trigger.BatteryLevel(20)),
-        TriggerType("Charger", "Battery", Icons.Outlined.BatteryChargingFull, Trigger.ChargerConnected()),
-        TriggerType("Device unlocked", "Device", Icons.Outlined.LockOpen, Trigger.DeviceUnlocked),
-        TriggerType("Device locked", "Device", Icons.Outlined.Lock, Trigger.DeviceLocked),
-        TriggerType("Flashlight", "Device", Icons.Outlined.FlashlightOn, Trigger.TorchState()),
-        TriggerType("Media playback", "Device", Icons.Outlined.PlayCircle, Trigger.MediaPlayback()),
-        TriggerType("Media track", "Device", Icons.Outlined.SkipNext, Trigger.MediaTrackChanged()),
-        TriggerType("App installed", "Apps", Icons.Outlined.InstallMobile, Trigger.AppInstalledRemoved()),
-        TriggerType("Intent received", "Apps", Icons.Outlined.Podcasts, Trigger.IntentReceived("")),
-        TriggerType("Headphones", "Connections", Icons.Outlined.Headphones, Trigger.HeadphonesConnected()),
-        TriggerType("Failed login", "Device", Icons.Outlined.Password, Trigger.FailedLogin),
-        TriggerType("Shake", "Device", Icons.Outlined.Vibration, Trigger.Shake),
-        TriggerType("Alarm dismissed", "Time", Icons.Outlined.AlarmOff, Trigger.AlarmDismissed()),
-        TriggerType("App opened", "Apps", Icons.Outlined.Apps, Trigger.AppOpened("")),
-        TriggerType("App closed", "Apps", Icons.AutoMirrored.Outlined.Logout, Trigger.AppClosed("")),
-        TriggerType("Notification", "Apps", Icons.Outlined.Notifications, Trigger.Notification("")),
-        TriggerType("Phone", "Connections", Icons.Outlined.Phone, Trigger.PhoneState(PhoneEvent.INCOMING_CALL)),
-        TriggerType("Connectivity", "Connections", Icons.Outlined.Wifi, Trigger.Connectivity(ConnMedium.WIFI, ConnState.CONNECTED)),
-        TriggerType("Wi-Fi", "Connections", Icons.Outlined.Wifi, Trigger.WifiConnected()),
-        TriggerType("Bluetooth", "Connections", Icons.Outlined.Bluetooth, Trigger.BluetoothDevice(ConnState.CONNECTED)),
+        TriggerType(label(StringsR.string.trig_pick_time_day), catSchedule, Icons.Outlined.Schedule, Trigger.Time(cron = "0 12 * * *", tz = defaultTimeZone())),
+        TriggerType(label(StringsR.string.trig_pick_sunrise_sunset), catSchedule, Icons.Outlined.WbTwilight, Trigger.Solar(SolarEvent.SUNRISE)),
+        TriggerType(label(StringsR.string.trig_pick_calendar), catSchedule, Icons.Outlined.CalendarMonth, Trigger.CalendarEvent()),
+        TriggerType(label(StringsR.string.trig_pick_manual), catManual, Icons.Outlined.TouchApp, Trigger.Manual),
+        TriggerType(label(StringsR.string.trig_pick_boot), catDevice, Icons.Outlined.PowerSettingsNew, Trigger.Boot),
+        TriggerType(label(StringsR.string.trig_pick_screenshot), catDevice, Icons.Outlined.Devices, Trigger.ScreenshotTaken),
+        TriggerType(label(StringsR.string.trig_pick_nfc_tag), catDevice, Icons.Outlined.Nfc, Trigger.NfcTag()),
+        TriggerType(label(StringsR.string.trig_pick_screen), catDevice, Icons.Outlined.Devices, Trigger.ScreenStateTrigger(ScreenState.ON)),
+        TriggerType(label(StringsR.string.trig_pick_battery), catBattery, Icons.Outlined.BatteryFull, Trigger.BatteryLevel(20)),
+        TriggerType(label(StringsR.string.trig_pick_charger), catBattery, Icons.Outlined.BatteryChargingFull, Trigger.ChargerConnected()),
+        TriggerType(label(StringsR.string.trig_pick_device_unlocked), catDevice, Icons.Outlined.LockOpen, Trigger.DeviceUnlocked),
+        TriggerType(label(StringsR.string.trig_pick_device_locked), catDevice, Icons.Outlined.Lock, Trigger.DeviceLocked),
+        TriggerType(label(StringsR.string.trig_pick_flashlight), catDevice, Icons.Outlined.FlashlightOn, Trigger.TorchState()),
+        TriggerType(label(StringsR.string.trig_pick_media_playback), catDevice, Icons.Outlined.PlayCircle, Trigger.MediaPlayback()),
+        TriggerType(label(StringsR.string.trig_pick_media_track), catDevice, Icons.Outlined.SkipNext, Trigger.MediaTrackChanged()),
+        TriggerType(label(StringsR.string.trig_pick_app_installed), catApps, Icons.Outlined.InstallMobile, Trigger.AppInstalledRemoved()),
+        TriggerType(label(StringsR.string.trig_pick_intent_received), catApps, Icons.Outlined.Podcasts, Trigger.IntentReceived("")),
+        TriggerType(label(StringsR.string.trig_pick_headphones), catConnections, Icons.Outlined.Headphones, Trigger.HeadphonesConnected()),
+        TriggerType(label(StringsR.string.trig_pick_failed_login), catDevice, Icons.Outlined.Password, Trigger.FailedLogin),
+        TriggerType(label(StringsR.string.trig_pick_shake), catDevice, Icons.Outlined.Vibration, Trigger.Shake),
+        TriggerType(label(StringsR.string.trig_pick_alarm_dismissed), catSchedule, Icons.Outlined.AlarmOff, Trigger.AlarmDismissed()),
+        TriggerType(label(StringsR.string.trig_pick_app_opened), catApps, Icons.Outlined.Apps, Trigger.AppOpened("")),
+        TriggerType(label(StringsR.string.trig_pick_app_closed), catApps, Icons.AutoMirrored.Outlined.Logout, Trigger.AppClosed("")),
+        TriggerType(label(StringsR.string.trig_pick_notification), catApps, Icons.Outlined.Notifications, Trigger.Notification("")),
+        TriggerType(label(StringsR.string.trig_pick_phone), catConnections, Icons.Outlined.Phone, Trigger.PhoneState(PhoneEvent.INCOMING_CALL)),
+        TriggerType(label(StringsR.string.trig_pick_connectivity), catConnections, Icons.Outlined.Wifi, Trigger.Connectivity(ConnMedium.WIFI, ConnState.CONNECTED)),
+        TriggerType(label(StringsR.string.trig_pick_wifi), catConnections, Icons.Outlined.Wifi, Trigger.WifiConnected()),
+        TriggerType(label(StringsR.string.trig_pick_bluetooth), catConnections, Icons.Outlined.Bluetooth, Trigger.BluetoothDevice(ConnState.CONNECTED)),
         TriggerType(
-            "Geofence",
-            "Location",
+            label(StringsR.string.trig_pick_geofence),
+            catLocation,
             Icons.Outlined.LocationOn,
             // New geofences end on the opposite edge: a "while I'm here" mode
             // that never ends left Location and other settings on (#77).
             Trigger.Geofence(0.0, 0.0, 100.0, Transition.ENTER, endMode = GeofenceEndMode.ON_EXIT),
         ),
     ) +
-        deviceStateSpecs().map { spec ->
+        deviceStateSpecs(context).map { spec ->
             TriggerType(
-                label = spec.label ?: deviceStateLabel(spec.key),
+                label = spec.label ?: localizedDeviceStateLabel(context, spec.key),
                 category = spec.category,
                 icon = spec.icon,
                 trigger = Trigger.DeviceState(spec.key, defaultDeviceStateValue(spec)),
@@ -320,6 +355,7 @@ private fun triggerTypes(): List<TriggerType> =
                 description = spec.info.ifBlank { null },
             )
         }
+}
 
 /** Whether a catalog row represents the given trigger — Time/Day covers
  *  TimeWindow, and device-state rows match on their key, not the class. */
@@ -366,7 +402,7 @@ fun TriggerConfigScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             NothingTopBar(
-                title = stringResource(R.string.picker_configure_trigger),
+                title = stringResource(StringsR.string.picker_configure_trigger),
                 onBack = { navController.popBackStackOr("automations") },
             )
         },
@@ -382,7 +418,7 @@ fun TriggerConfigScreen(
                 // Card is the whole screen: type header pinned inside it,
                 // fields top-aligned below the divider, Done pinned under it.
                 val currentType =
-                    triggerTypes().firstOrNull { matchesRow(it, trigger) }
+                    triggerTypes(context).firstOrNull { matchesRow(it, trigger) }
                 NothingConfigCard(
                     modifier = Modifier.weight(1f),
                     header = {
@@ -416,7 +452,7 @@ fun TriggerConfigScreen(
                             }
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = (currentType?.label ?: triggerTypeLabel(trigger, units)).uppercase(),
+                                    text = (currentType?.label ?: localizedTriggerTypeDescription(context, trigger)).uppercase(),
                                     style = MaterialTheme.typography.headlineMedium,
                                     color = MaterialTheme.colorScheme.primary,
                                     fontFamily = NothingFonts.sans(),
@@ -425,14 +461,14 @@ fun TriggerConfigScreen(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Text(
-                                    text = triggerTypeDescription(trigger).uppercase(),
+                                    text = localizedTriggerTypeDescription(context, trigger).uppercase(),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     letterSpacing = 1.0.sp,
                                 )
                             }
                             Text(
-                                text = "CHANGE",
+                                text = stringResource(StringsR.string.trig_change_upper),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = NothingColors.accent,
                                 fontFamily = NothingFonts.mono(),
@@ -449,7 +485,7 @@ fun TriggerConfigScreen(
 
                 Spacer(modifier = Modifier.height(NothingSpacing.md))
                 NothingPillButton(
-                    text = "Done",
+                    text = stringResource(StringsR.string.action_done),
                     onClick = {
                         navController.previousBackStackEntry
                             ?.savedStateHandle
@@ -472,15 +508,12 @@ fun TriggerConfigScreen(
     }
 }
 
-/** Short label for the currently selected trigger type. */
+/** English fallback label for JVM tests; the UI uses the localized catalog label. */
 internal fun triggerTypeLabel(
     trigger: Trigger,
     units: DisplayUnits,
-): String {
-    if (trigger is Trigger.TimeWindow) return "Time window"
-    return triggerTypes().firstOrNull { it.trigger::class == trigger::class }?.label
-        ?: triggerDescription(trigger, units)
-}
+): String =
+    if (trigger is Trigger.TimeWindow) "Time window" else triggerDescription(trigger, units)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -490,12 +523,14 @@ internal fun TriggerTypePickerSheet(
     onDismiss: () -> Unit,
     caps: DeviceCapabilities,
 ) {
-    val types = remember { triggerTypes() }
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val types = remember(context) { triggerTypes(context) }
     val resolver = remember { CapabilityResolver(caps) }
     var pendingType by remember { mutableStateOf<TriggerType?>(null) }
 
     val catalogEntries =
-        remember(types, caps) {
+        remember(types, caps, context) {
             types.mapNotNull { type ->
                 val required = CapabilityRequirements.derive(type.trigger, emptyList())
                 val resolution = resolver.resolve(type.label, required)
@@ -507,11 +542,11 @@ internal fun TriggerTypePickerSheet(
                     icon = type.icon,
                     description =
                         if (resolution.canRun) {
-                            type.description ?: triggerTypeDescription(type.trigger)
+                            type.description ?: localizedTriggerTypeDescription(context, type.trigger)
                         } else {
                             missingCapabilityHint(
                                 badges,
-                                resolution.missingReasons.values.firstOrNull() ?: triggerTypeDescription(type.trigger),
+                                resolution.missingReasons.values.firstOrNull() ?: localizedTriggerTypeDescription(context, type.trigger),
                             )
                         },
                     badges = badges,
@@ -534,11 +569,11 @@ internal fun TriggerTypePickerSheet(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    "Choose trigger",
+                    stringResource(StringsR.string.trig_choose_title),
                     Modifier.weight(1f),
                     style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp),
                 )
-                NothingCircleIconButton(Icons.Outlined.Close, "Close", onDismiss, subtle = true, sizeDp = 30f)
+                NothingCircleIconButton(Icons.Outlined.Close, stringResource(StringsR.string.action_close), onDismiss, subtle = true, sizeDp = 30f)
             }
             CatalogPickerContent(
                 entries = catalogEntries,
@@ -552,8 +587,18 @@ internal fun TriggerTypePickerSheet(
                         pendingType = type
                     }
                 },
-                searchPlaceholder = stringResource(R.string.picker_find_trigger),
-                categoryOrder = listOf("Schedule", "Battery", "Device", "Glyph", "Apps", "Connections", "Location", "Manual"),
+                searchPlaceholder = stringResource(StringsR.string.picker_find_trigger),
+                categoryOrder =
+                    listOf(
+                        resources.getString(StringsR.string.trig_cat_schedule),
+                        resources.getString(StringsR.string.trig_cat_battery),
+                        resources.getString(StringsR.string.trig_cat_device),
+                        resources.getString(StringsR.string.trig_cat_glyph),
+                        resources.getString(StringsR.string.trig_cat_apps),
+                        resources.getString(StringsR.string.trig_cat_connections),
+                        resources.getString(StringsR.string.trig_cat_location),
+                        resources.getString(StringsR.string.trig_cat_manual),
+                    ),
                 isSelected = { entry ->
                     types.firstOrNull { it.label == entry.label }?.let { matchesRow(it, selected) } == true
                 },
@@ -563,7 +608,6 @@ internal fun TriggerTypePickerSheet(
         }
     }
 
-    val context = LocalContext.current
     pendingType?.let { type ->
         val required = CapabilityRequirements.derive(type.trigger, emptyList())
         val resolution = resolver.resolve(type.label, required)
@@ -585,6 +629,7 @@ private fun TriggerConfigContent(
     onUpdate: (Trigger) -> Unit,
     caps: DeviceCapabilities,
 ) {
+    val context = LocalContext.current
     val appLabel = rememberAppLabelResolver()
     val units = rememberUnits()
     when (val t = trigger) {
@@ -636,10 +681,10 @@ private fun TriggerConfigContent(
         is Trigger.FailedLogin,
         is Trigger.Shake,
         -> {
-            // Parameterless triggers get a plain-English explainer so the
+            // Parameterless triggers get a plain-language explainer so the
             // config sheet isn't an empty card with one word on it.
             Text(
-                text = triggerDescription(trigger, units, appLabel),
+                text = localizedTriggerDescription(context, trigger, units, appLabel),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = NothingFonts.mono(),
@@ -647,35 +692,19 @@ private fun TriggerConfigContent(
             Spacer(modifier = Modifier.height(NothingSpacing.sm))
             HelpText(
                 text =
-                    when (trigger) {
-                        is Trigger.Manual ->
-                            "This mode has no automatic trigger. It only runs " +
-                                "when you press Run on its detail page."
-                        is Trigger.Immediate ->
-                            "Fires the moment the mode is armed — useful for " +
-                                "one-shot setups you trigger once."
-                        is Trigger.Boot ->
-                            "Fires after the phone finishes starting up. " +
-                                "The mode must be armed when the phone reboots."
-                        is Trigger.ScreenshotTaken ->
-                            "Fires whenever a new screenshot is saved to the media store. " +
-                                "Photos permission is required."
-                        is Trigger.DeviceUnlocked ->
-                            "Fires when you unlock the phone with your PIN, " +
-                                "fingerprint, or face."
-                        is Trigger.DeviceLocked ->
-                            "Fires when the screen turns off and the lock " +
-                                "engages — not just any screen-off."
-                        is Trigger.FailedLogin ->
-                            "Fires when someone tries to unlock the phone and " +
-                                "fails. Device admin must be active — the system " +
-                                "only reports lock failures to admin receivers."
-                        is Trigger.Shake ->
-                            "Fires when you give the phone a quick double-jerk " +
-                                "shake — a wrist flip fires it, slow movement does " +
-                                "not. There is a short cooldown between fires."
-                        else -> "Nothing to set up — this trigger works as soon as the mode is armed."
-                    },
+                    stringResource(
+                        when (trigger) {
+                            is Trigger.Manual -> StringsR.string.trig_help_manual
+                            is Trigger.Immediate -> StringsR.string.trig_help_immediate
+                            is Trigger.Boot -> StringsR.string.trig_help_boot
+                            is Trigger.ScreenshotTaken -> StringsR.string.trig_help_screenshot
+                            is Trigger.DeviceUnlocked -> StringsR.string.trig_help_unlocked
+                            is Trigger.DeviceLocked -> StringsR.string.trig_help_locked
+                            is Trigger.FailedLogin -> StringsR.string.trig_help_failed_login
+                            is Trigger.Shake -> StringsR.string.trig_help_shake
+                            else -> StringsR.string.trig_help_default
+                        },
+                    ),
             )
         }
 
@@ -694,8 +723,7 @@ private fun TriggerConfigContent(
         is Trigger.MediaTrackChanged ->
             Column {
                 HelpText(
-                    text = "Fires whenever the now-playing artist or title changes on an active media session. " +
-                        "Notification access is required. Leave the app filter empty to react to any player.",
+                    text = stringResource(StringsR.string.trig_help_media_track),
                 )
                 Spacer(modifier = Modifier.height(NothingSpacing.sm))
                 AppPicker(
@@ -707,39 +735,41 @@ private fun TriggerConfigContent(
         is Trigger.AlarmDismissed ->
             Column {
                 HelpText(
-                    text = "Fires when a clock alarm is dismissed. Leave the label blank to match any alarm.",
+                    text = stringResource(StringsR.string.trig_help_alarm_dismissed),
                 )
                 Spacer(modifier = Modifier.height(NothingSpacing.sm))
                 NothingInput(
                     value = t.labelMatch.orEmpty(),
                     onValueChange = { onUpdate(t.copy(labelMatch = it.takeIf { s -> s.isNotBlank() })) },
-                    label = "Alarm label contains (optional)",
+                    label = stringResource(StringsR.string.trig_alarm_label_opt),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
 
-        is Trigger.HeadphonesConnected ->
+        is Trigger.HeadphonesConnected -> {
+            val connectedLabel = stringResource(StringsR.string.state_connected)
+            val disconnectedLabel = stringResource(StringsR.string.state_disconnected)
             Column {
                 NothingEnumSelector(
-                    label = "Headphones",
-                    value = if (t.connected) "Connected" else "Disconnected",
-                    options = listOf("Connected", "Disconnected"),
-                    onSelect = { onUpdate(t.copy(connected = it == "Connected")) },
-                    infoText =
-                        "Connected fires when wired, USB, Bluetooth or BLE " +
-                            "headphones attach; Disconnected fires when they leave. " +
-                            "A mode using this stays active while headphones hold the state.",
+                    label = stringResource(StringsR.string.ds_headphones),
+                    value = if (t.connected) connectedLabel else disconnectedLabel,
+                    options = listOf(connectedLabel, disconnectedLabel),
+                    onSelect = { onUpdate(t.copy(connected = it == connectedLabel)) },
+                    infoText = stringResource(StringsR.string.trig_headphones_info),
                 )
             }
+        }
 
-        is Trigger.AppInstalledRemoved ->
+        is Trigger.AppInstalledRemoved -> {
+            val installedLabel = stringResource(StringsR.string.trig_installed)
+            val removedLabel = stringResource(StringsR.string.trig_removed)
             Column {
                 NothingEnumSelector(
-                    label = "Package event",
-                    value = if (t.installed) "Installed" else "Removed",
-                    options = listOf("Installed", "Removed"),
-                    onSelect = { onUpdate(t.copy(installed = it == "Installed")) },
-                    infoText = "Installed fires when any app is installed (including sideloads and Play installs); Removed fires when one is uninstalled.",
+                    label = stringResource(StringsR.string.trig_pkg_event),
+                    value = if (t.installed) installedLabel else removedLabel,
+                    options = listOf(installedLabel, removedLabel),
+                    onSelect = { onUpdate(t.copy(installed = it == installedLabel)) },
+                    infoText = stringResource(StringsR.string.trig_pkg_event_info),
                 )
                 Spacer(modifier = Modifier.height(NothingSpacing.sm))
                 AppPicker(
@@ -747,16 +777,17 @@ private fun TriggerConfigContent(
                     onPkgChange = { onUpdate(t.copy(packageName = it.takeIf { pkg -> pkg.isNotBlank() })) },
                 )
                 Spacer(modifier = Modifier.height(NothingSpacing.sm))
-                HelpText(text = "Leave the app filter empty for every app — include sideloads and Play installs.")
+                HelpText(text = stringResource(StringsR.string.trig_pkg_empty_help))
             }
+        }
 
         is Trigger.IntentReceived ->
             Column {
                 NothingInput(
                     value = t.action,
                     onValueChange = { onUpdate(t.copy(action = it)) },
-                    label = "Intent action",
-                    infoText = "Exact broadcast action to listen for, e.g. com.example.EVENT. Fires when that broadcast arrives from any app or from a Send broadcast action.",
+                    label = stringResource(StringsR.string.cfg_intent_action),
+                    infoText = stringResource(StringsR.string.trig_intent_info),
                 )
             }
         is Trigger.ScreenStateTrigger ->
@@ -779,7 +810,7 @@ private fun TriggerConfigContent(
 
         is Trigger.AppOpened ->
             Column {
-                HelpText(text = "Fires when this app moves to the foreground. Usage access may be required to detect foreground changes.")
+                HelpText(text = stringResource(StringsR.string.trig_help_app_opened))
                 Spacer(modifier = Modifier.height(NothingSpacing.sm))
                 AppPicker(
                     currentPackage = t.pkg,
@@ -789,7 +820,7 @@ private fun TriggerConfigContent(
 
         is Trigger.AppClosed ->
             Column {
-                HelpText(text = "Fires when this app leaves the foreground (closed or switched away). Usage access may be required to detect foreground changes.")
+                HelpText(text = stringResource(StringsR.string.trig_help_app_closed))
                 Spacer(modifier = Modifier.height(NothingSpacing.sm))
                 AppPicker(
                     currentPackage = t.pkg,
@@ -860,18 +891,20 @@ private fun TimeWindowToggle(
     onToggle: (Boolean) -> Unit,
 ) {
     BooleanRow(
-        label = "Time window (mode)",
+        label = stringResource(StringsR.string.trig_time_window_mode),
         checked = checked,
         onChange = onToggle,
     )
     Spacer(modifier = Modifier.height(NothingSpacing.xs))
     HelpText(
         text =
-            if (checked) {
-                "Mode stays active between the two times and restores settings when it ends. Turn off for a single scheduled run."
-            } else {
-                "Runs once per schedule. Turn on to keep the mode active between a start and end time instead."
-            },
+            stringResource(
+                if (checked) {
+                    StringsR.string.trig_time_window_on_help
+                } else {
+                    StringsR.string.trig_time_window_off_help
+                },
+            ),
     )
 }
 
@@ -910,20 +943,20 @@ private fun TimeWindowContent(
             horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
         ) {
             NothingTimeField(
-                label = "Starts",
+                label = stringResource(StringsR.string.detail_history_starts),
                 value = trigger.startLocal,
                 onValueChange = { onUpdate(trigger.copy(startLocal = it)) },
                 modifier = Modifier.weight(1f),
             )
             NothingTimeField(
-                label = "Ends",
+                label = stringResource(StringsR.string.cond_cfg_ends),
                 value = trigger.endLocal,
                 onValueChange = { onUpdate(trigger.copy(endLocal = it)) },
                 modifier = Modifier.weight(1f),
             )
         }
         Spacer(modifier = Modifier.height(NothingSpacing.md))
-        NothingLabel(text = "Days (none selected = every day)")
+        NothingLabel(text = stringResource(StringsR.string.trig_days_none_every))
         Spacer(modifier = Modifier.height(NothingSpacing.xs))
         NothingDaySelector(
             selected = (trigger.days ?: emptyList()).toSet(),
@@ -936,7 +969,7 @@ private fun TimeWindowContent(
             },
         )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
-        HelpText(text = "Fires at the start and end times. Leave days empty for every day.")
+        HelpText(text = stringResource(StringsR.string.trig_time_window_help))
     }
 }
 
@@ -945,16 +978,18 @@ private fun ScreenStateContent(
     state: ScreenState,
     onUpdate: (ScreenState) -> Unit,
 ) {
+    val ctx = LocalContext.current
     Column {
-        NothingEnumSelector(
-            label = "Screen",
-            value = state.name.enumLabel(),
-            options = enumLabelList<ScreenState>(),
-            onSelect = { onUpdate(enumByLabel(it)) },
-            infoText = "On fires when the screen turns on; Off when it turns off. A mode using this stays active while the state holds and restores when it flips.",
+        NothingTypedSelector(
+            label = stringResource(StringsR.string.trig_pick_screen),
+            selected = state,
+            options = ScreenState.entries,
+            optionLabel = { localizedEnumLabel(ctx, it) },
+            onSelect = onUpdate,
+            infoText = stringResource(StringsR.string.trig_screen_info),
         )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
-        HelpText(text = "Fires when the screen turns on or off.")
+        HelpText(text = stringResource(StringsR.string.trig_screen_help))
     }
 }
 
@@ -971,11 +1006,11 @@ private fun BatteryLevelContent(
         NothingInput(
             value = trigger.level.toString(),
             onValueChange = { onUpdate(trigger.copy(level = it.toIntOrNull() ?: trigger.level)) },
-            label = "Level (%)",
-            infoText = "Fires when the battery crosses this percent, charging or not.",
+            label = stringResource(StringsR.string.cond_cfg_level_pct),
+            infoText = stringResource(StringsR.string.trig_battery_info),
         )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
-        HelpText(text = "For charging start/stop and power sources use the Charger trigger. Power saving, charge limit and battery share are under Battery in the trigger list.")
+        HelpText(text = stringResource(StringsR.string.trig_battery_help))
     }
 }
 
@@ -985,34 +1020,33 @@ private fun ChargerConnectedContent(
     onUpdate: (Trigger.ChargerConnected) -> Unit,
 ) {
     Column {
+        val onLabel = stringResource(StringsR.string.state_on)
+        val offLabel = stringResource(StringsR.string.state_off)
         NothingEnumSelector(
-            label = "Charging On/Off",
-            value = if (trigger.connected) "On" else "Off",
-            options = listOf("On", "Off"),
-            onSelect = { onUpdate(trigger.copy(connected = it == "On")) },
-            infoText = "On fires when charging starts; Off when it stops. A mode using this stays active while the state holds and restores when it flips.",
+            label = stringResource(StringsR.string.trig_charging_onoff),
+            value = if (trigger.connected) onLabel else offLabel,
+            options = listOf(onLabel, offLabel),
+            onSelect = { onUpdate(trigger.copy(connected = it == onLabel)) },
+            infoText = stringResource(StringsR.string.trig_charging_info),
         )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
-        NothingEnumSelector(
-            label = "Source (optional)",
-            value = trigger.source?.name?.enumLabel() ?: "ANY",
-            options = listOf("ANY") + enumLabelList<ChargerSource>(),
-            onSelect = { src ->
-                onUpdate(
-                    trigger.copy(
-                        source = if (src == "ANY") null else enumByLabel<ChargerSource>(src),
-                    ),
-                )
-            },
+        val ctx = LocalContext.current
+        val resources = LocalResources.current
+        NothingTypedSelector<ChargerSource?>(
+            label = stringResource(StringsR.string.trig_source_opt),
+            selected = trigger.source,
+            options = listOf(null) + ChargerSource.entries,
+            optionLabel = { if (it == null) resources.getString(StringsR.string.state_any) else localizedEnumLabel(ctx, it) },
+            onSelect = { src -> onUpdate(trigger.copy(source = src)) },
             infoText =
-                "Restricts the trigger to one kind of power source:\n\n" +
+                stringResource(StringsR.string.trig_source_info_prefix) +
                     ChargerSource.entries.joinToString("\n\n") {
-                        "${it.name.enumLabel()} — ${chargerSourceDescription(it)}."
+                        "${localizedEnumLabel(ctx, it)} - ${localizedChargerSourceDescription(ctx, it)}."
                     } +
-                    "\n\nANY (default) fires for every source.",
+                    stringResource(StringsR.string.trig_source_info_suffix),
         )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
-        HelpText(text = "Fires when the device starts or stops charging. Source is optional — tap ⓘ for what each source means.")
+        HelpText(text = stringResource(StringsR.string.trig_charger_help))
     }
 }
 
@@ -1022,12 +1056,12 @@ private fun DeviceStateContent(
     onUpdate: (Trigger.DeviceState) -> Unit,
 ) {
     val context = LocalContext.current
-    val spec = deviceStateSpecs().firstOrNull { trigger.key in (it.altKeys.map { a -> a.first } + it.key) }
-    val label = deviceStateLabel(trigger.key)
+    val spec = deviceStateSpecs(context).firstOrNull { trigger.key in (it.altKeys.map { a -> a.first } + it.key) }
+    val label = localizedDeviceStateLabel(context, trigger.key)
     Column {
         if (spec != null && spec.altKeys.isNotEmpty()) {
             NothingEnumSelector(
-                label = "Stream",
+                label = stringResource(StringsR.string.cond_cfg_stream),
                 value = spec.altKeys.firstOrNull { it.first == trigger.key }?.second ?: label,
                 options = spec.altKeys.map { it.second },
                 onSelect = { selected ->
@@ -1040,19 +1074,20 @@ private fun DeviceStateContent(
         }
         val options = spec?.values
         if (options != null) {
+            val anyChange = stringResource(StringsR.string.trig_any_change)
             NothingEnumSelector(
-                label = "State",
+                label = stringResource(StringsR.string.trig_state),
                 value =
                     if (trigger.value == DeviceStateKeys.ANY_VALUE) {
-                        "Any change"
+                        anyChange
                     } else {
                         options.firstOrNull { it.first == trigger.value }?.second
-                            ?: deviceStateValueLabel(trigger.key, trigger.value)
+                            ?: localizedDeviceStateValueLabel(context, trigger.key, trigger.value)
                     },
-                options = listOf("Any change") + options.map { it.second },
+                options = listOf(anyChange) + options.map { it.second },
                 onSelect = { selected ->
                     val value =
-                        if (selected == "Any change") {
+                        if (selected == anyChange) {
                             DeviceStateKeys.ANY_VALUE
                         } else {
                             options.firstOrNull { it.second == selected }?.first ?: trigger.value
@@ -1063,7 +1098,7 @@ private fun DeviceStateContent(
             )
         } else {
             BooleanRow(
-                label = "Any change",
+                label = stringResource(StringsR.string.trig_any_change),
                 checked = trigger.value == DeviceStateKeys.ANY_VALUE,
                 onChange = { any ->
                     onUpdate(
@@ -1078,14 +1113,19 @@ private fun DeviceStateContent(
                 NothingInput(
                     value = trigger.value,
                     onValueChange = { onUpdate(trigger.copy(value = it)) },
-                    label = "Value",
+                    label = stringResource(StringsR.string.ws_value),
                     infoText =
                         spec?.info?.ifBlank { null }
-                            ?: when (trigger.key) {
-                                DeviceStateKeys.VOLUME_MEDIA, DeviceStateKeys.VOLUME_RING, DeviceStateKeys.VOLUME_ALARM ->
-                                    "Stream volume level, 0 to max."
-                                else -> "Raw value the monitor reports for this key."
-                            },
+                            ?: stringResource(
+                                if (trigger.key == DeviceStateKeys.VOLUME_MEDIA ||
+                                    trigger.key == DeviceStateKeys.VOLUME_RING ||
+                                    trigger.key == DeviceStateKeys.VOLUME_ALARM
+                                ) {
+                                    StringsR.string.trig_ds_vol_info
+                                } else {
+                                    StringsR.string.trig_ds_raw_info
+                                },
+                            ),
                 )
             }
         }
@@ -1094,7 +1134,7 @@ private fun DeviceStateContent(
         val now = remember(trigger.key) { DeviceStateMonitor.currentValue(context, trigger.key) }
         if (now != null) {
             Text(
-                text = "Now: ${deviceStateValueLabel(trigger.key, now)}",
+                text = stringResource(StringsR.string.trig_now_value, localizedDeviceStateValueLabel(context, trigger.key, now)),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary,
                 fontFamily = NothingFonts.mono(),
@@ -1104,9 +1144,13 @@ private fun DeviceStateContent(
         HelpText(
             text =
                 if (trigger.value == DeviceStateKeys.ANY_VALUE) {
-                    "Fires on every change of $label."
+                    stringResource(StringsR.string.trig_ds_any_help, label)
                 } else {
-                    "Mode runs while $label is ${deviceStateValueLabel(trigger.key, trigger.value).lowercase()}, and ends — restoring settings — when it changes."
+                    stringResource(
+                        StringsR.string.trig_ds_state_help,
+                        label,
+                        localizedDeviceStateValueLabel(context, trigger.key, trigger.value).lowercase(),
+                    )
                 },
         )
     }
@@ -1119,13 +1163,16 @@ private fun TorchStateContent(
 ) {
     Column {
         BooleanRow(
-            label = "When flashlight turns on",
+            label = stringResource(StringsR.string.trig_torch_when_on),
             checked = trigger.on,
             onChange = { onUpdate(trigger.copy(on = it)) },
         )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
         Text(
-            text = "Fires when the camera flashlight turns ${if (trigger.on) "on" else "off"}. No camera permission is needed to read the state.",
+            text =
+                stringResource(
+                    if (trigger.on) StringsR.string.trig_torch_help_on else StringsR.string.trig_torch_help_off,
+                ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -1138,12 +1185,14 @@ private fun MediaPlaybackContent(
     onUpdate: (Trigger.MediaPlayback) -> Unit,
 ) {
     Column {
+        val startsLabel = stringResource(StringsR.string.trig_media_starts)
+        val stopsLabel = stringResource(StringsR.string.trig_media_stops)
         NothingEnumSelector(
-            label = "When media",
-            value = if (trigger.playing) "Starts playing" else "Stops playing",
-            options = listOf("Starts playing", "Stops playing"),
-            onSelect = { onUpdate(trigger.copy(playing = it == "Starts playing")) },
-            infoText = "Starts playing fires when playback begins; Stops playing fires when it pauses or ends. A mode using this stays active while the state holds.",
+            label = stringResource(StringsR.string.trig_media_when),
+            value = if (trigger.playing) startsLabel else stopsLabel,
+            options = listOf(startsLabel, stopsLabel),
+            onSelect = { onUpdate(trigger.copy(playing = it == startsLabel)) },
+            infoText = stringResource(StringsR.string.trig_media_info),
         )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
         AppPicker(
@@ -1152,12 +1201,12 @@ private fun MediaPlaybackContent(
         )
         if (trigger.packageName != null) {
             TextButton(onClick = { onUpdate(trigger.copy(packageName = null)) }) {
-                Text("Match any app", fontFamily = NothingFonts.mono())
+                Text(stringResource(StringsR.string.trig_media_match_any), fontFamily = NothingFonts.mono())
             }
         }
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
         HelpText(
-            text = "Fires when a media session starts or stops playing. Pick an app to limit it to one player, or leave unselected to match every media app.",
+            text = stringResource(StringsR.string.trig_media_help),
         )
     }
 }
@@ -1174,20 +1223,22 @@ private fun NotificationContent(
 
     Column {
         HelpText(
-            text = "Trigger when an app posts a notification. The listener reads title and text so you can match by content. Notification listener access must be granted in system settings.",
+            text = stringResource(StringsR.string.trig_notif_help),
         )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
         var pickingApp by remember { mutableStateOf(false) }
         val oneApp = pickingApp || trigger.pkg.isNotBlank()
+        val anyAppLabel = stringResource(StringsR.string.trig_notif_any_app)
+        val oneAppLabel = stringResource(StringsR.string.trig_notif_one_app)
         NothingEnumSelector(
-            label = "From",
-            value = if (oneApp) "One app" else "Any app",
-            options = listOf("Any app", "One app"),
+            label = stringResource(StringsR.string.trig_notif_from),
+            value = if (oneApp) oneAppLabel else anyAppLabel,
+            options = listOf(anyAppLabel, oneAppLabel),
             onSelect = {
-                pickingApp = it == "One app"
+                pickingApp = it == oneAppLabel
                 if (!pickingApp) onUpdate(trigger.copy(pkg = ""))
             },
-            infoText = "Any app skips ongoing notifications (music, navigation, downloads) and this app's own.",
+            infoText = stringResource(StringsR.string.trig_notif_any_info),
         )
         if (oneApp) {
             Spacer(modifier = Modifier.height(NothingSpacing.sm))
@@ -1197,49 +1248,52 @@ private fun NotificationContent(
             )
         }
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
-        NothingEnumSelector(
-            label = "Match text by",
-            value = trigger.matchMode.name.enumLabel(),
-            options = TextMatchMode.entries.map { it.name.enumLabel() },
-            onSelect = { label -> onUpdate(trigger.copy(matchMode = TextMatchMode.entries.first { it.name.enumLabel() == label })) },
-            infoText = "Contains: the text appears anywhere. Exact: the whole text equals it. Regex: a regular expression, e.g. \\b\\d{6}\\b for a 6-digit code. All ignore case.",
+        NothingTypedSelector(
+            label = stringResource(StringsR.string.trig_match_by),
+            selected = trigger.matchMode,
+            options = TextMatchMode.entries,
+            optionLabel = { localizedEnumLabel(context, it) },
+            onSelect = { mode -> onUpdate(trigger.copy(matchMode = mode)) },
+            infoText = stringResource(StringsR.string.trig_match_info),
         )
         val verb =
-            when (trigger.matchMode) {
-                TextMatchMode.CONTAINS -> "contains"
-                TextMatchMode.EXACT -> "is"
-                TextMatchMode.REGEX -> "matches"
-            }
+            stringResource(
+                when (trigger.matchMode) {
+                    TextMatchMode.CONTAINS -> StringsR.string.trig_match_verb_contains
+                    TextMatchMode.EXACT -> StringsR.string.trig_match_verb_is
+                    TextMatchMode.REGEX -> StringsR.string.trig_match_verb_matches
+                },
+            )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
         NothingInput(
             value = trigger.titleMatch ?: "",
             onValueChange = { onUpdate(trigger.copy(titleMatch = it.ifBlank { null })) },
-            label = "Title $verb",
-            placeholder = "e.g. New message",
-            infoText = "Only fires when the notification's title $verb this. Leave empty to ignore the title.",
+            label = stringResource(StringsR.string.trig_title_match_label, verb),
+            placeholder = stringResource(StringsR.string.trig_title_match_ph),
+            infoText = stringResource(StringsR.string.trig_title_match_info, verb),
         )
         RegexHint(trigger.matchMode, trigger.titleMatch)
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
         NothingInput(
             value = trigger.textMatch ?: "",
             onValueChange = { onUpdate(trigger.copy(textMatch = it.ifBlank { null })) },
-            label = "Text $verb",
-            placeholder = "e.g. arrived",
-            infoText = "Only fires when the notification's body text $verb this. Leave empty to match any content.",
+            label = stringResource(StringsR.string.trig_text_match_label, verb),
+            placeholder = stringResource(StringsR.string.trig_text_match_ph),
+            infoText = stringResource(StringsR.string.trig_text_match_info, verb),
         )
         RegexHint(trigger.matchMode, trigger.textMatch)
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
         NothingInput(
             value = trigger.sender ?: "",
             onValueChange = { onUpdate(trigger.copy(sender = it.ifBlank { null })) },
-            label = "Sender (optional)",
-            placeholder = "e.g. John",
-            infoText = "Matches the person or conversation name shown on messaging notifications — the contact or chat name in WhatsApp, Telegram, Messages, etc.",
+            label = stringResource(StringsR.string.trig_sender_opt),
+            placeholder = stringResource(StringsR.string.trig_sender_ph),
+            infoText = stringResource(StringsR.string.trig_sender_info),
         )
 
         if (recent.isNotEmpty()) {
             Spacer(modifier = Modifier.height(NothingSpacing.md))
-            NothingLabel(text = "Recent notifications (tap to use)")
+            NothingLabel(text = stringResource(StringsR.string.trig_recent_notifs))
             Spacer(modifier = Modifier.height(NothingSpacing.xs))
             recent.take(10).forEach { notif ->
                 NothingListRow(
@@ -1261,17 +1315,17 @@ private fun NotificationContent(
         } else {
             Spacer(modifier = Modifier.height(NothingSpacing.md))
             HelpText(
-                text = "No recent notifications captured yet. Enable the notification listener and wait for one to arrive; it will appear here.",
+                text = stringResource(StringsR.string.trig_no_recent_notifs),
             )
         }
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
         BooleanRow(
-            label = "Group conversation",
+            label = stringResource(StringsR.string.trig_group_convo),
             checked = trigger.isGroup == true,
             onChange = { onUpdate(trigger.copy(isGroup = if (it) true else null)) },
         )
         HelpText(
-            text = "On: only fires for notifications from group conversations — chats with more than two participants (Android marks them as group conversations). Off: matches all notifications.",
+            text = stringResource(StringsR.string.trig_group_convo_help),
         )
     }
 }
@@ -1282,7 +1336,7 @@ private fun RegexHint(
     pattern: String?,
 ) {
     if (mode == TextMatchMode.REGEX && pattern != null && !TextMatcher.isValidRegex(pattern)) {
-        HelpText(text = "Not a valid pattern (or over 256 characters); it will never match.")
+        HelpText(text = stringResource(StringsR.string.trig_invalid_regex))
     }
 }
 
@@ -1295,11 +1349,12 @@ private fun PhoneStateContent(
     val wantsCaller = !isSms && !trigger.number.isNullOrBlank()
     val gatePermission =
         if (isSms) Manifest.permission.RECEIVE_SMS else Manifest.permission.READ_PHONE_STATE
-    val gateCopy = permissionDisclosure(gatePermission)
+    val ctx = LocalContext.current
+    val gateCopy = permissionDisclosure(gatePermission, ctx)
     Column {
         PhoneEvent.entries.forEach { event ->
             RadioOption(
-                text = event.name.enumLabel(),
+                text = localizedEnumLabel(ctx, event),
                 selected = trigger.event == event,
                 onClick = {
                     val base = trigger.copy(event = event)
@@ -1311,11 +1366,13 @@ private fun PhoneStateContent(
         PermissionGate(
             permissions = listOf(gatePermission),
             rationale =
-                if (isSms) {
-                    "An SMS trigger needs receive-SMS access to notice incoming texts."
-                } else {
-                    "A call trigger needs phone-state access to notice ringing, in-call, and idle."
-                },
+                stringResource(
+                    if (isSms) {
+                        StringsR.string.trig_sms_rationale
+                    } else {
+                        StringsR.string.trig_call_rationale
+                    },
+                ),
             disclosure = gateCopy.body,
             disclosureTitle = gateCopy.title,
         ) {
@@ -1323,7 +1380,14 @@ private fun PhoneStateContent(
                 PhoneNumberField(
                     value = trigger.number,
                     onValueChange = { onUpdate(trigger.copy(number = it)) },
-                    label = if (isSms) "Sender number (optional)" else "Caller number (optional)",
+                    label =
+                        stringResource(
+                            if (isSms) {
+                                StringsR.string.trig_sender_number_opt
+                            } else {
+                                StringsR.string.trig_caller_number_opt
+                            },
+                        ),
                 )
                 Spacer(modifier = Modifier.height(NothingSpacing.sm))
                 ContactNumberPickerButton(
@@ -1332,39 +1396,41 @@ private fun PhoneStateContent(
                         val formatted = PhoneNumberFormatter.formatToE164(raw, defaultRegion)
                         onUpdate(trigger.copy(number = formatted ?: raw))
                     },
-                    text = "Pick contact",
+                    text = stringResource(StringsR.string.cfg_pick_contact),
                 )
                 if (isSms) {
                     Spacer(modifier = Modifier.height(NothingSpacing.sm))
                     NothingInput(
                         value = trigger.textMatch ?: "",
                         onValueChange = { onUpdate(trigger.copy(textMatch = it.ifBlank { null })) },
-                        label = "SMS text contains",
+                        label = stringResource(StringsR.string.trig_sms_text_contains),
                     )
                 }
                 Spacer(modifier = Modifier.height(NothingSpacing.sm))
                 Text(
                     text =
                         if (isSms) {
-                            "Matches when an SMS arrives with the given sender and text. Leave both empty to match every SMS."
+                            stringResource(StringsR.string.trig_sms_matches)
                         } else {
-                            "Matches when a call changes to ${trigger.event.name.enumLabel().lowercase()}. Leave number empty to match any caller."
+                            stringResource(
+                                StringsR.string.trig_call_matches,
+                                localizedEnumLabel(ctx, trigger.event).lowercase(),
+                            )
                         },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (wantsCaller) {
-                    val caller = permissionDisclosure(Manifest.permission.READ_CALL_LOG)
+                    val caller = permissionDisclosure(Manifest.permission.READ_CALL_LOG, ctx)
                     Spacer(modifier = Modifier.height(NothingSpacing.sm))
                     PermissionGate(
                         permissions = listOf(Manifest.permission.READ_CALL_LOG),
-                        rationale =
-                            "Matching a caller number needs call-log access. Android leaves that number blank without it.",
+                        rationale = stringResource(StringsR.string.trig_caller_rationale),
                         disclosure = caller.body,
                         disclosureTitle = caller.title,
                     ) {
                         HelpText(
-                            text = "Caller matching is on. The number above is compared when a call rings or ends.",
+                            text = stringResource(StringsR.string.trig_caller_match_on),
                         )
                     }
                 }
@@ -1378,31 +1444,34 @@ private fun ConnectivityContent(
     trigger: Trigger.Connectivity,
     onUpdate: (Trigger.Connectivity) -> Unit,
 ) {
+    val ctx = LocalContext.current
     Column {
-        NothingEnumSelector(
-            label = "Medium",
-            value = trigger.medium.name.enumLabel(),
+        NothingTypedSelector(
+            label = stringResource(StringsR.string.trig_medium),
+            selected = trigger.medium,
             // POWER has no connectivity producer — the Charger trigger covers it.
-            options = enumLabelList<ConnMedium>().filter { it != ConnMedium.POWER.name.enumLabel() },
-            onSelect = { onUpdate(trigger.copy(medium = enumByLabel(it))) },
+            options = ConnMedium.entries.filter { it != ConnMedium.POWER },
+            optionLabel = { localizedEnumLabel(ctx, it) },
+            onSelect = { onUpdate(trigger.copy(medium = it)) },
         )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
-        NothingEnumSelector(
-            label = "State",
-            value = trigger.state.name.enumLabel(),
-            options = enumLabelList<ConnState>(),
-            onSelect = { onUpdate(trigger.copy(state = enumByLabel(it))) },
+        NothingTypedSelector(
+            label = stringResource(StringsR.string.trig_state),
+            selected = trigger.state,
+            options = ConnState.entries,
+            optionLabel = { localizedEnumLabel(ctx, it) },
+            onSelect = { onUpdate(trigger.copy(state = it)) },
         )
         if (trigger.medium == ConnMedium.WIFI) {
             Spacer(modifier = Modifier.height(NothingSpacing.sm))
             NothingInput(
                 value = trigger.match ?: "",
                 onValueChange = { onUpdate(trigger.copy(match = it.ifBlank { null })) },
-                label = "SSID (blank = any)",
+                label = stringResource(StringsR.string.cond_cfg_ssid_any),
             )
         }
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
-        HelpText(text = "Fires when Wi-Fi, mobile data, or Bluetooth connects or disconnects.")
+        HelpText(text = stringResource(StringsR.string.trig_conn_help))
     }
 }
 
@@ -1414,11 +1483,12 @@ private fun BluetoothDeviceContent(
     val context = LocalContext.current
     var showDevicePicker by remember { mutableStateOf(false) }
     Column {
-        NothingEnumSelector(
-            label = "State",
-            value = trigger.state.name.enumLabel(),
-            options = enumLabelList<ConnState>(),
-            onSelect = { onUpdate(trigger.copy(state = enumByLabel(it))) },
+        NothingTypedSelector(
+            label = stringResource(StringsR.string.trig_state),
+            selected = trigger.state,
+            options = ConnState.entries,
+            optionLabel = { localizedEnumLabel(context, it) },
+            onSelect = { onUpdate(trigger.copy(state = it)) },
         )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
         // Paired-device picker — no system picker exists, so list bonded devices.
@@ -1429,18 +1499,19 @@ private fun BluetoothDeviceContent(
                     android.Manifest.permission.BLUETOOTH_CONNECT,
                     android.Manifest.permission.BLUETOOTH_SCAN,
                 ),
-            rationale = "Listing your paired Bluetooth devices needs the nearby-devices permission.",
+            rationale = stringResource(StringsR.string.cfg_nearby_rationale),
             disclosure =
                 combinedDisclosure(
                     listOf(
                         android.Manifest.permission.BLUETOOTH_CONNECT,
                         android.Manifest.permission.BLUETOOTH_SCAN,
                     ),
+                    LocalContext.current,
                 ),
-            disclosureTitle = "Nearby devices",
+            disclosureTitle = stringResource(StringsR.string.cfg_nearby_devices),
         ) {
             NothingPillButton(
-                text = "Pick paired device",
+                text = stringResource(StringsR.string.cfg_pick_paired_device),
                 onClick = { showDevicePicker = true },
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -1449,17 +1520,17 @@ private fun BluetoothDeviceContent(
         NothingInput(
             value = trigger.deviceName ?: "",
             onValueChange = { onUpdate(trigger.copy(deviceName = it.ifBlank { null })) },
-            label = "Device name (blank = any)",
+            label = stringResource(StringsR.string.cond_cfg_device_name_any),
         )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
         NothingInput(
             value = trigger.deviceAddress ?: "",
             onValueChange = { onUpdate(trigger.copy(deviceAddress = it.ifBlank { null })) },
-            label = "MAC address (blank = any)",
-            infoText = "The device's Bluetooth MAC — filled automatically when you pick a paired device above. Name alone is usually enough.",
+            label = stringResource(StringsR.string.trig_bt_mac_any),
+            infoText = stringResource(StringsR.string.trig_bt_mac_info),
         )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
-        HelpText(text = "Fires when a paired Bluetooth device connects or disconnects. Leave blank to match any device.")
+        HelpText(text = stringResource(StringsR.string.trig_bt_help))
     }
     if (showDevicePicker) {
         BondedDevicePickerDialog(
@@ -1483,17 +1554,18 @@ private fun WifiConnectedContent(
     onUpdate: (Trigger.WifiConnected) -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     Column {
         // Android exposes no system Wi-Fi picker — offer the current network
         // as a one-tap fill, manual entry stays for anything else.
         NothingPillButton(
-            text = "Use current network",
+            text = stringResource(StringsR.string.trig_use_current_network),
             onClick = {
                 val ssid = currentSsid(context)
                 if (ssid != null) {
                     onUpdate(trigger.copy(ssid = ssid))
                 } else {
-                    Toast.makeText(context, "No Wi-Fi network connected", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, resources.getString(StringsR.string.trig_no_wifi_connected), Toast.LENGTH_SHORT).show()
                 }
             },
             modifier = Modifier.fillMaxWidth(),
@@ -1502,11 +1574,11 @@ private fun WifiConnectedContent(
         NothingInput(
             value = trigger.ssid ?: "",
             onValueChange = { onUpdate(trigger.copy(ssid = it.ifBlank { null })) },
-            label = "Network name / SSID (blank = any)",
-            infoText = "The exact Wi-Fi name as shown in system settings. Use the button above to autofill the connected network.",
+            label = stringResource(StringsR.string.trig_ssid_network_any),
+            infoText = stringResource(StringsR.string.trig_ssid_network_info),
         )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
-        HelpText(text = "Fires when the device connects to this Wi-Fi network. Blank matches any network.")
+        HelpText(text = stringResource(StringsR.string.trig_wifi_help))
     }
 }
 
@@ -1549,12 +1621,14 @@ private fun SolarContent(
 ) {
     Column {
         ExactAlarmWarning(caps)
+        val sunriseLabel = stringResource(StringsR.string.trig_sunrise)
+        val sunsetLabel = stringResource(StringsR.string.trig_sunset)
         NothingEnumSelector(
-            label = "Solar event",
-            value = if (trigger.event == SolarEvent.SUNRISE) "Sunrise" else "Sunset",
-            options = listOf("Sunrise", "Sunset"),
-            onSelect = { onUpdate(trigger.copy(event = if (it == "Sunrise") SolarEvent.SUNRISE else SolarEvent.SUNSET)) },
-            infoText = "Calculated on-device for the trigger location. It repeats every day and reschedules itself after each fire.",
+            label = stringResource(StringsR.string.trig_solar_event),
+            value = if (trigger.event == SolarEvent.SUNRISE) sunriseLabel else sunsetLabel,
+            options = listOf(sunriseLabel, sunsetLabel),
+            onSelect = { onUpdate(trigger.copy(event = if (it == sunriseLabel) SolarEvent.SUNRISE else SolarEvent.SUNSET)) },
+            infoText = stringResource(StringsR.string.trig_solar_info),
         )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
         // Keep the raw text locally: "-" is a necessary intermediate while
@@ -1576,13 +1650,13 @@ private fun SolarContent(
                     value.isBlank() || value == "-" -> onUpdate(trigger.copy(offsetMinutes = 0))
                 }
             },
-            label = "Offset minutes (optional)",
-            infoText = "Negative fires before the event. Example: -30 fires half an hour before sunset. Limited to ±12 hours.",
+            label = stringResource(StringsR.string.trig_offset_opt),
+            infoText = stringResource(StringsR.string.trig_offset_info),
         )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
         val fixed = trigger.lat != null && trigger.lng != null
         BooleanRow(
-            label = "Fixed location",
+            label = stringResource(StringsR.string.trig_fixed_location),
             checked = fixed,
             onChange = { enabled ->
                 if (enabled) {
@@ -1602,17 +1676,19 @@ private fun SolarContent(
             )
             Spacer(modifier = Modifier.height(NothingSpacing.sm))
             HelpText(
-                text = "Fixed coordinates are approximate enough for sunrise and sunset. They stay inside this mode and remove the location-permission requirement.",
+                text = stringResource(StringsR.string.trig_fixed_loc_help),
             )
         } else {
+            val ctx = LocalContext.current
+            val disclosure = permissionDisclosure(android.Manifest.permission.ACCESS_COARSE_LOCATION, ctx)
             PermissionGate(
                 permissions = listOf(android.Manifest.permission.ACCESS_COARSE_LOCATION),
-                rationale = "Sunrise and sunset are calculated from the device's newest cached location. Nothing Modes does not need continuous tracking for this trigger.",
-                disclosure = permissionDisclosure(android.Manifest.permission.ACCESS_COARSE_LOCATION).body,
-                disclosureTitle = permissionDisclosure(android.Manifest.permission.ACCESS_COARSE_LOCATION).title,
+                rationale = stringResource(StringsR.string.trig_solar_cached_rationale),
+                disclosure = disclosure.body,
+                disclosureTitle = disclosure.title,
             ) {
                 HelpText(
-                    text = "Uses the newest cached device location each day. No continuous tracking is started; if no cached fix exists, the trigger waits rather than guessing.",
+                    text = stringResource(StringsR.string.trig_solar_cached_help),
                 )
             }
         }
@@ -1632,11 +1708,8 @@ private fun GeofenceContent(
                     android.Manifest.permission.ACCESS_FINE_LOCATION,
                     android.Manifest.permission.ACCESS_COARSE_LOCATION,
                 ),
-            rationale = "Geofence triggers need location access to place the fence and use your current location.",
-            disclosure =
-                "Nothing Modes uses your location to run geofence automations when you enter or leave an area you define. " +
-                    "This works in the background so your rules fire even when the app is closed. " +
-                    "Your location is processed on your device and is never sold, shared, or transmitted.",
+            rationale = stringResource(StringsR.string.trig_geofence_rationale),
+            disclosure = stringResource(StringsR.string.trig_geofence_disclosure),
             modifier = Modifier.fillMaxWidth(),
         ) {
             com.tdvorak.nothingmodes.ui.components.LocationMapPicker(
@@ -1655,7 +1728,7 @@ private fun GeofenceContent(
 
         // Show coordinates as read-only text (set by the button above or manually if needed).
         Text(
-            text = "Location: ${String.format("%.4f", trigger.lat)}, ${String.format("%.4f", trigger.lng)}",
+            text = stringResource(StringsR.string.trig_location_line, String.format("%.4f", trigger.lat), String.format("%.4f", trigger.lng)),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontFamily = NothingFonts.mono(),
@@ -1670,25 +1743,21 @@ private fun GeofenceContent(
                     trigger.copy(radiusM = units.inputToDistance(it) ?: trigger.radiusM),
                 )
             },
-            label = "Radius (${units.distanceUnitShort})",
+            label = stringResource(StringsR.string.trig_radius_short, units.distanceUnitShort),
             infoText =
-                if (units.miles) {
-                    "How far from the pin the fence reaches. 300 ft is a good start — " +
-                        "below ~150 ft GPS jitter can fire it accidentally, especially indoors."
-                } else {
-                    "How far from the pin the fence reaches. 100 m is a good start — " +
-                        "below ~50 m GPS jitter can fire it accidentally, especially indoors."
-                },
+                stringResource(
+                    if (units.miles) StringsR.string.trig_radius_geo_ft else StringsR.string.trig_radius_geo_m,
+                ),
         )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
-        NothingEnumSelector(
-            label = "Transition",
-            value = trigger.transition.name.enumLabel(),
-            options = enumLabelList<Transition>(),
-            onSelect = { onUpdate(trigger.copy(transition = enumByLabel(it))) },
-            infoText =
-                "When the mode should fire. Enter = arriving inside the area, " +
-                    "Exit = leaving it, Dwell = staying inside for the dwell delay below.",
+        val ctx = LocalContext.current
+        NothingTypedSelector(
+            label = stringResource(StringsR.string.trig_transition),
+            selected = trigger.transition,
+            options = Transition.entries,
+            optionLabel = { localizedEnumLabel(ctx, it) },
+            onSelect = { onUpdate(trigger.copy(transition = it)) },
+            infoText = stringResource(StringsR.string.trig_transition_info),
         )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
         NothingInput(
@@ -1697,55 +1766,56 @@ private fun GeofenceContent(
                 val seconds = it.toLongOrNull() ?: (trigger.loiteringDelayMs / 1000)
                 onUpdate(trigger.copy(loiteringDelayMs = seconds * 1000))
             },
-            label = "Dwell delay (seconds)",
-            infoText =
-                "Only used with Dwell — how long you must stay inside before it " +
-                    "fires. 0 fires instantly. Use e.g. 300 (5 minutes) so driving " +
-                    "past the area does not trigger the mode.",
+            label = stringResource(StringsR.string.trig_dwell_delay),
+            infoText = stringResource(StringsR.string.trig_dwell_info),
         )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
 
-        val leaveLabel = if (trigger.transition == Transition.EXIT) "End when I arrive" else "End when I leave"
+        val leaveLabel =
+            stringResource(
+                if (trigger.transition == Transition.EXIT) StringsR.string.trig_end_when_arrive else StringsR.string.trig_end_when_leave,
+            )
+        val manualStop = stringResource(StringsR.string.trig_geofence_manual_stop)
+        val gatedOnly = stringResource(StringsR.string.trig_geofence_gated_only)
+        fun endLabel(mode: GeofenceEndMode): String =
+            when (mode) {
+                GeofenceEndMode.MANUAL -> manualStop
+                GeofenceEndMode.ON_EXIT -> leaveLabel
+                GeofenceEndMode.GATED -> gatedOnly
+            }
+        val endLabels = GeofenceEndMode.entries.associateWith { endLabel(it) }
         NothingEnumSelector(
-            label = "Deactivation",
-            value = geofenceEndModeLabel(trigger.endMode, leaveLabel),
-            options = GeofenceEndMode.entries.map { geofenceEndModeLabel(it, leaveLabel) },
+            label = stringResource(StringsR.string.trig_deactivation),
+            value = endLabel(trigger.endMode),
+            options = GeofenceEndMode.entries.map { endLabels.getValue(it) },
             onSelect = { selected ->
                 onUpdate(
                     trigger.copy(
-                        endMode =
-                            GeofenceEndMode.entries.first {
-                                geofenceEndModeLabel(it, leaveLabel) == selected
-                            },
+                        endMode = GeofenceEndMode.entries.first { endLabels.getValue(it) == selected },
                     ),
                 )
             },
-            infoText =
-                "How the mode ends. Manual = stays on until you stop it. " +
-                    "$leaveLabel = ends on the opposite edge automatically. " +
-                    "Gated = the end waits until the position requirement holds — " +
-                    "otherwise it retries on the snooze below and asks you.",
+            infoText = stringResource(StringsR.string.trig_deactivation_info, leaveLabel),
         )
         if (trigger.endMode == GeofenceEndMode.GATED) {
             Spacer(modifier = Modifier.height(NothingSpacing.sm))
-            NothingEnumSelector(
-                label = "End allowed when",
-                value = trigger.gate.name.enumLabel() + " the area",
-                options = GateDirection.entries.map { it.name.enumLabel() + " the area" },
-                onSelect = { selected ->
-                    onUpdate(
-                        trigger.copy(
-                            gate =
-                                GateDirection.entries.first {
-                                    it.name.enumLabel() + " the area" == selected
-                                },
-                        ),
+            val ctx = LocalContext.current
+            val resources = LocalResources.current
+            NothingTypedSelector(
+                label = stringResource(StringsR.string.trig_end_allowed_when),
+                selected = trigger.gate,
+                options = GateDirection.entries,
+                optionLabel = {
+                    resources.getString(
+                        if (it == GateDirection.INSIDE) {
+                            StringsR.string.enum_gate_inside_area
+                        } else {
+                            StringsR.string.enum_gate_outside_area
+                        },
                     )
                 },
-                infoText =
-                    "Outside = the end waits until you leave; still inside at a " +
-                        "retry just re-snoozes. Inside = the reverse — e.g. a mode " +
-                        "started on Exit that ends once you're back inside.",
+                onSelect = { selected -> onUpdate(trigger.copy(gate = selected)) },
+                infoText = stringResource(StringsR.string.trig_end_allowed_info),
             )
             Spacer(modifier = Modifier.height(NothingSpacing.sm))
             NothingInput(
@@ -1753,28 +1823,15 @@ private fun GeofenceContent(
                 onValueChange = {
                     onUpdate(trigger.copy(snoozeMinutes = it.toIntOrNull() ?: trigger.snoozeMinutes))
                 },
-                label = "Snooze (minutes)",
-                infoText =
-                    "How long between position re-checks while the end is pending. " +
-                        "The heads-up notification also accepts a custom interval " +
-                        "or an immediate \"End now\".",
+                label = stringResource(StringsR.string.trig_snooze_min),
+                infoText = stringResource(StringsR.string.trig_snooze_info),
             )
         }
 
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
-        HelpText(text = "Fires when you enter or leave the circular area. Tap the map to move the pin. Location access is required.")
+        HelpText(text = stringResource(StringsR.string.trig_geofence_help))
     }
 }
-
-private fun geofenceEndModeLabel(
-    mode: GeofenceEndMode,
-    leaveLabel: String,
-): String =
-    when (mode) {
-        GeofenceEndMode.MANUAL -> "Manual stop"
-        GeofenceEndMode.ON_EXIT -> leaveLabel
-        GeofenceEndMode.GATED -> "Only when position allows"
-    }
 
 /**
  * Foreground "while in use" location is not enough for geofences — Android
@@ -1821,21 +1878,19 @@ private fun BackgroundLocationGate(modifier: Modifier = Modifier) {
             verticalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
         ) {
             Text(
-                text = "BACKGROUND LOCATION REQUIRED",
+                text = stringResource(StringsR.string.trig_bg_loc_required),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.primary,
                 fontFamily = NothingFonts.mono(),
             )
             Text(
-                text =
-                    "Without \"Allow all the time\" this geofence fires only " +
-                        "while the app is open — it stays silent in the background.",
+                text = stringResource(StringsR.string.trig_bg_loc_body),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = NothingFonts.mono(),
             )
             NothingPillButton(
-                text = "Enable background location",
+                text = stringResource(StringsR.string.trig_bg_loc_btn),
                 onClick = { showDisclosure = true },
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -1843,7 +1898,7 @@ private fun BackgroundLocationGate(modifier: Modifier = Modifier) {
     }
 
     if (showDisclosure) {
-        val copy = permissionDisclosure(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+        val copy = permissionDisclosure(Manifest.permission.ACCESS_BACKGROUND_LOCATION, context)
         PermissionDisclosureDialog(
             title = copy.title,
             body = copy.body,
@@ -1896,21 +1951,20 @@ private fun CalendarEventContent(
     var showEventPicker by remember { mutableStateOf(false) }
     var manualMode by remember { mutableStateOf(trigger.titleMatch != null) }
 
+    val pickedEventsLabel = stringResource(StringsR.string.trig_cal_picked_events)
+    val titleMatchLabel = stringResource(StringsR.string.trig_cal_title_match)
     PermissionGate(
         permissions = listOf(android.Manifest.permission.READ_CALENDAR),
-        rationale = "Calendar triggers need read access to your calendars.",
-        disclosure =
-            "Nothing Modes reads your calendar to trigger automations when events start or end. " +
-                "It only accesses the event title, start time, and calendar name that you choose. " +
-                "Calendar data is processed on your device and is never uploaded, sold, or shared.",
+        rationale = stringResource(StringsR.string.trig_cal_rationale),
+        disclosure = stringResource(StringsR.string.trig_cal_disclosure),
     ) {
         Column {
             NothingEnumSelector(
-                label = "Match by",
-                value = if (manualMode) "Title match" else "Picked events",
-                options = listOf("Picked events", "Title match"),
+                label = stringResource(StringsR.string.trig_cal_match_by),
+                value = if (manualMode) titleMatchLabel else pickedEventsLabel,
+                options = listOf(pickedEventsLabel, titleMatchLabel),
                 onSelect = { sel ->
-                    manualMode = sel == "Title match"
+                    manualMode = sel == titleMatchLabel
                     // Keep the two match modes exclusive — events win silently
                     // otherwise, which reads as the title filter not working.
                     onUpdate(
@@ -1921,8 +1975,7 @@ private fun CalendarEventContent(
                         },
                     )
                 },
-                infoText = "Picked events: choose exact upcoming events from your calendar. " +
-                    "Title match: fires on any event whose title contains the text — no need to pick events in advance.",
+                infoText = stringResource(StringsR.string.trig_cal_match_info),
             )
 
             if (manualMode) {
@@ -1930,14 +1983,14 @@ private fun CalendarEventContent(
                 NothingInput(
                     value = trigger.titleMatch ?: "",
                     onValueChange = { onUpdate(trigger.copy(titleMatch = it.ifBlank { null }, events = emptyList())) },
-                    label = "Event title contains",
-                    placeholder = "e.g. Gym",
-                    infoText = "Fires on any event whose title contains this text. Case-insensitive. Empty matches every event.",
+                    label = stringResource(StringsR.string.trig_cal_title_contains),
+                    placeholder = stringResource(StringsR.string.trig_ph_cal_gym),
+                    infoText = stringResource(StringsR.string.cond_cfg_event_info),
                 )
             } else {
                 Spacer(modifier = Modifier.height(NothingSpacing.sm))
                 NothingPillButton(
-                    text = "Browse upcoming events",
+                    text = stringResource(StringsR.string.trig_browse_events),
                     onClick = { showEventPicker = true },
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -1953,7 +2006,7 @@ private fun CalendarEventContent(
                 ) {
                     Column(modifier = Modifier.padding(NothingSpacing.md)) {
                         Text(
-                            text = "Selected · ${trigger.events.size}",
+                            text = stringResource(StringsR.string.trig_selected_count, trigger.events.size),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary,
                             fontFamily = NothingFonts.mono(),
@@ -1992,7 +2045,7 @@ private fun CalendarEventContent(
                                     }
                                 }
                                 Text(
-                                    text = "REMOVE",
+                                    text = stringResource(StringsR.string.trig_remove_upper),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = NothingColors.accent,
                                     fontFamily = NothingFonts.mono(),
@@ -2004,21 +2057,20 @@ private fun CalendarEventContent(
             }
 
             Spacer(modifier = Modifier.height(NothingSpacing.sm))
-            NothingEnumSelector(
-                label = "Direction",
-                value = trigger.direction.name.enumLabel(),
-                options = enumLabelList<CalendarDirection>(),
-                onSelect = { onUpdate(trigger.copy(direction = enumByLabel(it))) },
+            val ctx = LocalContext.current
+            NothingTypedSelector(
+                label = stringResource(StringsR.string.trig_cal_direction),
+                selected = trigger.direction,
+                options = CalendarDirection.entries,
+                optionLabel = { localizedEnumLabel(ctx, it) },
+                onSelect = { onUpdate(trigger.copy(direction = it)) },
             )
             Spacer(modifier = Modifier.height(NothingSpacing.sm))
             HelpText(
                 text =
-                    if (manualMode) {
-                        "The mode fires when an event with a matching title starts or ends."
-                    } else {
-                        "The mode fires when a picked event starts or ends. Tap a selected " +
-                            "event to remove it. With nothing picked, any calendar event matches."
-                    },
+                    stringResource(
+                        if (manualMode) StringsR.string.trig_cal_help_manual else StringsR.string.trig_cal_help_picked,
+                    ),
             )
         }
     }
@@ -2095,17 +2147,17 @@ private fun ExactAlarmWarning(caps: DeviceCapabilities) {
     var showDisclosure by remember { mutableStateOf(false) }
     Column {
         HelpText(
-            text = "Exact alarm is not granted. Time triggers may be delayed by a few minutes; grant it for punctual triggers.",
+            text = stringResource(StringsR.string.trig_exact_alarm_hint),
         )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))
         NothingPillButton(
-            text = "Grant exact alarm",
+            text = stringResource(StringsR.string.trig_grant_exact_alarm),
             onClick = { showDisclosure = true },
         )
         Spacer(modifier = Modifier.height(NothingSpacing.md))
     }
     if (showDisclosure) {
-        val copy = specialAccessDisclosure(SpecialAccess.EXACT_ALARM)
+        val copy = specialAccessDisclosure(SpecialAccess.EXACT_ALARM, LocalContext.current)
         PermissionDisclosureDialog(
             title = copy.title,
             body = copy.body,

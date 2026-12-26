@@ -1,5 +1,8 @@
 package com.tdvorak.nothingmodes.ui.screens
 
+import com.tdvorak.nothingmodes.strings.R as StringsR
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import android.content.pm.ResolveInfo
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -159,7 +162,7 @@ fun AppPicker(
 
     Column {
         Text(
-            text = "Selected app",
+            text = stringResource(StringsR.string.app_pick_selected),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontFamily = NothingFonts.mono(),
@@ -190,14 +193,14 @@ fun AppPicker(
                     )
                 }
                 Text(
-                    text = selectedLabel.ifBlank { "Tap to select an app" },
+                    text = selectedLabel.ifBlank { stringResource(StringsR.string.app_pick_tap_select) },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     fontFamily = NothingFonts.mono(),
                     modifier = Modifier.weight(1f),
                 )
                 Text(
-                    text = if (showList) "[CLOSE]" else "[OPEN]",
+                    text = if (showList) stringResource(StringsR.string.cal_pick_close_bracket) else stringResource(StringsR.string.cal_pick_open_bracket),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = NothingFonts.mono(),
@@ -210,8 +213,8 @@ fun AppPicker(
             NothingInput(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                label = "Search",
-                placeholder = "Search apps...",
+                label = stringResource(StringsR.string.action_search),
+                placeholder = stringResource(StringsR.string.app_pick_search_ph),
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(modifier = Modifier.height(NothingSpacing.sm))
@@ -347,14 +350,14 @@ fun MultiAppPicker(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "Selected apps",
+                text = stringResource(StringsR.string.app_pick_selected_apps),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = NothingFonts.mono(),
             )
             if (selected.isNotEmpty()) {
                 NothingPillButton(
-                    text = "Clear",
+                    text = stringResource(StringsR.string.action_clear),
                     onClick = { onChange(emptyList()) },
                 )
             }
@@ -372,9 +375,9 @@ fun MultiAppPicker(
             Text(
                 text =
                     if (selected.isEmpty()) {
-                        "Tap below to select apps"
+                        stringResource(StringsR.string.app_pick_tap_below)
                     } else {
-                        selected.size.toString() + " app" + if (selected.size > 1) "s" else ""
+                        pluralStringResource(StringsR.plurals.app_pick_n_apps, selected.size, selected.size)
                     },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -386,8 +389,8 @@ fun MultiAppPicker(
         NothingInput(
             value = searchQuery,
             onValueChange = { searchQuery = it },
-            label = "Search",
-            placeholder = "Search apps...",
+            label = stringResource(StringsR.string.action_search),
+            placeholder = stringResource(StringsR.string.app_pick_search_ph),
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(modifier = Modifier.height(NothingSpacing.sm))

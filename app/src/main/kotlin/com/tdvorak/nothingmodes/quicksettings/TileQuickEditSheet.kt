@@ -1,5 +1,7 @@
 package com.tdvorak.nothingmodes.quicksettings
 
+import com.tdvorak.nothingmodes.quicksettings.cycle.localizedFormat
+import com.tdvorak.nothingmodes.quicksettings.cycle.localizedLabel
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
@@ -36,6 +38,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.tdvorak.nothingmodes.quicksettings.cycle.CycleAction
@@ -133,15 +137,15 @@ fun TileQuickEditSheet(
                 Column(Modifier.weight(1f)) {
                     NothingEyebrow(title.uppercase())
                     Text(
-                        text = "Edit ${action.label.lowercase()} tile",
+                        text = stringResource(StringsR.string.tq_edit_tile, action.localizedLabel(context).lowercase()),
                         style = MaterialTheme.typography.titleLarge,
                     )
                 }
-                NothingCircleIconButton(Icons.Outlined.Close, "Close", onDismiss, subtle = true)
+                NothingCircleIconButton(Icons.Outlined.Close, stringResource(StringsR.string.action_close), onDismiss, subtle = true)
             }
 
             NothingCardCompact {
-                NothingEyebrow("Shade preview")
+                NothingEyebrow(stringResource(StringsR.string.qs_shade_preview))
                 Spacer(Modifier.height(6.dp))
                 Row(
                     Modifier
@@ -160,9 +164,9 @@ fun TileQuickEditSheet(
                     )
                     Text(
                         text =
-                            preview?.let { action.format(it) }
-                                ?: currentValue?.let { action.format(it) }
-                                ?: "Tap to cycle",
+                            preview?.let { action.localizedFormat(context, it) }
+                                ?: currentValue?.let { action.localizedFormat(context, it) }
+                                ?: stringResource(StringsR.string.tq_tap_to_cycle),
                         color = MaterialTheme.colorScheme.inverseOnSurface,
                     )
                 }
@@ -170,18 +174,18 @@ fun TileQuickEditSheet(
 
             if (action.usesDynamicSteps) {
                 Text(
-                    text = "Cycles through your armed manual automations — the step list is live.",
+                    text = stringResource(StringsR.string.cycle_editor_dynamic),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = NothingFonts.mono(),
                 )
             } else if (toggleChoices.isNotEmpty()) {
                 Column {
-                    NothingEyebrow("Steps")
+                    NothingEyebrow(stringResource(StringsR.string.tq_steps))
                     toggleChoices.forEachIndexed { index, step ->
                         if (index > 0) NothingDivider()
                         NothingListRow(
-                            title = action.format(step),
+                            title = action.localizedFormat(context, step),
                             onClick = {
                                 enabled = if (step in enabled) enabled - step else enabled + step
                             },
@@ -200,7 +204,7 @@ fun TileQuickEditSheet(
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 NothingCompactPillButton(
-                    text = "Save tile",
+                    text = stringResource(StringsR.string.qs_save_tile),
                     onClick = {
                         onSave(
                             if (action.usesDynamicSteps) {
@@ -219,12 +223,12 @@ fun TileQuickEditSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     NothingGhostButton(
-                        text = "Full editor",
+                        text = stringResource(StringsR.string.tq_full_editor),
                         onClick = onOpenFullEditor,
                         modifier = Modifier.weight(1f),
                     )
                     NothingGhostButton(
-                        text = "Reset",
+                        text = stringResource(StringsR.string.tq_reset),
                         onClick = {
                             enabled = action.defaultSteps.toSet()
                             onSave(CycleSpec(action.id, action.defaultSteps))
@@ -234,7 +238,7 @@ fun TileQuickEditSheet(
                 }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     NothingGhostButton(
-                        text = "Add to Quick Settings",
+                        text = stringResource(StringsR.string.tq_add_to_qs),
                         onClick = {
                             requestTileAdd(context, key, action)
                         },
@@ -242,7 +246,7 @@ fun TileQuickEditSheet(
                     )
                 }
                 NothingGhostButton(
-                    text = "Pin home widget",
+                    text = stringResource(StringsR.string.tq_pin_home_widget),
                     onClick = { pinWidgetFor(context, action) },
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -278,7 +282,7 @@ fun requestTileAdd(
     runCatching {
         sbm.requestAddTileService(
             ComponentName(context, cls),
-            action.label,
+            action.localizedLabel(context),
             Icon.createWithResource(context, action.iconRes),
             Executor { it.run() },
         ) { /* result codes ignored — the system prompt speaks for itself */ }

@@ -1,7 +1,9 @@
 package com.tdvorak.nothingmodes
 
 import android.app.Application
+import android.content.Context
 import com.tdvorak.nothingmodes.capabilities.controllers.UltraDimController
+import com.tdvorak.nothingmodes.strings.AppLocales
 import com.tdvorak.nothingmodes.data.crash.CrashReporting
 import com.tdvorak.nothingmodes.data.dao.DraftDao
 import com.tdvorak.nothingmodes.engine.model.Action
@@ -26,6 +28,10 @@ class NothingModesApplication : Application() {
     @Inject lateinit var draftDao: DraftDao
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocales.wrapContext(newBase))
+    }
 
     override fun onCreate() {
         super.onCreate()

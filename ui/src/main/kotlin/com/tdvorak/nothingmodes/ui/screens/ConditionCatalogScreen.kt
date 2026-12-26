@@ -65,6 +65,7 @@ import com.tdvorak.nothingmodes.ui.util.requirementBadges
 import com.tdvorak.nothingmodes.ui.util.popBackStackOr
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import com.tdvorak.nothingmodes.ui.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -100,14 +101,12 @@ fun ConditionCatalogScreen(navController: NavController) {
 
     androidx.activity.compose.BackHandler { tryLeave() }
 
-    val items = remember { conditionCatalogItems() }
-
-    val categories = remember(items) { items.map { it.category }.distinct().sorted() }
+    val items = remember(context) { conditionCatalogItems(context) }
 
     val catalogEntries =
-        remember(items, caps) {
+        remember(items, caps, context) {
             items.mapNotNull { item ->
-                val (subtitle, badges, blocked) = conditionCatalogMeta(item.condition, caps)
+                val (subtitle, badges, blocked) = conditionCatalogMeta(context, item.condition, caps)
                 if (blocked) {
                     null
                 } else {
@@ -117,6 +116,7 @@ fun ConditionCatalogScreen(navController: NavController) {
                         icon = item.icon,
                         description = subtitle,
                         badges = badges,
+                        searchAliases = item.searchAliases,
                     )
                 }
             }
@@ -126,7 +126,7 @@ fun ConditionCatalogScreen(navController: NavController) {
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             NothingTopBar(
-                title = stringResource(R.string.picker_add_condition),
+                title = stringResource(StringsR.string.picker_add_condition),
                 onBack = { tryLeave() },
             )
         },
@@ -149,20 +149,29 @@ fun ConditionCatalogScreen(navController: NavController) {
                         pendingCondition = conditionItem.condition
                     }
                 },
-                searchPlaceholder = stringResource(R.string.picker_find_condition),
-                categoryOrder = listOf("Device status", "Connections", "Time", "Apps", "Location", "Notifications"),
+                searchPlaceholder = stringResource(StringsR.string.picker_find_condition),
+                categoryOrder =
+                    listOf(
+                        stringResource(StringsR.string.cat_device_status),
+                        stringResource(StringsR.string.cat_connections),
+                        stringResource(StringsR.string.cat_time),
+                        stringResource(StringsR.string.cat_apps),
+                        stringResource(StringsR.string.cat_location),
+                        stringResource(StringsR.string.cat_notifications),
+                        stringResource(StringsR.string.cat_variables),
+                    ),
                 horizontalPadding = NothingSpacing.md,
                 bottomPadding = 160.dp,
                 selectedTray = {
                     if (selected.isNotEmpty()) {
-                        NothingSectionHeader(text = stringResource(R.string.picker_selected))
+                        NothingSectionHeader(text = stringResource(StringsR.string.picker_selected))
                         NothingCard {
                             selected.forEachIndexed { index, condition ->
                                 if (index > 0) NothingDivider()
                                 val item = items.find { it.condition::class == condition::class }
                                 NothingListRow(
-                                    title = item?.label ?: "Condition",
-                                    subtitle = conditionDescription(condition, units),
+                                    title = item?.label ?: stringResource(StringsR.string.cond_cat_fallback),
+                                    subtitle = localizedConditionDescription(context, condition, units),
                                     onClick = {
                                         editingIndex = index
                                         configCondition = condition
@@ -201,9 +210,9 @@ fun ConditionCatalogScreen(navController: NavController) {
             NothingBottomActionBar(
                 text =
                     if (selected.isEmpty()) {
-                        stringResource(R.string.picker_select_at_least_one_condition)
+                        stringResource(StringsR.string.picker_select_at_least_one_condition)
                     } else {
-                        pluralStringResource(R.plurals.picker_add_n_conditions, selected.size, selected.size)
+                        pluralStringResource(StringsR.plurals.picker_add_n_conditions, selected.size, selected.size)
                     },
                 onClick = { commitSelection() },
                 enabled = selected.isNotEmpty(),
@@ -246,9 +255,9 @@ fun ConditionCatalogScreen(navController: NavController) {
 
     if (showLeavePrompt) {
         UnsavedChangesDialog(
-            title = "Add selected conditions?",
-            body = "You picked ${selected.size} condition${if (selected.size > 1) "s" else ""} that haven't been added yet.",
-            confirmText = "Add ${selected.size}",
+            title = stringResource(StringsR.string.cond_cat_leave_title),
+            body = pluralStringResource(StringsR.plurals.cond_cat_leave_body, selected.size, selected.size),
+            confirmText = stringResource(StringsR.string.act_cat_add_n, selected.size),
             onConfirm = {
                 showLeavePrompt = false
                 commitSelection()
@@ -263,16 +272,17 @@ fun ConditionCatalogScreen(navController: NavController) {
 }
 
 private fun conditionCatalogMeta(
+    context: android.content.Context,
     condition: Condition,
     caps: DeviceCapabilities,
 ): Triple<String, List<String>, Boolean> {
-    val static = conditionTypeDescription(condition)
+    val static = localizedConditionTypeDescription(context, condition)
     val required = CapabilityRequirements.derive(Trigger.Immediate, emptyList(), condition)
     val resolution = CapabilityResolver(caps).resolve("", required)
     val badges = requirementBadges(required)
     val subtitle =
         if (!resolution.canRun) {
-            missingCapabilityHint(badges, resolution.missingReasons.values.firstOrNull() ?: static)
+            missingCapabilityHint(badges, resolution.missingReasons.values.firstOrNull() ?: static, context)
         } else {
             static
         }

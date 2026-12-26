@@ -1,35 +1,75 @@
 package com.tdvorak.nothingmodes.ui.screens
 
+import android.content.Context
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tdvorak.nothingmodes.engine.runtime.AutomationStore
+import com.tdvorak.nothingmodes.strings.R as StringsR
+import com.tdvorak.nothingmodes.ui.R
 import com.tdvorak.nothingmodes.ui.theme.NothingCard
-import com.tdvorak.nothingmodes.ui.theme.NothingCardLarge
+import com.tdvorak.nothingmodes.ui.theme.NothingCardCompact
 import com.tdvorak.nothingmodes.ui.theme.NothingColors
+import com.tdvorak.nothingmodes.ui.theme.NothingCompactPillButton
+import com.tdvorak.nothingmodes.ui.theme.NothingDivider
+import com.tdvorak.nothingmodes.ui.theme.NothingFilterChip
 import com.tdvorak.nothingmodes.ui.theme.NothingFonts
 import com.tdvorak.nothingmodes.ui.theme.NothingIconCircle
 import com.tdvorak.nothingmodes.ui.theme.NothingListRow
-import com.tdvorak.nothingmodes.ui.theme.NothingSectionHeader
+import com.tdvorak.nothingmodes.ui.theme.NothingPodTone
+import com.tdvorak.nothingmodes.ui.theme.NothingRedDot
+import com.tdvorak.nothingmodes.ui.theme.NothingShapes
 import com.tdvorak.nothingmodes.ui.theme.NothingSpacing
 import com.tdvorak.nothingmodes.ui.theme.NothingTag
 import com.tdvorak.nothingmodes.ui.theme.NothingTopBar
 import com.tdvorak.nothingmodes.ui.util.defaultTimeZone
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -40,9 +80,10 @@ import kotlinx.coroutines.launch
 class GuideViewModel
     @Inject
     constructor(
+        @ApplicationContext context: Context,
         private val store: AutomationStore,
     ) : ViewModel() {
-        val starters: List<StarterMode> = starterModes(defaultTimeZone())
+        val starters: List<StarterMode> = starterModes(defaultTimeZone(), context)
 
         private val _installed = MutableStateFlow<Set<String>>(emptySet())
         val installed: StateFlow<Set<String>> = _installed.asStateFlow()
@@ -67,23 +108,91 @@ class GuideViewModel
         }
     }
 
+private const val SEC_HOW = "how"
+private const val SEC_TEST = "test"
+private const val SEC_TYPES = "types"
+private const val SEC_NOTIFS = "notifs"
+private const val SEC_QS = "qs"
+private const val SEC_WORKS = "works"
+private const val SEC_FIRST = "first"
+private const val SEC_STARTERS = "starters"
+private const val SEC_WHERE = "where"
+
+private val ALL_SECTIONS =
+    setOf(SEC_HOW, SEC_TEST, SEC_TYPES, SEC_NOTIFS, SEC_QS, SEC_WORKS, SEC_FIRST, SEC_STARTERS, SEC_WHERE)
+
+private const val TOTAL_STEPS = 20
+
+private data class GuideFilterOption(
+    val labelRes: Int,
+    val sections: Set<String>?,
+)
+
 /**
- * First-run "how to use" guide. Covers the flow simulator, Mode/Routine
- * auto-detection and smart split, quick-controls notifications, the Quick
- * Settings + widget surfaces, and hardware-aware Glyph/Light-Stripe editors.
+ * Interactive "how to use" guide opened from Settings and onboarding.
+ * Sections, info rows and steps can be opened or checked in place; the
+ * filter chips narrow the guide and Refresh restores its default state.
  */
 @Composable
 fun GuideScreen(
     onBack: () -> Unit,
+    onOpenTemplates: () -> Unit = {},
+    onOpenActivity: () -> Unit = {},
+    onOpenSetup: () -> Unit = {},
+    onOpenQuickSettings: () -> Unit = {},
     viewModel: GuideViewModel = hiltViewModel(),
 ) {
     val installed by viewModel.installed.collectAsState()
+    val scrollState = rememberScrollState()
+    val scope = rememberCoroutineScope()
+    var selectedFilter by remember { mutableStateOf<Int?>(null) }
+    var expandedSections by remember { mutableStateOf(ALL_SECTIONS) }
+    var expandedDetails by remember { mutableStateOf(setOf<String>()) }
+    var checkedSteps by remember { mutableStateOf(setOf<String>()) }
+
+    val filters =
+        listOf(
+            GuideFilterOption(StringsR.string.guide_filter_all, null),
+            GuideFilterOption(StringsR.string.guide_filter_basics, setOf(SEC_HOW)),
+            GuideFilterOption(StringsR.string.guide_filter_flow, setOf(SEC_TEST)),
+            GuideFilterOption(StringsR.string.guide_filter_types, setOf(SEC_TYPES)),
+            GuideFilterOption(StringsR.string.guide_filter_notifs, setOf(SEC_NOTIFS)),
+            GuideFilterOption(StringsR.string.guide_filter_qs, setOf(SEC_QS)),
+            GuideFilterOption(StringsR.string.guide_filter_support, setOf(SEC_WORKS)),
+            GuideFilterOption(StringsR.string.guide_filter_first, setOf(SEC_FIRST, SEC_STARTERS)),
+            GuideFilterOption(StringsR.string.guide_filter_where, setOf(SEC_WHERE)),
+        )
+    val selectedSections = filters.firstOrNull { it.labelRes == selectedFilter }?.sections
+
+    fun visible(section: String): Boolean = selectedSections == null || section in selectedSections
+
+    fun toggleSection(section: String) {
+        expandedSections = if (section in expandedSections) expandedSections - section else expandedSections + section
+    }
+
+    fun toggleDetail(key: String) {
+        expandedDetails = if (key in expandedDetails) expandedDetails - key else expandedDetails + key
+    }
+
+    fun toggleStep(key: String) {
+        checkedSteps = if (key in checkedSteps) checkedSteps - key else checkedSteps + key
+    }
+
+    fun refreshGuide() {
+        selectedFilter = null
+        expandedSections = ALL_SECTIONS
+        expandedDetails = emptySet()
+        checkedSteps = emptySet()
+        scope.launch { scrollState.animateScrollTo(0) }
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             NothingTopBar(
-                title = "Guide",
+                title = stringResource(StringsR.string.settings_how_to_use),
                 onBack = onBack,
+                showLeadingDot = true,
             )
         },
     ) { padding ->
@@ -92,203 +201,454 @@ fun GuideScreen(
                 Modifier
                     .fillMaxSize()
                     .padding(padding)
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(scrollState)
                     .padding(horizontal = NothingSpacing.md),
         ) {
-            Spacer(modifier = Modifier.height(NothingSpacing.xl))
+            Spacer(modifier = Modifier.height(NothingSpacing.md))
 
-            NothingSectionHeader(text = "How modes work")
-            NothingCardLarge {
-                GuideRow(
-                    label = "TRIGGER",
-                    description = "What starts it - time, a time window, Wi-Fi, Bluetooth, charging, a notification, an app opening, or Manual. A mode with a state or time-window trigger can end itself; a routine fires once.",
+            NothingCard(dotGrid = true) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        NothingRedDot(size = 6f)
+                        Spacer(Modifier.width(NothingSpacing.xs))
+                        Text(
+                            text = stringResource(StringsR.string.app_name).uppercase(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontFamily = NothingFonts.mono(),
+                            letterSpacing = 0.8.sp,
+                        )
+                    }
+                    NothingCompactPillButton(
+                        text = stringResource(StringsR.string.guide_refresh),
+                        onClick = ::refreshGuide,
+                        icon = ImageVector.vectorResource(R.drawable.showcase_undo),
+                    )
+                }
+                Spacer(Modifier.height(NothingSpacing.sm))
+                val guideTitle = stringResource(StringsR.string.guide_title)
+                val latinTitle = guideTitle.all { it.code <= 0x024F }
+                if (latinTitle) {
+                    Text(
+                        text = guideTitle,
+                        style =
+                            MaterialTheme.typography.displaySmall.copy(
+                                fontSize = if (guideTitle.length > 9) 21.sp else 26.sp,
+                                lineHeight = if (guideTitle.length > 9) 24.sp else 27.sp,
+                            ),
+                        color = MaterialTheme.colorScheme.primary,
+                        fontFamily = NothingFonts.doto(),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                } else {
+                    Text(
+                        text = guideTitle,
+                        style = MaterialTheme.typography.headlineMedium.copy(fontSize = 24.sp, lineHeight = 29.sp),
+                        color = MaterialTheme.colorScheme.primary,
+                        fontFamily = FontFamily.Default,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                Spacer(Modifier.height(NothingSpacing.sm))
+                Text(
+                    text = stringResource(StringsR.string.guide_hero_sub),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                GuideRow(
-                    label = "CONDITION",
-                    description = "Optional extra checks. The mode runs only when the trigger fires AND every condition agrees.",
+                Spacer(Modifier.height(NothingSpacing.lg))
+                Text(
+                    text = stringResource(StringsR.string.guide_progress, checkedSteps.size, TOTAL_STEPS),
+                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = NothingFonts.mono(), fontSize = 11.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                GuideRow(
-                    label = "ACTION",
-                    description = "What happens - DND, ringer, brightness, screen timeout, flashlight, open an app, Glyph animation, and more.",
+                Spacer(Modifier.height(6.dp))
+                val progress by animateFloatAsState(
+                    targetValue = checkedSteps.size.toFloat() / TOTAL_STEPS,
+                    label = "guide-progress",
                 )
-                GuideRow(
-                    label = "ON END",
-                    description = "For lifecycle modes: restore the settings that were changed, or run extra end steps. Routines don't keep state, so they show no restore loop.",
-                )
-            }
-
-            Spacer(modifier = Modifier.height(NothingSpacing.xxl))
-
-            NothingSectionHeader(text = "Test the flow before it runs")
-            NothingCardLarge {
-                GuideStep(
-                    step = 1,
-                    text = "Open any mode or routine and go to Visual Flow (or open the Flow screen). The Tap LED nodes card shows the simulated state.",
-                )
-                GuideStep(
-                    step = 2,
-                    text = "Flip Wi-Fi, Battery or Charging chips to test device conditions. Every node turns green when it passes and red when it fails.",
-                )
-                GuideStep(
-                    step = 3,
-                    text = "For a time-window trigger or condition, the Simulated time chips jump inside the window or outside it. A 22:00-06:50 trigger is red outside that window, and the flow trace stops at the red trigger instead of pretending the steps will apply.",
-                )
-                GuideStep(
-                    step = 4,
-                    text = "Tap Simulate Flow to watch the trace move through Trigger, Only-if gate, Apply, Branch and Restore. The verdict line says exactly what is blocking it right now.",
-                )
-                GuideStep(
-                    step = 5,
-                    text = "Dry run in the builder shows the same check while editing: TRIGGER MET or NOT MET, then PASS/FAIL for each condition and RUN/SKIP for each step.",
-                )
-            }
-
-            Spacer(modifier = Modifier.height(NothingSpacing.xxl))
-
-            NothingSectionHeader(text = "Modes vs Routines - Auto and Smart split")
-            NothingCardLarge {
-                GuideStep(
-                    step = 1,
-                    text = "The type row has Auto, Mode and Routine. Auto follows the shape: a state/window trigger or end actions become a Mode; a one-shot event becomes a Routine. Pick Mode or Routine to override it.",
-                )
-                GuideStep(
-                    step = 2,
-                    text = "When the shape changes, Auto re-detects and explains the choice under the chips.",
-                )
-                GuideStep(
-                    step = 3,
-                    text = "Smart split looks for reusable steps in modes or longer routines and offers Split into routine. It saves the steps as a Routine and replaces them here with one Run routine step, so every other mode can call it.",
-                )
-                GuideStep(
-                    step = 4,
-                    text = "The same Smart split card appears on a saved automation's Overview so existing modes can be split without opening the builder.",
-                )
-            }
-
-            Spacer(modifier = Modifier.height(NothingSpacing.xxl))
-
-            NothingSectionHeader(text = "Notifications - quick controls, not noise")
-            NothingCardLarge {
-                GuideStep(
-                    step = 1,
-                    text = "By default a run posts only quick controls: a quiet card with Pause, Stop and End now. There is no 'Mode ran' pop-up to dismiss.",
-                )
-                GuideStep(
-                    step = 2,
-                    text = "While a mode is active, the card stays ongoing with a timer; Pause on the card lets you enter minutes or leave blank for the rest of today.",
-                )
-                GuideStep(
-                    step = 3,
-                    text = "Want more? Open Settings > Default notifications, or a mode's notification editor, and add Early, On start or On end. Adding a rule to a mode overrides the default; remove Controls to silence it completely.",
-                )
-            }
-
-            Spacer(modifier = Modifier.height(NothingSpacing.xxl))
-
-            NothingSectionHeader(text = "Quick Settings & home widgets")
-            NothingCardLarge {
-                GuideStep(
-                    step = 1,
-                    text = "Quick settings screen: add built-in tiles (Ultra dim, Screen timeout, Brightness) or create a custom tile for any cycle action - DND, Scene, Media volume, Glyph (on Glyph phones), or a mode runner.",
-                )
-                GuideStep(
-                    step = 2,
-                    text = "Hold any tile in the system shade to open its small edit menu. Toggle steps, Save, Reset, open the full editor, Add to Quick Settings or pin a matching home widget right there.",
-                )
-                GuideStep(
-                    step = 3,
-                    text = "Home widgets: Quick actions (run armed modes), Cycle control (pick any action and steps), Ultra dim, Screen timeout and Brightness. Each shows the current value and what the next tap does.",
-                )
-                GuideStep(
-                    step = 4,
-                    text = "Pin from Quick settings > Home screen. If your launcher doesn't support one-tap pinning, the app tells you to add the widget from the home screen widget picker.",
-                )
-            }
-
-            Spacer(modifier = Modifier.height(NothingSpacing.xxl))
-
-            NothingSectionHeader(text = "What works on your phone")
-            NothingCard {
-                NothingListRow(
-                    title = "Never needs setup",
-                    subtitle = "Modes you run by hand and Quick Settings tiles. Flip the toggle, done.",
-                )
-                NothingListRow(
-                    title = "Needs a one-time permission",
-                    subtitle = "DND, brightness, screen timeout, ringer volume. Granted in Settings > Setup Guide.",
-                )
-                NothingListRow(
-                    title = "Needs Shizuku (optional)",
-                    subtitle = "Dark mode, mobile data, Wi-Fi and Bluetooth toggles - things Android blocks for normal apps. Shizuku is a free companion app; skip it if you don't need those.",
-                )
-                NothingListRow(
-                    title = "Glyph & Light-Stripe - hardware-gated",
-                    subtitle = "The Glyph tab, Glyph Preview, Glyph cycle action and the Light-Stripe Zone Editor only appear on phones with those lights. The zone editor is hidden unless the phone has a light stripe; matrix phones get the matrix controls instead.",
-                )
-            }
-
-            Spacer(modifier = Modifier.height(NothingSpacing.xxl))
-
-            NothingSectionHeader(text = "Your first mode in 4 steps")
-            NothingCardLarge {
-                GuideStep(
-                    step = 1,
-                    text = "A fresh install already includes Try it now. You can also install it from the list below.",
-                )
-                GuideStep(
-                    step = 2,
-                    text = "Open it. The trigger is Manual, so it runs only when you tap Run.",
-                )
-                GuideStep(
-                    step = 3,
-                    text = "It shows a toast and vibrates. No Shizuku, location, SMS, or accessibility.",
-                )
-                GuideStep(
-                    step = 4,
-                    text = "On the home screen, tap Run on the Try it now card.",
-                )
-            }
-
-            Spacer(modifier = Modifier.height(NothingSpacing.xxl))
-
-            NothingSectionHeader(text = "Starter modes - tap to install")
-            NothingCard {
-                viewModel.starters.forEach { starter ->
-                    val isInstalled = starter.automation.id.value in installed
-                    NothingListRow(
-                        title = starter.automation.name,
-                        subtitle = starter.subtitle,
-                        onClick = if (isInstalled) null else ({ viewModel.install(starter.automation.id.value) }),
-                        trailing = {
-                            NothingTag(
-                                text = if (isInstalled) "Installed" else "Install",
-                                active = isInstalled,
-                            )
-                        },
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .clip(NothingShapes.pill)
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                ) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth(progress)
+                                .fillMaxHeight()
+                                .background(NothingColors.accent),
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(NothingSpacing.xxl))
+            Spacer(modifier = Modifier.height(NothingSpacing.md))
 
-            NothingSectionHeader(text = "Where things live")
-            NothingCard {
-                NothingListRow(
-                    title = "Templates",
-                    subtitle = "Prebuilt modes to install with one tap - Studio > Templates.",
-                )
-                NothingListRow(
-                    title = "Activity log",
-                    subtitle = "Execution history and notification events - Activity tab in the bottom dock.",
-                )
-                NothingListRow(
-                    title = "Setup Guide",
-                    subtitle = "Permissions and Shizuku status - Settings > Setup Guide.",
-                )
-                NothingListRow(
-                    title = "Quick settings",
-                    subtitle = "Tiles, the long-press edit menu and home widgets - Settings > Quick settings.",
-                )
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(vertical = 2.dp),
+            ) {
+                items(filters, key = { it.labelRes }) { option ->
+                    val active =
+                        if (option.sections == null) {
+                            selectedFilter == null
+                        } else {
+                            selectedFilter == option.labelRes
+                        }
+                    NothingFilterChip(
+                        text = stringResource(option.labelRes),
+                        selected = active,
+                        onClick = {
+                            selectedFilter = if (option.sections == null) null else option.labelRes
+                            option.sections?.let { expandedSections = expandedSections + it }
+                        },
+                        onCard = true,
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(NothingSpacing.sm))
+
+            Column(verticalArrangement = Arrangement.spacedBy(NothingSpacing.sm + 2.dp)) {
+                if (visible(SEC_HOW)) {
+                    GuideSectionCard(
+                        title = stringResource(StringsR.string.guide_sec_how),
+                        iconRes = R.drawable.showcase_layers,
+                        expanded = SEC_HOW in expandedSections,
+                        onToggle = { toggleSection(SEC_HOW) },
+                    ) {
+                        GuideInfoRow(
+                            iconRes = R.drawable.showcase_bolt,
+                            label = stringResource(StringsR.string.guide_row_trigger),
+                            description = stringResource(StringsR.string.guide_row_trigger_desc),
+                            expanded = "how-trigger" in expandedDetails,
+                            onToggle = { toggleDetail("how-trigger") },
+                        )
+                        NothingDivider()
+                        GuideInfoRow(
+                            iconRes = R.drawable.showcase_filter,
+                            label = stringResource(StringsR.string.guide_row_cond),
+                            description = stringResource(StringsR.string.guide_row_cond_desc),
+                            expanded = "how-cond" in expandedDetails,
+                            onToggle = { toggleDetail("how-cond") },
+                        )
+                        NothingDivider()
+                        GuideInfoRow(
+                            iconRes = R.drawable.showcase_spark,
+                            label = stringResource(StringsR.string.guide_row_action),
+                            description = stringResource(StringsR.string.guide_row_action_desc),
+                            expanded = "how-action" in expandedDetails,
+                            onToggle = { toggleDetail("how-action") },
+                        )
+                        NothingDivider()
+                        GuideInfoRow(
+                            iconRes = R.drawable.showcase_undo,
+                            label = stringResource(StringsR.string.guide_row_on_end),
+                            description = stringResource(StringsR.string.guide_row_on_end_desc),
+                            expanded = "how-end" in expandedDetails,
+                            onToggle = { toggleDetail("how-end") },
+                        )
+                    }
+                }
+
+                if (visible(SEC_TEST)) {
+                    GuideSectionCard(
+                        title = stringResource(StringsR.string.guide_sec_test),
+                        iconRes = R.drawable.showcase_flow,
+                        expanded = SEC_TEST in expandedSections,
+                        onToggle = { toggleSection(SEC_TEST) },
+                    ) {
+                        GuideStepRow(
+                            step = 1,
+                            text = stringResource(StringsR.string.guide_test_1),
+                            checked = "test-1" in checkedSteps,
+                            onToggle = { toggleStep("test-1") },
+                        )
+                        GuideStepRow(
+                            step = 2,
+                            text = stringResource(StringsR.string.guide_test_2),
+                            checked = "test-2" in checkedSteps,
+                            onToggle = { toggleStep("test-2") },
+                        )
+                        GuideStepRow(
+                            step = 3,
+                            text = stringResource(StringsR.string.guide_test_3),
+                            checked = "test-3" in checkedSteps,
+                            onToggle = { toggleStep("test-3") },
+                        )
+                        GuideStepRow(
+                            step = 4,
+                            text = stringResource(StringsR.string.guide_test_4),
+                            checked = "test-4" in checkedSteps,
+                            onToggle = { toggleStep("test-4") },
+                        )
+                        GuideStepRow(
+                            step = 5,
+                            text = stringResource(StringsR.string.guide_test_5),
+                            checked = "test-5" in checkedSteps,
+                            onToggle = { toggleStep("test-5") },
+                        )
+                    }
+                }
+
+                if (visible(SEC_TYPES)) {
+                    GuideSectionCard(
+                        title = stringResource(StringsR.string.guide_sec_types),
+                        iconRes = R.drawable.showcase_deck,
+                        expanded = SEC_TYPES in expandedSections,
+                        onToggle = { toggleSection(SEC_TYPES) },
+                    ) {
+                        GuideStepRow(
+                            step = 1,
+                            text = stringResource(StringsR.string.guide_types_1),
+                            checked = "types-1" in checkedSteps,
+                            onToggle = { toggleStep("types-1") },
+                        )
+                        GuideStepRow(
+                            step = 2,
+                            text = stringResource(StringsR.string.guide_types_2),
+                            checked = "types-2" in checkedSteps,
+                            onToggle = { toggleStep("types-2") },
+                        )
+                        GuideStepRow(
+                            step = 3,
+                            text = stringResource(StringsR.string.guide_types_3),
+                            checked = "types-3" in checkedSteps,
+                            onToggle = { toggleStep("types-3") },
+                        )
+                        GuideStepRow(
+                            step = 4,
+                            text = stringResource(StringsR.string.guide_types_4),
+                            checked = "types-4" in checkedSteps,
+                            onToggle = { toggleStep("types-4") },
+                        )
+                    }
+                }
+
+                if (visible(SEC_NOTIFS)) {
+                    GuideSectionCard(
+                        title = stringResource(StringsR.string.guide_sec_notifs),
+                        iconRes = R.drawable.showcase_bell,
+                        expanded = SEC_NOTIFS in expandedSections,
+                        onToggle = { toggleSection(SEC_NOTIFS) },
+                    ) {
+                        GuideStepRow(
+                            step = 1,
+                            text = stringResource(StringsR.string.guide_notifs_1),
+                            checked = "notifs-1" in checkedSteps,
+                            onToggle = { toggleStep("notifs-1") },
+                        )
+                        GuideStepRow(
+                            step = 2,
+                            text = stringResource(StringsR.string.guide_notifs_2),
+                            checked = "notifs-2" in checkedSteps,
+                            onToggle = { toggleStep("notifs-2") },
+                        )
+                        GuideStepRow(
+                            step = 3,
+                            text = stringResource(StringsR.string.guide_notifs_3),
+                            checked = "notifs-3" in checkedSteps,
+                            onToggle = { toggleStep("notifs-3") },
+                        )
+                    }
+                }
+
+                if (visible(SEC_QS)) {
+                    GuideSectionCard(
+                        title = stringResource(StringsR.string.guide_sec_qs),
+                        iconRes = R.drawable.showcase_sliders,
+                        expanded = SEC_QS in expandedSections,
+                        onToggle = { toggleSection(SEC_QS) },
+                    ) {
+                        GuideStepRow(
+                            step = 1,
+                            text = stringResource(StringsR.string.guide_qs_1),
+                            checked = "qs-1" in checkedSteps,
+                            onToggle = { toggleStep("qs-1") },
+                        )
+                        GuideStepRow(
+                            step = 2,
+                            text = stringResource(StringsR.string.guide_qs_2),
+                            checked = "qs-2" in checkedSteps,
+                            onToggle = { toggleStep("qs-2") },
+                        )
+                        GuideStepRow(
+                            step = 3,
+                            text = stringResource(StringsR.string.guide_qs_3),
+                            checked = "qs-3" in checkedSteps,
+                            onToggle = { toggleStep("qs-3") },
+                        )
+                        GuideStepRow(
+                            step = 4,
+                            text = stringResource(StringsR.string.guide_qs_4),
+                            checked = "qs-4" in checkedSteps,
+                            onToggle = { toggleStep("qs-4") },
+                        )
+                    }
+                }
+
+                if (visible(SEC_WORKS)) {
+                    GuideSectionCard(
+                        title = stringResource(StringsR.string.guide_sec_works),
+                        iconRes = R.drawable.showcase_shield,
+                        expanded = SEC_WORKS in expandedSections,
+                        onToggle = { toggleSection(SEC_WORKS) },
+                    ) {
+                        GuideInfoRow(
+                            iconRes = R.drawable.showcase_spark,
+                            label = stringResource(StringsR.string.guide_works_1_title),
+                            description = stringResource(StringsR.string.guide_works_1_sub),
+                            expanded = "works-1" in expandedDetails,
+                            onToggle = { toggleDetail("works-1") },
+                        )
+                        NothingDivider()
+                        GuideInfoRow(
+                            iconRes = R.drawable.showcase_shield,
+                            label = stringResource(StringsR.string.guide_works_2_title),
+                            description = stringResource(StringsR.string.guide_works_2_sub),
+                            expanded = "works-2" in expandedDetails,
+                            onToggle = { toggleDetail("works-2") },
+                            actionLabel = stringResource(StringsR.string.settings_setup_guide),
+                            onAction = onOpenSetup,
+                        )
+                        NothingDivider()
+                        GuideInfoRow(
+                            iconRes = R.drawable.showcase_code,
+                            label = stringResource(StringsR.string.guide_works_3_title),
+                            description = stringResource(StringsR.string.guide_works_3_sub),
+                            expanded = "works-3" in expandedDetails,
+                            onToggle = { toggleDetail("works-3") },
+                            actionLabel = stringResource(StringsR.string.settings_setup_guide),
+                            onAction = onOpenSetup,
+                        )
+                        NothingDivider()
+                        GuideInfoRow(
+                            iconRes = R.drawable.showcase_glyph,
+                            label = stringResource(StringsR.string.guide_works_4_title),
+                            description = stringResource(StringsR.string.guide_works_4_sub),
+                            expanded = "works-4" in expandedDetails,
+                            onToggle = { toggleDetail("works-4") },
+                        )
+                    }
+                }
+
+                if (visible(SEC_FIRST)) {
+                    GuideSectionCard(
+                        title = stringResource(StringsR.string.guide_sec_first),
+                        iconRes = R.drawable.showcase_play,
+                        expanded = SEC_FIRST in expandedSections,
+                        onToggle = { toggleSection(SEC_FIRST) },
+                    ) {
+                        GuideStepRow(
+                            step = 1,
+                            text = stringResource(StringsR.string.guide_first_1),
+                            checked = "first-1" in checkedSteps,
+                            onToggle = { toggleStep("first-1") },
+                        )
+                        GuideStepRow(
+                            step = 2,
+                            text = stringResource(StringsR.string.guide_first_2),
+                            checked = "first-2" in checkedSteps,
+                            onToggle = { toggleStep("first-2") },
+                        )
+                        GuideStepRow(
+                            step = 3,
+                            text = stringResource(StringsR.string.guide_first_3),
+                            checked = "first-3" in checkedSteps,
+                            onToggle = { toggleStep("first-3") },
+                        )
+                        GuideStepRow(
+                            step = 4,
+                            text = stringResource(StringsR.string.guide_first_4),
+                            checked = "first-4" in checkedSteps,
+                            onToggle = { toggleStep("first-4") },
+                        )
+                    }
+                }
+
+                if (visible(SEC_STARTERS)) {
+                    GuideSectionCard(
+                        title = stringResource(StringsR.string.guide_sec_starters),
+                        iconRes = R.drawable.showcase_spark,
+                        expanded = SEC_STARTERS in expandedSections,
+                        onToggle = { toggleSection(SEC_STARTERS) },
+                    ) {
+                        viewModel.starters.forEachIndexed { index, starter ->
+                            val isInstalled = starter.automation.id.value in installed
+                            val installAction = if (isInstalled) null else ({ viewModel.install(starter.automation.id.value) })
+                            if (index > 0) NothingDivider()
+                            NothingListRow(
+                                title = starter.automation.name,
+                                subtitle = starter.subtitle,
+                                onClick = installAction,
+                                leading = {
+                                    NothingIconCircle(size = 32f) {
+                                        Icon(
+                                            imageVector = ImageVector.vectorResource(R.drawable.showcase_play),
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.size(14.dp),
+                                        )
+                                    }
+                                },
+                                trailing = {
+                                    NothingTag(
+                                        text = stringResource(if (isInstalled) StringsR.string.guide_installed else StringsR.string.guide_install),
+                                        active = isInstalled,
+                                        onClick = installAction,
+                                    )
+                                },
+                            )
+                        }
+                    }
+                }
+
+                if (visible(SEC_WHERE)) {
+                    GuideSectionCard(
+                        title = stringResource(StringsR.string.guide_sec_where),
+                        iconRes = R.drawable.showcase_grid,
+                        expanded = SEC_WHERE in expandedSections,
+                        onToggle = { toggleSection(SEC_WHERE) },
+                    ) {
+                        GuideLinkRow(
+                            title = stringResource(StringsR.string.screen_templates),
+                            subtitle = stringResource(StringsR.string.guide_where_templates_sub),
+                            iconRes = R.drawable.showcase_grid,
+                            onClick = onOpenTemplates,
+                        )
+                        NothingDivider()
+                        GuideLinkRow(
+                            title = stringResource(StringsR.string.guide_where_activity_title),
+                            subtitle = stringResource(StringsR.string.guide_where_activity_sub),
+                            iconRes = R.drawable.showcase_activity,
+                            onClick = onOpenActivity,
+                        )
+                        NothingDivider()
+                        GuideLinkRow(
+                            title = stringResource(StringsR.string.guide_where_setup_title),
+                            subtitle = stringResource(StringsR.string.guide_where_setup_sub),
+                            iconRes = R.drawable.showcase_shield,
+                            onClick = onOpenSetup,
+                        )
+                        NothingDivider()
+                        GuideLinkRow(
+                            title = stringResource(StringsR.string.guide_where_qs_title),
+                            subtitle = stringResource(StringsR.string.guide_where_qs_sub),
+                            iconRes = R.drawable.showcase_sliders,
+                            onClick = onOpenQuickSettings,
+                        )
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(NothingSpacing.xxxl))
@@ -297,35 +657,148 @@ fun GuideScreen(
 }
 
 @Composable
-private fun GuideRow(
-    label: String,
-    description: String,
+private fun GuideSectionCard(
+    title: String,
+    iconRes: Int,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    content: @Composable () -> Unit,
 ) {
-    NothingListRow(
-        title = label,
-        subtitle = description,
-        leading = {
-            NothingIconCircle(size = 40f, accent = true) {
-                Text(
-                    text = label.take(1),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = NothingColors.accent,
-                    fontFamily = NothingFonts.mono(),
+    val angle by animateFloatAsState(targetValue = if (expanded) 180f else 0f, label = "guide-section-chevron")
+    NothingCardCompact(modifier = Modifier.animateContentSize()) {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clip(NothingShapes.pill)
+                    .clickable(onClick = onToggle)
+                    .padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            NothingIconCircle(size = 36f, accent = expanded) {
+                Icon(
+                    imageVector = ImageVector.vectorResource(iconRes),
+                    contentDescription = null,
+                    tint = if (expanded) NothingColors.accent else MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(16.dp),
                 )
             }
-        },
-    )
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(
+                imageVector = ImageVector.vectorResource(R.drawable.showcase_chev_down),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp).rotate(angle),
+            )
+        }
+        if (expanded) {
+            Spacer(Modifier.height(NothingSpacing.sm))
+            NothingDivider()
+            Spacer(Modifier.height(4.dp))
+            content()
+        }
+    }
 }
 
 @Composable
-private fun GuideStep(
+private fun GuideInfoRow(
+    iconRes: Int,
+    label: String,
+    description: String,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+) {
+    val angle by animateFloatAsState(targetValue = if (expanded) 180f else 0f, label = "guide-info-chevron")
+    Column(modifier = Modifier.fillMaxWidth().animateContentSize()) {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clip(NothingShapes.pill)
+                    .clickable(onClick = onToggle)
+                    .padding(vertical = 9.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            NothingIconCircle(size = 36f, accent = expanded) {
+                Icon(
+                    imageVector = ImageVector.vectorResource(iconRes),
+                    contentDescription = null,
+                    tint = if (expanded) NothingColors.accent else MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium),
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 17.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = if (expanded) Int.MAX_VALUE else 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (expanded && actionLabel != null && onAction != null) {
+                    Spacer(Modifier.height(10.dp))
+                    NothingCompactPillButton(
+                        text = actionLabel,
+                        onClick = onAction,
+                        active = true,
+                    )
+                }
+            }
+            Icon(
+                imageVector = ImageVector.vectorResource(R.drawable.showcase_chev_down),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp).rotate(angle),
+            )
+        }
+    }
+}
+
+@Composable
+private fun GuideStepRow(
     step: Int,
     text: String,
+    checked: Boolean,
+    onToggle: () -> Unit,
 ) {
-    NothingListRow(
-        title = text,
-        leading = {
-            NothingIconCircle(size = 40f) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(NothingShapes.pill)
+                .clickable(role = Role.Checkbox, onClick = onToggle)
+                .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        NothingIconCircle(
+            size = 32f,
+            tone = if (checked) NothingPodTone.GREEN else null,
+            modifier = Modifier.padding(top = 1.dp),
+        ) {
+            if (checked) {
+                Icon(
+                    imageVector = ImageVector.vectorResource(R.drawable.showcase_check),
+                    contentDescription = null,
+                    tint = NothingColors.success,
+                    modifier = Modifier.size(14.dp),
+                )
+            } else {
                 Text(
                     text = String.format("%02d", step),
                     style = MaterialTheme.typography.labelMedium,
@@ -333,6 +806,44 @@ private fun GuideStep(
                     fontFamily = NothingFonts.mono(),
                 )
             }
+        }
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 17.sp),
+            color = if (checked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f).padding(top = 5.dp),
+        )
+    }
+}
+
+@Composable
+private fun GuideLinkRow(
+    title: String,
+    subtitle: String,
+    iconRes: Int,
+    onClick: () -> Unit,
+) {
+    NothingListRow(
+        title = title,
+        subtitle = subtitle,
+        onClick = onClick,
+        leading = {
+            NothingIconCircle(size = 32f) {
+                Icon(
+                    imageVector = ImageVector.vectorResource(iconRes),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(14.dp),
+                )
+            }
+        },
+        trailing = {
+            Icon(
+                imageVector = ImageVector.vectorResource(R.drawable.showcase_chev),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(15.dp),
+            )
         },
     )
 }

@@ -24,7 +24,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import com.tdvorak.nothingmodes.ui.theme.NothingColors
 import com.tdvorak.nothingmodes.ui.theme.NothingFonts
 import com.tdvorak.nothingmodes.ui.theme.NothingIconCircle
@@ -53,15 +55,13 @@ fun CapabilityWarningDialog(
                 verticalArrangement = Arrangement.spacedBy(NothingSpacing.md),
             ) {
                 Text(
-                    text = "This may not run",
+                    text = stringResource(StringsR.string.cap_warn_title),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     fontFamily = NothingFonts.sans(),
                 )
                 Text(
-                    text =
-                        "The automation stays saved, but it won't fire until " +
-                            "the items below are sorted.",
+                    text = stringResource(StringsR.string.cap_warn_body),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = NothingFonts.mono(),
@@ -121,7 +121,7 @@ fun CapabilityWarningDialog(
                         modifier = Modifier.weight(1f),
                     ) {
                         Text(
-                            "CANCEL",
+                            stringResource(StringsR.string.action_cancel).uppercase(),
                             fontFamily = NothingFonts.mono(),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -131,7 +131,7 @@ fun CapabilityWarningDialog(
                         modifier = Modifier.weight(1f),
                     ) {
                         Text(
-                            "CONTINUE",
+                            stringResource(StringsR.string.action_continue).uppercase(),
                             fontFamily = NothingFonts.mono(),
                             color = MaterialTheme.colorScheme.primary,
                         )

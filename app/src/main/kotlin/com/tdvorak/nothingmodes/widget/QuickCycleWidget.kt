@@ -1,5 +1,7 @@
 package com.tdvorak.nothingmodes.widget
 
+import com.tdvorak.nothingmodes.quicksettings.cycle.localizedFormat
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
@@ -45,7 +47,7 @@ private val QuickActionIdKey = ActionParameters.Key<String>("quick_cycle_action"
  */
 open class QuickCycleWidget(
     private val actionId: String,
-    private val title: String,
+    private val titleRes: Int,
 ) : GlanceAppWidget() {
     override suspend fun provideGlance(
         context: Context,
@@ -64,15 +66,15 @@ open class QuickCycleWidget(
                     val steps = CycleEngine.steps(context, spec)
                     val current = action.current(context) ?: CycleTilePrefs.cursor(context, key)
                     val next = CycleEngine.nextValue(current, steps)
-                    main = current?.let { action.format(it) } ?: "Tap"
-                    hint = next?.let { "next: ${action.format(it)}" }
+                    main = current?.let { action.localizedFormat(context, it) } ?: context.getString(StringsR.string.qs_tap)
+                    hint = next?.let { context.getString(StringsR.string.widget_next, action.localizedFormat(context, it)) }
                 }
             }
         }
         val launchIntent = launchIntentFor(context)
         provideContent {
             QuickCycleWidgetContent(
-                title = title,
+                title = context.getString(titleRes),
                 main = main,
                 hint = hint,
                 permissionFix = permissionFix,
@@ -92,6 +94,7 @@ private fun QuickCycleWidgetContent(
     actionId: String,
     launchIntent: Intent?,
 ) {
+    val context = androidx.glance.LocalContext.current
     val surface = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF111114))
     val onSurface = ColorProvider(day = Color(0xFF111113), night = Color(0xFFF5F5F7))
     val onSurfaceVariant = ColorProvider(day = Color(0xFF5A5A60), night = Color(0xFF8E8E95))
@@ -127,7 +130,7 @@ private fun QuickCycleWidgetContent(
                 style = TextStyle(color = onSurfaceVariant, fontSize = 11.sp),
             )
             Text(
-                text = main ?: if (permissionFix != null) "Setup" else "Tap",
+                text = main ?: context.getString(if (permissionFix != null) StringsR.string.widget_setup else StringsR.string.qs_tap),
                 style =
                     TextStyle(
                         color = if (main != null) accent else onSurface,
@@ -171,9 +174,9 @@ class QuickCycleWidgetAction : ActionCallback {
     }
 }
 
-class ScreenTimeoutWidget : QuickCycleWidget(CycleActions.screenTimeout.id, "TIMEOUT")
+class ScreenTimeoutWidget : QuickCycleWidget(CycleActions.screenTimeout.id, StringsR.string.qs_short_timeout)
 
-class BrightnessWidget : QuickCycleWidget(CycleActions.brightness.id, "BRIGHT")
+class BrightnessWidget : QuickCycleWidget(CycleActions.brightness.id, StringsR.string.qs_short_bright)
 
 class ScreenTimeoutWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = ScreenTimeoutWidget()

@@ -1,5 +1,21 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- Full multi-language support: every user-facing string now lives in the single `:strings` module (master English + complete Spanish, Hindi, Czech, German, and French resources covering 100% of strings and plurals), with an in-app language picker in Settings (`AppLocales` uses Android 13+ `LocaleManager` and a persisted pre-13 context wrapper).
+- Spanish, Hindi, Czech, German, and French localization for the app, Quick Settings tiles, home-screen widgets (including Glance widgets), notifications, permission dialogs, and error/status messages.
+- Contributor translation workflow in `docs/TRANSLATING.md`, `scripts/i18n_check.py --strict` (key parity, placeholder parity, plural quantities, escaping, sync checks) wired into CI, and `scripts/i18n_new_locale.py` for adding new languages.
+
+### Changed
+- Moved and consolidated the scattered module-local `strings.xml` resources into `:strings`; standard technical and brand terms (`Nothing Modes`, `Glyph`, `Shizuku`, `Wi-Fi`, `Bluetooth`, `NFC`) stay consistent across locales.
+- Removed `locale` from `MainActivity`'s `configChanges` so switching language recreates the UI live with the chosen locale.
+- Redesigned the How to Use guide with category filters, collapsible sections, expandable info rows, an interactive step checklist, Refresh reset, and live links to Setup Guide, Templates, Activity and Quick Settings. Settings now surfaces the guide in a prominent How to Use card near the top.
+
+### Fixed
+- Guide info rows no longer look like dead menus: tapping any info row expands full details, sections open or close, and Where things live entries navigate to their screens.
+- Long translated labels on the active-mode card no longer clip, and the Hindi guide title now fits cleanly in the hero header.
+
 ## [0.21.0]
 
 ### Added

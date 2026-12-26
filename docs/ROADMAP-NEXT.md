@@ -22,7 +22,7 @@ Grounded directly in live Neon feedback (26 user reports) and crash reports (106
 - [x] **Land uncommitted Ultra Dim repost fix & consolidate branches** -
   Committed in `70c39ed`; F-Droid signing stability fix (`1661639`) applied for `v0.20.0`. Final merge onto `main` awaits release PR.
 - [ ] **Automate F-Droid repo hosting (remove manual Runway mirror step)** -
-  Serve `landing/fdroid/repo` from one automated pipeline target so `fdroid.yml`
+  Serve `landing/fdroid/repo` from one automated pipeline target so [F-Droid workflow](../.github/workflows/fdroid.yml)
   requires zero manual `rsync` or `docker exec` syncs after releases.
 - [x] **Expand `data` Room migration & concurrency tests** -
   Added `DatabaseMigrationTest` (`1 -> 4`) and `DatabaseConcurrencyTest` (shared WAL pool).
@@ -64,10 +64,14 @@ Grounded directly in live Neon feedback (26 user reports) and crash reports (106
 
 ## P3 - Global Reach, Distribution & Ecosystem
 
-- [ ] **Internationalization (i18n)** -
-  Extract hardcoded Compose strings into `strings.xml` and ship initial translations:
-  **Czech**, **Hindi** (India is the largest Play install market), **German**, and
-  **Spanish**, backed by a contributor translation workflow.
+- [x] **Internationalization (i18n)** -
+  The `:strings` module contains English, Czech, Hindi, Spanish, German and French
+  resources with 100% key/plural
+  parity, an in-app language picker (`AppLocales`, Android 13+ `LocaleManager` with
+  pre-13 fallback), localized Quick Settings tiles/widgets/notifications, live locale
+  switching, and the contributor workflow in `docs/TRANSLATING.md`
+  (`scripts/i18n_check.py --strict` + `scripts/i18n_new_locale.py`). More languages can be
+  added in three steps: generate locale file, register tag, translate.
 - [ ] **APK size optimization for IzzyOnDroid (< 30 MB target)** -
   Audit the ~57 MB APK: consolidate overlapping map dependencies (`osmdroid` and
   `maplibre` are both declared in `gradle/libs.versions.toml`) and trim

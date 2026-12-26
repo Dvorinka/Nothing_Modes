@@ -32,6 +32,7 @@ import com.tdvorak.nothingmodes.ui.components.specialAccessDisclosure
 import com.tdvorak.nothingmodes.ui.util.openAppPermissionPage
 import com.tdvorak.nothingmodes.capabilities.ShizukuCapabilityStatus
 import com.tdvorak.nothingmodes.engine.model.CapabilityIds
+import com.tdvorak.nothingmodes.strings.R as StringsR
 
 /** A missing capability with a human label, an icon, and a fix action.
  *  [fixLabel] is null when nothing on this device can fix the gap — the
@@ -54,10 +55,10 @@ fun capabilityGaps(
         .map { (id, reason) ->
             CapabilityGap(
                 reason = reason,
-                fixLabel = fixLabelFor(id, caps),
+                fixLabel = fixLabelFor(context, id, caps),
                 icon = iconFor(id),
                 onFix = { openFixFor(context, id, caps) },
-                disclosure = disclosureFor(id),
+                disclosure = disclosureFor(context, id),
             )
         }.distinctBy { it.reason }
 
@@ -146,6 +147,7 @@ private fun iconFor(id: String): ImageVector =
     }
 
 private fun fixLabelFor(
+    context: Context,
     id: String,
     caps: DeviceCapabilities,
 ): String? =
@@ -168,9 +170,9 @@ private fun fixLabelFor(
         CapabilityIds.STATE_READER_SYSTEM_PROPERTY,
         CapabilityIds.STATE_READER_SYSFS,
         CapabilityIds.STATE_READER_DUMPSYS_FIELD,
-        -> shizukuFixLabel(caps)
+        -> shizukuFixLabel(context, caps)
 
-        CapabilityIds.ACTION_SET_DND -> "Open DND settings"
+        CapabilityIds.ACTION_SET_DND -> context.getString(StringsR.string.perm_health_dnd_fix)
         CapabilityIds.ACTION_SET_BRIGHTNESS,
         CapabilityIds.ACTION_SET_AUTO_BRIGHTNESS,
         CapabilityIds.ACTION_SET_SCREEN_TIMEOUT,
@@ -178,30 +180,30 @@ private fun fixLabelFor(
         CapabilityIds.ACTION_SET_REFRESH_RATE,
         CapabilityIds.ACTION_SET_SCREEN_ROTATION,
         CapabilityIds.ACTION_SET_AOD,
-        -> "Allow write settings"
+        -> context.getString(StringsR.string.perm_health_write_settings_fix)
 
         CapabilityIds.TRIGGER_NOTIFICATION,
         CapabilityIds.ACTION_CLEAR_NOTIFICATIONS,
         CapabilityIds.TRIGGER_MEDIA_PLAYBACK,
-        -> "Grant notification access"
+        -> context.getString(StringsR.string.perm_health_notif_listener_fix)
 
         CapabilityIds.TRIGGER_APP_OPENED,
         CapabilityIds.STATE_FOREGROUND_APP,
-        -> "Grant usage access"
+        -> context.getString(StringsR.string.perm_health_usage_fix)
 
-        CapabilityIds.TRIGGER_PHONE_SMS -> "Allow receive SMS"
-        CapabilityIds.ACTION_SEND_SMS -> "Allow send SMS"
-        CapabilityIds.TRIGGER_PHONE_CALL -> "Allow phone state"
-        CapabilityIds.TRIGGER_PHONE_CALLER -> "Allow call log"
+        CapabilityIds.TRIGGER_PHONE_SMS -> context.getString(StringsR.string.gap_allow_receive_sms)
+        CapabilityIds.ACTION_SEND_SMS -> context.getString(StringsR.string.gap_allow_send_sms)
+        CapabilityIds.TRIGGER_PHONE_CALL -> context.getString(StringsR.string.gap_allow_phone_state)
+        CapabilityIds.TRIGGER_PHONE_CALLER -> context.getString(StringsR.string.gap_allow_call_log)
         CapabilityIds.TRIGGER_GEOFENCE,
         CapabilityIds.STATE_LOCATION,
-        -> "Allow precise location"
-        CapabilityIds.TRIGGER_GEOFENCE_BACKGROUND -> "Allow all the time"
-        CapabilityIds.TRIGGER_SOLAR_LOCATION -> "Allow approximate location"
+        -> context.getString(StringsR.string.gap_allow_precise_location)
+        CapabilityIds.TRIGGER_GEOFENCE_BACKGROUND -> context.getString(StringsR.string.gap_allow_bg_location)
+        CapabilityIds.TRIGGER_SOLAR_LOCATION -> context.getString(StringsR.string.gap_allow_coarse_location)
 
-        CapabilityIds.TRIGGER_CALENDAR_EVENT -> "Allow calendar"
-        CapabilityIds.ACTION_LOCK_SCREEN -> "Enable device admin"
-        CapabilityIds.ACTION_SET_ULTRA_DIM -> "Allow display over other apps"
+        CapabilityIds.TRIGGER_CALENDAR_EVENT -> context.getString(StringsR.string.gap_allow_calendar)
+        CapabilityIds.ACTION_LOCK_SCREEN -> context.getString(StringsR.string.gap_enable_device_admin)
+        CapabilityIds.ACTION_SET_ULTRA_DIM -> context.getString(StringsR.string.perm_health_overlay_fix)
         // Missing hardware can't be fixed in settings — no button.
         CapabilityIds.ACTION_SET_WIFI -> null
         CapabilityIds.ACTION_SET_BLUETOOTH -> null
@@ -225,23 +227,31 @@ private fun fixLabelFor(
         ),
         -> null
 
-        else -> "Open settings"
+        else -> context.getString(StringsR.string.action_open_settings)
     }
 
-private fun shizukuFixLabel(caps: DeviceCapabilities): String =
-    when (caps.shizukuStatus) {
-        ShizukuCapabilityStatus.NOT_INSTALLED -> "Install Shizuku"
-        ShizukuCapabilityStatus.INSTALLED_NOT_RUNNING -> "Start Shizuku"
-        ShizukuCapabilityStatus.RUNNING_NOT_AUTHORIZED -> "Authorize Shizuku"
-        ShizukuCapabilityStatus.AUTHORIZED -> "Shizuku authorized"
-        ShizukuCapabilityStatus.NOT_CHECKED,
-        ShizukuCapabilityStatus.UNSUPPORTED,
-        -> "Check Shizuku"
-    }
+private fun shizukuFixLabel(
+    context: Context,
+    caps: DeviceCapabilities,
+): String =
+    context.getString(
+        when (caps.shizukuStatus) {
+            ShizukuCapabilityStatus.NOT_INSTALLED -> StringsR.string.gap_install_shizuku
+            ShizukuCapabilityStatus.INSTALLED_NOT_RUNNING -> StringsR.string.gap_start_shizuku
+            ShizukuCapabilityStatus.RUNNING_NOT_AUTHORIZED -> StringsR.string.gap_authorize_shizuku
+            ShizukuCapabilityStatus.AUTHORIZED -> StringsR.string.gap_shizuku_authorized
+            ShizukuCapabilityStatus.NOT_CHECKED,
+            ShizukuCapabilityStatus.UNSUPPORTED,
+            -> StringsR.string.gap_check_shizuku
+        },
+    )
 
-private fun disclosureFor(id: String): PermissionDisclosure? =
+private fun disclosureFor(
+    context: Context,
+    id: String,
+): PermissionDisclosure? =
     when (id) {
-        CapabilityIds.ACTION_SET_DND -> specialAccessDisclosure(SpecialAccess.NOTIFICATION_POLICY)
+        CapabilityIds.ACTION_SET_DND -> specialAccessDisclosure(SpecialAccess.NOTIFICATION_POLICY, context)
         CapabilityIds.ACTION_SET_BRIGHTNESS,
         CapabilityIds.ACTION_SET_AUTO_BRIGHTNESS,
         CapabilityIds.ACTION_SET_SCREEN_TIMEOUT,
@@ -249,26 +259,26 @@ private fun disclosureFor(id: String): PermissionDisclosure? =
         CapabilityIds.ACTION_SET_REFRESH_RATE,
         CapabilityIds.ACTION_SET_SCREEN_ROTATION,
         CapabilityIds.ACTION_SET_AOD,
-        -> specialAccessDisclosure(SpecialAccess.WRITE_SETTINGS)
+        -> specialAccessDisclosure(SpecialAccess.WRITE_SETTINGS, context)
         CapabilityIds.TRIGGER_NOTIFICATION,
         CapabilityIds.ACTION_CLEAR_NOTIFICATIONS,
         CapabilityIds.TRIGGER_MEDIA_PLAYBACK,
         CapabilityIds.TRIGGER_MEDIA_TRACK,
-        -> specialAccessDisclosure(SpecialAccess.NOTIFICATION_LISTENER)
+        -> specialAccessDisclosure(SpecialAccess.NOTIFICATION_LISTENER, context)
         CapabilityIds.TRIGGER_APP_OPENED,
         CapabilityIds.STATE_FOREGROUND_APP,
-        -> specialAccessDisclosure(SpecialAccess.USAGE_ACCESS)
-        CapabilityIds.ACTION_SET_ULTRA_DIM -> specialAccessDisclosure(SpecialAccess.OVERLAY)
-        CapabilityIds.TRIGGER_PHONE_SMS -> permissionDisclosure(Manifest.permission.RECEIVE_SMS)
-        CapabilityIds.ACTION_SEND_SMS -> permissionDisclosure(Manifest.permission.SEND_SMS)
-        CapabilityIds.TRIGGER_PHONE_CALL -> permissionDisclosure(Manifest.permission.READ_PHONE_STATE)
-        CapabilityIds.TRIGGER_PHONE_CALLER -> permissionDisclosure(Manifest.permission.READ_CALL_LOG)
+        -> specialAccessDisclosure(SpecialAccess.USAGE_ACCESS, context)
+        CapabilityIds.ACTION_SET_ULTRA_DIM -> specialAccessDisclosure(SpecialAccess.OVERLAY, context)
+        CapabilityIds.TRIGGER_PHONE_SMS -> permissionDisclosure(Manifest.permission.RECEIVE_SMS, context)
+        CapabilityIds.ACTION_SEND_SMS -> permissionDisclosure(Manifest.permission.SEND_SMS, context)
+        CapabilityIds.TRIGGER_PHONE_CALL -> permissionDisclosure(Manifest.permission.READ_PHONE_STATE, context)
+        CapabilityIds.TRIGGER_PHONE_CALLER -> permissionDisclosure(Manifest.permission.READ_CALL_LOG, context)
         CapabilityIds.TRIGGER_GEOFENCE,
         CapabilityIds.STATE_LOCATION,
-        -> permissionDisclosure(Manifest.permission.ACCESS_FINE_LOCATION)
-        CapabilityIds.TRIGGER_GEOFENCE_BACKGROUND -> permissionDisclosure(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
-        CapabilityIds.TRIGGER_SOLAR_LOCATION -> permissionDisclosure(Manifest.permission.ACCESS_COARSE_LOCATION)
-        CapabilityIds.TRIGGER_CALENDAR_EVENT -> permissionDisclosure(Manifest.permission.READ_CALENDAR)
+        -> permissionDisclosure(Manifest.permission.ACCESS_FINE_LOCATION, context)
+        CapabilityIds.TRIGGER_GEOFENCE_BACKGROUND -> permissionDisclosure(Manifest.permission.ACCESS_BACKGROUND_LOCATION, context)
+        CapabilityIds.TRIGGER_SOLAR_LOCATION -> permissionDisclosure(Manifest.permission.ACCESS_COARSE_LOCATION, context)
+        CapabilityIds.TRIGGER_CALENDAR_EVENT -> permissionDisclosure(Manifest.permission.READ_CALENDAR, context)
         else -> null
     }
 

@@ -30,6 +30,7 @@ kotlin {
 }
 
 dependencies {
+    implementation(project(":strings"))
     implementation(libs.shizuku.api)
     implementation(libs.shizuku.provider)
     implementation(libs.kotlinx.coroutines.core)

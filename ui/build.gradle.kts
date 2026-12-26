@@ -12,6 +12,12 @@ android {
 
     defaultConfig { minSdk = 28 }
 
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+        }
+    }
+
     buildFeatures { compose = true }
 
     compileOptions {
@@ -28,6 +34,7 @@ kotlin {
 
 dependencies {
     implementation(project(":engine-core"))
+    implementation(project(":strings"))
     implementation(project(":data"))
     implementation(project(":automation-android"))
     implementation(project(":capabilities"))

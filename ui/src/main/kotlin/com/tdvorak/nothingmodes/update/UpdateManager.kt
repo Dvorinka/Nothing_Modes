@@ -1,5 +1,6 @@
 package com.tdvorak.nothingmodes.update
 
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import android.app.ActivityManager
 import android.app.DownloadManager
 import android.app.NotificationChannel
@@ -87,7 +88,7 @@ class UpdateManager
             val request =
                 DownloadManager.Request(Uri.parse(update.apkUrl)).apply {
                     setTitle("Nothing Modes ${update.displayVersion}")
-                    setDescription("Downloading update...")
+                    setDescription(context.getString(StringsR.string.update_downloading))
                     setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                     setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, "update.apk")
                     setAllowedOverMetered(true)
@@ -162,7 +163,7 @@ class UpdateManager
             nm.createNotificationChannel(
                 NotificationChannel(
                     UPDATE_CHANNEL_ID,
-                    "App updates",
+                    context.getString(StringsR.string.update_channel_name),
                     NotificationManager.IMPORTANCE_HIGH,
                 ),
             )
@@ -177,8 +178,8 @@ class UpdateManager
                 NotificationCompat
                     .Builder(context, UPDATE_CHANNEL_ID)
                     .setSmallIcon(android.R.drawable.stat_sys_download_done)
-                    .setContentTitle("Update downloaded")
-                    .setContentText("Tap to install")
+                    .setContentTitle(context.getString(StringsR.string.update_downloaded))
+                    .setContentText(context.getString(StringsR.string.update_tap_install))
                     .setAutoCancel(true)
                     .setContentIntent(content)
                     .build()

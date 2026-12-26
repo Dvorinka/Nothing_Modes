@@ -1,5 +1,6 @@
 package com.tdvorak.nothingmodes.ui.screens
 
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.background
@@ -45,6 +46,7 @@ import androidx.navigation.NavController
 import com.tdvorak.nothingmodes.capabilities.CapabilitiesCache
 import com.tdvorak.nothingmodes.capabilities.CapabilityResolver
 import com.tdvorak.nothingmodes.capabilities.DeviceCapabilities
+import com.tdvorak.nothingmodes.capabilities.localizedActionDescription
 import com.tdvorak.nothingmodes.engine.model.Action
 import com.tdvorak.nothingmodes.engine.model.AodMode
 import com.tdvorak.nothingmodes.engine.model.CapabilityRequirements
@@ -63,6 +65,7 @@ import com.tdvorak.nothingmodes.engine.model.actionDescription
 import com.tdvorak.nothingmodes.engine.model.canRestore
 import com.tdvorak.nothingmodes.engine.model.ungatedSelf
 import com.tdvorak.nothingmodes.engine.runtime.FeatureFlags
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import com.tdvorak.nothingmodes.ui.R
 import com.tdvorak.nothingmodes.ui.components.CatalogEntry
 import com.tdvorak.nothingmodes.ui.components.CatalogFilter
@@ -91,6 +94,7 @@ private data class ActionItem(
     val icon: ImageVector,
     val action: Action?,
     val desc: String? = null,
+    val searchAliases: String = "",
 )
 
 /** Combined add-action screen. Every action type is available in one place,
@@ -100,6 +104,7 @@ private data class ActionItem(
 @OptIn(ExperimentalMaterial3Api::class)
 fun ActionCatalogScreen(navController: NavController) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     var caps by remember { mutableStateOf(CapabilitiesCache.peek() ?: DeviceCapabilities()) }
     LaunchedEffect(Unit) { caps = CapabilitiesCache.refresh(context) }
     // Actions the user has configured and wants to add.
@@ -128,184 +133,208 @@ fun ActionCatalogScreen(navController: NavController) {
 
     androidx.activity.compose.BackHandler { tryLeave() }
 
+    val catConn = stringResource(StringsR.string.cat_connections)
+    val catDisplay = stringResource(StringsR.string.cat_display)
+    val catSound = stringResource(StringsR.string.cat_sound)
+    val catSystem = stringResource(StringsR.string.cat_system)
+    val catApps = stringResource(StringsR.string.cat_apps)
+    val catAdvanced = stringResource(StringsR.string.cat_advanced)
+    val catGlyph = stringResource(StringsR.string.cat_glyph)
+    val catVars = stringResource(StringsR.string.cat_variables)
+    val labelDnd = stringResource(StringsR.string.act_label_dnd)
+    val labelBrightness = stringResource(StringsR.string.act_label_brightness)
+    val labelWait = stringResource(StringsR.string.act_label_wait)
+    val labelSetVar = stringResource(StringsR.string.act_label_set_variable)
+
     val items =
-        remember {
+        remember(context, resources) {
+            fun s(res: Int) = resources.getString(res)
             listOf(
-                ActionItem("Wi-Fi", "Connections", Icons.Outlined.Wifi, Action.SetWifi(true)),
-                ActionItem("Bluetooth", "Connections", Icons.Outlined.Bluetooth, Action.SetBluetooth(true)),
+                ActionItem(s(StringsR.string.act_label_wifi), catConn, Icons.Outlined.Wifi, Action.SetWifi(true), searchAliases = "wifi wi-fi wireless network"),
+                ActionItem(s(StringsR.string.act_label_bluetooth), catConn, Icons.Outlined.Bluetooth, Action.SetBluetooth(true), searchAliases = "bluetooth bt"),
                 ActionItem(
-                    "Connect Bluetooth device",
-                    "Connections",
+                    s(StringsR.string.act_label_bt_connect),
+                    catConn,
                     Icons.Outlined.BluetoothSearching,
                     Action.ConnectBluetoothDevice(""),
-                    desc = "Turns Bluetooth on, then keeps paging a paired device until it connects.",
+                    desc = s(StringsR.string.act_desc_cat_bt_connect),
+                    searchAliases = "connect bluetooth device headphones earbuds pair",
                 ),
                 ActionItem(
-                    "Disconnect Bluetooth device",
-                    "Connections",
+                    s(StringsR.string.act_label_bt_disconnect),
+                    catConn,
                     Icons.Outlined.LinkOff,
                     Action.DisconnectBluetoothDevice(""),
-                    desc = "Drops a paired device's connection; Bluetooth stays on. Needs Shizuku.",
+                    desc = s(StringsR.string.act_desc_cat_bt_disconnect),
+                    searchAliases = "disconnect bluetooth device shizuku",
                 ),
                 ActionItem(
-                    "Forget Bluetooth device",
-                    "Connections",
+                    s(StringsR.string.act_label_bt_forget),
+                    catConn,
                     Icons.Outlined.RemoveCircleOutline,
                     Action.ForgetBluetoothDevice(""),
-                    desc = "Unpairs a device from the phone so it can't reconnect. Needs Shizuku.",
+                    desc = s(StringsR.string.act_desc_cat_bt_forget),
+                    searchAliases = "forget unpair bluetooth device shizuku",
                 ),
-                ActionItem("Mobile data", "Connections", Icons.Outlined.SignalCellular4Bar, Action.SetMobileData(true)),
-                ActionItem("Mobile hotspot", "Connections", Icons.Outlined.Wifi, Action.SetHotspot(true)),
-                ActionItem("Airplane mode", "Connections", Icons.Outlined.Flight, Action.SetAirplaneMode(true)),
-                ActionItem("Dark mode", "Display", Icons.Outlined.DarkMode, Action.SetDarkMode(NightMode.OFF)),
-                ActionItem("Brightness", "Display", Icons.Outlined.Brightness6, Action.SetBrightness(128, restore = true)),
-                ActionItem("Auto brightness", "Display", Icons.Outlined.Lightbulb, Action.SetAutoBrightness(true)),
-                ActionItem("Extra dim", "Display", Icons.Outlined.Brightness6, Action.SetExtraDim(true, restore = true)),
-                ActionItem("Ultra dim", "Display", Icons.Outlined.Brightness2, Action.SetUltraDim(50), desc = "Dark overlay dims the screen below the hardware minimum. Needs 'Display over other apps'."),
-                ActionItem("Screen timeout", "Display", Icons.Outlined.Timer, Action.SetScreenTimeout(30_000)),
-                ActionItem("Stay awake", "Display", Icons.Outlined.Bedtime, Action.SetStayAwake(true)),
-                ActionItem("Wallpaper", "Display", Icons.Outlined.Wallpaper, Action.SetWallpaper("")),
-                ActionItem("Always-on display", "Display", Icons.Outlined.PhoneAndroid, Action.SetAlwaysOnDisplay(AodMode.OFF)),
-                ActionItem("Night light", "Display", Icons.Outlined.WbTwilight, Action.SetNightLight(true)),
-                ActionItem("Font scale", "Display", Icons.Outlined.FormatSize, Action.SetFontScale(1.0f)),
-                ActionItem("Color inversion", "Display", Icons.Outlined.InvertColors, Action.SetColorInversion(true)),
-                ActionItem("Color correction", "Display", Icons.Outlined.Palette, Action.SetDaltonizer(true)),
-                ActionItem("Do not disturb", "Sound", Icons.Outlined.Notifications, Action.SetDnd(DndMode.OFF)),
+                ActionItem(s(StringsR.string.act_label_mobile_data), catConn, Icons.Outlined.SignalCellular4Bar, Action.SetMobileData(true), searchAliases = "mobile data cellular 5g 4g lte"),
+                ActionItem(s(StringsR.string.act_label_hotspot), catConn, Icons.Outlined.Wifi, Action.SetHotspot(true), searchAliases = "mobile hotspot tether tethering"),
+                ActionItem(s(StringsR.string.act_label_airplane), catConn, Icons.Outlined.Flight, Action.SetAirplaneMode(true), searchAliases = "airplane flight mode"),
+                ActionItem(s(StringsR.string.act_label_dark_mode), catDisplay, Icons.Outlined.DarkMode, Action.SetDarkMode(NightMode.OFF), searchAliases = "dark mode night theme"),
+                ActionItem(s(StringsR.string.act_label_brightness), catDisplay, Icons.Outlined.Brightness6, Action.SetBrightness(128, restore = true), searchAliases = "brightness display screen light"),
+                ActionItem(s(StringsR.string.act_label_auto_brightness), catDisplay, Icons.Outlined.Lightbulb, Action.SetAutoBrightness(true), searchAliases = "auto adaptive brightness"),
+                ActionItem(s(StringsR.string.act_label_extra_dim), catDisplay, Icons.Outlined.Brightness6, Action.SetExtraDim(true, restore = true), searchAliases = "extra dim display low"),
+                ActionItem(s(StringsR.string.act_label_ultra_dim), catDisplay, Icons.Outlined.Brightness2, Action.SetUltraDim(50), desc = s(StringsR.string.act_desc_cat_ultra_dim), searchAliases = "ultra dim overlay night dark screen"),
+                ActionItem(s(StringsR.string.act_label_screen_timeout), catDisplay, Icons.Outlined.Timer, Action.SetScreenTimeout(30_000), searchAliases = "screen timeout sleep display"),
+                ActionItem(s(StringsR.string.act_label_stay_awake), catDisplay, Icons.Outlined.Bedtime, Action.SetStayAwake(true), searchAliases = "stay awake charging screen on"),
+                ActionItem(s(StringsR.string.act_label_wallpaper), catDisplay, Icons.Outlined.Wallpaper, Action.SetWallpaper(""), searchAliases = "wallpaper background home lock screen"),
+                ActionItem(s(StringsR.string.act_label_aod), catDisplay, Icons.Outlined.PhoneAndroid, Action.SetAlwaysOnDisplay(AodMode.OFF), searchAliases = "always on display aod"),
+                ActionItem(s(StringsR.string.act_label_night_light), catDisplay, Icons.Outlined.WbTwilight, Action.SetNightLight(true), searchAliases = "night light blue filter warm"),
+                ActionItem(s(StringsR.string.act_label_font_scale), catDisplay, Icons.Outlined.FormatSize, Action.SetFontScale(1.0f), searchAliases = "font scale text size"),
+                ActionItem(s(StringsR.string.act_label_color_inversion), catDisplay, Icons.Outlined.InvertColors, Action.SetColorInversion(true), searchAliases = "color inversion invert accessibility"),
+                ActionItem(s(StringsR.string.act_label_color_correction), catDisplay, Icons.Outlined.Palette, Action.SetDaltonizer(true), searchAliases = "color correction daltonizer grayscale"),
+                ActionItem(s(StringsR.string.act_label_dnd), catSound, Icons.Outlined.Notifications, Action.SetDnd(DndMode.OFF), searchAliases = "dnd do not disturb silence priority"),
                 ActionItem(
-                    "Silence notifications",
-                    "Sound",
+                    s(StringsR.string.act_label_silence_notifs),
+                    catSound,
                     Icons.Outlined.DoNotDisturbOn,
                     Action.DndExceptions(),
-                    desc = "While active, silence every notification except the apps you allow - per-mode focus filtering.",
+                    desc = s(StringsR.string.act_desc_cat_silence_notifs),
+                    searchAliases = "silence notifications focus dnd exceptions",
                 ),
                 ActionItem(
-                    "App usage limit",
-                    "System",
+                    s(StringsR.string.act_label_app_usage_limit),
+                    catSystem,
                     Icons.Outlined.HourglassEmpty,
                     Action.AppUsageLimits(dailyMinutes = 30),
-                    desc = "While active, bounce out of the chosen app once its daily budget is spent - focus-mode app blocking.",
+                    desc = s(StringsR.string.act_desc_cat_app_usage_limit),
+                    searchAliases = "app usage limit focus block timer",
                 ),
                 ActionItem(
-                    "Cleanup",
-                    "System",
+                    s(StringsR.string.act_label_cleanup),
+                    catSystem,
                     Icons.Outlined.CleaningServices,
                     Action.PeriodicCleanup(reviewStorage = true),
-                    desc = "Clear the notification shade and scan for unused apps and stale downloads, surfacing a review sheet when something is worth cleaning.",
+                    desc = s(StringsR.string.act_desc_cat_cleanup),
+                    searchAliases = "cleanup storage cache downloads notifications",
                 ),
-                ActionItem("Volume", "Sound", Icons.AutoMirrored.Outlined.VolumeUp, Action.SetVolume(mapOf(VolumeStream.MEDIA to 8))),
-                ActionItem("Vibrate", "Sound", Icons.Outlined.Vibration, Action.Vibrate(500)),
-                ActionItem("Ringer mode", "Sound", Icons.AutoMirrored.Outlined.VolumeUp, Action.SetRinger("normal")),
-                ActionItem("Flashlight", "Sound", Icons.Outlined.FlashlightOn, Action.SetFlashlight(true)),
-                ActionItem("Auto-rotate", "System", Icons.Outlined.ScreenRotation, Action.SetAutoRotate(true)),
-                ActionItem("Screen rotation", "System", Icons.Outlined.ScreenRotation, Action.SetScreenRotation(ScreenOrientation.AUTO)),
-                ActionItem("Battery saver", "System", Icons.Outlined.PowerSettingsNew, Action.SetBatterySaver(true)),
-                ActionItem("Data saver", "System", Icons.Outlined.SignalCellular4Bar, Action.SetDataSaver(true)),
-                ActionItem("NFC", "System", Icons.Outlined.Nfc, Action.SetNfc(true)),
+                ActionItem(s(StringsR.string.act_label_volume), catSound, Icons.AutoMirrored.Outlined.VolumeUp, Action.SetVolume(mapOf(VolumeStream.MEDIA to 8)), searchAliases = "volume sound media ring alarm"),
+                ActionItem(s(StringsR.string.act_label_vibrate), catSound, Icons.Outlined.Vibration, Action.Vibrate(500), searchAliases = "vibrate vibration haptic"),
+                ActionItem(s(StringsR.string.act_label_ringer), catSound, Icons.AutoMirrored.Outlined.VolumeUp, Action.SetRinger("normal"), searchAliases = "ringer silent vibrate normal sound"),
+                ActionItem(s(StringsR.string.act_label_flashlight), catSound, Icons.Outlined.FlashlightOn, Action.SetFlashlight(true), searchAliases = "flashlight torch light"),
+                ActionItem(s(StringsR.string.act_label_auto_rotate), catSystem, Icons.Outlined.ScreenRotation, Action.SetAutoRotate(true), searchAliases = "auto rotate orientation"),
+                ActionItem(s(StringsR.string.act_label_screen_rotation), catSystem, Icons.Outlined.ScreenRotation, Action.SetScreenRotation(ScreenOrientation.AUTO), searchAliases = "screen rotation portrait landscape"),
+                ActionItem(s(StringsR.string.act_label_battery_saver), catSystem, Icons.Outlined.PowerSettingsNew, Action.SetBatterySaver(true), searchAliases = "battery saver power saving"),
+                ActionItem(s(StringsR.string.act_label_data_saver), catSystem, Icons.Outlined.SignalCellular4Bar, Action.SetDataSaver(true), searchAliases = "data saver mobile"),
+                ActionItem(s(StringsR.string.act_label_nfc), catSystem, Icons.Outlined.Nfc, Action.SetNfc(true), searchAliases = "nfc contactless"),
                 ActionItem(
-                    "Nothing feature",
-                    "System",
+                    s(StringsR.string.act_label_nothing_feature),
+                    catSystem,
                     Icons.Outlined.Tune,
                     Action.SetNothingFeature(NothingFeatures.ALL.first().key, true),
+                    searchAliases = "nothing feature os essential key glyph",
                 ),
-                ActionItem("Location mode", "System", Icons.Outlined.LocationOn, Action.SetLocationMode(LocationMode.HIGH_ACCURACY)),
-                ActionItem("Refresh rate", "System", Icons.Outlined.Settings, Action.SetRefreshRate(60)),
-                ActionItem("Auto-sync", "System", Icons.Outlined.Snooze, Action.SetAutoSync(true)),
-                ActionItem("Lock screen", "System", Icons.Outlined.Lock, Action.LockScreen()),
-                ActionItem("Screenshot", "System", Icons.AutoMirrored.Outlined.MobileScreenShare, Action.TakeScreenshot()),
-                ActionItem("Clear notifications", "System", Icons.Outlined.Notifications, Action.ClearNotifications),
-                ActionItem("One-handed mode", "System", Icons.Outlined.PhoneAndroid, Action.SetOneHandedMode(true)),
-                ActionItem("Sensor privacy", "System", Icons.Outlined.MicOff, Action.SetSensorPrivacy(PrivacySensor.MIC, blocked = true)),
-                ActionItem("Show notification", "Apps", Icons.Outlined.Campaign, Action.ShowNotification("", "")),
-                ActionItem("Open URL", "Apps", Icons.Outlined.Link, Action.OpenUrl("")),
-                ActionItem("Launch app", "Apps", Icons.Outlined.OpenInBrowser, Action.LaunchApp(emptyList())),
-                ActionItem("Open settings", "Apps", Icons.Outlined.Settings, Action.OpenSettingsScreen(SettingsScreen.SETTINGS, null)),
-                ActionItem("Media control", "Apps", Icons.AutoMirrored.Outlined.VolumeUp, Action.MediaControl(MediaCommand.PLAY_PAUSE)),
-                ActionItem("Wait", "Apps", Icons.Outlined.Snooze, Action.Wait(1000)),
-                ActionItem("Send SMS", "Apps", Icons.Outlined.Sms, Action.SendSms("", "")),
-                ActionItem("Copy text", "Apps", Icons.Outlined.ContentCopy, Action.CopyText(""), desc = "Copies text to the clipboard."),
-                ActionItem("Set alarm", "Apps", Icons.Outlined.Alarm, Action.SetAlarm(7, 0)),
-                ActionItem("Set timer", "Apps", Icons.Outlined.Timer, Action.SetTimer(300)),
-                ActionItem("Open clock", "Apps", Icons.Outlined.AccessTime, Action.OpenClock()),
-                ActionItem("HTTP request", "Apps", Icons.Outlined.Http, Action.HttpRequest(), desc = "Fires a background HTTP request - webhooks, Home Assistant, IFTTT."),
-                ActionItem("Show toast", "Apps", Icons.Outlined.Message, Action.ShowToast(""), desc = "Shows a short toast message."),
-                ActionItem("Speak text", "Apps", Icons.Outlined.RecordVoiceOver, Action.SpeakText(""), desc = "Speaks text aloud through text-to-speech."),
-                ActionItem("Shell command", "Advanced", Icons.Outlined.Terminal, Action.ShellCommand(""), desc = "Runs a shell command inside Shizuku."),
-                ActionItem("Run automation", "Advanced", Icons.Outlined.PlayCircle, Action.RunMode(""), desc = "Runs another mode or routine now, even if it normally waits for a trigger."),
-                ActionItem("Enable automation", "Advanced", Icons.Outlined.ToggleOn, Action.SetModeEnabled("", true), desc = "Turns another automation on or off without running it."),
-                ActionItem("Reject call", "Advanced", Icons.Outlined.CallEnd, Action.RejectCall, desc = "Ends the ringing or active call. Needs Shizuku."),
-                ActionItem("Speakerphone", "Sound", Icons.AutoMirrored.Outlined.VolumeUp, Action.SpeakerPhone(true), desc = "Routes call audio to the loudspeaker."),
-                ActionItem("Force stop app", "Advanced", Icons.Outlined.Block, Action.ForceStopApp(""), desc = "Force-stops an app. Needs Shizuku."),
-                ActionItem("Expand status bar", "Advanced", Icons.Outlined.UnfoldMore, Action.ExpandStatusBar, desc = "Expands the notification shade. Needs Shizuku."),
-                ActionItem("Send broadcast", "Advanced", Icons.Outlined.Send, Action.SendBroadcast(""), desc = "Sends a broadcast intent - interop with other apps and automations."),
-                // Three Glyph rows total: the combined composer (every design
-                // type switchable inside its sheet), a plain on/off, and the
-                // flashlight group. Hardware-blocked twins (stripe vs matrix)
-                // drop out below, so exactly one row per label shows per device.
+                ActionItem(s(StringsR.string.act_label_location_mode), catSystem, Icons.Outlined.LocationOn, Action.SetLocationMode(LocationMode.HIGH_ACCURACY), searchAliases = "location gps mode"),
+                ActionItem(s(StringsR.string.act_label_refresh_rate), catSystem, Icons.Outlined.Settings, Action.SetRefreshRate(60), searchAliases = "refresh rate hz 60 90 120 144"),
+                ActionItem(s(StringsR.string.act_label_auto_sync), catSystem, Icons.Outlined.Snooze, Action.SetAutoSync(true), searchAliases = "auto sync accounts"),
+                ActionItem(s(StringsR.string.act_label_lock_screen), catSystem, Icons.Outlined.Lock, Action.LockScreen(), searchAliases = "lock screen device admin"),
+                ActionItem(s(StringsR.string.act_label_screenshot), catSystem, Icons.AutoMirrored.Outlined.MobileScreenShare, Action.TakeScreenshot(), searchAliases = "screenshot capture screen"),
+                ActionItem(s(StringsR.string.act_label_clear_notifs), catSystem, Icons.Outlined.Notifications, Action.ClearNotifications, searchAliases = "clear notifications dismiss shade"),
+                ActionItem(s(StringsR.string.act_label_one_handed), catSystem, Icons.Outlined.PhoneAndroid, Action.SetOneHandedMode(true), searchAliases = "one handed mode reachability"),
+                ActionItem(s(StringsR.string.act_label_sensor_privacy), catSystem, Icons.Outlined.MicOff, Action.SetSensorPrivacy(PrivacySensor.MIC, blocked = true), searchAliases = "sensor privacy mic camera block"),
+                ActionItem(s(StringsR.string.act_label_show_notif), catApps, Icons.Outlined.Campaign, Action.ShowNotification("", ""), searchAliases = "show notification alert message"),
+                ActionItem(s(StringsR.string.act_label_open_url), catApps, Icons.Outlined.Link, Action.OpenUrl(""), searchAliases = "open url link browser website"),
+                ActionItem(s(StringsR.string.act_label_launch_app), catApps, Icons.Outlined.OpenInBrowser, Action.LaunchApp(emptyList()), searchAliases = "launch open app start"),
+                ActionItem(s(StringsR.string.act_label_open_settings), catApps, Icons.Outlined.Settings, Action.OpenSettingsScreen(SettingsScreen.SETTINGS, null), searchAliases = "open settings screen android"),
+                ActionItem(s(StringsR.string.act_label_media_control), catApps, Icons.AutoMirrored.Outlined.VolumeUp, Action.MediaControl(MediaCommand.PLAY_PAUSE), searchAliases = "media control play pause next previous stop music"),
+                ActionItem(s(StringsR.string.act_label_wait), catApps, Icons.Outlined.Snooze, Action.Wait(1000), searchAliases = "wait delay sleep pause seconds"),
+                ActionItem(s(StringsR.string.act_label_send_sms), catApps, Icons.Outlined.Sms, Action.SendSms("", ""), searchAliases = "send sms text message"),
+                ActionItem(s(StringsR.string.act_label_copy_text), catApps, Icons.Outlined.ContentCopy, Action.CopyText(""), desc = s(StringsR.string.act_desc_cat_copy_text), searchAliases = "copy text clipboard"),
+                ActionItem(s(StringsR.string.act_label_set_alarm), catApps, Icons.Outlined.Alarm, Action.SetAlarm(7, 0), searchAliases = "set alarm clock wake"),
+                ActionItem(s(StringsR.string.act_label_set_timer), catApps, Icons.Outlined.Timer, Action.SetTimer(300), searchAliases = "set timer countdown clock"),
+                ActionItem(s(StringsR.string.act_label_open_clock), catApps, Icons.Outlined.AccessTime, Action.OpenClock(), searchAliases = "open clock alarms timers"),
+                ActionItem(s(StringsR.string.act_label_http_request), catApps, Icons.Outlined.Http, Action.HttpRequest(), desc = s(StringsR.string.act_desc_cat_http_request), searchAliases = "http request webhook api home assistant ifttt"),
+                ActionItem(s(StringsR.string.act_label_show_toast), catApps, Icons.Outlined.Message, Action.ShowToast(""), desc = s(StringsR.string.act_desc_cat_show_toast), searchAliases = "show toast popup message"),
+                ActionItem(s(StringsR.string.act_label_speak_text), catApps, Icons.Outlined.RecordVoiceOver, Action.SpeakText(""), desc = s(StringsR.string.act_desc_cat_speak_text), searchAliases = "speak text tts voice read aloud"),
+                ActionItem(s(StringsR.string.act_label_shell_command), catAdvanced, Icons.Outlined.Terminal, Action.ShellCommand(""), desc = s(StringsR.string.act_desc_cat_shell_command), searchAliases = "shell command adb shizuku terminal"),
+                ActionItem(s(StringsR.string.act_label_run_mode), catAdvanced, Icons.Outlined.PlayCircle, Action.RunMode(""), desc = s(StringsR.string.act_desc_cat_run_mode), searchAliases = "run automation mode routine trigger"),
+                ActionItem(s(StringsR.string.act_label_enable_mode), catAdvanced, Icons.Outlined.ToggleOn, Action.SetModeEnabled("", true), desc = s(StringsR.string.act_desc_cat_enable_mode), searchAliases = "enable disable automation mode routine"),
+                ActionItem(s(StringsR.string.act_label_reject_call), catAdvanced, Icons.Outlined.CallEnd, Action.RejectCall, desc = s(StringsR.string.act_desc_cat_reject_call), searchAliases = "reject end call phone shizuku"),
+                ActionItem(s(StringsR.string.act_label_speakerphone), catSound, Icons.AutoMirrored.Outlined.VolumeUp, Action.SpeakerPhone(true), desc = s(StringsR.string.act_desc_cat_speakerphone), searchAliases = "speakerphone loudspeaker call audio"),
+                ActionItem(s(StringsR.string.act_label_force_stop), catAdvanced, Icons.Outlined.Block, Action.ForceStopApp(""), desc = s(StringsR.string.act_desc_cat_force_stop), searchAliases = "force stop kill close app shizuku"),
+                ActionItem(s(StringsR.string.act_label_expand_status_bar), catAdvanced, Icons.Outlined.UnfoldMore, Action.ExpandStatusBar, desc = s(StringsR.string.act_desc_cat_expand_status_bar), searchAliases = "expand status bar notification shade shizuku"),
+                ActionItem(s(StringsR.string.act_label_send_broadcast), catAdvanced, Icons.Outlined.Send, Action.SendBroadcast(""), desc = s(StringsR.string.act_desc_cat_send_broadcast), searchAliases = "send broadcast intent"),
                 ActionItem(
-                    "Glyph",
-                    "Glyph",
+                    s(StringsR.string.act_label_glyph),
+                    catGlyph,
                     Icons.Outlined.WbTwilight,
                     action = Action.GlyphIcon("check"),
-                    desc = "All Glyph output in one place - light designs, presets, animations, progress, countdown, music visualizer.",
+                    desc = s(StringsR.string.act_desc_cat_glyph),
+                    searchAliases = "glyph matrix light animation preset text countdown music",
                 ),
                 ActionItem(
-                    "Glyph on/off",
-                    "Glyph",
+                    s(StringsR.string.act_label_glyph_toggle),
+                    catGlyph,
                     Icons.Outlined.Lightbulb,
                     action = Action.SetGlyph(true),
-                    desc = "Switch the Glyph light on or off. Add it multiple times to blink or sequence.",
+                    desc = s(StringsR.string.act_desc_cat_glyph_stripe_toggle),
+                    searchAliases = "glyph on off light strip",
                 ),
                 ActionItem(
-                    "Glyph on/off",
-                    "Glyph",
+                    s(StringsR.string.act_label_glyph_toggle),
+                    catGlyph,
                     Icons.Outlined.Lightbulb,
                     action = Action.SetGlyphMatrix(colors = List(625) { 0xFFFFFF.toInt() }),
-                    desc = "Switch the Glyph Matrix on or off. Add it multiple times to blink or sequence.",
+                    desc = s(StringsR.string.act_desc_cat_glyph_matrix_toggle),
+                    searchAliases = "glyph matrix on off light",
                 ),
                 ActionItem(
-                    "Glyph flashlight",
-                    "Glyph",
+                    s(StringsR.string.act_label_glyph_flashlight),
+                    catGlyph,
                     Icons.Outlined.FlashlightOn,
                     action =
                         Action.Group(
-                            name = "Glyph flashlight",
+                            name = s(StringsR.string.act_label_glyph_flashlight),
                             actions =
                                 listOf(
                                     Action.SetFlashlight(true),
                                     Action.SetGlyphMatrix(colors = List(625) { 0xFFFFFF.toInt() }),
                                 ),
                         ),
-                    desc = "Camera flashlight plus Glyph at full brightness - works face-down.",
+                    desc = s(StringsR.string.act_desc_cat_glyph_flashlight),
+                    searchAliases = "glyph flashlight torch bright",
                 ),
                 ActionItem(
-                    "Glyph flashlight",
-                    "Glyph",
+                    s(StringsR.string.act_label_glyph_flashlight),
+                    catGlyph,
                     Icons.Outlined.FlashlightOn,
                     action =
                         Action.Group(
-                            name = "Glyph flashlight",
+                            name = s(StringsR.string.act_label_glyph_flashlight),
                             actions =
                                 listOf(
                                     Action.SetFlashlight(true),
                                     Action.SetGlyph(true),
                                 ),
                         ),
-                    desc = "Camera flashlight plus Glyph at full brightness - works face-down.",
+                    desc = s(StringsR.string.act_desc_cat_glyph_flashlight),
+                    searchAliases = "glyph flashlight torch bright",
                 ),
                 ActionItem(
-                    "Glyph interface",
-                    "System",
+                    s(StringsR.string.act_label_glyph_interface),
+                    catSystem,
                     Icons.Outlined.ToggleOn,
                     action = Action.SetGlyphInterface(true),
-                    desc = "Master switch for the Glyph interface - the LED light system on the back of Nothing phones. Off disables every Glyph feature device-wide. Needs Shizuku.",
+                    desc = s(StringsR.string.act_desc_cat_glyph_interface),
+                    searchAliases = "glyph interface master switch nothing shizuku",
                 ),
-                ActionItem("Write setting", "Advanced", Icons.Outlined.Settings, Action.WriteSetting(SettingNamespace.GLOBAL, "animator_duration_scale", "1.0")),
+                ActionItem(s(StringsR.string.act_label_write_setting), catAdvanced, Icons.Outlined.Settings, Action.WriteSetting(SettingNamespace.GLOBAL, "animator_duration_scale", "1.0"), searchAliases = "write setting secure global system shizuku"),
                 ActionItem(
-                    "Set variable",
-                    "Advanced",
+                    s(StringsR.string.act_label_set_variable),
+                    catAdvanced,
                     Icons.Outlined.DataObject,
                     action = Action.SetVariable(name = "state", value = "on"),
-                    desc = "Save a value or {token} to a persistent variable for later conditions and messages.",
+                    desc = s(StringsR.string.act_desc_cat_set_variable),
+                    searchAliases = "set variable token state",
                 ),
             ).filter { it.action !is Action.LockScreen || FeatureFlags.enableLockScreen }
         }
@@ -318,40 +347,47 @@ fun ActionCatalogScreen(navController: NavController) {
             }
         }
 
-    val resolver = remember(caps) { CapabilityResolver(caps) }
+    val resolver = remember(caps, context) { CapabilityResolver(caps, context) }
 
     val catalogEntries =
-        remember(items, caps) {
+        remember(items, caps, context) {
             items.mapNotNull { item ->
                 val metaAction = item.action ?: return@mapNotNull null
-                val meta = actionCatalogMeta(metaAction, caps)
+                val meta = actionCatalogMeta(context, metaAction, caps)
                 if (meta.blocked) {
                     null
                 } else {
                     CatalogEntry(
                         label = item.label,
-                        category = if (metaAction is Action.SetVariable) "Variables" else item.category,
+                        category = if (metaAction is Action.SetVariable) catVars else item.category,
                         icon = item.icon,
                         description = item.desc ?: meta.subtitle,
                         badges = meta.badges,
                         ready = meta.ready,
                         newEngine = metaAction is Action.SetVariable,
                         playSafe = metaAction !is Action.LockScreen,
-                        accent = item.category == "Glyph",
+                        accent = item.category == catGlyph,
                         reversible = metaAction.canRestore,
+                        searchAliases = item.searchAliases,
                     )
                 }
             }
         }
 
+    val readinessGroup = stringResource(StringsR.string.act_cat_filter_group_readiness)
+    val filterReady = stringResource(StringsR.string.act_cat_filter_ready)
+    val filterShizuku = stringResource(StringsR.string.act_cat_filter_shizuku)
+    val filterNewEngine = stringResource(StringsR.string.act_cat_filter_new_engine)
+    val filterReversible = stringResource(StringsR.string.act_cat_filter_reversible)
+    val filterPlaySafe = stringResource(StringsR.string.act_cat_filter_play_safe)
     val actionFilters =
-        remember {
+        remember(readinessGroup, filterReady, filterShizuku, filterNewEngine, filterReversible, filterPlaySafe) {
             listOf(
-                CatalogFilter("Ready", "Readiness") { it.ready },
-                CatalogFilter("Shizuku", "Readiness") { "SHIZUKU" in it.badges },
-                CatalogFilter("New Engine", "Readiness") { it.newEngine },
-                CatalogFilter("Reversible only") { it.reversible },
-                CatalogFilter("Play-safe only") { it.playSafe },
+                CatalogFilter(filterReady, readinessGroup) { it.ready },
+                CatalogFilter(filterShizuku, readinessGroup) { "SHIZUKU" in it.badges },
+                CatalogFilter(filterNewEngine, readinessGroup) { it.newEngine },
+                CatalogFilter(filterReversible) { it.reversible },
+                CatalogFilter(filterPlaySafe) { it.playSafe },
             )
         }
 
@@ -380,7 +416,7 @@ fun ActionCatalogScreen(navController: NavController) {
                     val actionItem =
                         items.firstOrNull {
                             it.label == entry.label && it.action != null &&
-                                !actionCatalogMeta(it.action!!, caps).blocked
+                                !actionCatalogMeta(context, it.action!!, caps).blocked
                         } ?: return@CatalogPickerContent
                     val action = actionItem.action ?: return@CatalogPickerContent
                     editingIndex = null
@@ -391,15 +427,15 @@ fun ActionCatalogScreen(navController: NavController) {
                         pendingAction = action
                     }
                 },
-                searchPlaceholder = "Search actions or capabilities",
-                categoryOrder = listOf("Connections", "Display", "Sound", "Glyph", "Variables", "System", "Apps", "Advanced"),
+                searchPlaceholder = stringResource(StringsR.string.act_cat_search_placeholder),
+                categoryOrder = listOf(catConn, catDisplay, catSound, catGlyph, catVars, catSystem, catApps, catAdvanced),
                 extraFilters = actionFilters,
                 horizontalPadding = 20.dp,
                 bottomPadding = 96.dp,
-                quickLabels = listOf("Do not disturb", "Brightness", "Wait", "Set variable"),
+                quickLabels = listOf(labelDnd, labelBrightness, labelWait, labelSetVar),
                 flatRows = true,
                 header = { filter ->
-                    NothingTopBar(title = "Add actions", onBack = { tryLeave() }, trailing = filter)
+                    NothingTopBar(title = stringResource(StringsR.string.act_cat_title), onBack = { tryLeave() }, trailing = filter)
                 },
                 isSelected = { selectedIndex(it) >= 0 },
                 onDeselect = { entry ->
@@ -408,7 +444,7 @@ fun ActionCatalogScreen(navController: NavController) {
                 },
                 selectedTray = {
                     if (selected.isNotEmpty()) {
-                        NothingSectionHeader(text = stringResource(R.string.picker_selected))
+                        NothingSectionHeader(text = stringResource(StringsR.string.picker_selected))
                         NothingCard {
                             selected.forEachIndexed { index, action ->
                                 if (index > 0) NothingDivider()
@@ -416,8 +452,8 @@ fun ActionCatalogScreen(navController: NavController) {
                                     title =
                                         items.firstOrNull { it.action != null && it.action::class == action::class }?.label
                                             ?: (action as? Action.Group)?.name
-                                            ?: "Action",
-                                    subtitle = actionDescription(action),
+                                            ?: stringResource(StringsR.string.act_cat_action_fallback),
+                                    subtitle = localizedActionDescription(context, action),
                                     onClick = {
                                         editingIndex = index
                                         configAction = action
@@ -436,7 +472,7 @@ fun ActionCatalogScreen(navController: NavController) {
                                     trailing = {
                                         Icon(
                                             imageVector = ImageVector.vectorResource(R.drawable.showcase_close),
-                                            contentDescription = "Remove",
+                                            contentDescription = stringResource(StringsR.string.act_cat_remove),
                                             tint = NothingColors.accent,
                                             modifier = Modifier
                                                 .size(20.dp)
@@ -482,9 +518,9 @@ fun ActionCatalogScreen(navController: NavController) {
                         Text(
                             text =
                                 if (selected.isEmpty()) {
-                                    "Add actions to Builder"
+                                    stringResource(StringsR.string.act_cat_cta_empty)
                                 } else {
-                                    "Add ${selected.size} ${if (selected.size == 1) "action" else "actions"} to Builder"
+                                    pluralStringResource(StringsR.plurals.act_cat_cta_add_n, selected.size, selected.size)
                                 },
                             style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
                             color = if (enabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -532,9 +568,9 @@ fun ActionCatalogScreen(navController: NavController) {
 
     if (showLeavePrompt) {
         UnsavedChangesDialog(
-            title = "Add selected actions?",
-            body = "You picked ${selected.size} action${if (selected.size > 1) "s" else ""} that haven't been added yet.",
-            confirmText = "Add ${selected.size}",
+            title = stringResource(StringsR.string.act_cat_leave_title),
+            body = pluralStringResource(StringsR.plurals.act_cat_leave_body, selected.size, selected.size),
+            confirmText = stringResource(StringsR.string.act_cat_add_n, selected.size),
             onConfirm = {
                 showLeavePrompt = false
                 commitSelection()
@@ -556,22 +592,24 @@ private data class ActionCatalogMeta(
 )
 
 private fun actionCatalogMeta(
+    context: android.content.Context,
     action: Action,
     caps: DeviceCapabilities,
 ): ActionCatalogMeta {
     val required = CapabilityRequirements.derive(Trigger.Immediate, listOf(action))
-    val resolution = CapabilityResolver(caps).resolve("", required)
+    val resolution = CapabilityResolver(caps, context).resolve("", required)
     val badges = requirementBadges(required)
-    val hint = actionRequirementHint(action)
+    val hint = localizedActionRequirementHint(context, action)
+    val rawHint = actionRequirementHint(action)
     val static =
-        if (resolution.canRun && hint != null && (hint.startsWith("Needs") || hint.startsWith("Detected"))) {
-            actionFeatureDescription(action) ?: actionDescription(action)
+        if (resolution.canRun && rawHint != null && (rawHint.startsWith("Needs") || rawHint.startsWith("Detected"))) {
+            localizedActionFeatureDescription(context, action) ?: localizedActionDescription(context, action)
         } else {
-            hint ?: actionDescription(action)
+            hint ?: localizedActionDescription(context, action)
         }
     val subtitle =
         if (!resolution.canRun) {
-            missingCapabilityHint(badges, resolution.missingReasons.values.firstOrNull() ?: static)
+            missingCapabilityHint(badges, resolution.missingReasons.values.firstOrNull() ?: static, context)
         } else {
             static
         }

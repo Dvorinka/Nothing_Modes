@@ -1,5 +1,8 @@
 package com.tdvorak.nothingmodes.widget
 
+import com.tdvorak.nothingmodes.quicksettings.cycle.localizedFormat
+import com.tdvorak.nothingmodes.quicksettings.cycle.localizedLabel
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
@@ -50,7 +53,7 @@ class CycleWidget : GlanceAppWidget() {
         id: GlanceId,
     ) {
         var appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
-        var label = "CYCLE"
+        var label = context.getString(StringsR.string.widget_label_cycle)
         var main: String? = null
         var hint: String? = null
         var action: com.tdvorak.nothingmodes.quicksettings.cycle.CycleAction? = null
@@ -60,7 +63,7 @@ class CycleWidget : GlanceAppWidget() {
             val spec = CycleTilePrefs.load(context, key)
             val resolvedAction = spec?.let { CycleActions.byId(it.actionId) }
             action = resolvedAction
-            label = resolvedAction?.label?.uppercase() ?: "CYCLE"
+            label = resolvedAction?.localizedLabel(context)?.uppercase() ?: context.getString(StringsR.string.widget_label_cycle)
             val ready = resolvedAction != null && resolvedAction.permissionFix(context) == null
 
             // Resolve display strings here — Glance content is not suspend-friendly.
@@ -70,16 +73,16 @@ class CycleWidget : GlanceAppWidget() {
                     val current = resolvedAction.current(context) ?: CycleTilePrefs.cursor(context, key)
                     val next = CycleEngine.nextValue(current, steps)
                     if (resolvedAction.showsNext) {
-                        main = next?.let { resolvedAction.describe(context, it) } ?: "None armed"
-                        hint = if (next != null) "tap to run" else null
+                        main = next?.let { resolvedAction.describe(context, it) } ?: context.getString(StringsR.string.widget_none_armed)
+                        hint = if (next != null) context.getString(StringsR.string.widget_tap_to_run) else null
                     } else {
                         main = current?.let { resolvedAction.describe(context, it) }
                         hint =
                             if (resolvedAction == CycleActions.ultraDim && UltraDimController.isTimedPauseActive) {
                                 val minutes = ((UltraDimController.pauseRemainingMillis() + 59_999L) / 60_000L).coerceAtLeast(1L)
-                                "paused - ${minutes}m left"
+                                context.getString(StringsR.string.widget_paused_mins, minutes.toInt())
                             } else {
-                                next?.let { "next: ${resolvedAction.describe(context, it)}" }
+                                next?.let { context.getString(StringsR.string.widget_next, resolvedAction.describe(context, it)) }
                             }
                     }
                 }
@@ -164,7 +167,7 @@ private fun CycleWidgetContent(
                 style = TextStyle(color = onSurfaceVariant, fontSize = 11.sp),
             )
             Text(
-                text = main ?: if (action == null) "Tap to set up" else "-",
+                text = main ?: if (action == null) context.getString(StringsR.string.ct_tap_setup) else "-",
                 style =
                     TextStyle(
                         color = if (main != null) accent else onSurface,

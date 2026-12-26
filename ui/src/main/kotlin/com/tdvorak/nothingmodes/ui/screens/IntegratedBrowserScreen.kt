@@ -1,5 +1,8 @@
 package com.tdvorak.nothingmodes.ui.screens
 
+import androidx.compose.ui.platform.LocalResources
+import com.tdvorak.nothingmodes.strings.R as StringsR
+import androidx.compose.ui.res.stringResource
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
@@ -72,6 +75,7 @@ fun IntegratedBrowserScreen(
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var webView by remember { mutableStateOf<WebView?>(null) }
     var browserFailed by remember { mutableStateOf(false) }
@@ -230,7 +234,7 @@ fun IntegratedBrowserScreen(
                 onBack = onBack,
                 actions =
                     listOf(
-                        TopBarAction(label = "External") { openExternal() },
+                        TopBarAction(label = stringResource(StringsR.string.browser_external)) { openExternal() },
                     ),
             )
         },
@@ -253,13 +257,13 @@ fun IntegratedBrowserScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "GLYPH MUSEUM POST",
+                            text = stringResource(StringsR.string.browser_museum_post),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontFamily = NothingFonts.mono(),
                         )
                         NothingPrimaryButton(
-                            text = if (importing) "Importing…" else "Import",
+                            text = stringResource(if (importing) StringsR.string.glyph_pick_importing else StringsR.string.glyph_ed_import),
                             enabled = !importing,
                             onClick = {
                                 val postId = museumPostId ?: return@NothingPrimaryButton
@@ -271,9 +275,9 @@ fun IntegratedBrowserScreen(
                                         .makeText(
                                             context,
                                             if (name != null) {
-                                                "Imported as $name"
+                                                resources.getString(StringsR.string.glyph_ed_imported_as, name)
                                             } else {
-                                                "Could not import this post"
+                                                resources.getString(StringsR.string.browser_import_failed)
                                             },
                                             Toast.LENGTH_LONG,
                                         ).show()
@@ -294,18 +298,18 @@ fun IntegratedBrowserScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = "In-app browser unavailable",
+                    text = stringResource(StringsR.string.browser_unavailable),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = "This device has no usable WebView provider.",
+                    text = stringResource(StringsR.string.browser_no_webview),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = NothingFonts.mono(),
                     modifier = Modifier.padding(vertical = NothingSpacing.md),
                 )
-                NothingPrimaryButton(text = "Open in browser", onClick = { openExternal() })
+                NothingPrimaryButton(text = stringResource(StringsR.string.browser_open_in_browser), onClick = { openExternal() })
             }
         } else {
             AndroidView(

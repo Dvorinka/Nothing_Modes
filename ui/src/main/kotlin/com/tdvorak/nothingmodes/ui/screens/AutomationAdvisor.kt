@@ -1,10 +1,12 @@
 package com.tdvorak.nothingmodes.ui.screens
 
+import android.content.Context
 import com.tdvorak.nothingmodes.engine.model.Action
 import com.tdvorak.nothingmodes.engine.model.Automation
 import com.tdvorak.nothingmodes.engine.model.AutomationType
 import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.model.hasStateLifecycle
+import com.tdvorak.nothingmodes.strings.R as StringsR
 
 /** Why a trigger/end-action shape looks like a Mode or a Routine. */
 data class TypeAdvice(
@@ -19,27 +21,32 @@ data class TypeAdvice(
 fun adviseAutomationType(
     trigger: Trigger,
     endActions: List<Action>,
+    context: Context? = null,
 ): TypeAdvice =
     when {
         trigger.hasStateLifecycle ->
             TypeAdvice(
                 AutomationType.MODE,
-                "Auto-detected Mode — the trigger holds a state, so the mode stays active and ends itself.",
+                context?.getString(StringsR.string.advise_state_mode)
+                    ?: "Auto-detected Mode - the trigger holds a state, so the mode stays active and ends itself.",
             )
         endActions.isNotEmpty() ->
             TypeAdvice(
                 AutomationType.MODE,
-                "Auto-detected Mode — end actions define lifecycle work for when it stops.",
+                context?.getString(StringsR.string.advise_end_mode)
+                    ?: "Auto-detected Mode - end actions define lifecycle work for when it stops.",
             )
         trigger is Trigger.TimeWindow ->
             TypeAdvice(
                 AutomationType.MODE,
-                "Auto-detected Mode — a time window turns it on and off automatically.",
+                context?.getString(StringsR.string.advise_window_mode)
+                    ?: "Auto-detected Mode - a time window turns it on and off automatically.",
             )
         else ->
             TypeAdvice(
                 AutomationType.ROUTINE,
-                "Auto-detected Routine — a one-shot trigger with steps; it runs once and stops.",
+                context?.getString(StringsR.string.advise_routine)
+                    ?: "Auto-detected Routine - a one-shot trigger with steps; it runs once and stops.",
             )
     }
 
@@ -59,21 +66,31 @@ fun splitSuggestion(
     name: String,
     actions: List<Action>,
     type: AutomationType? = null,
+    context: Context? = null,
 ): SplitSuggestion? {
     val reusable = actions.count { it !is Action.RunMode }
     if (reusable < 2) return null
     // A routine shorter than three steps is already the reusable unit.
     if (type == AutomationType.ROUTINE && reusable < 3) return null
-    val noun = if (type == AutomationType.ROUTINE) "routine" else "mode"
+    val baseName = name.ifBlank { context?.getString(StringsR.string.state_untitled) ?: "Untitled" }
+    val noun =
+        if (type == AutomationType.ROUTINE) {
+            context?.getString(StringsR.string.split_noun_routine) ?: "routine"
+        } else {
+            context?.getString(StringsR.string.split_noun_mode) ?: "mode"
+        }
     return SplitSuggestion(
-        routineName = "${name.ifBlank { "Untitled" }} steps",
+        routineName = context?.getString(StringsR.string.split_steps_name, baseName) ?: "$baseName steps",
         detail =
-            "$reusable steps can live in one reusable Routine. This $noun then calls it " +
-                "with a single Run routine step — edit it once and every caller picks it up.",
+            context?.getString(StringsR.string.split_detail, reusable, noun)
+                ?: "$reusable steps can live in one reusable Routine. This $noun then calls it " +
+                    "with a single Run routine step - edit it once and every caller picks it up.",
         actionCount = reusable,
     )
 }
 
 /** Convenience for detail screens holding a saved automation. */
-fun splitSuggestion(automation: Automation): SplitSuggestion? =
-    splitSuggestion(automation.name, automation.actions, automation.type)
+fun splitSuggestion(
+    automation: Automation,
+    context: Context? = null,
+): SplitSuggestion? = splitSuggestion(automation.name, automation.actions, automation.type, context)

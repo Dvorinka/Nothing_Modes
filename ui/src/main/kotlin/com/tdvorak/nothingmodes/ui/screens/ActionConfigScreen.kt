@@ -25,8 +25,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.tdvorak.nothingmodes.capabilities.localizedActionDescription
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import com.tdvorak.nothingmodes.engine.model.Action
 import com.tdvorak.nothingmodes.engine.model.AodMode
 import com.tdvorak.nothingmodes.engine.model.DndMode
@@ -49,6 +52,7 @@ import com.tdvorak.nothingmodes.ui.components.WriteSettingSelector
 import com.tdvorak.nothingmodes.ui.screens.MediaProjectionRequestActivity
 import com.tdvorak.nothingmodes.ui.theme.NothingCardLarge
 import com.tdvorak.nothingmodes.ui.theme.NothingEnumSelector
+import com.tdvorak.nothingmodes.ui.theme.NothingTypedSelector
 import com.tdvorak.nothingmodes.ui.theme.NothingFonts
 import com.tdvorak.nothingmodes.ui.theme.NothingInput
 import com.tdvorak.nothingmodes.ui.theme.NothingPillButton
@@ -71,12 +75,13 @@ fun ActionConfigScreen(
                 ?: Action.SetWifi(true)
         }
     var action by remember { mutableStateOf(initial) }
+    val context = LocalContext.current
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             NothingTopBar(
-                title = "Configure Action",
+                title = stringResource(StringsR.string.cfg_action_title),
                 onBack = { navController.popBackStackOr("automations") },
             )
         },
@@ -99,7 +104,7 @@ fun ActionConfigScreen(
                 when (val a = action) {
                     is Action.SetWifi -> {
                         BooleanRow(
-                            label = "Wi-Fi enabled",
+                            label = stringResource(StringsR.string.cfg_wifi_enabled),
                             checked = a.on,
                             onChange = { action = a.copy(on = it) },
                         )
@@ -107,12 +112,12 @@ fun ActionConfigScreen(
 
                     is Action.SetBluetooth -> {
                         BooleanRow(
-                            label = "Bluetooth enabled",
+                            label = stringResource(StringsR.string.cfg_bt_enabled),
                             checked = a.on,
                             onChange = { action = a.copy(on = it) },
                         )
                         BooleanRow(
-                            label = "Revert when it ends",
+                            label = stringResource(StringsR.string.cfg_revert_when_ends),
                             checked = a.restore,
                             onChange = { action = a.copy(restore = it) },
                         )
@@ -129,7 +134,7 @@ fun ActionConfigScreen(
 
                     is Action.SetMobileData -> {
                         BooleanRow(
-                            label = "Mobile data enabled",
+                            label = stringResource(StringsR.string.cfg_mobile_data_enabled),
                             checked = a.on,
                             onChange = { action = a.copy(on = it) },
                         )
@@ -137,7 +142,7 @@ fun ActionConfigScreen(
 
                     is Action.SetAirplaneMode -> {
                         BooleanRow(
-                            label = "Airplane mode enabled",
+                            label = stringResource(StringsR.string.cfg_airplane_enabled),
                             checked = a.on,
                             onChange = { action = a.copy(on = it) },
                         )
@@ -145,7 +150,7 @@ fun ActionConfigScreen(
 
                     is Action.SetDarkMode -> {
                         BooleanRow(
-                            label = "Dark mode enabled",
+                            label = stringResource(StringsR.string.cfg_dark_mode_enabled),
                             checked = a.mode == NightMode.ON,
                             onChange = { action = a.copy(mode = if (it) NightMode.ON else NightMode.OFF) },
                         )
@@ -155,7 +160,7 @@ fun ActionConfigScreen(
                         // Percentage slider (0-100) mapped to 0-255 internally.
                         val percent = (a.level.toFloat() / 255f * 100f).toInt().coerceIn(0, 100)
                         Text(
-                            text = "BRIGHTNESS",
+                            text = stringResource(StringsR.string.cfg_brightness_upper),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontFamily = NothingFonts.mono(),
@@ -167,7 +172,7 @@ fun ActionConfigScreen(
                             horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
                         ) {
                             Text(
-                                text = "$percent%",
+                                text = stringResource(StringsR.string.cfg_n_percent, percent),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.primary,
                                 fontFamily = NothingFonts.mono(),
@@ -186,7 +191,7 @@ fun ActionConfigScreen(
 
                     is Action.SetAutoBrightness -> {
                         BooleanRow(
-                            label = "Auto brightness enabled",
+                            label = stringResource(StringsR.string.cfg_auto_brightness_enabled),
                             checked = a.on,
                             onChange = { action = a.copy(on = it) },
                         )
@@ -194,7 +199,7 @@ fun ActionConfigScreen(
 
                     is Action.SetExtraDim -> {
                         BooleanRow(
-                            label = "Extra dim enabled",
+                            label = stringResource(StringsR.string.cfg_extra_dim_enabled),
                             checked = a.on,
                             onChange = { action = a.copy(on = it) },
                         )
@@ -204,7 +209,7 @@ fun ActionConfigScreen(
                         val enabled = a.percent > 0
                         val level = if (enabled) a.percent else 50
                         BooleanRow(
-                            label = "Ultra dim overlay",
+                            label = stringResource(StringsR.string.cfg_ultra_dim_overlay),
                             checked = enabled,
                             onChange = { on -> action = a.copy(percent = if (on) level else 0) },
                         )
@@ -215,7 +220,7 @@ fun ActionConfigScreen(
                                 horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
                             ) {
                                 Text(
-                                    text = "$level%",
+                                    text = stringResource(StringsR.string.cfg_n_percent, level),
                                     style = MaterialTheme.typography.labelLarge,
                                     color = MaterialTheme.colorScheme.primary,
                                     fontFamily = NothingFonts.mono(),
@@ -232,7 +237,7 @@ fun ActionConfigScreen(
                             }
                         }
                         BooleanRow(
-                            label = "Revert when it ends",
+                            label = stringResource(StringsR.string.cfg_revert_when_ends),
                             checked = a.restore,
                             onChange = { action = a.copy(restore = it) },
                         )
@@ -242,13 +247,13 @@ fun ActionConfigScreen(
                         NothingInput(
                             value = a.timeoutMs.toString(),
                             onValueChange = { action = a.copy(timeoutMs = it.toIntOrNull() ?: a.timeoutMs) },
-                            label = "Timeout (ms)",
+                            label = stringResource(StringsR.string.cfg_timeout_ms),
                         )
                     }
 
                     is Action.SetStayAwake -> {
                         BooleanRow(
-                            label = "Stay awake while charging",
+                            label = stringResource(StringsR.string.cfg_stay_awake),
                             checked = a.on,
                             onChange = { action = a.copy(on = it) },
                         )
@@ -263,25 +268,22 @@ fun ActionConfigScreen(
                     }
 
                     is Action.SetAlwaysOnDisplay -> {
-                        NothingEnumSelector(
-                            label = "AOD mode",
-                            value = a.mode.name,
-                            options = AodMode.entries.map { it.name },
-                            onSelect = { sel ->
-                                action = a.copy(mode = AodMode.valueOf(sel))
-                            },
+                        NothingTypedSelector(
+                            label = stringResource(StringsR.string.cfg_aod_mode),
+                            selected = a.mode,
+                            options = AodMode.entries,
+                            optionLabel = { localizedEnumLabel(context, it) },
+                            onSelect = { action = a.copy(mode = it) },
                         )
                     }
 
                     is Action.SetDnd -> {
-                        NothingEnumSelector(
-                            label = "DND mode",
-                            value = a.mode.displayName(),
-                            options = DndMode.entries.map { it.displayName() },
-                            onSelect = { sel ->
-                                action =
-                                    a.copy(mode = DndMode.entries.first { it.displayName() == sel })
-                            },
+                        NothingTypedSelector(
+                            label = stringResource(StringsR.string.cfg_dnd_mode),
+                            selected = a.mode,
+                            options = DndMode.entries,
+                            optionLabel = { localizedEnumLabel(context, it) },
+                            onSelect = { action = a.copy(mode = it) },
                         )
                     }
 
@@ -296,13 +298,13 @@ fun ActionConfigScreen(
                         NothingInput(
                             value = a.durationMs.toString(),
                             onValueChange = { action = a.copy(durationMs = it.toIntOrNull() ?: a.durationMs) },
-                            label = "Duration (ms)",
+                            label = stringResource(StringsR.string.cfg_duration_ms),
                         )
                     }
 
                     is Action.SetAutoRotate -> {
                         BooleanRow(
-                            label = "Auto-rotate enabled",
+                            label = stringResource(StringsR.string.cfg_auto_rotate_enabled),
                             checked = a.on,
                             onChange = { action = a.copy(on = it) },
                         )
@@ -310,44 +312,49 @@ fun ActionConfigScreen(
 
                     is Action.SetBatterySaver -> {
                         BooleanRow(
-                            label = "Battery saver enabled",
+                            label = stringResource(StringsR.string.cfg_battery_saver_enabled),
                             checked = a.on,
                             onChange = { action = a.copy(on = it) },
                         )
                     }
 
                     is Action.SetLocationMode -> {
-                        NothingEnumSelector(
-                            label = "Location mode",
-                            value = a.mode.name.enumLabel(),
-                            options = enumLabelList<LocationMode>(),
-                            onSelect = { action = a.copy(mode = enumByLabel<LocationMode>(it)) },
+                        NothingTypedSelector(
+                            label = stringResource(StringsR.string.cfg_location_mode),
+                            selected = a.mode,
+                            options = LocationMode.entries,
+                            optionLabel = { localizedEnumLabel(context, it) },
+                            onSelect = { action = a.copy(mode = it) },
                         )
                     }
 
                     is Action.OpenSettingsScreen -> {
-                        NothingEnumSelector(
-                            label = "Settings screen",
-                            value = a.screen.name.enumLabel(),
-                            options = enumLabelList<SettingsScreen>(),
-                            onSelect = { action = a.copy(screen = enumByLabel<SettingsScreen>(it)) },
+                        NothingTypedSelector(
+                            label = stringResource(StringsR.string.cfg_settings_screen),
+                            selected = a.screen,
+                            options = SettingsScreen.entries,
+                            optionLabel = { localizedEnumLabel(context, it) },
+                            onSelect = { action = a.copy(screen = it) },
                         )
                     }
 
                     is Action.SetFlashlight -> {
                         BooleanRow(
-                            label = "Flashlight enabled",
+                            label = stringResource(StringsR.string.cfg_flashlight_enabled),
                             checked = a.on,
                             onChange = { action = a.copy(on = it) },
                         )
                     }
 
                     is Action.GlyphPreset -> {
+                        val labels = GLYPH_PRESET_NAMES.map { localizedGlyphPresetLabel(context, it) }
                         NothingEnumSelector(
-                            label = "Preset",
-                            value = a.preset,
-                            options = GLYPH_PRESET_NAMES,
-                            onSelect = { action = a.copy(preset = it) },
+                            label = stringResource(StringsR.string.cfg_preset),
+                            value = localizedGlyphPresetLabel(context, a.preset),
+                            options = labels,
+                            onSelect = { label ->
+                                GLYPH_PRESET_NAMES.getOrNull(labels.indexOf(label))?.let { action = a.copy(preset = it) }
+                            },
                         )
                     }
 
@@ -355,7 +362,7 @@ fun ActionConfigScreen(
                         NothingInput(
                             value = a.text,
                             onValueChange = { action = a.copy(text = it) },
-                            label = "Text",
+                            label = stringResource(StringsR.string.cfg_text),
                         )
                     }
 
@@ -363,7 +370,7 @@ fun ActionConfigScreen(
                         NothingInput(
                             value = a.text,
                             onValueChange = { action = a.copy(text = it) },
-                            label = "Scrolling text",
+                            label = stringResource(StringsR.string.cfg_scrolling_text),
                         )
                     }
 
@@ -390,7 +397,7 @@ fun ActionConfigScreen(
                         NothingInput(
                             value = a.number.toString(),
                             onValueChange = { action = a.copy(number = it.toIntOrNull() ?: a.number) },
-                            label = "Number (0-99)",
+                            label = stringResource(StringsR.string.cfg_number_0_99),
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -399,7 +406,7 @@ fun ActionConfigScreen(
                         NothingInput(
                             value = a.seconds.toString(),
                             onValueChange = { action = a.copy(seconds = it.toIntOrNull() ?: a.seconds) },
-                            label = "Seconds (1-599)",
+                            label = stringResource(StringsR.string.cfg_seconds_1_599),
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -408,15 +415,12 @@ fun ActionConfigScreen(
                         val ctx = LocalContext.current
                         PermissionGate(
                             permissions = listOf(android.Manifest.permission.RECORD_AUDIO),
-                            rationale = "The music visualizer needs microphone access to analyse playback audio and drive the Glyph Matrix.",
-                            disclosure =
-                                "Nothing Modes uses the microphone to capture playback audio for the live music-reactive Glyph visualizer. " +
-                                    "This lets the glyph react to music playing through the speaker, headphones, or Bluetooth devices. " +
-                                    "Audio is processed on your device and is never recorded, stored, sold, or shared.",
+                            rationale = stringResource(StringsR.string.cfg_music_rationale),
+                            disclosure = stringResource(StringsR.string.cfg_music_disclosure),
                         ) {
                             val hasMediaProjection = remember { MediaProjectionRequestActivity.isGranted() }
                             Text(
-                                text = "Live music-reactive visualizer. Stays active until Glyph off or another glyph action. Grant audio capture to react to music playing through headphones or Bluetooth.",
+                                text = stringResource(StringsR.string.cfg_music_desc),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontFamily = NothingFonts.mono(),
@@ -428,7 +432,7 @@ fun ActionConfigScreen(
                             )
                             Spacer(modifier = Modifier.height(NothingSpacing.sm))
                             NothingPillButton(
-                                text = if (hasMediaProjection) "Audio capture granted" else "Grant audio capture for headphones",
+                                text = stringResource(if (hasMediaProjection) StringsR.string.cfg_audio_capture_granted else StringsR.string.cfg_grant_audio_capture),
                                 onClick = { ctx.startActivity(MediaProjectionRequestActivity.intent(ctx)) },
                                 enabled = !hasMediaProjection,
                             )
@@ -439,7 +443,7 @@ fun ActionConfigScreen(
                         NothingInput(
                             value = a.text,
                             onValueChange = { action = a.copy(text = it) },
-                            label = "Text to copy",
+                            label = stringResource(StringsR.string.cfg_text_to_copy),
                         )
                     }
 
@@ -447,19 +451,19 @@ fun ActionConfigScreen(
                         NothingInput(
                             value = a.name,
                             onValueChange = { action = a.copy(name = it) },
-                            label = "Variable name",
+                            label = stringResource(StringsR.string.cfg_variable_name),
                         )
                         Spacer(modifier = Modifier.height(NothingSpacing.sm))
                         NothingInput(
                             value = a.value,
                             onValueChange = { action = a.copy(value = it) },
-                            label = "Value (supports {tokens})",
+                            label = stringResource(StringsR.string.cfg_value_tokens),
                         )
                     }
 
                     is Action.WithPolicy -> {
                         Text(
-                            text = "Configured via step policy wrapper (${a.onError.name.lowercase()}, delay ${a.delayMs}ms).",
+                            text = stringResource(StringsR.string.cfg_policy_wrapper, a.onError.name.lowercase(), a.delayMs),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -469,14 +473,15 @@ fun ActionConfigScreen(
                         NothingInput(
                             value = a.input,
                             onValueChange = { action = a.copy(input = it) },
-                            label = "Text to transform",
+                            label = stringResource(StringsR.string.cfg_text_to_transform),
                         )
                         Spacer(modifier = Modifier.height(NothingSpacing.sm))
-                        NothingEnumSelector(
-                            label = "Transform",
-                            value = a.transform.name.enumLabel(),
-                            options = enumLabelList<Action.TextTransformType>(),
-                            onSelect = { action = a.copy(transform = enumByLabel<Action.TextTransformType>(it)) },
+                        NothingTypedSelector(
+                            label = stringResource(StringsR.string.cfg_transform),
+                            selected = a.transform,
+                            options = Action.TextTransformType.entries,
+                            optionLabel = { localizedEnumLabel(context, it) },
+                            onSelect = { action = a.copy(transform = it) },
                         )
                     }
 
@@ -484,7 +489,7 @@ fun ActionConfigScreen(
                         NothingInput(
                             value = a.url,
                             onValueChange = { action = a.copy(url = it) },
-                            label = "URL",
+                            label = stringResource(StringsR.string.cfg_url),
                         )
                         Spacer(modifier = Modifier.height(NothingSpacing.sm))
                         AppPicker(
@@ -497,21 +502,22 @@ fun ActionConfigScreen(
                     }
 
                     is Action.HttpRequest -> {
-                        NothingEnumSelector(
-                            label = "Method",
-                            value = a.method.name.enumLabel(),
-                            options = enumLabelList<HttpMethod>(),
-                            onSelect = { sel -> action = a.copy(method = HttpMethod.entries.first { it.name.enumLabel() == sel }) },
+                        NothingTypedSelector(
+                            label = stringResource(StringsR.string.cfg_method),
+                            selected = a.method,
+                            options = HttpMethod.entries,
+                            optionLabel = { localizedEnumLabel(context, it) },
+                            onSelect = { action = a.copy(method = it) },
                         )
                         Spacer(modifier = Modifier.height(NothingSpacing.sm))
                         NothingInput(
                             value = a.url,
                             onValueChange = { action = a.copy(url = it) },
-                            label = "URL",
+                            label = stringResource(StringsR.string.cfg_url),
                         )
                         Spacer(modifier = Modifier.height(NothingSpacing.xs))
                         Text(
-                            text = "A request to a device on your Wi-Fi stays on that network. It is not uploaded.",
+                            text = stringResource(StringsR.string.cfg_http_lan_note),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontFamily = NothingFonts.mono(),
@@ -520,7 +526,7 @@ fun ActionConfigScreen(
                         NothingInput(
                             value = a.headers,
                             onValueChange = { action = a.copy(headers = it) },
-                            label = "Headers (optional)",
+                            label = stringResource(StringsR.string.cfg_headers_opt),
                             placeholder = "Authorization: Bearer ...",
                             singleLine = false,
                         )
@@ -528,7 +534,7 @@ fun ActionConfigScreen(
                         NothingInput(
                             value = a.body,
                             onValueChange = { action = a.copy(body = it) },
-                            label = "Body (optional)",
+                            label = stringResource(StringsR.string.cfg_body_opt),
                             singleLine = false,
                         )
                     }
@@ -537,7 +543,7 @@ fun ActionConfigScreen(
                         NothingInput(
                             value = a.command,
                             onValueChange = { action = a.copy(command = it) },
-                            label = "Shell command",
+                            label = stringResource(StringsR.string.cfg_shell_command),
                             singleLine = false,
                         )
                     }
@@ -546,7 +552,7 @@ fun ActionConfigScreen(
                         NothingInput(
                             value = a.message,
                             onValueChange = { action = a.copy(message = it) },
-                            label = "Message",
+                            label = stringResource(StringsR.string.cfg_message),
                         )
                     }
 
@@ -554,7 +560,7 @@ fun ActionConfigScreen(
                         NothingInput(
                             value = a.text,
                             onValueChange = { action = a.copy(text = it) },
-                            label = "Text to speak",
+                            label = stringResource(StringsR.string.cfg_text_to_speak),
                         )
                     }
 
@@ -572,7 +578,7 @@ fun ActionConfigScreen(
                         )
                         Spacer(modifier = Modifier.height(NothingSpacing.sm))
                         BooleanRow(
-                            label = "Enabled",
+                            label = stringResource(StringsR.string.state_enabled),
                             checked = a.enabled,
                             onChange = { action = a.copy(enabled = it) },
                         )
@@ -582,7 +588,7 @@ fun ActionConfigScreen(
 
                     is Action.SpeakerPhone -> {
                         BooleanRow(
-                            label = "Speakerphone on",
+                            label = stringResource(StringsR.string.cfg_speakerphone_on),
                             checked = a.on,
                             onChange = { action = a.copy(on = it) },
                         )
@@ -601,8 +607,8 @@ fun ActionConfigScreen(
                         NothingInput(
                             value = a.action,
                             onValueChange = { action = a.copy(action = it) },
-                            label = "Intent action",
-                            infoText = "Exact action of the broadcast to send, e.g. com.example.EVENT. Pair it with an Intent received trigger.",
+                            label = stringResource(StringsR.string.cfg_intent_action),
+                            infoText = stringResource(StringsR.string.cfg_intent_action_info),
                         )
                         Spacer(modifier = Modifier.height(NothingSpacing.sm))
                         AppPicker(
@@ -612,7 +618,7 @@ fun ActionConfigScreen(
                             },
                         )
                         Spacer(modifier = Modifier.height(NothingSpacing.sm))
-                        HelpText(text = "Empty app selection broadcasts device-wide; picking an app scopes it to that one.")
+                        HelpText(text = stringResource(StringsR.string.cfg_intent_scope_help))
                     }
 
                     is Action.LaunchApp -> {
@@ -626,27 +632,37 @@ fun ActionConfigScreen(
                         NothingInput(
                             value = a.title,
                             onValueChange = { action = a.copy(title = it) },
-                            label = "Title",
+                            label = stringResource(StringsR.string.cfg_title),
                         )
                         Spacer(modifier = Modifier.height(NothingSpacing.sm))
                         NothingInput(
                             value = a.text,
                             onValueChange = { action = a.copy(text = it) },
-                            label = "Body",
+                            label = stringResource(StringsR.string.cfg_body),
                             singleLine = false,
                         )
                         Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                        val presetNames = GLYPH_PRESET_NAMES.map { localizedGlyphPresetLabel(context, it) }
+                        val presetOptions = listOf("") + presetNames
                         NothingEnumSelector(
-                            label = "Glyph pattern (optional)",
-                            value = a.glyphPreset.orEmpty(),
-                            options = listOf("") + GLYPH_PRESET_NAMES,
-                            onSelect = { action = a.copy(glyphPreset = it.ifBlank { null }) },
+                            label = stringResource(StringsR.string.cfg_glyph_pattern_opt),
+                            value = a.glyphPreset?.let { localizedGlyphPresetLabel(context, it) }.orEmpty(),
+                            options = presetOptions,
+                            onSelect = { label ->
+                                val index = presetOptions.indexOf(label)
+                                action =
+                                    if (index <= 0) {
+                                        a.copy(glyphPreset = null)
+                                    } else {
+                                        a.copy(glyphPreset = GLYPH_PRESET_NAMES.getOrNull(index - 1))
+                                    }
+                            },
                         )
                         Spacer(modifier = Modifier.height(NothingSpacing.sm))
                         NothingInput(
                             value = a.glyphTimeoutMs.toString(),
                             onValueChange = { action = a.copy(glyphTimeoutMs = it.toIntOrNull()?.coerceIn(0, 60_000) ?: a.glyphTimeoutMs) },
-                            label = "Glyph timeout (ms, 0 = manual)",
+                            label = stringResource(StringsR.string.cfg_glyph_timeout_ms),
                         )
                     }
 
@@ -654,7 +670,7 @@ fun ActionConfigScreen(
                         NothingInput(
                             value = a.durationMs.toString(),
                             onValueChange = { action = a.copy(durationMs = it.toLongOrNull() ?: a.durationMs) },
-                            label = "Duration (ms)",
+                            label = stringResource(StringsR.string.cfg_duration_ms),
                         )
                     }
 
@@ -667,14 +683,14 @@ fun ActionConfigScreen(
 
                     is Action.SetNfc ->
                         BooleanRow(
-                            label = "NFC enabled",
+                            label = stringResource(StringsR.string.cfg_nfc_enabled),
                             checked = a.on,
                             onChange = { action = a.copy(on = it) },
                         )
 
                     is Action.SetNothingFeature -> {
                         NothingEnumSelector(
-                            label = "Nothing OS feature",
+                            label = stringResource(StringsR.string.cfg_nothing_feature),
                             value = NothingFeatures.byKey(a.feature)?.label ?: a.feature,
                             options = NothingFeatures.ALL.map { it.label },
                             onSelect = { label ->
@@ -684,7 +700,7 @@ fun ActionConfigScreen(
                             },
                         )
                         BooleanRow(
-                            label = "Enabled",
+                            label = stringResource(StringsR.string.state_enabled),
                             checked = a.on,
                             onChange = { action = a.copy(on = it) },
                         )
@@ -692,21 +708,21 @@ fun ActionConfigScreen(
 
                     is Action.SetDataSaver ->
                         BooleanRow(
-                            label = "Data saver enabled",
+                            label = stringResource(StringsR.string.cfg_data_saver_enabled),
                             checked = a.on,
                             onChange = { action = a.copy(on = it) },
                         )
 
                     is Action.SetHotspot ->
                         BooleanRow(
-                            label = "Hotspot enabled",
+                            label = stringResource(StringsR.string.cfg_hotspot_enabled),
                             checked = a.on,
                             onChange = { action = a.copy(on = it) },
                         )
 
                     is Action.SetAutoSync ->
                         BooleanRow(
-                            label = "Auto-sync enabled",
+                            label = stringResource(StringsR.string.cfg_auto_sync_enabled),
                             checked = a.on,
                             onChange = { action = a.copy(on = it) },
                         )
@@ -718,45 +734,45 @@ fun ActionConfigScreen(
                         )
 
                     is Action.SetScreenRotation ->
-                        NothingEnumSelector(
-                            label = "Orientation",
-                            value = a.orientation.name.enumLabel(),
-                            options = enumLabelList<ScreenOrientation>(),
-                            onSelect = { action = a.copy(orientation = enumByLabel<ScreenOrientation>(it)) },
+                        NothingTypedSelector(
+                            label = stringResource(StringsR.string.cfg_orientation),
+                            selected = a.orientation,
+                            options = ScreenOrientation.entries,
+                            optionLabel = { localizedEnumLabel(context, it) },
+                            onSelect = { action = a.copy(orientation = it) },
                         )
 
                     is Action.MediaControl ->
-                        NothingEnumSelector(
-                            label = "Media command",
-                            value = a.command.name.enumLabel(),
-                            options = enumLabelList<MediaCommand>(),
-                            onSelect = { action = a.copy(command = enumByLabel<MediaCommand>(it)) },
+                        NothingTypedSelector(
+                            label = stringResource(StringsR.string.cfg_media_command),
+                            selected = a.command,
+                            options = MediaCommand.entries,
+                            optionLabel = { localizedEnumLabel(context, it) },
+                            onSelect = { action = a.copy(command = it) },
                         )
 
                     is Action.SendSms -> {
                         PermissionGate(
                             permissions = listOf(android.Manifest.permission.SEND_SMS),
-                            rationale = "Send SMS needs permission to send text messages.",
-                            disclosure =
-                                "Nothing Modes sends SMS only when an automation you create runs the 'Send SMS' action. " +
-                                    "The app uses the recipient number and message you provide. No SMS content is uploaded, sold, or shared.",
+                            rationale = stringResource(StringsR.string.cfg_sms_rationale),
+                            disclosure = stringResource(StringsR.string.cfg_sms_disclosure),
                         ) {
                             NothingInput(
                                 value = a.number,
                                 onValueChange = { action = a.copy(number = it) },
-                                label = "Number",
+                                label = stringResource(StringsR.string.cfg_number),
                                 modifier = Modifier.fillMaxWidth(),
                             )
                             Spacer(modifier = Modifier.height(NothingSpacing.sm))
                             ContactNumberPickerButton(
                                 onNumber = { action = a.copy(number = it) },
-                                text = "Pick contact",
+                                text = stringResource(StringsR.string.cfg_pick_contact),
                             )
                             Spacer(modifier = Modifier.height(NothingSpacing.sm))
                             NothingInput(
                                 value = a.text,
                                 onValueChange = { action = a.copy(text = it) },
-                                label = "Message",
+                                label = stringResource(StringsR.string.cfg_message),
                                 singleLine = false,
                                 modifier = Modifier.fillMaxWidth(),
                             )
@@ -772,7 +788,7 @@ fun ActionConfigScreen(
 
                     is Action.SetGlyph -> {
                         BooleanRow(
-                            label = "Glyph on",
+                            label = stringResource(StringsR.string.cfg_glyph_on),
                             checked = a.on,
                             onChange = { action = a.copy(on = it) },
                         )
@@ -783,7 +799,7 @@ fun ActionConfigScreen(
                                 val list = text.split(",").mapNotNull { it.trim().toIntOrNull() }
                                 action = a.copy(channels = list.ifEmpty { null })
                             },
-                            label = "LED zones (comma separated)",
+                            label = stringResource(StringsR.string.cfg_led_zones_csv),
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -795,7 +811,7 @@ fun ActionConfigScreen(
                                 val list = text.split(",").mapNotNull { parseColorHex(it.trim()) }
                                 action = a.copy(colors = list.ifEmpty { null })
                             },
-                            label = "Colors (comma separated hex)",
+                            label = stringResource(StringsR.string.cfg_colors_hex),
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -807,7 +823,7 @@ fun ActionConfigScreen(
                             horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
                         ) {
                             Text(
-                                text = "${a.progress}%",
+                                text = stringResource(StringsR.string.cfg_n_percent, a.progress),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.primary,
                                 fontFamily = NothingFonts.mono(),
@@ -821,7 +837,7 @@ fun ActionConfigScreen(
                             )
                         }
                         BooleanRow(
-                            label = "Reverse fill",
+                            label = stringResource(StringsR.string.cfg_reverse_fill),
                             checked = a.reverse,
                             onChange = { action = a.copy(reverse = it) },
                         )
@@ -831,28 +847,28 @@ fun ActionConfigScreen(
                         NothingInput(
                             value = a.periodMs.toString(),
                             onValueChange = { action = a.copy(periodMs = it.toIntOrNull() ?: a.periodMs) },
-                            label = "Period (ms)",
+                            label = stringResource(StringsR.string.cfg_period_ms),
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Spacer(modifier = Modifier.height(NothingSpacing.sm))
                         NothingInput(
                             value = a.cycles.toString(),
                             onValueChange = { action = a.copy(cycles = it.toIntOrNull() ?: a.cycles) },
-                            label = "Cycles",
+                            label = stringResource(StringsR.string.cfg_cycles),
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Spacer(modifier = Modifier.height(NothingSpacing.sm))
                         NothingInput(
                             value = a.intervalMs.toString(),
                             onValueChange = { action = a.copy(intervalMs = it.toIntOrNull() ?: a.intervalMs) },
-                            label = "Interval (ms)",
+                            label = stringResource(StringsR.string.cfg_interval_ms),
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Spacer(modifier = Modifier.height(NothingSpacing.sm))
                         NothingInput(
                             value = a.zone ?: "",
                             onValueChange = { action = a.copy(zone = it.ifBlank { null }) },
-                            label = "Zone (A/B/C/D/E, blank = all)",
+                            label = stringResource(StringsR.string.cfg_zone_hint),
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Spacer(modifier = Modifier.height(NothingSpacing.sm))
@@ -862,7 +878,7 @@ fun ActionConfigScreen(
                                 val list = text.split(",").mapNotNull { it.trim().toIntOrNull() }
                                 action = a.copy(channels = list.ifEmpty { null })
                             },
-                            label = "LED zones (comma separated, overrides zone)",
+                            label = stringResource(StringsR.string.cfg_led_zones_override),
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -871,7 +887,7 @@ fun ActionConfigScreen(
                     is Action.ClearNotifications,
                     -> {
                         Text(
-                            text = actionDescription(action),
+                            text = localizedActionDescription(context, action),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontFamily = NothingFonts.mono(),
@@ -881,13 +897,13 @@ fun ActionConfigScreen(
                     is Action.LockScreen -> {
                         Column(verticalArrangement = Arrangement.spacedBy(NothingSpacing.sm)) {
                             Text(
-                                text = actionDescription(action),
+                                text = localizedActionDescription(context, action),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontFamily = NothingFonts.mono(),
                             )
                             BooleanRow(
-                                label = "Override: try anyway",
+                                label = stringResource(StringsR.string.cfg_override_try_anyway),
                                 checked = a.force,
                                 onChange = { action = a.copy(force = it) },
                             )
@@ -897,13 +913,13 @@ fun ActionConfigScreen(
                     is Action.TakeScreenshot -> {
                         Column(verticalArrangement = Arrangement.spacedBy(NothingSpacing.sm)) {
                             Text(
-                                text = actionDescription(action),
+                                text = localizedActionDescription(context, action),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontFamily = NothingFonts.mono(),
                             )
                             BooleanRow(
-                                label = "Override: try anyway",
+                                label = stringResource(StringsR.string.cfg_override_try_anyway),
                                 checked = a.force,
                                 onChange = { action = a.copy(force = it) },
                             )
@@ -912,7 +928,7 @@ fun ActionConfigScreen(
 
                     else -> {
                         Text(
-                            text = actionDescription(action),
+                            text = localizedActionDescription(context, action),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontFamily = NothingFonts.mono(),
@@ -922,7 +938,7 @@ fun ActionConfigScreen(
 
                 Spacer(modifier = Modifier.height(NothingSpacing.xxxl))
                 NothingPillButton(
-                    text = "Done",
+                    text = stringResource(StringsR.string.action_done),
                     onClick = {
                         val result = Json.encodeToString(action)
                         navController.previousBackStackEntry?.savedStateHandle?.set("action_result", result)

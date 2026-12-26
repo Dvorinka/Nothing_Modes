@@ -1,11 +1,15 @@
 package com.tdvorak.nothingmodes.widget
 
 import android.appwidget.AppWidgetManager
+import android.content.Context
 import android.content.Intent
+import com.tdvorak.nothingmodes.strings.AppLocales
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.ui.res.stringResource
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.lifecycle.lifecycleScope
 import com.tdvorak.nothingmodes.quicksettings.cycle.CycleSpecEditorScreen
@@ -18,6 +22,10 @@ import kotlinx.coroutines.launch
  */
 class CycleWidgetConfigActivity : ComponentActivity() {
     private var appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocales.wrapContext(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -37,7 +45,7 @@ class CycleWidgetConfigActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             CycleSpecEditorScreen(
-                title = "Cycle widget",
+                title = stringResource(StringsR.string.widget_cycle_title),
                 initial = CycleTilePrefs.load(this, CycleTilePrefs.widgetKey(appWidgetId)),
                 onSave = { spec ->
                     // A cleared spec leaves a tap-to-open-app widget — still

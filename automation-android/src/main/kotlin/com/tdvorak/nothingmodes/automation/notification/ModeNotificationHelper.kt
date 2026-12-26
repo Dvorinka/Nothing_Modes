@@ -12,6 +12,8 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.RemoteInput
 import com.tdvorak.nothingmodes.automation.R
+import com.tdvorak.nothingmodes.capabilities.localizedActionDescription
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import com.tdvorak.nothingmodes.automation.lifecycle.GeofenceGateReceiver
 import com.tdvorak.nothingmodes.automation.scheduler.AutomationAlarmReceiver
 import com.tdvorak.nothingmodes.data.prefs.NotificationPreferences
@@ -61,7 +63,7 @@ class ModeNotificationHelper(
                         result is ActionResult.NeedsUserAction ||
                         result is ActionResult.DeferredUntilUnlock
                 }
-                .map { (action, _) -> actionDescription(action) }
+                .map { (action, _) -> localizedActionDescription(context, action) }
         val skipped = results.count { it is ActionResult.Skipped }
         val failed = results.size - applied.size - skipped
         if (failed > 0) {
@@ -70,17 +72,18 @@ class ModeNotificationHelper(
         }
         val text =
             buildString {
-                append("just ran")
+                append(context.getString(StringsR.string.notif_just_ran))
                 if (applied.isNotEmpty()) {
-                    append(" — ")
+                    append(" - ")
                     append(applied.take(4).joinToString(" · "))
-                    if (applied.size > 4) append(" +${applied.size - 4} more")
+                    if (applied.size > 4) append(context.getString(StringsR.string.notif_more_n, applied.size - 4))
                 }
                 if (skipped > 0) {
-                    append(if (applied.isEmpty()) " — $skipped skipped" else ", $skipped skipped")
+                    append(if (applied.isEmpty()) " - " else ", ")
+                    append(context.getString(StringsR.string.notif_skipped_n, skipped))
                 }
             }
-        post(automation, "Mode ran", text)
+        post(automation, context.getString(StringsR.string.notif_title_mode_ran), text)
     }
 
     /** Call when a windowed mode ends. */
@@ -91,8 +94,13 @@ class ModeNotificationHelper(
         if (!canPost()) return
         if (!effectiveRules(automation).contains(NotifyRule.OnEnd)) return
 
-        val text = if (restoredSettingCount > 0) "mode ended — $restoredSettingCount settings restored" else "mode ended"
-        post(automation, "Mode ended", text)
+        val text =
+            if (restoredSettingCount > 0) {
+                context.getString(StringsR.string.notif_mode_ended_restored, restoredSettingCount)
+            } else {
+                context.getString(StringsR.string.notif_mode_ended)
+            }
+        post(automation, context.getString(StringsR.string.notif_title_mode_ended), text)
     }
 
     /**
@@ -105,10 +113,11 @@ class ModeNotificationHelper(
         trigger: Trigger.Geofence,
     ) {
         if (!canPost(GATE_CHANNEL_ID)) return
-        val side = if (trigger.gate == GateDirection.INSIDE) "inside" else "outside"
-        val text =
-            "End pending — waiting until you're $side the area. " +
-                "Auto-retry in ${trigger.snoozeMinutes} min."
+        val side =
+            context.getString(
+                if (trigger.gate == GateDirection.INSIDE) StringsR.string.notif_side_inside else StringsR.string.notif_side_outside,
+            )
+        val text = context.getString(StringsR.string.notif_gate_pending, side, trigger.snoozeMinutes)
 
         val launch =
             context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
@@ -139,7 +148,7 @@ class ModeNotificationHelper(
         // RemoteInput writes the reply into the intent — needs MUTABLE.
         val snoozeInput =
             RemoteInput.Builder(GeofenceGateReceiver.KEY_SNOOZE_MINUTES)
-                .setLabel("Snooze minutes")
+                .setLabel(context.getString(StringsR.string.notif_snooze_label))
                 .build()
         val snoozeIntent =
             PendingIntent.getBroadcast(
@@ -153,14 +162,14 @@ class ModeNotificationHelper(
             )
         val snoozeAction =
             NotificationCompat.Action
-                .Builder(null, "Snooze…", snoozeIntent)
+                .Builder(null, context.getString(StringsR.string.notif_action_snooze), snoozeIntent)
                 .addRemoteInput(snoozeInput)
                 .build()
 
         val notification =
             NotificationCompat
                 .Builder(context, GATE_CHANNEL_ID)
-                .setContentTitle("End pending · ${automation.name.ifBlank { "Untitled" }}")
+                .setContentTitle(context.getString(StringsR.string.notif_gate_title, automation.name.ifBlank { context.getString(StringsR.string.notif_untitled) }))
                 .setContentText(text)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(text))
                 .setSmallIcon(R.drawable.ic_notification)
@@ -171,7 +180,7 @@ class ModeNotificationHelper(
                 // or a real mode end dismiss it.
                 .setOngoing(true)
                 .setContentIntent(contentIntent)
-                .addAction(0, "End now", endIntent)
+                .addAction(0, context.getString(StringsR.string.notif_action_end_now), endIntent)
                 .addAction(snoozeAction)
                 .build()
 
@@ -192,7 +201,7 @@ class ModeNotificationHelper(
         if (keys.isEmpty() || !canPost(GATE_CHANNEL_ID)) return
         val targets = keys.sorted().map { restoreTarget(it) }
         val names = targets.joinToString(", ") { it.first }
-        val text = "Mode ended but $names did not switch back. Tap to change it."
+        val text = context.getString(StringsR.string.notif_restore_text, names)
         fun settingsIntent(
             action: String,
             index: Int,
@@ -206,7 +215,7 @@ class ModeNotificationHelper(
         val builder =
             NotificationCompat
                 .Builder(context, GATE_CHANNEL_ID)
-                .setContentTitle("Finish ending · ${automation.name.ifBlank { "Untitled" }}")
+                .setContentTitle(context.getString(StringsR.string.notif_restore_title, automation.name.ifBlank { context.getString(StringsR.string.notif_untitled) }))
                 .setContentText(text)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(text))
                 .setSmallIcon(R.drawable.ic_notification)
@@ -227,16 +236,16 @@ class ModeNotificationHelper(
     /** Human name and settings screen for a snapshotted setting key. */
     private fun restoreTarget(key: String): Pair<String, String> =
         when (key) {
-            "location_mode" -> "Location" to android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS
-            "bluetooth_enabled" -> "Bluetooth" to android.provider.Settings.ACTION_BLUETOOTH_SETTINGS
-            "wifi_enabled" -> "Wi-Fi" to android.provider.Settings.ACTION_WIFI_SETTINGS
-            "mobile_data_enabled" -> "Mobile data" to android.provider.Settings.ACTION_DATA_ROAMING_SETTINGS
-            "nfc_enabled" -> "NFC" to android.provider.Settings.ACTION_NFC_SETTINGS
-            "hotspot_enabled" -> "Hotspot" to "android.settings.TETHER_SETTINGS"
-            "airplane_mode_on" -> "Airplane mode" to android.provider.Settings.ACTION_AIRPLANE_MODE_SETTINGS
-            "dnd_mode" -> "Do Not Disturb" to "android.settings.ZEN_MODE_SETTINGS"
-            "auto_sync" -> "Auto-sync" to android.provider.Settings.ACTION_SYNC_SETTINGS
-            "data_saver" -> "Data Saver" to android.provider.Settings.ACTION_DATA_USAGE_SETTINGS
+            "location_mode" -> context.getString(StringsR.string.notif_restore_location) to android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS
+            "bluetooth_enabled" -> context.getString(StringsR.string.notif_restore_bluetooth) to android.provider.Settings.ACTION_BLUETOOTH_SETTINGS
+            "wifi_enabled" -> context.getString(StringsR.string.notif_restore_wifi) to android.provider.Settings.ACTION_WIFI_SETTINGS
+            "mobile_data_enabled" -> context.getString(StringsR.string.notif_restore_mobile_data) to android.provider.Settings.ACTION_DATA_ROAMING_SETTINGS
+            "nfc_enabled" -> context.getString(StringsR.string.notif_restore_nfc) to android.provider.Settings.ACTION_NFC_SETTINGS
+            "hotspot_enabled" -> context.getString(StringsR.string.notif_restore_hotspot) to "android.settings.TETHER_SETTINGS"
+            "airplane_mode_on" -> context.getString(StringsR.string.notif_restore_airplane) to android.provider.Settings.ACTION_AIRPLANE_MODE_SETTINGS
+            "dnd_mode" -> context.getString(StringsR.string.notif_restore_dnd) to "android.settings.ZEN_MODE_SETTINGS"
+            "auto_sync" -> context.getString(StringsR.string.notif_restore_auto_sync) to android.provider.Settings.ACTION_SYNC_SETTINGS
+            "data_saver" -> context.getString(StringsR.string.notif_restore_data_saver) to android.provider.Settings.ACTION_DATA_USAGE_SETTINGS
             else ->
                 key.replace('_', ' ').replaceFirstChar { it.uppercase() } to
                     android.provider.Settings.ACTION_SETTINGS
@@ -252,7 +261,7 @@ class ModeNotificationHelper(
      */
     fun postRunBlocked(automation: Automation) {
         if (!canPost()) return
-        val text = "Conditions aren't met right now — run it anyway?"
+        val text = context.getString(StringsR.string.notif_run_blocked_text)
 
         val launch =
             context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
@@ -286,7 +295,7 @@ class ModeNotificationHelper(
         val notification =
             NotificationCompat
                 .Builder(context, CHANNEL_ID)
-                .setContentTitle("Run blocked · ${automation.name.ifBlank { "Untitled" }}")
+                .setContentTitle(context.getString(StringsR.string.notif_run_blocked_title, automation.name.ifBlank { context.getString(StringsR.string.notif_untitled) }))
                 .setContentText(text)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(text))
                 .setSmallIcon(R.drawable.ic_notification)
@@ -295,7 +304,7 @@ class ModeNotificationHelper(
                 .setCategory(NotificationCompat.CATEGORY_STATUS)
                 .setAutoCancel(true)
                 .setContentIntent(contentIntent)
-                .addAction(0, "Run anyway", runIntent)
+                .addAction(0, context.getString(StringsR.string.notif_action_run_anyway), runIntent)
                 .build()
 
         notificationManager.notify(runNotificationId(automation.id), notification)
@@ -347,13 +356,13 @@ class ModeNotificationHelper(
         val pauseInput =
             RemoteInput
                 .Builder(com.tdvorak.nothingmodes.automation.lifecycle.ModeControlsReceiver.KEY_PAUSE_MINUTES)
-                .setLabel("minutes · blank = today")
+                .setLabel(context.getString(StringsR.string.notif_pause_input_label))
                 .build()
         val pauseAction =
             NotificationCompat.Action
                 .Builder(
                     0,
-                    "Pause runs",
+                    context.getString(StringsR.string.notif_action_pause_runs),
                     actionIntent(
                         com.tdvorak.nothingmodes.automation.lifecycle.ModeControlsReceiver.ACTION_PAUSE,
                         1,
@@ -366,7 +375,11 @@ class ModeNotificationHelper(
             NotificationCompat
                 .Builder(context, CONTROLS_CHANNEL_ID)
                 .setContentTitle(
-                    if (ongoing) "Active · ${automation.name.ifBlank { "Untitled" }}" else "Quick controls · ${automation.name.ifBlank { "Untitled" }}",
+                    if (ongoing) {
+                        context.getString(StringsR.string.notif_title_active, automation.name.ifBlank { context.getString(StringsR.string.notif_untitled) })
+                    } else {
+                        context.getString(StringsR.string.notif_title_quick_controls, automation.name.ifBlank { context.getString(StringsR.string.notif_untitled) })
+                    },
                 )
                 .setSmallIcon(R.drawable.ic_notification)
                 .setLargeIcon(appIcon())
@@ -376,7 +389,7 @@ class ModeNotificationHelper(
                 .addAction(pauseAction)
                 .addAction(
                     0,
-                    "Stop",
+                    context.getString(StringsR.string.cfg_policy_stop),
                     actionIntent(
                         com.tdvorak.nothingmodes.automation.lifecycle.ModeControlsReceiver.ACTION_STOP,
                         2,
@@ -386,13 +399,13 @@ class ModeNotificationHelper(
         if (ongoing) {
             // Chronometer counts up from activation — "how long has this been on".
             builder
-                .setContentText("Tap for details, or control it right here")
+                .setContentText(context.getString(StringsR.string.notif_controls_active_text))
                 .setOngoing(true)
                 .setWhen(System.currentTimeMillis())
                 .setUsesChronometer(true)
                 .addAction(
                     0,
-                    "End now",
+                    context.getString(StringsR.string.notif_action_end_now),
                     actionIntent(
                         com.tdvorak.nothingmodes.automation.lifecycle.ModeControlsReceiver.ACTION_END_NOW,
                         0,
@@ -400,7 +413,7 @@ class ModeNotificationHelper(
                 )
         } else {
             builder
-                .setContentText("Pause future runs or stop this automation from here")
+                .setContentText(context.getString(StringsR.string.notif_controls_other_text))
                 .setAutoCancel(true)
         }
 
@@ -427,7 +440,7 @@ class ModeNotificationHelper(
         val now = java.time.ZonedDateTime.now()
         val timeText =
             java.time.format.DateTimeFormatter.ofPattern("HH:mm").format(time) +
-                if (time.toLocalDate() != now.toLocalDate()) " tomorrow" else ""
+                if (time.toLocalDate() != now.toLocalDate()) context.getString(StringsR.string.notif_tomorrow) else ""
 
         val launch =
             context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
@@ -467,8 +480,8 @@ class ModeNotificationHelper(
         val notification =
             NotificationCompat
                 .Builder(context, CONTROLS_CHANNEL_ID)
-                .setContentTitle("Paused · ${automation.name.ifBlank { "Untitled" }}")
-                .setContentText("${formatRemaining(remaining)} left · automatic runs resume at $timeText")
+                .setContentTitle(context.getString(StringsR.string.notif_title_paused, automation.name.ifBlank { context.getString(StringsR.string.notif_untitled) }))
+                .setContentText(context.getString(StringsR.string.notif_paused_text, formatRemaining(remaining), timeText))
                 .setSmallIcon(R.drawable.ic_notification)
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .setCategory(NotificationCompat.CATEGORY_STATUS)
@@ -479,9 +492,9 @@ class ModeNotificationHelper(
                 .setChronometerCountDown(true)
                 .setTimeoutAfter(remaining)
                 .setContentIntent(contentIntent)
-                .addAction(0, "+5 min", extendIntent)
-                .addAction(0, "-5 min", reduceIntent)
-                .addAction(0, "Resume", resumeIntent)
+                .addAction(0, context.getString(StringsR.string.notif_action_plus5), extendIntent)
+                .addAction(0, context.getString(StringsR.string.notif_action_minus5), reduceIntent)
+                .addAction(0, context.getString(StringsR.string.notif_action_resume), resumeIntent)
                 .build()
 
         notificationManager.notify(pausedNotificationId(automation.id), notification)
@@ -501,8 +514,8 @@ class ModeNotificationHelper(
         if (!hasBefore) return
 
         val summary = actionSummary(automation)
-        val text = "fires in $minutes min$summary"
-        post(automation, "Mode fires soon", text)
+        val text = context.getString(StringsR.string.notif_before_text, minutes, summary)
+        post(automation, context.getString(StringsR.string.notif_title_fires_soon), text)
     }
 
     /** High-priority heads-up naming the concrete reason(s) an action failed. */
@@ -518,13 +531,13 @@ class ModeNotificationHelper(
 
         val detail =
             if (reasons.isEmpty()) {
-                "Action failed"
+                context.getString(StringsR.string.notif_action_failed)
             } else {
                 reasons.take(2).joinToString(" · ") +
-                    if (reasons.size > 2) " · +${reasons.size - 2} more" else ""
+                    if (reasons.size > 2) " · " + context.getString(StringsR.string.notif_more_n, reasons.size - 2) else ""
             }
 
-        val text = "$detail — tap to open the mode"
+        val text = context.getString(StringsR.string.notif_failure_text, detail)
         val launch =
             context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
                 addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -543,7 +556,7 @@ class ModeNotificationHelper(
         val notification =
             NotificationCompat
                 .Builder(context, CHANNEL_ID)
-                .setContentTitle("Couldn't run · ${automation.name.ifBlank { "Untitled" }}")
+                .setContentTitle(context.getString(StringsR.string.notif_title_couldnt_run, automation.name.ifBlank { context.getString(StringsR.string.notif_untitled) }))
                 .setContentText(text)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setLargeIcon(appIcon())
@@ -558,7 +571,11 @@ class ModeNotificationHelper(
 
     private fun actionSummary(automation: Automation): String {
         val count = automation.actions.size
-        return if (count == 0) "" else " — $count action${if (count > 1) "s" else ""}"
+        return if (count == 0) {
+            ""
+        } else {
+            " - " + context.resources.getQuantityString(StringsR.plurals.notif_action_count, count, count)
+        }
     }
 
     private fun post(
@@ -566,7 +583,7 @@ class ModeNotificationHelper(
         titlePrefix: String,
         text: String,
     ) {
-        val title = "$titlePrefix · ${automation.name.ifBlank { "Untitled" }}"
+        val title = context.getString(StringsR.string.notif_title_join, titlePrefix, automation.name.ifBlank { context.getString(StringsR.string.notif_untitled) })
         val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
         val contentIntent =
             if (launch != null) {
@@ -628,9 +645,9 @@ class ModeNotificationHelper(
         val minutes = (totalSeconds % 3_600L) / 60L
         val seconds = totalSeconds % 60L
         return when {
-            hours > 0 -> "${hours}h ${minutes}m"
-            minutes > 0 -> "${minutes}m ${seconds}s"
-            else -> "${seconds}s"
+            hours > 0 -> context.getString(StringsR.string.notif_time_hm, hours, minutes)
+            minutes > 0 -> context.getString(StringsR.string.notif_time_ms, minutes, seconds)
+            else -> context.getString(StringsR.string.notif_time_s, seconds)
         }
     }
 
@@ -683,21 +700,21 @@ class ModeNotificationHelper(
             val channel =
                 NotificationChannel(
                     CHANNEL_ID,
-                    "Mode notifications",
+                    context.getString(StringsR.string.notif_channel_modes),
                     NotificationManager.IMPORTANCE_DEFAULT,
-                ).apply { description = "Heads-ups for your modes" }
+                ).apply { description = context.getString(StringsR.string.notif_channel_modes_desc) }
             val gateChannel =
                 NotificationChannel(
                     GATE_CHANNEL_ID,
-                    "Pending mode ends",
+                    context.getString(StringsR.string.notif_channel_gate),
                     NotificationManager.IMPORTANCE_HIGH,
-                ).apply { description = "Mode ends waiting on your position or a tap to finish" }
+                ).apply { description = context.getString(StringsR.string.notif_channel_gate_desc) }
             val controlsChannel =
                 NotificationChannel(
                     CONTROLS_CHANNEL_ID,
-                    "Mode controls",
+                    context.getString(StringsR.string.notif_channel_controls),
                     NotificationManager.IMPORTANCE_LOW,
-                ).apply { description = "Pause, end or stop active modes from the shade" }
+                ).apply { description = context.getString(StringsR.string.notif_channel_controls_desc) }
             notificationManager.createNotificationChannel(channel)
             notificationManager.createNotificationChannel(gateChannel)
             notificationManager.createNotificationChannel(controlsChannel)

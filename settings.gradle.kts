@@ -17,6 +17,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "NothingModes"
 include("engine-core")
+include("strings")
 include("core-shizuku")
 include("device-tools")
 include("capabilities")
