@@ -1,4 +1,5 @@
 package com.tdvorak.nothingmodes.ui.screens
+import com.tdvorak.nothingmodes.strings.AppLinks
 
 import com.tdvorak.nothingmodes.ui.theme.SpaceGrotesk
 import android.Manifest
@@ -1022,14 +1023,14 @@ fun SettingsScreen(
                                     onClick = {
                                         runCatching {
                                             context.startActivity(
-                                                Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=moe.shizuku.privileged.api"))
+                                                Intent(Intent.ACTION_VIEW, Uri.parse(AppLinks.marketUri(AppLinks.SHIZUKU_PACKAGE)))
                                                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                                             )
                                         }.onFailure {
                                             context.startActivity(
                                                 Intent(
                                                     Intent.ACTION_VIEW,
-                                                    Uri.parse("https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api"),
+                                                    Uri.parse(AppLinks.playStoreUrl(AppLinks.SHIZUKU_PACKAGE)),
                                                 ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                                             )
                                         }
@@ -1043,7 +1044,7 @@ fun SettingsScreen(
                                     text = stringResource(StringsR.string.settings_shizuku_download_apk),
                                     onClick = {
                                         context.startActivity(
-                                            Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/RikkaApps/Shizuku/releases"))
+                                            Intent(Intent.ACTION_VIEW, Uri.parse(AppLinks.SHIZUKU_RELEASES_URL))
                                                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                                         )
                                     },
@@ -1383,7 +1384,7 @@ fun SettingsScreen(
                             subtitle = stringResource(StringsR.string.settings_github_repo_sub),
                             onClick = {
                                 context.startActivity(
-                                    Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Dvorinka/Nothing_Modes")).apply {
+                                    Intent(Intent.ACTION_VIEW, Uri.parse(AppLinks.GITHUB_REPO_URL)).apply {
                                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                     },
                                 )
@@ -1410,7 +1411,7 @@ fun SettingsScreen(
                                 context.startActivity(
                                     Intent(
                                         Intent.ACTION_VIEW,
-                                        Uri.parse("https://github.com/Dvorinka/Nothing_Modes/blob/main/LICENSE"),
+                                        Uri.parse(AppLinks.GITHUB_LICENSE_URL),
                                     ).apply {
                                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                     },
@@ -1794,7 +1795,7 @@ private fun openMonitorChannelSettings(context: android.content.Context) {
 private fun openShizuku(context: android.content.Context) {
     val intent =
         context.packageManager
-            .getLaunchIntentForPackage("moe.shizuku.privileged.api")
+            .getLaunchIntentForPackage(AppLinks.SHIZUKU_PACKAGE)
             ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     if (intent != null) {
         context.startActivity(intent)
@@ -1802,7 +1803,7 @@ private fun openShizuku(context: android.content.Context) {
         // Manager missing or hidden: send the user to its store listing instead.
         runCatching {
             context.startActivity(
-                Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=moe.shizuku.privileged.api"))
+                Intent(Intent.ACTION_VIEW, Uri.parse(AppLinks.marketUri(AppLinks.SHIZUKU_PACKAGE)))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )
         }

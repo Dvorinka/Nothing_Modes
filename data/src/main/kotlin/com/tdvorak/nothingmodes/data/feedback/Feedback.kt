@@ -1,5 +1,7 @@
 package com.tdvorak.nothingmodes.data.feedback
 
+import com.tdvorak.nothingmodes.strings.AppLinks
+
 import android.content.Context
 import android.os.Build
 import android.util.Log
@@ -24,7 +26,7 @@ object Feedback {
     private const val MAX_CONTACT = 200
 
     /** Ingest endpoint. Same for all builds; override only for tests. */
-    var endpoint: String = "https://nothing-modes-infos-team.tdvorak.dev/api/feedback"
+    var endpoint: String = AppLinks.FEEDBACK_ENDPOINT
 
     /**
      * @param category one of "bug" | "idea" | "other" (server clamps unknowns)

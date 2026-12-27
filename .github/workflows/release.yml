@@ -15,6 +15,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Verify release version
+        run: |
+          VERSION=${GITHUB_REF_NAME#v}
+          PROP_VERSION=$(grep -E '^VERSION_NAME=' version.properties | cut -d= -f2 | tr -d ' ')
+          if [ "$VERSION" != "$PROP_VERSION" ]; then
+            echo "Tag v$VERSION does not match version.properties ($PROP_VERSION)" >&2
+            exit 1
+          fi
+
       - name: Set up JDK 17
         uses: actions/setup-java@v5
         with:
@@ -92,7 +101,7 @@ jobs:
           # Secrets must go through env:, not inline expression syntax - quoted JSON breaks interpolation.
           printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" > /tmp/play-account.json
           /tmp/gplay auth login --service-account /tmp/play-account.json
-          VC=$(grep -E '^\s+versionCode\s*=' app/build.gradle.kts | sed 's/.*=\s*//' | tr -d ' ')
+          VC=$(grep -E '^VERSION_CODE=' version.properties | cut -d= -f2 | tr -d ' ')
           # Deobfuscation files must upload in the SAME edit as the bundle, before
           # commit - `gplay release` commits its own edit internally and Play then
           # rejects late mapping uploads, so drive the edit sequence manually.

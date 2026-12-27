@@ -1,5 +1,7 @@
 package com.tdvorak.nothingmodes.data.community
 
+import com.tdvorak.nothingmodes.strings.AppLinks
+
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -25,7 +27,7 @@ import java.net.URLEncoder
  * in the response so the UI can show why a submission was rejected.
  */
 object CommunityApi {
-    private const val BASE = "https://nothing-modes-infos-team.tdvorak.dev"
+    private const val BASE = AppLinks.COMMUNITY_BASE
 
     private val json = Json { ignoreUnknownKeys = true }
 

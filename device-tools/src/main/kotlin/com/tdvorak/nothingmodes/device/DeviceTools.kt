@@ -530,15 +530,15 @@ class DeviceTools(
     private fun ByteArray.startsWith(prefix: ByteArray): Boolean = size >= prefix.size && prefix.indices.all { this[it] == prefix[it] }
 
     private companion object {
-        const val SVC = "/system/bin/svc"
-        const val CMD = "/system/bin/cmd"
-        const val SETTINGS = "/system/bin/settings"
-        const val AM = "/system/bin/am"
-        const val INPUT = "/system/bin/input"
-        const val SCREENCAP = "/system/bin/screencap"
-        const val UIAUTOMATOR = "/system/bin/uiautomator"
-        const val CAT = "/system/bin/cat"
-        const val RM = "/system/bin/rm"
+        const val SVC = SystemBinaries.SVC
+        const val CMD = SystemBinaries.CMD
+        const val SETTINGS = SystemBinaries.SETTINGS
+        const val AM = SystemBinaries.AM
+        const val INPUT = SystemBinaries.INPUT
+        const val SCREENCAP = SystemBinaries.SCREENCAP
+        const val UIAUTOMATOR = SystemBinaries.UIAUTOMATOR
+        const val CAT = SystemBinaries.CAT
+        const val RM = SystemBinaries.RM
         const val REMOTE_TEMP_PREFIX = "/data/local/tmp/argus-ui-"
         const val MAX_TEXT_CHARS = 4_000
         const val MAX_URL_CHARS = 8_192

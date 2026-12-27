@@ -27,6 +27,7 @@ kotlin {
 
 dependencies {
     implementation(project(":engine-core"))
+    implementation(project(":strings"))
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)

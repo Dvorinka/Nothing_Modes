@@ -6,7 +6,7 @@ as the source of truth when repairing or redeploying the admin surface.
 
 Hostnames:
 
-- `https://nothing-modes.vercel.app` - primary operator/deployment hostname.
+- `https://nothing-modes-infos-team.tdvorak.dev` - primary operator/deployment hostname.
 - `https://nothing-modes-infos-team.tdvorak.dev` - public branded entry point. Do not
   treat the Vercel deployment as stale while this branded entry exists.
 
@@ -27,9 +27,9 @@ for one hour so crash loops do not spam the recipient.
 Post-deploy smoke checks:
 
 ```sh
-curl -i https://nothing-modes.vercel.app/api/feedback   # expect 401 without a token, not 500
-curl -i https://nothing-modes.vercel.app/api/crashes    # expect 401 without a token, not 500
+curl -i https://nothing-modes-infos-team.tdvorak.dev/api/feedback   # expect 401 without a token, not 500
+curl -i https://nothing-modes-infos-team.tdvorak.dev/api/crashes    # expect 401 without a token, not 500
 ```
 
-Then sign in at `https://nothing-modes.vercel.app/admin` and verify the Crash reports,
+Then sign in at `https://nothing-modes-infos-team.tdvorak.dev/admin` and verify the Crash reports,
 Submissions, and Feedback tabs load live Neon rows.

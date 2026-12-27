@@ -93,6 +93,7 @@ import com.tdvorak.nothingmodes.nothing.GlyphResult
 import com.tdvorak.nothingmodes.nothing.GlyphToyState
 import com.tdvorak.nothingmodes.nothing.GlyphToysBridge
 import com.tdvorak.nothingmodes.nothing.NothingDeviceDetector
+import com.tdvorak.nothingmodes.nothing.NothingDeviceCatalog
 import com.tdvorak.nothingmodes.nothing.NothingDeviceIds
 import com.tdvorak.nothingmodes.nothing.NothingGlyphProvider
 import com.tdvorak.nothingmodes.ui.theme.NothingBadgeTone
@@ -139,14 +140,7 @@ private data class StripeModelOption(
 )
 
 private val STRIPE_MODELS =
-    listOf(
-        StripeModelOption(NothingDeviceIds.PHONE_1, "Phone (1)"),
-        StripeModelOption(NothingDeviceIds.PHONE_2, "Phone (2)"),
-        StripeModelOption(NothingDeviceIds.PHONE_2A, "Phone (2a)"),
-        StripeModelOption(NothingDeviceIds.PHONE_3A, "Phone (3a)"),
-        StripeModelOption(NothingDeviceIds.PHONE_4A, "Phone (4a)"),
-        StripeModelOption(NothingDeviceIds.PHONE_4B, "Phone (4b)"),
-    )
+    NothingDeviceCatalog.stripeModels.map { StripeModelOption(it.modelId, it.displayName) }
 
 @HiltViewModel
 class StudioHubViewModel
@@ -374,7 +368,7 @@ private fun StudioGlyphTab(
 
     var selectedModelId by rememberSaveable {
         mutableStateOf(
-            STRIPE_MODELS.firstOrNull { it.id == detectedModel }?.id ?: NothingDeviceIds.PHONE_2,
+            STRIPE_MODELS.firstOrNull { it.id == detectedModel }?.id ?: NothingDeviceCatalog.byModelId(NothingDeviceIds.PHONE_2)?.modelId ?: NothingDeviceIds.PHONE_2,
         )
     }
     val deviceChannels = remember(selectedModelId) { GlyphChannels.forDevice(selectedModelId) }

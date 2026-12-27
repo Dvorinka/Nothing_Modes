@@ -158,8 +158,8 @@ class StateReader(
     )
 
     internal companion object {
-        const val SETTINGS = "/system/bin/settings"
-        const val DUMPSYS = "/system/bin/dumpsys"
+        const val SETTINGS = SystemBinaries.SETTINGS
+        const val DUMPSYS = SystemBinaries.DUMPSYS
         private val COMPONENT =
             Regex(
                 "([A-Za-z][A-Za-z0-9_]*(?:\\.[A-Za-z][A-Za-z0-9_]*)+)/[A-Za-z0-9_.$]+",

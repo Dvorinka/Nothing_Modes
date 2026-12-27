@@ -79,11 +79,8 @@ class NothingGlyphMatrixProvider(
                     override fun onServiceConnected(componentName: android.content.ComponentName) {
                         connected = true
                         val device =
-                            when (detector.detectGlyphHardware()) {
-                                GlyphHardware.MATRIX_25 -> Glyph.DEVICE_23112
-                                GlyphHardware.MATRIX_13 -> Glyph.DEVICE_25111p
-                                else -> return
-                            }
+                            NothingDeviceCatalog.matrixSdkDeviceId(detector.detectGlyphHardware())
+                                ?: return
                         try {
                             manager?.register(device)
                         } catch (e: Exception) {

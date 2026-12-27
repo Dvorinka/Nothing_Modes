@@ -1,4 +1,5 @@
 package com.tdvorak.nothingmodes.nav
+import com.tdvorak.nothingmodes.strings.AppLinks
 
 import com.tdvorak.nothingmodes.strings.R as StringsR
 import androidx.compose.ui.res.stringResource
@@ -557,14 +558,14 @@ fun NothingModesNavHost(navController: NavHostController = rememberNavController
         }
         composable(Routes.GLYPH_MUSEUM) {
             IntegratedBrowserScreen(
-                startUrl = "https://app.glyphmuseum.com",
+                startUrl = AppLinks.GLYPH_MUSEUM_WEB,
                 title = stringResource(StringsR.string.glyph_prev_museum),
                 onBack = { navController.popBackStackOr(Routes.AUTOMATION_LIST) },
             )
         }
         composable(Routes.COMMUNITY_LIBRARY) {
             IntegratedBrowserScreen(
-                startUrl = "https://nothing-modes-infos-team.tdvorak.dev/library",
+                startUrl = AppLinks.COMMUNITY_LIBRARY_URL,
                 title = stringResource(StringsR.string.glyph_prev_feature_lib),
                 onBack = { navController.popBackStackOr(Routes.AUTOMATION_LIST) },
             )

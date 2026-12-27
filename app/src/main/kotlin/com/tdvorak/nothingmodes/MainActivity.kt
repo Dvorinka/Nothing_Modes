@@ -1,4 +1,5 @@
 package com.tdvorak.nothingmodes
+import com.tdvorak.nothingmodes.strings.AppLinks
 
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -205,7 +206,7 @@ class MainActivity : ComponentActivity() {
         val uri: Uri? = if (intent?.action == Intent.ACTION_VIEW) intent.data else null
         uri ?: return
 
-        if (uri.scheme == "nothingmodes" && uri.host == "import") {
+        if (uri.scheme == AppLinks.IMPORT_SCHEME && uri.host == AppLinks.IMPORT_HOST) {
             val type = uri.getQueryParameter("type") ?: "template"
             val id = uri.getQueryParameter("id") ?: return
             importCommunityItem(type, id)

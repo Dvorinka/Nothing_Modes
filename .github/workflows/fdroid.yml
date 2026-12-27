@@ -101,7 +101,7 @@ jobs:
           fi
           VERSION_CODE="${{ inputs.version_code }}"
           if [ -z "$VERSION_CODE" ]; then
-            VERSION_CODE=$(grep -E '^\s+versionCode\s*=' app/build.gradle.kts | sed 's/.*=\s*//' | tr -d ' ')
+            VERSION_CODE=$(grep -E '^VERSION_CODE=' version.properties | cut -d= -f2 | tr -d ' ')
           fi
           PATH="/tmp/fdroid-venv/bin:$PATH" ./landing/fdroid/scripts/fdroid-release.sh "$VERSION" "$VERSION_CODE"
 

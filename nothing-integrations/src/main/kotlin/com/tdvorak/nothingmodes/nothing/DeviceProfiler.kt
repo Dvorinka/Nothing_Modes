@@ -1,4 +1,5 @@
 package com.tdvorak.nothingmodes.nothing
+import com.tdvorak.nothingmodes.strings.AppLinks
 
 import android.content.Context
 import android.content.pm.PackageManager
@@ -90,6 +91,6 @@ class DeviceProfiler(
         }.getOrNull()
 
     companion object {
-        private const val SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
+        private const val SHIZUKU_PACKAGE = AppLinks.SHIZUKU_PACKAGE
     }
 }

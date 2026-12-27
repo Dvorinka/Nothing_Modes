@@ -1,4 +1,5 @@
 package com.tdvorak.nothingmodes.ui.screens
+import com.tdvorak.nothingmodes.strings.AppLinks
 
 import android.Manifest
 import android.content.Intent
@@ -303,19 +304,19 @@ fun OnboardingScreen(
                                     ShizukuGatewayStatus.UNSUPPORTED,
                                     -> {
                                         val market =
-                                            Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=moe.shizuku.privileged.api"))
+                                            Intent(Intent.ACTION_VIEW, Uri.parse(AppLinks.marketUri(AppLinks.SHIZUKU_PACKAGE)))
                                         runCatching { context.startActivity(market) }.onFailure {
                                             context.startActivity(
                                                 Intent(
                                                     Intent.ACTION_VIEW,
-                                                    Uri.parse("https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api"),
+                                                    Uri.parse(AppLinks.playStoreUrl(AppLinks.SHIZUKU_PACKAGE)),
                                                 ),
                                             )
                                         }
                                     }
                                     ShizukuGatewayStatus.INSTALLED_NOT_RUNNING ->
                                         context.packageManager
-                                            .getLaunchIntentForPackage("moe.shizuku.privileged.api")
+                                            .getLaunchIntentForPackage(AppLinks.SHIZUKU_PACKAGE)
                                             ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                             ?.let(context::startActivity)
                                     else -> viewModel.requestShizukuPermission()

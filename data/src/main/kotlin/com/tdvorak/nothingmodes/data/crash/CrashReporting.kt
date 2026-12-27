@@ -1,5 +1,7 @@
 package com.tdvorak.nothingmodes.data.crash
 
+import com.tdvorak.nothingmodes.strings.AppLinks
+
 import android.content.Context
 import android.os.Build
 import android.util.Log
@@ -43,15 +45,14 @@ object CrashReporting {
     private const val MAX_QUEUED_REPORTS = 10
 
     /** Ingest endpoint. Same for all builds; override only for tests. */
-    var endpoint: String = "https://nothing-modes-infos-team.tdvorak.dev/api/crash"
+    var endpoint: String = AppLinks.CRASH_ENDPOINT
 
     /**
      * Self-hosted Rustrak project DSN. A DSN is a public ingest address, not a
      * secret — it ships in the APK by design. Reporting is still gated by the
      * same opt-in flag as [endpoint].
      */
-    private const val SENTRY_DSN =
-        "https://d5bd67a36a4944e39a58199b6c7046de@rustrak.tdvorak.dev/5"
+    private val sentryDsn = AppLinks.RUSTRAK_DSN
 
     private val _enabled = MutableStateFlow(false)
     val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
@@ -153,7 +154,7 @@ object CrashReporting {
                 .getOrNull()
                 .orEmpty()
         SentryAndroid.init(ctx) { options ->
-            options.dsn = SENTRY_DSN
+            options.dsn = sentryDsn
             options.release = "nothing-modes@$versionName"
             options.environment = if (FeatureFlags.distribution == "play") "production" else FeatureFlags.distribution
             options.isEnableUncaughtExceptionHandler = false

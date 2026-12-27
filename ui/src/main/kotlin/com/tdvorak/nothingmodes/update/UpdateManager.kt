@@ -1,5 +1,7 @@
 package com.tdvorak.nothingmodes.update
 
+import com.tdvorak.nothingmodes.capabilities.SdkCompat
+import com.tdvorak.nothingmodes.strings.AppLinks
 import com.tdvorak.nothingmodes.strings.R as StringsR
 import android.app.ActivityManager
 import android.app.DownloadManager
@@ -57,8 +59,8 @@ class UpdateManager
         }
 
         /** GitHub repository used for release checks. */
-        private val repoOwner = "Dvorinka"
-        private val repoName = "Nothing_Modes"
+        private val repoOwner = AppLinks.GITHUB_OWNER
+        private val repoName = AppLinks.GITHUB_REPO
 
         /** Fetch the latest GitHub release and return update info if it is newer than the current version. */
         suspend fun checkForUpdate(): UpdateInfo? =
@@ -197,17 +199,12 @@ class UpdateManager
         }
 
         /** Whether the app can request package installs. */
-        fun canInstallPackages(): Boolean =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.packageManager.canRequestPackageInstalls()
-            } else {
-                true
-            }
+        fun canInstallPackages(): Boolean = SdkCompat.canInstallUnknownApps(context)
 
         private suspend fun fetchLatestRelease(): GitHubRelease? =
             withContext(Dispatchers.IO) {
                 try {
-                    val url = URL("https://api.github.com/repos/$repoOwner/$repoName/releases/latest")
+                    val url = URL(AppLinks.GITHUB_RELEASES_API)
                     val connection = url.openConnection() as HttpURLConnection
                     connection.apply {
                         requestMethod = "GET"
