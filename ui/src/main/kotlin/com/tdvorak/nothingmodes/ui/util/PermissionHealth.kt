@@ -6,6 +6,8 @@ import android.content.Intent
 import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings
+import com.tdvorak.nothingmodes.capabilities.CapabilityCatalog
+import com.tdvorak.nothingmodes.capabilities.CapabilityFix
 import com.tdvorak.nothingmodes.capabilities.DeviceCapabilities
 import com.tdvorak.nothingmodes.capabilities.controllers.UltraDimController
 import com.tdvorak.nothingmodes.engine.model.Automation
@@ -35,48 +37,6 @@ data class PermissionHealth(
 val PermissionHealth.isFailing: Boolean
     get() = !granted && !degradedOnly && affectedModes.isNotEmpty()
 
-private val WRITE_SETTINGS_IDS =
-    setOf(
-        CapabilityIds.ACTION_SET_BRIGHTNESS,
-        CapabilityIds.ACTION_SET_AUTO_BRIGHTNESS,
-        CapabilityIds.ACTION_SET_SCREEN_TIMEOUT,
-        CapabilityIds.ACTION_SET_AUTO_ROTATE,
-        CapabilityIds.ACTION_SET_REFRESH_RATE,
-        CapabilityIds.ACTION_SET_SCREEN_ROTATION,
-        CapabilityIds.ACTION_SET_AOD,
-        CapabilityIds.ACTION_SET_FONT_SCALE,
-    )
-
-private val NOTIFICATION_LISTENER_IDS =
-    setOf(
-        CapabilityIds.TRIGGER_NOTIFICATION,
-        CapabilityIds.TRIGGER_MEDIA_PLAYBACK,
-        CapabilityIds.TRIGGER_MEDIA_TRACK,
-        CapabilityIds.ACTION_CLEAR_NOTIFICATIONS,
-    )
-
-private val PRECISE_LOCATION_IDS =
-    setOf(
-        CapabilityIds.TRIGGER_GEOFENCE,
-        CapabilityIds.STATE_LOCATION,
-    )
-
-private val BACKGROUND_LOCATION_IDS =
-    setOf(
-        CapabilityIds.TRIGGER_GEOFENCE_BACKGROUND,
-    )
-
-private val APPROXIMATE_LOCATION_IDS =
-    setOf(
-        CapabilityIds.TRIGGER_SOLAR_LOCATION,
-    )
-
-private val USAGE_ACCESS_IDS =
-    setOf(
-        CapabilityIds.TRIGGER_APP_OPENED,
-        CapabilityIds.STATE_FOREGROUND_APP,
-    )
-
 /** Builds the full health list. [automations] may include disabled modes —
  *  only enabled ones count as affected. */
 fun permissionHealth(
@@ -85,26 +45,26 @@ fun permissionHealth(
     automations: List<Automation>,
 ): List<PermissionHealth> {
     val enabled = automations.filter { it.enabled }
-    val requiredByMode =
-        enabled.associateWith {
-            CapabilityRequirements.derive(it.trigger, it.actions, it.conditions, it.endActions)
+    val fixesByMode =
+        enabled.map { mode ->
+            val ids = CapabilityRequirements.derive(mode.trigger, mode.actions, mode.conditions, mode.endActions, mode.endTrigger)
+            mode to ids.mapNotNullTo(mutableSetOf()) { id ->
+                // Cleanup accepts either access. Usage access already covers this mode.
+                if (id == CapabilityIds.ACTION_PERIODIC_CLEANUP && caps.hasUsageAccess) null
+                else CapabilityCatalog.ruleFor(id)?.fix
+            }
         }
 
-    // Battery optimization and the monitoring notification improve background
-    // reliability but do not stop the automation engine itself. Explicit Show
-    // notification actions still hard-require POST_NOTIFICATIONS.
-    val backgroundAffectedModes =
-        enabled
-            .filterNot { it.trigger is Trigger.Manual && CapabilityIds.ACTION_SHOW_NOTIFICATION !in requiredByMode[it].orEmpty() }
-            .map { it.name }
-    val notificationActionModes =
-        enabled
-            .filter { CapabilityIds.ACTION_SHOW_NOTIFICATION in requiredByMode[it].orEmpty() }
-            .map { it.name }
-    val notificationAffectedModes = notificationActionModes.ifEmpty { backgroundAffectedModes }
+    fun affectedBy(fix: CapabilityFix): List<String> =
+        fixesByMode.mapNotNull { (mode, fixes) -> mode.name.takeIf { fix in fixes } }
 
-    fun affectedBy(ids: Set<String>): List<String> =
-        requiredByMode.filter { (_, required) -> required.any { it in ids } }.keys.map { it.name }
+    // Explicit notification actions require the grant even for manually started modes.
+    val backgroundAffectedModes =
+        fixesByMode.mapNotNull { (mode, fixes) ->
+            mode.name.takeIf { mode.trigger !is Trigger.Manual || CapabilityFix.POST_NOTIFICATIONS in fixes }
+        }
+    val notificationActionModes = affectedBy(CapabilityFix.POST_NOTIFICATIONS)
+    val notificationAffectedModes = notificationActionModes.ifEmpty { backgroundAffectedModes }
 
     fun appIntent(action: String): Intent =
         Intent(action).apply {
@@ -112,9 +72,9 @@ fun permissionHealth(
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
 
-    val preciseLocationModes = affectedBy(PRECISE_LOCATION_IDS)
-    val backgroundLocationModes = affectedBy(BACKGROUND_LOCATION_IDS)
-    val approximateLocationModes = affectedBy(APPROXIMATE_LOCATION_IDS)
+    val preciseLocationModes = affectedBy(CapabilityFix.PRECISE_LOCATION)
+    val backgroundLocationModes = affectedBy(CapabilityFix.BACKGROUND_LOCATION)
+    val approximateLocationModes = affectedBy(CapabilityFix.COARSE_LOCATION)
     val locationAffectedModes = (preciseLocationModes + approximateLocationModes).distinct()
     val locationGranted =
         if (preciseLocationModes.isNotEmpty()) {
@@ -143,7 +103,7 @@ fun permissionHealth(
                 label = context.getString(StringsR.string.perm_health_write_settings),
                 detail = context.getString(StringsR.string.perm_health_write_settings_detail),
                 granted = caps.hasWriteSettings,
-                affectedModes = affectedBy(WRITE_SETTINGS_IDS),
+                affectedModes = affectedBy(CapabilityFix.WRITE_SETTINGS),
                 fixLabel = context.getString(StringsR.string.perm_health_write_settings_fix),
                 fix = { ctx ->
                     openSystemSettings(ctx, appIntent(Settings.ACTION_MANAGE_WRITE_SETTINGS))
@@ -153,7 +113,7 @@ fun permissionHealth(
                 label = context.getString(StringsR.string.perm_health_dnd),
                 detail = context.getString(StringsR.string.perm_health_dnd_detail),
                 granted = caps.hasNotificationPolicyAccess,
-                affectedModes = affectedBy(setOf(CapabilityIds.ACTION_SET_DND)),
+                affectedModes = affectedBy(CapabilityFix.DND),
                 fixLabel = context.getString(StringsR.string.perm_health_dnd_fix),
                 fix = { ctx ->
                     openSystemSettings(ctx, Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
@@ -202,7 +162,7 @@ fun permissionHealth(
                 label = context.getString(StringsR.string.perm_health_usage),
                 detail = context.getString(StringsR.string.perm_health_usage_detail),
                 granted = caps.hasUsageAccess,
-                affectedModes = affectedBy(USAGE_ACCESS_IDS),
+                affectedModes = affectedBy(CapabilityFix.USAGE_ACCESS),
                 fixLabel = context.getString(StringsR.string.perm_health_usage_fix),
                 fix = { ctx ->
                     openSystemSettings(ctx, Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
@@ -212,7 +172,7 @@ fun permissionHealth(
                 label = context.getString(StringsR.string.perm_health_overlay),
                 detail = context.getString(StringsR.string.perm_health_overlay_detail),
                 granted = caps.hasOverlayPermission || UltraDimController.accessibilityServiceEnabled(context),
-                affectedModes = affectedBy(setOf(CapabilityIds.ACTION_SET_ULTRA_DIM)),
+                affectedModes = affectedBy(CapabilityFix.OVERLAY),
                 fixLabel = context.getString(StringsR.string.perm_health_overlay_fix),
                 fix = { ctx ->
                     openSystemSettings(ctx, appIntent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))
@@ -222,7 +182,7 @@ fun permissionHealth(
                 label = context.getString(StringsR.string.perm_health_notif_listener),
                 detail = context.getString(StringsR.string.perm_health_notif_listener_detail),
                 granted = caps.hasNotificationListenerAccess,
-                affectedModes = affectedBy(NOTIFICATION_LISTENER_IDS),
+                affectedModes = affectedBy(CapabilityFix.NOTIFICATION_LISTENER),
                 fixLabel = context.getString(StringsR.string.perm_health_notif_listener_fix),
                 fix = { ctx ->
                     openSystemSettings(ctx, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
@@ -238,7 +198,7 @@ fun permissionHealth(
                 label = context.getString(StringsR.string.perm_health_a11y),
                 detail = context.getString(StringsR.string.perm_health_a11y_detail),
                 granted = UltraDimController.accessibilityServiceEnabled(context),
-                affectedModes = affectedBy(setOf(CapabilityIds.ACTION_SET_ULTRA_DIM)),
+                affectedModes = affectedBy(CapabilityFix.OVERLAY),
                 fixLabel = context.getString(StringsR.string.perm_health_a11y_fix),
                 fix = { ctx ->
                     openSystemSettings(ctx, UltraDimController.accessibilitySettingsIntent())

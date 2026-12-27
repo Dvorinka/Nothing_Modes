@@ -265,7 +265,7 @@ class ModeControlReceiver : BroadcastReceiver() {
         }
 
         val required = CapabilityRequirements.derive(automation.trigger, automation.actions, automation.conditions)
-        val capabilities = CapabilityDetector(context, ShizukuGateway(context)).detect()
+        val capabilities = ShizukuGateway(context).use { CapabilityDetector(context, it).detect() }
         val resolution = CapabilityResolver(capabilities).resolve(automation.id.value, required)
 
         val missing = resolution.missing.associateWith { resolution.missingReasons[it] ?: "missing" }

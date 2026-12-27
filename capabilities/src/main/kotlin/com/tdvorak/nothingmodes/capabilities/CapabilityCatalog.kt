@@ -50,10 +50,68 @@ data class ReasonMessage(
     val fallback: String,
 )
 
+/** Device restrictions are permanent. Permission fixes only apply on supported devices. */
+enum class DeviceRequirement(val supportedBy: (DeviceCapabilities) -> Boolean) {
+    WIFI({ it.hasWifi }),
+    BLUETOOTH({ it.hasBluetooth }),
+    FLASHLIGHT({ it.hasFlashlight }),
+    VIBRATOR({ it.hasVibrator }),
+    MOTION({ it.hasAccelerometer }),
+    NOTHING_OS({ it.isNothingDevice }),
+    GLYPH_STRIPE({ it.hasGlyphLightStripe }),
+    GLYPH_MATRIX({ it.hasGlyphMatrix }),
+    GLYPH({ it.hasGlyphLightStripe || it.hasGlyphMatrix }),
+}
+
+/** Declaration order is the display order for combined requirements. */
+enum class CapabilityBadge(val key: String) {
+    SHIZUKU("SHIZUKU"),
+    NOTIFICATIONS("NOTIFICATIONS"),
+    USAGE_ACCESS("USAGE ACCESS"),
+    PHONE("PHONE"),
+    LOCATION("LOCATION"),
+    CALENDAR("CALENDAR"),
+    GLYPH("GLYPH"),
+    SETUP("SETUP NEEDED"),
+}
+
+enum class CapabilityFix(val badge: CapabilityBadge = CapabilityBadge.SETUP) {
+    SHIZUKU(CapabilityBadge.SHIZUKU),
+    NOTIFICATION_LISTENER(CapabilityBadge.NOTIFICATIONS),
+    USAGE_ACCESS(CapabilityBadge.USAGE_ACCESS),
+    RECEIVE_SMS(CapabilityBadge.PHONE),
+    SEND_SMS(CapabilityBadge.PHONE),
+    PHONE_STATE(CapabilityBadge.PHONE),
+    CALL_LOG(CapabilityBadge.PHONE),
+    PRECISE_LOCATION(CapabilityBadge.LOCATION),
+    BACKGROUND_LOCATION(CapabilityBadge.LOCATION),
+    COARSE_LOCATION(CapabilityBadge.LOCATION),
+    CALENDAR(CapabilityBadge.CALENDAR),
+    WRITE_SETTINGS,
+    DEVICE_ADMIN,
+    DND,
+    OVERLAY,
+    POST_NOTIFICATIONS,
+    BLUETOOTH_CONNECT,
+    PHOTOS,
+}
+
 data class CapabilityRule(
     val requirement: CapabilityRequirement,
-    val reason: CapabilityReason? = null,
-)
+    val reason: CapabilityReason?,
+    val device: DeviceRequirement?,
+    val fix: CapabilityFix?,
+) {
+    val badge: CapabilityBadge?
+        get() = when (device) {
+            DeviceRequirement.GLYPH, DeviceRequirement.GLYPH_STRIPE, DeviceRequirement.GLYPH_MATRIX -> CapabilityBadge.GLYPH
+            else -> fix?.badge
+        }
+
+    fun blockedOn(caps: DeviceCapabilities): Boolean = device?.supportedBy(caps) == false
+
+    fun satisfied(caps: DeviceCapabilities): Boolean = !blockedOn(caps) && requirement.satisfied(caps)
+}
 
 /**
  * Declarative registry of capability requirements and human-readable failure reasons.
@@ -69,25 +127,22 @@ object CapabilityCatalog {
     val knownCapabilityIds: Set<String> get() = rules.keys
 
     private fun register(
-        ids: Collection<String>,
-        requirement: CapabilityRequirement,
-        reason: CapabilityReason? = null,
-    ) {
-        ids.forEach { id -> rules[id] = CapabilityRule(requirement, reason) }
-    }
-
-    private fun register(
         vararg ids: String,
-        requirement: CapabilityRequirement,
+        requirement: CapabilityRequirement = CapabilityRequirement.Always,
         reason: CapabilityReason? = null,
-    ) = register(ids.asList(), requirement, reason)
+        device: DeviceRequirement? = null,
+        fix: CapabilityFix? = null,
+    ) {
+        val rule = CapabilityRule(requirement, reason, device, fix)
+        ids.forEach { id -> rules[id] = rule }
+    }
 
     private fun fixed(
         @StringRes res: Int?,
         fallback: String,
-    ): CapabilityReason = CapabilityReason.Fixed(res, fallback)
+    ): CapabilityReason.Fixed = CapabilityReason.Fixed(res, fallback)
 
-    private fun shizukuReason(): CapabilityReason =
+    private fun shizukuReason(): CapabilityReason.Fixed =
         fixed(
             StringsR.string.cap_needs_shizuku,
             "Needs Shizuku — a free companion app that grants extra permissions",
@@ -173,7 +228,6 @@ object CapabilityCatalog {
             CapabilityIds.ACTION_SET_HOTSPOT,
             CapabilityIds.ACTION_SET_NFC,
             CapabilityIds.ACTION_SET_AUTO_SYNC,
-            CapabilityIds.ACTION_SET_NOTHING_FEATURE,
             CapabilityIds.ACTION_SET_LOCATION_MODE,
             CapabilityIds.ACTION_SET_STAY_AWAKE,
             CapabilityIds.ACTION_SET_NIGHT_LIGHT,
@@ -188,13 +242,23 @@ object CapabilityCatalog {
             CapabilityIds.ACTION_EXPAND_STATUS_BAR,
             CapabilityIds.SHIZUKU_REQUIRED,
             requirement = CapabilityRequirement.Shizuku,
+            fix = CapabilityFix.SHIZUKU,
             reason = shizukuReason(),
         )
 
         register(
-            CapabilityIds.ACTION_LOCK_SCREEN,
-            requirement = has { it.hasActiveDeviceAdmin },
-            reason = shizukuReason(),
+            CapabilityIds.ACTION_SET_NOTHING_FEATURE,
+            device = DeviceRequirement.NOTHING_OS,
+            requirement = CapabilityRequirement.Shizuku,
+            fix = CapabilityFix.SHIZUKU,
+            reason =
+                CapabilityReason.Conditional {
+                    if (it.isNothingDevice) {
+                        shizukuReason()
+                    } else {
+                        fixed(StringsR.string.req_nothing_phone, "Requires a Nothing phone")
+                    }
+                },
         )
 
         // ── Write-settings capabilities ──────────────────────────────────────
@@ -208,6 +272,7 @@ object CapabilityCatalog {
             CapabilityIds.ACTION_SET_AOD,
             CapabilityIds.ACTION_SET_FONT_SCALE,
             requirement = has { it.hasWriteSettings },
+            fix = CapabilityFix.WRITE_SETTINGS,
             reason = writeSettingsReason(),
         )
 
@@ -215,6 +280,7 @@ object CapabilityCatalog {
         register(
             CapabilityIds.TRIGGER_NOTIFICATION,
             requirement = has { it.hasNotificationListenerAccess },
+            fix = CapabilityFix.NOTIFICATION_LISTENER,
             reason =
                 notificationAccessReason(
                     StringsR.string.cap_notif_access_incoming,
@@ -225,6 +291,7 @@ object CapabilityCatalog {
             CapabilityIds.TRIGGER_MEDIA_PLAYBACK,
             CapabilityIds.TRIGGER_MEDIA_TRACK,
             requirement = has { it.hasNotificationListenerAccess },
+            fix = CapabilityFix.NOTIFICATION_LISTENER,
             reason =
                 notificationAccessReason(
                     StringsR.string.cap_notif_access_media,
@@ -234,6 +301,7 @@ object CapabilityCatalog {
         register(
             CapabilityIds.ACTION_CLEAR_NOTIFICATIONS,
             requirement = has { it.hasNotificationListenerAccess },
+            fix = CapabilityFix.NOTIFICATION_LISTENER,
             reason = notificationAccessReason(),
         )
 
@@ -241,8 +309,10 @@ object CapabilityCatalog {
         register(
             CapabilityIds.TRIGGER_APP_OPENED,
             CapabilityIds.TRIGGER_APP_CLOSED,
+            CapabilityIds.ACTION_APP_USAGE_LIMITS,
             CapabilityIds.STATE_FOREGROUND_APP,
             requirement = has { it.hasUsageAccess },
+            fix = CapabilityFix.USAGE_ACCESS,
             reason =
                 fixed(
                     StringsR.string.cap_usage_access_app,
@@ -255,26 +325,24 @@ object CapabilityCatalog {
             CapabilityIds.TRIGGER_CONNECTIVITY_WIFI,
             CapabilityIds.TRIGGER_CONNECTIVITY_WIFI_IDENTITY,
             CapabilityIds.TRIGGER_WIFI_CONNECTED,
-            requirement = has { it.hasWifi },
-        )
-        register(
             CapabilityIds.ACTION_SET_WIFI,
-            requirement = has { it.hasWifi },
+            device = DeviceRequirement.WIFI,
             reason = fixed(StringsR.string.cap_no_wifi, "This device has no Wi-Fi hardware"),
         )
         register(
             CapabilityIds.TRIGGER_CONNECTIVITY_BT,
             CapabilityIds.TRIGGER_BT_DEVICE,
-            requirement = has { it.hasBluetooth },
-        )
-        register(
             CapabilityIds.ACTION_SET_BLUETOOTH,
-            requirement = has { it.hasBluetooth },
+            CapabilityIds.ACTION_DISCONNECT_BLUETOOTH_DEVICE,
+            CapabilityIds.ACTION_FORGET_BLUETOOTH_DEVICE,
+            device = DeviceRequirement.BLUETOOTH,
             reason = fixed(StringsR.string.cap_no_bt, "This device has no Bluetooth hardware"),
         )
         register(
             CapabilityIds.ACTION_CONNECT_BLUETOOTH_DEVICE,
-            requirement = has { it.hasBluetooth && it.hasBluetoothConnect },
+            device = DeviceRequirement.BLUETOOTH,
+            requirement = has { it.hasBluetoothConnect },
+            fix = CapabilityFix.BLUETOOTH_CONNECT,
             reason =
                 CapabilityReason.Conditional { caps ->
                     if (!caps.hasBluetooth) {
@@ -291,50 +359,14 @@ object CapabilityCatalog {
                 },
         )
         register(
-            CapabilityIds.ACTION_DISCONNECT_BLUETOOTH_DEVICE,
-            requirement = has { it.hasBluetooth },
-            reason =
-                CapabilityReason.Conditional { caps ->
-                    if (!caps.hasBluetooth) {
-                        CapabilityReason.Fixed(
-                            StringsR.string.cap_no_bt,
-                            "This device has no Bluetooth hardware",
-                        )
-                    } else {
-                        CapabilityReason.Fixed(
-                            StringsR.string.cap_bt_disconnect_shizuku,
-                            "Needs Shizuku — Android gives normal apps no way to disconnect devices",
-                        )
-                    }
-                },
-        )
-        register(
-            CapabilityIds.ACTION_FORGET_BLUETOOTH_DEVICE,
-            requirement = has { it.hasBluetooth },
-            reason =
-                CapabilityReason.Conditional { caps ->
-                    if (!caps.hasBluetooth) {
-                        CapabilityReason.Fixed(
-                            StringsR.string.cap_no_bt,
-                            "This device has no Bluetooth hardware",
-                        )
-                    } else {
-                        CapabilityReason.Fixed(
-                            StringsR.string.cap_bt_forget_shizuku,
-                            "Needs Shizuku — forgetting a device is a system-only operation",
-                        )
-                    }
-                },
-        )
-        register(
             CapabilityIds.TRIGGER_TORCH_STATE,
             CapabilityIds.ACTION_SET_FLASHLIGHT,
-            requirement = has { it.hasFlashlight },
+            device = DeviceRequirement.FLASHLIGHT,
             reason = fixed(StringsR.string.cap_no_flashlight, "This device has no flashlight"),
         )
         register(
             CapabilityIds.ACTION_VIBRATE,
-            requirement = has { it.hasVibrator },
+            device = DeviceRequirement.VIBRATOR,
             reason = fixed(StringsR.string.cap_no_vibrator, "This device has no vibrator"),
         )
 
@@ -343,11 +375,13 @@ object CapabilityCatalog {
             CapabilityIds.TRIGGER_GEOFENCE,
             CapabilityIds.STATE_LOCATION,
             requirement = has { it.hasLocation && it.hasLocationPermission },
+            fix = CapabilityFix.PRECISE_LOCATION,
             reason = fixed(StringsR.string.cap_location, "Location permission required"),
         )
         register(
             CapabilityIds.TRIGGER_GEOFENCE_BACKGROUND,
             requirement = has { it.androidVersion < 29 || it.hasBackgroundLocationPermission },
+            fix = CapabilityFix.BACKGROUND_LOCATION,
             reason =
                 fixed(
                     StringsR.string.cap_bg_location,
@@ -356,6 +390,7 @@ object CapabilityCatalog {
         )
         register(
             CapabilityIds.TRIGGER_SOLAR_LOCATION,
+            fix = CapabilityFix.COARSE_LOCATION,
             requirement =
                 has {
                     it.hasLocation && (it.hasLocationPermission || it.hasCoarseLocationPermission)
@@ -365,26 +400,31 @@ object CapabilityCatalog {
         register(
             CapabilityIds.TRIGGER_PHONE_SMS,
             requirement = has { it.hasReceiveSms },
+            fix = CapabilityFix.RECEIVE_SMS,
             reason = fixed(StringsR.string.cap_receive_sms, "Receive SMS permission required"),
         )
         register(
             CapabilityIds.TRIGGER_PHONE_CALL,
             requirement = has { it.hasReadPhoneState },
+            fix = CapabilityFix.PHONE_STATE,
             reason = fixed(StringsR.string.cap_phone_state, "Phone state permission required"),
         )
         register(
             CapabilityIds.TRIGGER_PHONE_CALLER,
             requirement = has { it.hasReadCallLog },
+            fix = CapabilityFix.CALL_LOG,
             reason = fixed(StringsR.string.cap_call_log, "Call log permission required to match a caller number"),
         )
         register(
             CapabilityIds.TRIGGER_CALENDAR_EVENT,
             requirement = has { it.hasReadCalendar },
+            fix = CapabilityFix.CALENDAR,
             reason = fixed(StringsR.string.cap_calendar, "Calendar permission required"),
         )
         register(
             CapabilityIds.TRIGGER_SCREENSHOT,
             requirement = has { it.hasMediaImages },
+            fix = CapabilityFix.PHOTOS,
             reason =
                 fixed(
                     StringsR.string.cap_photos,
@@ -393,26 +433,34 @@ object CapabilityCatalog {
         )
         register(
             CapabilityIds.TRIGGER_FAILED_LOGIN,
+            CapabilityIds.ACTION_LOCK_SCREEN,
             requirement = has { it.hasActiveDeviceAdmin },
-            reason = fixed(StringsR.string.cap_device_admin, "Device admin required — enable it in Settings"),
+            fix = CapabilityFix.DEVICE_ADMIN,
+            reason = fixed(StringsR.string.cap_device_admin, "Device admin required - enable it in Settings"),
         )
         register(
             CapabilityIds.ACTION_SET_DND,
+            CapabilityIds.ACTION_DND_EXCEPTIONS,
             requirement = has { it.hasNotificationPolicyAccess },
+            fix = CapabilityFix.DND,
             reason = fixed(StringsR.string.cap_dnd_access, "Notification policy access required"),
         )
         register(
             CapabilityIds.ACTION_SHOW_NOTIFICATION,
             requirement = has { it.hasPostNotifications },
+            fix = CapabilityFix.POST_NOTIFICATIONS,
+            reason = fixed(StringsR.string.act_req_notif, "Needs the notification permission."),
         )
         register(
             CapabilityIds.ACTION_SEND_SMS,
             requirement = has { it.hasSendSms },
+            fix = CapabilityFix.SEND_SMS,
             reason = fixed(StringsR.string.cap_send_sms, "Send SMS permission required"),
         )
         register(
             CapabilityIds.ACTION_SET_ULTRA_DIM,
             requirement = has { it.hasOverlayPermission },
+            fix = CapabilityFix.OVERLAY,
             reason = fixed(StringsR.string.cap_overlay, "'Display over other apps' permission required"),
         )
         register(
@@ -423,7 +471,7 @@ object CapabilityCatalog {
 
         register(
             CapabilityIds.TRIGGER_SHAKE,
-            requirement = has { it.hasAccelerometer },
+            device = DeviceRequirement.MOTION,
             reason = fixed(null, "Motion sensor required"),
         )
         register(
@@ -434,39 +482,17 @@ object CapabilityCatalog {
             requirement = CapabilityRequirement.Always,
         )
         register(
-            CapabilityIds.ACTION_DND_EXCEPTIONS,
-            requirement = has { it.hasNotificationPolicyAccess },
-            reason = fixed(StringsR.string.cap_dnd_access, "Notification policy access required"),
-        )
-        register(
-            CapabilityIds.ACTION_APP_USAGE_LIMITS,
-            requirement = has { it.hasUsageAccess },
-            reason =
-                fixed(
-                    StringsR.string.cap_usage_access_app,
-                    "Usage access required — the app can't see which app is open",
-                ),
-        )
-        register(
             CapabilityIds.ACTION_PERIODIC_CLEANUP,
             requirement = has { it.hasNotificationListenerAccess || it.hasUsageAccess },
-            reason =
-                fixed(
-                    StringsR.string.cap_notif_access,
-                    "Notification access required",
-                ),
+            fix = CapabilityFix.NOTIFICATION_LISTENER,
+            reason = notificationAccessReason(),
         )
 
         // ── Glyph hardware and actions ───────────────────────────────────────
         register(
             CapabilityIds.ACTION_SET_GLYPH,
-            requirement = has { it.hasGlyphLightStripe },
+            device = DeviceRequirement.GLYPH_STRIPE,
             reason = fixed(StringsR.string.cap_no_glyph_stripe, "No Glyph light stripe on this device"),
-        )
-        register(
-            CapabilityIds.ACTION_SET_GLYPH_MATRIX,
-            requirement = has { it.hasGlyphMatrix },
-            reason = noGlyphMatrixReason(),
         )
         register(
             CapabilityIds.ACTION_GLYPH_ANIMATE,
@@ -474,17 +500,18 @@ object CapabilityCatalog {
             CapabilityIds.ACTION_GLYPH_PRESET,
             CapabilityIds.ACTION_GLYPH_TURNOFF,
             CapabilityIds.ACTION_SET_GLYPH_INTERFACE,
-            requirement = has { it.hasGlyphLightStripe || it.hasGlyphMatrix },
+            device = DeviceRequirement.GLYPH,
             reason = noGlyphReason(),
         )
         register(
+            CapabilityIds.ACTION_SET_GLYPH_MATRIX,
             CapabilityIds.ACTION_GLYPH_TEXT,
             CapabilityIds.ACTION_GLYPH_SCROLLING_TEXT,
             CapabilityIds.ACTION_GLYPH_ICON,
             CapabilityIds.ACTION_GLYPH_NUMBER,
             CapabilityIds.ACTION_GLYPH_COUNTDOWN,
             CapabilityIds.ACTION_GLYPH_MUSIC,
-            requirement = has { it.hasGlyphMatrix },
+            device = DeviceRequirement.GLYPH_MATRIX,
             reason = noGlyphMatrixReason(),
         )
     }

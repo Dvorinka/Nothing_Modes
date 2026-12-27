@@ -25,7 +25,7 @@ object CapabilitiesCache {
     suspend fun refresh(context: Context): DeviceCapabilities {
         val caps =
             withContext(Dispatchers.IO) {
-                CapabilityDetector(context, ShizukuGateway(context)).detect()
+                ShizukuGateway(context).use { CapabilityDetector(context, it).detect() }
             }
         _current.value = caps
         return caps

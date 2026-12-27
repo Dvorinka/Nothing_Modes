@@ -1,6 +1,7 @@
 package com.tdvorak.nothingmodes.capabilities
 
 import android.app.AlarmManager
+import android.app.AppOpsManager
 import android.content.Context
 import android.os.Build
 import androidx.core.content.ContextCompat
@@ -23,6 +24,27 @@ object SdkCompat {
 
     fun hasPermission(context: Context, permission: String): Boolean =
         ContextCompat.checkSelfPermission(context, permission) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    /** An idle phone can have no usage events even when access is granted. */
+    fun hasUsageAccess(context: Context): Boolean {
+        val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as? AppOpsManager ?: return false
+        val mode =
+            if (supportsUsageStatsApi()) {
+                appOps.unsafeCheckOpNoThrow(
+                    AppOpsManager.OPSTR_GET_USAGE_STATS,
+                    android.os.Process.myUid(),
+                    context.packageName,
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                appOps.checkOpNoThrow(
+                    AppOpsManager.OPSTR_GET_USAGE_STATS,
+                    android.os.Process.myUid(),
+                    context.packageName,
+                )
+            }
+        return mode == AppOpsManager.MODE_ALLOWED
+    }
 
     fun hasPostNotifications(context: Context): Boolean =
         if (supportsNotificationPermission()) {

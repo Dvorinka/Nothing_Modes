@@ -1979,7 +1979,6 @@ fun ActionConfigContent(
  *  this hardware can render - stripe-only types are dropped on matrix phones
  *  and vice versa, same rule as the catalog rows. */
 internal fun glyphDesignTypes(context: android.content.Context, caps: DeviceCapabilities): List<Pair<String, Action>> {
-    val resolver = CapabilityResolver(caps)
     // Studio-first: raw text/icon/number/matrix rows were dropped - a saved
     // or imported design (Glyph Studio, Glyph Museum) covers them better.
     return listOf(
@@ -2007,10 +2006,7 @@ internal fun glyphDesignTypes(context: android.content.Context, caps: DeviceCapa
             ),
     ).filter { (_, action) ->
         val required = CapabilityRequirements.derive(Trigger.Immediate, listOf(action))
-        !com.tdvorak.nothingmodes.ui.util.isHardwareBlocked(
-            resolver.resolve(action::class.simpleName ?: "", required).missing,
-            caps,
-        )
+        !com.tdvorak.nothingmodes.ui.util.isHardwareBlocked(required, caps)
     }
 }
 

@@ -540,6 +540,12 @@ fun AutomationListScreen(
     var selectedTab by rememberSaveable { mutableStateOf(AutomationType.MODE) }
     var searchExpanded by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(items.isEmpty()) {
+        if (items.isEmpty()) {
+            searchExpanded = false
+            searchQuery = ""
+        }
+    }
     var activeFilter by rememberSaveable { mutableStateOf("All") }
     var listLayout by rememberSaveable { mutableStateOf(false) }
     var sortMode by rememberSaveable { mutableStateOf(HomeSort.ACTIVE) }
@@ -725,7 +731,7 @@ fun AutomationListScreen(
             topBar = {
             NothingEditorialHeader(
                 actions = listOf(
-                    TopBarAction(stringResource(StringsR.string.action_search), ImageVector.vectorResource(R.drawable.showcase_search), solid = searchExpanded) {
+                    TopBarAction(stringResource(StringsR.string.action_search), ImageVector.vectorResource(R.drawable.showcase_search), enabled = items.isNotEmpty(), solid = searchExpanded && items.isNotEmpty()) {
                         searchExpanded = !searchExpanded
                         if (!searchExpanded) searchQuery = ""
                     },
@@ -1249,6 +1255,7 @@ private fun CreateAutomationSheet(
                     NothingListRow(
                         title = stringResource(title),
                         subtitle = stringResource(subtitle),
+                        subtitleMaxLines = 4,
                         onClick = { onCreate(type) },
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
                         leading = {

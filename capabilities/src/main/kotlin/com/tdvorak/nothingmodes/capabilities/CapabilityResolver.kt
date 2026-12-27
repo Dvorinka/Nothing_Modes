@@ -25,7 +25,7 @@ class CapabilityResolver(
     }
 
     private fun isSatisfied(capability: String): Boolean =
-        CapabilityCatalog.ruleFor(capability)?.requirement?.satisfied(capabilities) ?: false
+        CapabilityCatalog.ruleFor(capability)?.satisfied(capabilities) ?: false
 
     private fun reasonFor(capability: String): String {
         val reason = CapabilityCatalog.ruleFor(capability)?.reason?.resolve(capabilities)

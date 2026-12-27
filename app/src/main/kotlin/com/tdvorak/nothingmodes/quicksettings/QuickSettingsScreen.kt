@@ -67,7 +67,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.tdvorak.nothingmodes.R
-import com.tdvorak.nothingmodes.capabilities.CapabilityDetector
+import com.tdvorak.nothingmodes.nothing.GlyphHardware
+import com.tdvorak.nothingmodes.nothing.NothingDeviceDetector
 import com.tdvorak.nothingmodes.capabilities.controllers.ControllerResult
 import com.tdvorak.nothingmodes.quicksettings.cycle.BrightnessTileService
 import com.tdvorak.nothingmodes.quicksettings.cycle.CycleAction
@@ -403,10 +404,7 @@ internal fun ShowcaseCycleControls(
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
-    val caps = remember {
-        runCatching { CapabilityDetector(context.applicationContext).detect() }.getOrNull()
-    }
-    val hasGlyph = caps == null || caps.hasGlyphLightStripe || caps.hasGlyphMatrix
+    val hasGlyph = remember(context) { NothingDeviceDetector(context).detectGlyphHardware() != GlyphHardware.NONE }
     val actions =
         remember(hasGlyph) {
             listOf(
@@ -462,7 +460,7 @@ internal fun ShowcaseCycleControls(
                                 text = stringResource(StringsR.string.qs_home_widgets_sub),
                                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }

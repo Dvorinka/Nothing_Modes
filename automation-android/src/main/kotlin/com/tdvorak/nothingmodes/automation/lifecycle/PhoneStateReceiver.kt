@@ -23,7 +23,7 @@ class PhoneStateReceiver : BroadcastReceiver() {
         intent: Intent,
     ) {
         when (intent.action) {
-            SMS_RECEIVED -> handleSms(context, intent)
+            Telephony.Sms.Intents.SMS_RECEIVED_ACTION -> handleSms(context, intent)
         }
     }
 
@@ -54,7 +54,6 @@ class PhoneStateReceiver : BroadcastReceiver() {
 
     companion object {
         private const val TAG = "PhoneStateReceiver"
-        private const val SMS_RECEIVED = "android.provider.Telephony.SMS_RECEIVED"
         const val EXTRA_PHONE_STATE = "phone_state"
         const val EXTRA_PHONE_NUMBER = "phone_number"
         const val EXTRA_SMS_SENDER = "sms_sender"

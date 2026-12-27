@@ -81,7 +81,7 @@ fun ConditionCatalogScreen(navController: NavController) {
     var editingIndex by remember { mutableStateOf<Int?>(null) }
     var caps by remember { mutableStateOf(CapabilitiesCache.peek() ?: DeviceCapabilities()) }
     LaunchedEffect(Unit) { caps = CapabilitiesCache.refresh(context) }
-    val resolver = remember(caps) { CapabilityResolver(caps) }
+    val resolver = remember(caps, context) { CapabilityResolver(caps, context) }
     val units = rememberUnits()
     // Back with a pending selection asks to commit instead of silently dropping it.
     var showLeavePrompt by remember { mutableStateOf(false) }
@@ -106,19 +106,19 @@ fun ConditionCatalogScreen(navController: NavController) {
     val catalogEntries =
         remember(items, caps, context) {
             items.mapNotNull { item ->
-                val (subtitle, badges, blocked) = conditionCatalogMeta(context, item.condition, caps)
-                if (blocked) {
-                    null
-                } else {
-                    CatalogEntry(
-                        label = item.label,
-                        category = item.category,
-                        icon = item.icon,
-                        description = subtitle,
-                        badges = badges,
-                        searchAliases = item.searchAliases,
-                    )
-                }
+                val required = CapabilityRequirements.derive(Trigger.Immediate, emptyList(), item.condition)
+                if (isHardwareBlocked(required, caps)) return@mapNotNull null
+                val resolution = resolver.resolve(item.label, required)
+                val description = localizedConditionTypeDescription(context, item.condition)
+                CatalogEntry(
+                    label = item.label,
+                    category = item.category,
+                    icon = item.icon,
+                    description = if (resolution.canRun) description else missingCapabilityHint(resolution, description, context),
+                    badges = requirementBadges(required, resolution.canRun),
+                    ready = resolution.canRun,
+                    searchAliases = item.searchAliases,
+                )
             }
         }
 
@@ -142,8 +142,7 @@ fun ConditionCatalogScreen(navController: NavController) {
                 onSelect = { entry ->
                     val conditionItem = items.firstOrNull { it.label == entry.label } ?: return@CatalogPickerContent
                     editingIndex = null
-                    val required = CapabilityRequirements.derive(Trigger.Immediate, emptyList(), conditionItem.condition)
-                    if (resolver.resolve(conditionItem.label, required).canRun) {
+                    if (entry.ready) {
                         configCondition = conditionItem.condition
                     } else {
                         pendingCondition = conditionItem.condition
@@ -269,22 +268,4 @@ fun ConditionCatalogScreen(navController: NavController) {
             onCancel = { showLeavePrompt = false },
         )
     }
-}
-
-private fun conditionCatalogMeta(
-    context: android.content.Context,
-    condition: Condition,
-    caps: DeviceCapabilities,
-): Triple<String, List<String>, Boolean> {
-    val static = localizedConditionTypeDescription(context, condition)
-    val required = CapabilityRequirements.derive(Trigger.Immediate, emptyList(), condition)
-    val resolution = CapabilityResolver(caps).resolve("", required)
-    val badges = requirementBadges(required)
-    val subtitle =
-        if (!resolution.canRun) {
-            missingCapabilityHint(badges, resolution.missingReasons.values.firstOrNull() ?: static, context)
-        } else {
-            static
-        }
-    return Triple(subtitle, badges, isHardwareBlocked(resolution.missing, caps))
 }

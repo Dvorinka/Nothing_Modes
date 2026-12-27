@@ -30,6 +30,7 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.widget.Toast
 import androidx.core.content.ContextCompat
+import com.tdvorak.nothingmodes.capabilities.CapabilityDetector
 import com.tdvorak.nothingmodes.capabilities.PendingUnlockStore
 import com.tdvorak.nothingmodes.device.DeviceTools
 import com.tdvorak.nothingmodes.engine.model.Action
@@ -2169,11 +2170,7 @@ class RealActionExecutor(
         }
         return try {
             val dm = context.getSystemService(android.app.admin.DevicePolicyManager::class.java)
-            val comp =
-                android.content.ComponentName(
-                    context.packageName,
-                    "com.tdvorak.nothingmodes.automation.lifecycle.NothingDeviceAdminReceiver",
-                )
+            val comp = CapabilityDetector.deviceAdminComponent(context)
             if (dm.isAdminActive(comp)) {
                 dm.lockNow()
                 ActionResult.Success
