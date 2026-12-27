@@ -1,0 +1,1 @@
+Device-aware capability handling now comes from one catalog: non-Nothing phones hide unsupported Glyph and Nothing OS options, permission fixes and badges stay consistent, and release metadata has a single source. Onboarding, templates, catalog rows and warning dialogs are easier to read and tap - v0.24.0.
