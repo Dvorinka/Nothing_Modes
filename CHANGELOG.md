@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.23.0]
 
 ### Changed
 - User-picked mode pictures now use a shared picture treatment across active Home cards, mode grid and list tiles, mode Overview headers, and a live Builder preview, so arbitrary photos stay legible and fit the Pure Nothing UI.

@@ -1,0 +1,1 @@
+Custom mode pictures now adapt to the Pure Nothing UI with theme-aware overlays and automatic state textures for live, paused, armed, scheduled, needs-setup and disabled modes, plus a live Builder preview - v0.23.0.
