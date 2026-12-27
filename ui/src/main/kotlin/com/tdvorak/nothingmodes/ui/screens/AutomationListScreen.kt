@@ -110,6 +110,7 @@ import com.tdvorak.nothingmodes.engine.runtime.ModeActivationProvider
 import com.tdvorak.nothingmodes.strings.R as StringsR
 import com.tdvorak.nothingmodes.ui.R
 import com.tdvorak.nothingmodes.ui.components.ModePictureBackdrop
+import com.tdvorak.nothingmodes.ui.components.modePictureMood
 import com.tdvorak.nothingmodes.ui.theme.NothingCircleIconButton
 import com.tdvorak.nothingmodes.ui.theme.NothingColors
 import com.tdvorak.nothingmodes.ui.theme.NothingCompactPillButton
@@ -1369,12 +1370,21 @@ private fun ModeTile(
     val appLabel = rememberAppLabelResolver()
     val picture = rememberModePicture(automation.pictureUri, maxDim = 480)
     val photoCard = picture != null
-    val contentColor = if (photoCard) Color.White else MaterialTheme.colorScheme.onSurface
-    val subColor =
-        if (photoCard) Color.White.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant
     val trigger = localizedTriggerDescription(context, automation.trigger, units, appLabel)
     val paused = (automation.pausedUntilMillis ?: 0L) > System.currentTimeMillis()
     val needsSetup = automation.status == AutomationStatus.NEEDS_REVIEW || automation.status == AutomationStatus.PENDING_APPROVAL
+    val scheduledSoon = isFiringSoon && nextFireAt != null
+    val pictureMood =
+        modePictureMood(
+            isActive = isActive,
+            isPaused = paused,
+            needsSetup = needsSetup,
+            isFiringSoon = scheduledSoon,
+            enabled = automation.enabled,
+        )
+    val contentColor = if (photoCard) Color.White else MaterialTheme.colorScheme.onSurface
+    val subColor =
+        if (photoCard) Color.White.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant
     val status = when {
         isActive -> stringResource(StringsR.string.list_filter_active)
         paused -> stringResource(StringsR.string.list_filter_paused)
@@ -1513,6 +1523,7 @@ private fun ModeTile(
                 ModePictureBackdrop(
                     picture = picture,
                     modifier = Modifier.matchParentSize(),
+                    mood = pictureMood,
                 )
             }
             if (isListLayout) {

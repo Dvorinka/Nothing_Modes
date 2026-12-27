@@ -128,6 +128,7 @@ import com.tdvorak.nothingmodes.ui.R
 import com.tdvorak.nothingmodes.ui.components.InfoFieldLabel
 import com.tdvorak.nothingmodes.ui.components.NotifyRulesEditor
 import com.tdvorak.nothingmodes.ui.components.ModePictureBackdrop
+import com.tdvorak.nothingmodes.ui.components.ModePictureMood
 import com.tdvorak.nothingmodes.ui.components.localizedBadgeLabel
 import com.tdvorak.nothingmodes.ui.theme.NothingBadgeTone
 import com.tdvorak.nothingmodes.ui.theme.NothingCard
@@ -1125,6 +1126,7 @@ fun CustomAutomationBuilderScreen(
                                     ModePictureBackdrop(
                                         picture = previewPicture,
                                         modifier = Modifier.matchParentSize(),
+                                        mood = if (state.enabled) ModePictureMood.ARMED else ModePictureMood.OFF,
                                     )
                                     Row(
                                         modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(14.dp),

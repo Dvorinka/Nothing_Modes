@@ -89,6 +89,7 @@ import com.tdvorak.nothingmodes.ui.theme.SpaceGrotesk
 import com.tdvorak.nothingmodes.ui.theme.nothingDotMatrixBg
 import com.tdvorak.nothingmodes.ui.util.DisplayUnits
 import com.tdvorak.nothingmodes.ui.components.ModePictureBackdrop
+import com.tdvorak.nothingmodes.ui.components.ModePictureMood
 import com.tdvorak.nothingmodes.ui.util.rememberModePicture
 import com.tdvorak.nothingmodes.ui.util.rememberUnits
 import java.time.Duration
@@ -367,6 +368,7 @@ internal fun ActiveModeCard(
                 ModePictureBackdrop(
                     picture = picture,
                     modifier = Modifier.matchParentSize(),
+                    mood = ModePictureMood.LIVE,
                 )
             }
 

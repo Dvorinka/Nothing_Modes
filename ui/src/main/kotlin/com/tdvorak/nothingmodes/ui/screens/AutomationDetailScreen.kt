@@ -109,6 +109,7 @@ import com.tdvorak.nothingmodes.ui.theme.NothingCardCompact
 import com.tdvorak.nothingmodes.ui.theme.NothingCardLarge
 import com.tdvorak.nothingmodes.ui.theme.NothingCircleIconButton
 import com.tdvorak.nothingmodes.ui.components.ModePictureBackdrop
+import com.tdvorak.nothingmodes.ui.components.modePictureMood
 import com.tdvorak.nothingmodes.ui.theme.NothingColors
 import com.tdvorak.nothingmodes.ui.theme.NothingCompactPillButton
 import com.tdvorak.nothingmodes.ui.theme.NothingDivider
@@ -746,6 +747,16 @@ fun AutomationDetailScreen(
 
                 val picture = rememberModePicture(data.pictureUri, maxDim = 1080)
                 val photoHero = picture != null
+                val pictureMood =
+                    modePictureMood(
+                        isActive = isActive,
+                        isPaused = pausedUntil != null,
+                        needsSetup =
+                            data.status == AutomationStatus.NEEDS_REVIEW ||
+                                data.status == AutomationStatus.PENDING_APPROVAL,
+                        isFiringSoon = false,
+                        enabled = data.enabled,
+                    )
                 val heroContent = if (photoHero) Color.White else MaterialTheme.colorScheme.onSurface
                 val heroSub =
                     if (photoHero) Color.White.copy(alpha = 0.82f) else MaterialTheme.colorScheme.onSurfaceVariant
@@ -765,6 +776,7 @@ fun AutomationDetailScreen(
                             ModePictureBackdrop(
                                 picture = picture,
                                 modifier = Modifier.matchParentSize(),
+                                mood = pictureMood,
                             )
                         }
                         Column(
