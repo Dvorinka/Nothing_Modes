@@ -3,7 +3,6 @@ package com.tdvorak.nothingmodes.ui.screens
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -48,7 +47,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -90,6 +88,8 @@ import com.tdvorak.nothingmodes.ui.theme.NothingToggle
 import com.tdvorak.nothingmodes.ui.theme.SpaceGrotesk
 import com.tdvorak.nothingmodes.ui.theme.nothingDotMatrixBg
 import com.tdvorak.nothingmodes.ui.util.DisplayUnits
+import com.tdvorak.nothingmodes.ui.components.ModePictureBackdrop
+import com.tdvorak.nothingmodes.ui.components.ModePictureMood
 import com.tdvorak.nothingmodes.ui.util.rememberModePicture
 import com.tdvorak.nothingmodes.ui.util.rememberUnits
 import java.time.Duration
@@ -365,23 +365,10 @@ internal fun ActiveModeCard(
     ) {
         Box {
             if (picture != null) {
-                Image(
-                    bitmap = picture,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
+                ModePictureBackdrop(
+                    picture = picture,
                     modifier = Modifier.matchParentSize(),
-                )
-                Box(
-                    modifier =
-                        Modifier
-                            .matchParentSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    0f to Color.Black.copy(alpha = 0.25f),
-                                    0.45f to Color.Black.copy(alpha = 0.50f),
-                                    1f to Color.Black.copy(alpha = 0.86f),
-                                ),
-                            ),
+                    mood = if (pausedUntil != null) ModePictureMood.PAUSED else ModePictureMood.LIVE,
                 )
             }
 

@@ -3,6 +3,7 @@ package com.tdvorak.nothingmodes.ui.screens
 import androidx.compose.ui.platform.LocalResources
 import com.tdvorak.nothingmodes.engine.model.conditionGate
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Tune
@@ -19,7 +20,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -127,6 +127,8 @@ import com.tdvorak.nothingmodes.strings.R as StringsR
 import com.tdvorak.nothingmodes.ui.R
 import com.tdvorak.nothingmodes.ui.components.InfoFieldLabel
 import com.tdvorak.nothingmodes.ui.components.NotifyRulesEditor
+import com.tdvorak.nothingmodes.ui.components.ModePictureBackdrop
+import com.tdvorak.nothingmodes.ui.components.ModePictureMood
 import com.tdvorak.nothingmodes.ui.components.localizedBadgeLabel
 import com.tdvorak.nothingmodes.ui.theme.NothingBadgeTone
 import com.tdvorak.nothingmodes.ui.theme.NothingCard
@@ -158,6 +160,7 @@ import com.tdvorak.nothingmodes.ui.theme.NothingSpacing
 import com.tdvorak.nothingmodes.ui.theme.NothingToggle
 import com.tdvorak.nothingmodes.ui.theme.NothingTopBar
 import com.tdvorak.nothingmodes.ui.theme.TopBarAction
+import com.tdvorak.nothingmodes.ui.util.rememberModePicture
 import com.tdvorak.nothingmodes.ui.util.BuilderResults
 import com.tdvorak.nothingmodes.ui.util.DisplayUnits
 import com.tdvorak.nothingmodes.ui.util.booleanStateLabel
@@ -1111,6 +1114,76 @@ fun CustomAutomationBuilderScreen(
                         NothingDivider()
                         Spacer(Modifier.height(8.dp))
                         if (state.pictureUri.isNotBlank()) {
+                            val previewPicture = rememberModePicture(state.pictureUri, maxDim = 480)
+                            if (previewPicture != null) {
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .height(112.dp)
+                                            .clip(NothingShapes.cardCompact),
+                                ) {
+                                    ModePictureBackdrop(
+                                        picture = previewPicture,
+                                        modifier = Modifier.matchParentSize(),
+                                        mood =
+                                            when {
+                                                !state.enabled -> ModePictureMood.OFF
+                                                isScheduledTrigger(state.trigger) -> ModePictureMood.SCHEDULED
+                                                else -> ModePictureMood.ARMED
+                                            },
+                                    )
+                                    Row(
+                                        modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(14.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        NothingIconCircle(
+                                            size = 30f,
+                                            backgroundColor = Color.Black.copy(alpha = 0.42f),
+                                        ) {
+                                            Icon(
+                                                if (state.icon.isBlank()) iconForTrigger(state.trigger) else iconForName(state.icon),
+                                                contentDescription = null,
+                                                tint = Color.White,
+                                                modifier = Modifier.size(16.dp),
+                                            )
+                                        }
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                                        ) {
+                                            NothingEyebrow(
+                                                stringResource(
+                                                    if (state.effectiveType() == AutomationType.MODE) {
+                                                        StringsR.string.list_type_mode
+                                                    } else {
+                                                        StringsR.string.list_type_routine
+                                                    },
+                                                ),
+                                                color = Color.White.copy(alpha = 0.8f),
+                                            )
+                                            Text(
+                                                text =
+                                                    state.name.ifBlank {
+                                                        stringResource(
+                                                            if (state.effectiveType() == AutomationType.MODE) {
+                                                                StringsR.string.builder_noun_mode
+                                                            } else {
+                                                                StringsR.string.builder_noun_routine
+                                                            },
+                                                        )
+                                                    },
+                                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                                color = Color.White,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                    }
+                                }
+                                Spacer(Modifier.height(8.dp))
+                            }
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 NothingCompactPillButton(stringResource(StringsR.string.builder_change_picture), { pictureLauncher.launch(arrayOf("image/*")) })
                                 NothingCompactPillButton(stringResource(StringsR.string.builder_remove_picture), { viewModel.updatePictureUri("") })

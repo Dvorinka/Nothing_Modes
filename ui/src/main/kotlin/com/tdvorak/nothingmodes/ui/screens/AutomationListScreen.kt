@@ -14,7 +14,6 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -79,7 +78,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -111,6 +109,9 @@ import com.tdvorak.nothingmodes.engine.runtime.ImportResult
 import com.tdvorak.nothingmodes.engine.runtime.ModeActivationProvider
 import com.tdvorak.nothingmodes.strings.R as StringsR
 import com.tdvorak.nothingmodes.ui.R
+import com.tdvorak.nothingmodes.ui.components.ModePictureBackdrop
+import com.tdvorak.nothingmodes.ui.components.ModePictureMood
+import com.tdvorak.nothingmodes.ui.components.modePictureMood
 import com.tdvorak.nothingmodes.ui.theme.NothingCircleIconButton
 import com.tdvorak.nothingmodes.ui.theme.NothingColors
 import com.tdvorak.nothingmodes.ui.theme.NothingCompactPillButton
@@ -1368,10 +1369,31 @@ private fun ModeTile(
     val context = LocalContext.current
     val units = rememberUnits()
     val appLabel = rememberAppLabelResolver()
-    val picture = rememberModePicture(automation.pictureUri, maxDim = 160)
+    val picture = rememberModePicture(automation.pictureUri, maxDim = 480)
+    val photoCard = picture != null
     val trigger = localizedTriggerDescription(context, automation.trigger, units, appLabel)
     val paused = (automation.pausedUntilMillis ?: 0L) > System.currentTimeMillis()
     val needsSetup = automation.status == AutomationStatus.NEEDS_REVIEW || automation.status == AutomationStatus.PENDING_APPROVAL
+    val pictureMood =
+        modePictureMood(
+            isActive = isActive,
+            isPaused = paused,
+            needsSetup = needsSetup,
+            isScheduled = isScheduledTrigger(automation.trigger),
+            enabled = automation.enabled,
+        )
+    val contentColor =
+        if (photoCard) {
+            Color.White.copy(alpha = if (pictureMood == ModePictureMood.OFF) 0.78f else 1f)
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        }
+    val subColor =
+        if (photoCard) {
+            Color.White.copy(alpha = if (pictureMood == ModePictureMood.OFF) 0.58f else 0.78f)
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        }
     val status = when {
         isActive -> stringResource(StringsR.string.list_filter_active)
         paused -> stringResource(StringsR.string.list_filter_paused)
@@ -1379,21 +1401,27 @@ private fun ModeTile(
         isFiringSoon && nextFireAt != null -> stringResource(StringsR.string.list_starts_at, units.formatTimestamp(nextFireAt))
         else -> stringResource(StringsR.string.list_actions_priority, automation.actions.size, automation.priority)
     }
+    val statusColor =
+        when {
+            needsSetup -> NothingColors.warning
+            photoCard -> Color.White.copy(alpha = if (pictureMood == ModePictureMood.OFF) 0.55f else 0.72f)
+            else -> NothingColors.muted
+        }
     val name = automation.name.ifBlank { stringResource(StringsR.string.state_untitled) }
+    val glassBg = Color.Black.copy(alpha = 0.42f)
 
     val icon: @Composable () -> Unit = {
-        NothingIconCircle(size = 32f) {
-            if (picture == null) {
-                val vector = if (automation.icon.isNotBlank()) iconForName(automation.icon) else iconForTrigger(automation.trigger)
-                Icon(vector, contentDescription = null, modifier = Modifier.size(18.dp))
-            } else {
-                Image(
-                    bitmap = picture,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(32.dp).clip(CircleShape),
-                )
-            }
+        NothingIconCircle(
+            size = 32f,
+            backgroundColor = if (photoCard) glassBg else null,
+        ) {
+            val vector = if (automation.icon.isNotBlank()) iconForName(automation.icon) else iconForTrigger(automation.trigger)
+            Icon(
+                vector,
+                contentDescription = null,
+                tint = if (photoCard) Color.White else MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(18.dp),
+            )
         }
     }
 
@@ -1403,24 +1431,36 @@ private fun ModeTile(
             contentDescription = stringResource(if (isActive) StringsR.string.list_end_and_restore_cd else StringsR.string.list_start_cd, name),
             onClick = onRun,
             sizeDp = 30f,
-            subtle = true,
+            subtle = !photoCard,
+            backgroundColor = if (photoCard) Color.White else null,
+            tint = if (photoCard) Color.Black else null,
             iconSizeDp = 14f,
         )
     }
 
     val controls: @Composable () -> Unit = {
         if (inSelectionMode) {
-            SelectionIndicator(isSelected = isSelected)
+            SelectionIndicator(isSelected = isSelected, onDark = photoCard)
         } else {
             if (automation.trigger !is Trigger.Manual) {
-                NothingToggle(checked = automation.enabled, onCheckedChange = { onToggleEnabled() })
+                NothingToggle(
+                    checked = automation.enabled,
+                    onCheckedChange = { onToggleEnabled() },
+                    onDark = photoCard,
+                )
             }
             Box {
                 Icon(
                     imageVector = ImageVector.vectorResource(R.drawable.showcase_more),
                     contentDescription = stringResource(StringsR.string.list_more_options_cd, name),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp).clip(CircleShape).clickable { menuOpen = true }.padding(4.dp),
+                    tint = if (photoCard) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier =
+                        Modifier
+                            .size(24.dp)
+                            .clip(CircleShape)
+                            .background(if (photoCard) glassBg else Color.Transparent)
+                            .clickable { menuOpen = true }
+                            .padding(4.dp),
                 )
                 NothingPopover(menuOpen, { menuOpen = false }) {
                     fun choose(handler: () -> Unit) {
@@ -1457,63 +1497,79 @@ private fun ModeTile(
                 } else {
                     MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp, lineHeight = 18.4.sp, letterSpacing = (-0.32).sp, fontWeight = FontWeight.SemiBold)
                 },
+            color = contentColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
             text = if (isListLayout) "$trigger - $status" else trigger,
             style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 14.9.sp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = subColor,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
     }
 
     Surface(
-        color = MaterialTheme.colorScheme.surface,
+        color = if (photoCard) Color.Black else MaterialTheme.colorScheme.surface,
+        contentColor = contentColor,
         shape = if (isListLayout) NothingShapes.cardCompact else NothingShapes.card,
-        border = if (isSelected) BorderStroke(1.5.dp, MaterialTheme.colorScheme.onSurface) else null,
+        border =
+            if (isSelected) {
+                BorderStroke(1.5.dp, if (photoCard) Color.White else MaterialTheme.colorScheme.onSurface)
+            } else {
+                null
+            },
         modifier = Modifier.fillMaxWidth()
-            .alpha(if (!automation.enabled && !isSelected && !isActive) 0.62f else 1f)
+            .alpha(if (!automation.enabled && !isSelected && !isActive && !photoCard) 0.62f else 1f)
             .combinedClickable(
                 onClick = { if (inSelectionMode) onToggleSelection() else onClick() },
                 onLongClick = onToggleSelection,
             ),
     ) {
-        if (isListLayout) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                icon()
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) { title() }
-                if (!inSelectionMode) run()
-                controls()
+        Box(Modifier.fillMaxWidth()) {
+            if (picture != null) {
+                ModePictureBackdrop(
+                    picture = picture,
+                    modifier = Modifier.matchParentSize(),
+                    mood = pictureMood,
+                )
             }
-        } else {
-            Column(
-                Modifier.height(156.dp).padding(15.dp),
-                verticalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            if (isListLayout) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     icon()
-                    Spacer(Modifier.weight(1f))
-                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-                        controls()
-                    }
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) { title() }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = status.uppercase(),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 0.27.sp),
-                        color = if (needsSetup) NothingColors.warning else NothingColors.muted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) { title() }
                     if (!inSelectionMode) run()
+                    controls()
+                }
+            } else {
+                Column(
+                    Modifier.height(156.dp).padding(15.dp),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        icon()
+                        Spacer(Modifier.weight(1f))
+                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                            controls()
+                        }
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) { title() }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = status.uppercase(),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 0.27.sp),
+                            color = statusColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (!inSelectionMode) run()
+                    }
                 }
             }
         }
@@ -1522,7 +1578,7 @@ private fun ModeTile(
 
 private const val FIRING_SOON_THRESHOLD_MS = 30 * 60 * 1000L
 
-private fun isScheduledTrigger(trigger: Trigger): Boolean =
+internal fun isScheduledTrigger(trigger: Trigger): Boolean =
     trigger is Trigger.Time || trigger is Trigger.TimeWindow || trigger is Trigger.Solar || trigger is Trigger.CalendarEvent
 
 private fun isHardwareTrigger(trigger: Trigger): Boolean =
@@ -1541,21 +1597,28 @@ private fun isFiringSoon(
 }
 
 @Composable
-internal fun SelectionIndicator(isSelected: Boolean) {
+internal fun SelectionIndicator(isSelected: Boolean, onDark: Boolean = false) {
+    val borderColor =
+        when {
+            onDark && isSelected -> Color.White
+            onDark -> Color.White.copy(alpha = 0.72f)
+            isSelected -> MaterialTheme.colorScheme.primary
+            else -> NothingColors.muted
+        }
     Box(
         modifier =
             Modifier
                 .size(22.dp)
                 .clip(CircleShape)
-                .background(if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
-                .border(1.5.dp, if (isSelected) MaterialTheme.colorScheme.primary else NothingColors.muted, CircleShape),
+                .background(if (isSelected) borderColor else Color.Transparent)
+                .border(1.5.dp, borderColor, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         if (isSelected) {
             Icon(
                 imageVector = ImageVector.vectorResource(R.drawable.showcase_check),
                 contentDescription = stringResource(StringsR.string.list_selected),
-                tint = MaterialTheme.colorScheme.onPrimary,
+                tint = if (onDark) Color.Black else MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.size(14.dp),
             )
         }
