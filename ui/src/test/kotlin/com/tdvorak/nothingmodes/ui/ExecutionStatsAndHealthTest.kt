@@ -90,6 +90,23 @@ class ExecutionStatsAndHealthTest {
         assertTrue(notifications.isFailing)
     }
 
+    @Test
+    fun permissionHealthIncludesEndTriggersAndIgnoresDisabledModes() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val mode = automation("close", Trigger.Immediate, emptyList()).copy(endTrigger = Trigger.AppClosed("example"))
+        val disabled = mode.copy(name = "disabled", enabled = false)
+        val rows = permissionHealth(context, deviceCapabilities(), listOf(mode, disabled))
+        assertEquals(listOf(mode.name), rows.single { it.label == "Usage access" }.affectedModes)
+    }
+
+    @Test
+    fun cleanupWithUsageAccessDoesNotRequireNotificationAccess() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val mode = automation("cleanup", Trigger.Immediate, listOf(Action.PeriodicCleanup()))
+        val rows = permissionHealth(context, deviceCapabilities().copy(hasUsageAccess = true), listOf(mode))
+        assertFalse(rows.single { it.label == "Notification listener" }.isFailing)
+    }
+
     private fun automation(
         id: String,
         trigger: Trigger,

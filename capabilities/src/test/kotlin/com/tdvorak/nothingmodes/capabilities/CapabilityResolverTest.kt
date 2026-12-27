@@ -256,7 +256,7 @@ class CapabilityResolverTest {
         val resolution = CapabilityResolver(caps).resolve("test", setOf(CapabilityIds.ACTION_LOCK_SCREEN))
 
         assertFalse(resolution.canRun)
-        assertEquals("Needs Shizuku — a free companion app that grants extra permissions", resolution.missingReasons[CapabilityIds.ACTION_LOCK_SCREEN])
+        assertEquals("Device admin required - enable it in Settings", resolution.missingReasons[CapabilityIds.ACTION_LOCK_SCREEN])
     }
 
     @Test

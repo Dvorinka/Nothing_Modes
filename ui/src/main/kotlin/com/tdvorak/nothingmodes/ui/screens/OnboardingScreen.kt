@@ -174,6 +174,7 @@ fun OnboardingScreen(
                 NothingListRow(
                     title = stringResource(StringsR.string.onb_how_modes_work),
                     subtitle = stringResource(StringsR.string.onb_how_modes_work_sub),
+                    subtitleMaxLines = 3,
                     onClick = onGuide,
                     trailing = {
                         NothingCompactPillButton(
@@ -220,6 +221,7 @@ fun OnboardingScreen(
                     NothingListRow(
                         title = stringResource(StringsR.string.onb_optional_perms),
                         subtitle = stringResource(StringsR.string.onb_optional_perms_sub),
+                        subtitleMaxLines = Int.MAX_VALUE,
                         onClick = { optionalSetupOpen = !optionalSetupOpen },
                         trailing = {
                             NothingCompactPillButton(
@@ -335,6 +337,7 @@ fun OnboardingScreen(
                 NothingListRow(
                     title = stringResource(StringsR.string.onb_crash_title),
                     subtitle = stringResource(StringsR.string.onb_crash_sub),
+                    subtitleMaxLines = Int.MAX_VALUE,
                     trailing = {
                         NothingToggle(
                             checked = crashEnabled,
@@ -424,6 +427,7 @@ private fun OnboardingStep(
     NothingListRow(
         title = title,
         subtitle = description,
+        subtitleMaxLines = Int.MAX_VALUE,
         onClick = onAction,
         leading = {
             NothingIconCircle(size = 40f) {

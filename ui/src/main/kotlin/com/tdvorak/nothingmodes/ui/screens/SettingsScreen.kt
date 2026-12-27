@@ -88,7 +88,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewModelScope
 import com.tdvorak.nothingmodes.automation.lifecycle.PersistentMonitorService
 import com.tdvorak.nothingmodes.capabilities.CapabilitiesCache
+import com.tdvorak.nothingmodes.capabilities.CapabilityDetector
 import com.tdvorak.nothingmodes.capabilities.DeviceCapabilities
+import com.tdvorak.nothingmodes.capabilities.SdkCompat
 import com.tdvorak.nothingmodes.capabilities.ShizukuCapabilityStatus
 import com.tdvorak.nothingmodes.data.crash.CrashReporting
 import com.tdvorak.nothingmodes.data.prefs.NotificationPreferences
@@ -471,13 +473,7 @@ fun SettingsScreen(
                                 }.getOrNull()
                             }
                         val versionName = packageInfo?.versionName ?: stringResource(StringsR.string.state_unknown)
-                        val versionCode =
-                            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-                                packageInfo?.longVersionCode?.toString() ?: "?"
-                            } else {
-                                @Suppress("DEPRECATION")
-                                packageInfo?.versionCode?.toString() ?: "?"
-                            }
+                        val versionCode = packageInfo?.longVersionCode?.toString() ?: "?"
 
                         DevicePassportCard(capabilities)
                         Spacer(Modifier.height(14.dp))
@@ -902,7 +898,7 @@ fun SettingsScreen(
                             granted = capabilities.hasPostNotifications,
                             isRuntime = true,
                             onGrant = {
-                                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                                if (SdkCompat.supportsNotificationPermission()) {
                                     requestRuntime(Manifest.permission.POST_NOTIFICATIONS)
                                 } else {
                                     openAppInfo(context)
@@ -917,7 +913,7 @@ fun SettingsScreen(
                             granted = capabilities.hasExactAlarm,
                             onOpenSettings = {
                                 askSpecial(SpecialAccess.EXACT_ALARM, capabilities.hasExactAlarm) {
-                                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                                    if (SdkCompat.supportsExactAlarmApi()) {
                                         openSystemSettings(
                                             context,
                                             Intent(AndroidSettings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
@@ -939,7 +935,7 @@ fun SettingsScreen(
                             granted = capabilities.hasBluetoothConnect,
                             isRuntime = true,
                             onGrant = {
-                                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                                if (SdkCompat.supportsBluetoothRuntimePermissions()) {
                                     requestRuntime(Manifest.permission.BLUETOOTH_CONNECT)
                                 } else {
                                     openAppInfo(context)
@@ -954,7 +950,7 @@ fun SettingsScreen(
                             granted = capabilities.hasBluetoothScan,
                             isRuntime = true,
                             onGrant = {
-                                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                                if (SdkCompat.supportsBluetoothRuntimePermissions()) {
                                     requestRuntime(Manifest.permission.BLUETOOTH_SCAN)
                                 } else {
                                     openAppInfo(context)
@@ -2345,13 +2341,7 @@ private fun PassphraseDialog(
 @Composable
 private fun DeviceAdminSection(context: android.content.Context) {
     val dm = remember { context.getSystemService(android.app.admin.DevicePolicyManager::class.java) }
-    val comp =
-        remember {
-            android.content.ComponentName(
-                context.packageName,
-                "com.tdvorak.nothingmodes.automation.lifecycle.NothingDeviceAdminReceiver",
-            )
-        }
+    val comp = remember(context) { CapabilityDetector.deviceAdminComponent(context) }
     var isActive by remember { mutableStateOf(dm.isAdminActive(comp)) }
 
     NothingListRow(
@@ -2456,19 +2446,7 @@ private fun androidVersionName(
     context: android.content.Context,
     sdk: Int,
 ): String {
-    val version =
-        when (sdk) {
-            37 -> "17"
-            36 -> "16"
-            35 -> "15"
-            34 -> "14"
-            33 -> "13"
-            32 -> "12.1"
-            31 -> "12"
-            30 -> "11"
-            29 -> "10"
-            else -> null
-        }
+    val version = android.os.Build.VERSION.RELEASE?.takeIf { it.isNotBlank() }
     return if (version != null) {
         context.getString(StringsR.string.settings_android_version_api, version, sdk)
     } else {

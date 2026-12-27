@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import androidx.glance.appwidget.updateAll
+import com.tdvorak.nothingmodes.automation.widget.WidgetRefreshHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -16,7 +17,7 @@ class WidgetUpdateReceiver : BroadcastReceiver() {
         context: Context,
         intent: Intent?,
     ) {
-        if (intent?.action != "com.tdvorak.nothingmodes.UPDATE_WIDGET") return
+        if (intent?.action != WidgetRefreshHelper.ACTION_UPDATE_WIDGET) return
         // Without goAsync the process is fair game the moment onReceive
         // returns — a culled process silently skips the widget refresh.
         val pending = goAsync()

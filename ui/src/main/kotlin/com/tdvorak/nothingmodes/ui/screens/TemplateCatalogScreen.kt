@@ -51,6 +51,7 @@ import com.tdvorak.nothingmodes.engine.model.Action
 import com.tdvorak.nothingmodes.engine.model.Automation
 import com.tdvorak.nothingmodes.engine.model.AutomationId
 import com.tdvorak.nothingmodes.engine.model.AutomationStatus
+import com.tdvorak.nothingmodes.engine.model.CapabilityIds
 import com.tdvorak.nothingmodes.engine.model.CapabilityLabels
 import com.tdvorak.nothingmodes.engine.model.CapabilityRequirements
 import com.tdvorak.nothingmodes.engine.model.EngineJson
@@ -77,6 +78,7 @@ import com.tdvorak.nothingmodes.ui.theme.NothingSpacing
 import com.tdvorak.nothingmodes.ui.theme.NothingTag
 import com.tdvorak.nothingmodes.ui.theme.NothingTopBar
 import com.tdvorak.nothingmodes.ui.util.defaultTimeZone
+import com.tdvorak.nothingmodes.ui.util.isHardwareBlocked
 import com.tdvorak.nothingmodes.ui.util.rememberUnits
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -482,14 +484,16 @@ fun TemplateCatalogScreen(
     var search by remember { mutableStateOf("") }
     var librarySort by remember { mutableStateOf("newest") }
     var selectedCaps by remember { mutableStateOf<Set<String>>(emptySet()) }
-    val allCaps = remember(library) { library.flatMap { it.capabilities }.distinct().sorted() }
 
     // Hardware the phone permanently lacks (Glyph on non-Nothing devices)
     // hides the row entirely - same rule as the action/trigger catalogs.
     val context = androidx.compose.ui.platform.LocalContext.current
     var deviceCaps by remember { mutableStateOf(CapabilitiesCache.peek() ?: DeviceCapabilities()) }
     androidx.compose.runtime.LaunchedEffect(Unit) { deviceCaps = CapabilitiesCache.refresh(context) }
-    val resolver = remember(deviceCaps, context) { CapabilityResolver(deviceCaps, context) }
+    val supportedLibrary = remember(library, deviceCaps) {
+        library.filterNot { isHardwareBlocked(it.capabilities, deviceCaps) }
+    }
+    val allCaps = remember(supportedLibrary) { supportedLibrary.flatMap { it.capabilities }.distinct().sorted() }
 
     val visibleUser =
         userTemplates.filter {
@@ -504,13 +508,8 @@ fun TemplateCatalogScreen(
                 it.subtitle.contains(search, true)
         }
     val visibleLibrary =
-        library
+        supportedLibrary
             .filter {
-                !com.tdvorak.nothingmodes.ui.util.isHardwareBlocked(
-                    resolver.resolve(it.id, it.capabilities.toSet()).missing,
-                    deviceCaps,
-                )
-            }.filter {
                 search.isBlank() ||
                     it.title.contains(search, true) ||
                     it.description.contains(search, true) ||
@@ -594,6 +593,7 @@ fun TemplateCatalogScreen(
                                     NothingListRow(
                                         title = stringResource(StringsR.string.tpl_community_unavailable),
                                         subtitle = error.orEmpty(),
+                                        subtitleMaxLines = 3,
                                     )
                                     Spacer(modifier = Modifier.height(NothingSpacing.sm))
                                     NothingSecondaryButton(
@@ -613,6 +613,7 @@ fun TemplateCatalogScreen(
                                     NothingListRow(
                                         title = starter.automation.name,
                                         subtitle = starter.subtitle,
+                                        subtitleMaxLines = 4,
                                         onClick = { viewModel.selectStarter(starter) },
                                     )
                                 }
@@ -632,6 +633,7 @@ fun TemplateCatalogScreen(
                                                 val n = template.automations.size
                                                 pluralStringResource(StringsR.plurals.tpl_n_modes, n, n)
                                             },
+                                        subtitleMaxLines = 4,
                                         onClick = { viewModel.selectUserTemplate(template) },
                                         trailing = {
                                             Row {
@@ -858,6 +860,7 @@ private fun LibraryRow(
         NothingListRow(
             title = item.title,
             subtitle = item.description.ifBlank { item.summary },
+            subtitleMaxLines = 4,
             onClick = onClick,
             leading = {
                 Box(
@@ -899,7 +902,7 @@ private fun LibraryRow(
                 if (item.summary.isNotBlank()) {
                     NothingTag(text = item.summary, active = false)
                 }
-                if ("shizuku_required" in item.capabilities) {
+                if (CapabilityIds.SHIZUKU_REQUIRED in item.capabilities) {
                     NothingTag(text = "Shizuku", active = false)
                 }
             }

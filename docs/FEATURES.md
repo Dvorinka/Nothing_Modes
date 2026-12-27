@@ -92,7 +92,7 @@ See `README.md` and `TASKS.md` for the full checklist. Highlights:
 ## Notes on adding a feature
 
 1. Add the `Action` or `Trigger` model in `engine-core` with a stable wire name.
-2. Map it in `CapabilityIds`, `CapabilityRequirements`, `CapabilityCatalog` (the single requirement/reason registry), and `CapabilityLabels`.
+2. Map it in `CapabilityIds`, `CapabilityRequirements`, `CapabilityCatalog`, and `CapabilityLabels`. In the catalog, use `device` for permanent restrictions and `fix` for grants the user can change.
 3. Implement the controller / executor in `capabilities`.
 4. Add an editor in `ActionConfigScreen` and `ActionConfigSheet`, a catalog item in `ActionCatalogScreen`, and a label/description in `Descriptions.kt`.
 5. If it writes a setting, add the semantic key to `Action.affectedSettings` and `AndroidSettingReader` if needed for restore.

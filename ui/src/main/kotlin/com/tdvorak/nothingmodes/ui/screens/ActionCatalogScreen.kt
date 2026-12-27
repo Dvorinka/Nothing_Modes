@@ -353,7 +353,7 @@ fun ActionCatalogScreen(navController: NavController) {
         remember(items, caps, context) {
             items.mapNotNull { item ->
                 val metaAction = item.action ?: return@mapNotNull null
-                val meta = actionCatalogMeta(context, metaAction, caps)
+                val meta = actionCatalogMeta(context, metaAction, caps, resolver)
                 if (meta.blocked) {
                     null
                 } else {
@@ -416,12 +416,11 @@ fun ActionCatalogScreen(navController: NavController) {
                     val actionItem =
                         items.firstOrNull {
                             it.label == entry.label && it.action != null &&
-                                !actionCatalogMeta(context, it.action!!, caps).blocked
+                                !isHardwareBlocked(CapabilityRequirements.derive(Trigger.Immediate, listOf(it.action)), caps)
                         } ?: return@CatalogPickerContent
                     val action = actionItem.action ?: return@CatalogPickerContent
                     editingIndex = null
-                    val required = CapabilityRequirements.derive(Trigger.Immediate, listOf(action))
-                    if (resolver.resolve(actionItem.label, required).canRun) {
+                    if (entry.ready) {
                         configAction = action
                     } else {
                         pendingAction = action
@@ -595,10 +594,11 @@ private fun actionCatalogMeta(
     context: android.content.Context,
     action: Action,
     caps: DeviceCapabilities,
+    resolver: CapabilityResolver,
 ): ActionCatalogMeta {
     val required = CapabilityRequirements.derive(Trigger.Immediate, listOf(action))
-    val resolution = CapabilityResolver(caps, context).resolve("", required)
-    val badges = requirementBadges(required)
+    val resolution = resolver.resolve("", required)
+    val badges = requirementBadges(required, resolution.canRun)
     val hint = localizedActionRequirementHint(context, action)
     val rawHint = actionRequirementHint(action)
     val static =
@@ -609,7 +609,7 @@ private fun actionCatalogMeta(
         }
     val subtitle =
         if (!resolution.canRun) {
-            missingCapabilityHint(badges, resolution.missingReasons.values.firstOrNull() ?: static, context)
+            missingCapabilityHint(resolution, static, context)
         } else {
             static
         }

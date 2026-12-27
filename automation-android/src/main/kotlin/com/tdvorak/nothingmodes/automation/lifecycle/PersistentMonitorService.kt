@@ -11,6 +11,7 @@ import android.hardware.camera2.CameraManager
 import android.os.BatteryManager
 import android.os.Build
 import android.os.IBinder
+import android.provider.Telephony
 import android.telephony.PhoneStateListener
 import android.telephony.TelephonyManager
 import android.util.Log
@@ -288,7 +289,7 @@ class PersistentMonitorService : Service() {
         phoneStateReceiver = PhoneStateReceiver()
         val smsFilter =
             IntentFilter().apply {
-                addAction("android.provider.Telephony.SMS_RECEIVED")
+                addAction(Telephony.Sms.Intents.SMS_RECEIVED_ACTION)
             }
         runCatching { registerReceiver(phoneStateReceiver, smsFilter) }
             .onFailure { Log.e(TAG, "Failed to register SMS receiver", it) }

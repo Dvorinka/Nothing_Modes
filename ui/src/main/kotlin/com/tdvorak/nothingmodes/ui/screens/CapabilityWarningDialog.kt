@@ -1,7 +1,8 @@
 package com.tdvorak.nothingmodes.ui.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.tdvorak.nothingmodes.strings.R as StringsR
-import com.tdvorak.nothingmodes.ui.theme.NothingColors
 import com.tdvorak.nothingmodes.ui.theme.NothingFonts
 import com.tdvorak.nothingmodes.ui.theme.NothingIconCircle
 import com.tdvorak.nothingmodes.ui.theme.NothingShapes
@@ -51,7 +51,7 @@ fun CapabilityWarningDialog(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
-                modifier = Modifier.padding(NothingSpacing.md),
+                modifier = Modifier.verticalScroll(rememberScrollState()).padding(NothingSpacing.md),
                 verticalArrangement = Arrangement.spacedBy(NothingSpacing.md),
             ) {
                 Text(
@@ -81,33 +81,28 @@ fun CapabilityWarningDialog(
                                 )
                             }
                             Spacer(modifier = Modifier.width(NothingSpacing.sm))
-                            Text(
-                                text = gap.reason,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontFamily = NothingFonts.mono(),
-                                modifier = Modifier.weight(1f),
-                            )
-                            gap.fixLabel?.let { label ->
-                                Spacer(modifier = Modifier.width(NothingSpacing.sm))
+                            Column(Modifier.weight(1f)) {
                                 Text(
-                                    text = label.uppercase(),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = NothingColors.accent,
+                                    text = gap.reason,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     fontFamily = NothingFonts.mono(),
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    modifier =
-                                        Modifier
-                                            .clickable {
-                                                if (gap.disclosure == null) {
-                                                    gap.onFix()
-                                                } else {
-                                                    pendingGap = gap
-                                                }
-                                            }
-                                            .padding(vertical = NothingSpacing.xs),
                                 )
+                                gap.fixLabel?.let { label ->
+                                    TextButton(
+                                        onClick = {
+                                            if (gap.disclosure == null) gap.onFix() else pendingGap = gap
+                                        },
+                                        modifier = Modifier.align(Alignment.End),
+                                    ) {
+                                        Text(
+                                            text = label.uppercase(),
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            fontFamily = NothingFonts.mono(),
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

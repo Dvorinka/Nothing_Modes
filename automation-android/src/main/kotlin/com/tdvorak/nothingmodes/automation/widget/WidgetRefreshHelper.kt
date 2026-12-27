@@ -8,10 +8,10 @@ import android.content.Intent
  * The receiving BroadcastReceiver lives in the app module.
  */
 object WidgetRefreshHelper {
-    private const val ACTION = "com.tdvorak.nothingmodes.UPDATE_WIDGET"
+    const val ACTION_UPDATE_WIDGET = "com.tdvorak.nothingmodes.UPDATE_WIDGET"
 
     fun refresh(context: Context) {
-        val intent = Intent(ACTION).setPackage(context.packageName)
+        val intent = Intent(ACTION_UPDATE_WIDGET).setPackage(context.packageName)
         context.sendBroadcast(intent)
     }
 }

@@ -5,6 +5,8 @@ import com.tdvorak.nothingmodes.ui.theme.NothingPopoverItem
 import com.tdvorak.nothingmodes.ui.theme.NothingPopover
 import com.tdvorak.nothingmodes.ui.theme.NothingCompactPillButton
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.outlined.Check
@@ -153,10 +155,12 @@ fun CatalogPickerContent(
             if (sortAlpha) base.sortedBy { it.label.lowercase(locale) } else base
         }
     val grouped =
-        if (sortAlpha) {
-            mapOf(allItemsAzHeader to filtered)
-        } else {
-            filtered.groupBy { it.category.uppercase(locale) }
+        remember(filtered, sortAlpha, allItemsAzHeader, locale) {
+            if (sortAlpha) {
+                mapOf(allItemsAzHeader to filtered)
+            } else {
+                filtered.groupBy { it.category.uppercase(locale) }
+            }
         }
     val orderedCategories =
         remember(grouped, categoryOrder, sortAlpha, locale) {
@@ -232,8 +236,7 @@ fun CatalogPickerContent(
             if (header != null) {
                 NothingSearchPill(query, { query = it }, searchPlaceholder)
             } else {
-                val context = LocalContext.current
-    Row(
+                Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -350,7 +353,7 @@ fun CatalogRow(
         NothingIconCircle(size = 32f) {
             Icon(
                 imageVector = entry.icon,
-                contentDescription = entry.label,
+                contentDescription = null,
                 tint =
                     when {
                         selected -> MaterialTheme.colorScheme.primary
@@ -362,19 +365,11 @@ fun CatalogRow(
         }
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
-            val context = LocalContext.current
-    Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = entry.label,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f),
-                )
-            }
+            Text(
+                text = entry.label,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
             if (entry.description.isNotBlank()) {
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
@@ -421,13 +416,15 @@ fun CatalogRow(
             }
         }
         if (onSelectionClick != null) {
-            Spacer(Modifier.width(10.dp))
             Box(
-                Modifier.size(22.dp)
+                Modifier
+                    .semantics { contentDescription = entry.label }
+                    .toggleable(selected, role = Role.Checkbox, onValueChange = { onSelectionClick() })
+                    .padding(13.dp)
+                    .size(22.dp)
                     .clip(CircleShape)
                     .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent)
-                    .border(1.5.dp, if (selected) MaterialTheme.colorScheme.primary else NothingColors.muted, CircleShape)
-                    .toggleable(selected, role = Role.Checkbox, onValueChange = { onSelectionClick() }),
+                    .border(1.5.dp, if (selected) MaterialTheme.colorScheme.primary else NothingColors.muted, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 if (selected) Icon(Icons.Outlined.Check, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(14.dp))

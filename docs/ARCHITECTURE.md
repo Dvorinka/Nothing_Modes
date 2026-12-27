@@ -31,7 +31,8 @@ Nothing Modes is an Android automation app built around a single user-facing con
 ## Key abstractions
 
 - **Action / Trigger / Condition**: sealed data classes in `engine-core`. They are serializable and persisted as JSON by `data`.
-- **CapabilityIds**: string tokens describing what a trigger or action needs from the device. `CapabilityCatalog` owns the declarative requirement + reason table; `CapabilityResolver` only evaluates it against `DeviceCapabilities`.
+- **CapabilityIds** identify what a trigger, condition or action needs. `CapabilityCatalog` pairs each rule with a failure reason, an optional device restriction and a permission fix. `CapabilityResolver` checks both device support and grants against `DeviceCapabilities`.
+- **Catalog UI** hides entries that fail a device restriction and keeps permission gaps visible. Badge groups and permission health use the same rules. Compose maps each `CapabilityFix` to a label, icon, disclosure and Android settings destination.
 - **Controllers**: thin interfaces (`WallpaperController`, `VolumeController`, etc.) with Android implementations in `capabilities` and fakes in unit tests.
 - **AutomationStore**: the source of truth for saved modes and execution logs.
 - **PlatformAdapter**: per-OEM shell command policy used by `RealActionExecutor`; `NothingOsPlatformAdapter` and `AospPlatformAdapter` share verified defaults, future OEM profiles extend the interface without touching the executor.

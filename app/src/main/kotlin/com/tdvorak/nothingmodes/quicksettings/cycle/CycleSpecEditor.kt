@@ -24,7 +24,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.tdvorak.nothingmodes.strings.R as StringsR
-import com.tdvorak.nothingmodes.capabilities.CapabilityDetector
+import com.tdvorak.nothingmodes.nothing.GlyphHardware
+import com.tdvorak.nothingmodes.nothing.NothingDeviceDetector
 import com.tdvorak.nothingmodes.ui.theme.NothingCard
 import com.tdvorak.nothingmodes.ui.theme.NothingCheckbox
 import com.tdvorak.nothingmodes.ui.theme.NothingDivider
@@ -59,8 +60,7 @@ fun CycleSpecEditorScreen(
     // visible — the tile opens the permission fix when tapped.
     val availableActions =
         remember(context) {
-            val caps = runCatching { CapabilityDetector(context.applicationContext).detect() }.getOrNull()
-            val hasGlyph = caps == null || caps.hasGlyphLightStripe || caps.hasGlyphMatrix
+            val hasGlyph = NothingDeviceDetector(context).detectGlyphHardware() != GlyphHardware.NONE
             CycleActions.all.filter { hasGlyph || it.id != CycleActions.glyph.id }
         }
     var actionId by remember {

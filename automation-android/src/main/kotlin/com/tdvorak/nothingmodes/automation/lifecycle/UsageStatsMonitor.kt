@@ -1,14 +1,13 @@
 package com.tdvorak.nothingmodes.automation.lifecycle
 
-import android.app.AppOpsManager
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import com.tdvorak.nothingmodes.capabilities.SdkCompat
 import com.tdvorak.nothingmodes.capabilities.controllers.UltraDimController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -77,7 +76,7 @@ class UsageStatsMonitor(
     }
 
     private fun checkForegroundApp() {
-        if (!hasUsageAccess()) {
+        if (!SdkCompat.hasUsageAccess(context)) {
             if (usageAccessWasAvailable) {
                 usageAccessWasAvailable = false
                 lastForegroundPackage = null
@@ -155,26 +154,6 @@ class UsageStatsMonitor(
                 }
             context.startForegroundServiceSafely(intent)
         }
-    }
-
-    private fun hasUsageAccess(): Boolean {
-        val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as? AppOpsManager ?: return false
-        val mode =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                appOps.unsafeCheckOpNoThrow(
-                    AppOpsManager.OPSTR_GET_USAGE_STATS,
-                    android.os.Process.myUid(),
-                    context.packageName,
-                )
-            } else {
-                @Suppress("DEPRECATION")
-                appOps.checkOpNoThrow(
-                    AppOpsManager.OPSTR_GET_USAGE_STATS,
-                    android.os.Process.myUid(),
-                    context.packageName,
-                )
-            }
-        return mode == AppOpsManager.MODE_ALLOWED
     }
 
     companion object {

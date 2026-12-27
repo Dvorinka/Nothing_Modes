@@ -36,6 +36,21 @@ class CapabilityCatalogTest {
         )
 
     @Test
+    fun `Nothing OS settings need both a compatible device and Shizuku`() {
+        val samsung = DeviceCapabilities(
+            deviceModel = "SM-A336B",
+            androidVersion = 36,
+            shizukuStatus = ShizukuCapabilityStatus.AUTHORIZED,
+        )
+        val feature = setOf(CapabilityIds.ACTION_SET_NOTHING_FEATURE)
+        assertFalse(CapabilityResolver(samsung).resolve("", feature).canRun)
+        assertTrue(CapabilityResolver(samsung).resolve("", setOf(CapabilityIds.ACTION_LAUNCH_APP)).canRun)
+        val nothing = samsung.copy(isNothingDevice = true)
+        assertTrue(CapabilityResolver(nothing).resolve("", feature).canRun)
+        assertFalse(CapabilityResolver(nothing.copy(shizukuStatus = ShizukuCapabilityStatus.NOT_INSTALLED)).resolve("", feature).canRun)
+    }
+
+    @Test
     fun `previously unregistered supported actions resolve cleanly`() {
         val ids =
             setOf(

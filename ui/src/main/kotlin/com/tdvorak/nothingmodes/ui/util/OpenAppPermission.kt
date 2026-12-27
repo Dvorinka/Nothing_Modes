@@ -32,7 +32,8 @@ fun openAppPermissionPage(
                 },
             )
         }.onFailure {
-            context.startActivity(
+            openSystemSettings(
+                context,
                 Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
                     data = Uri.parse("package:${context.packageName}")
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

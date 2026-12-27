@@ -48,6 +48,9 @@ object CleanupScan {
     // file manager, not a review. The biggest / oldest offenders first.
     const val MAX_ROWS_PER_SECTION = 25
 
+    fun unusedAppCutoff(nowMillis: Long, days: Long = UNUSED_APP_DAYS): Long =
+        nowMillis - days * 24L * 60 * 60 * 1000
+
     fun evaluate(
         apps: List<AppUsageFact>,
         downloads: List<DownloadFact>,
@@ -55,7 +58,7 @@ object CleanupScan {
         unusedAppDays: Long = UNUSED_APP_DAYS,
         oldFileDays: Long = OLD_FILE_DAYS,
     ): CleanupFindings {
-        val appCutoff = nowMillis - unusedAppDays * 24L * 60 * 60 * 1000
+        val appCutoff = unusedAppCutoff(nowMillis, unusedAppDays)
         val fileCutoff = nowMillis - oldFileDays * 24L * 60 * 60 * 1000
 
         val unused =

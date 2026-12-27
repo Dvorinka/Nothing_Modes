@@ -33,6 +33,15 @@ class CleanupScanTest {
     }
 
     @Test
+    fun `scanner and review exclude apps used exactly at the cutoff`() {
+        val cutoff = CleanupScan.unusedAppCutoff(now)
+        assertEquals(now - 30 * dayMs, cutoff)
+        val recent = app("recent", 30)
+        val stale = recent.copy(packageName = "stale", lastUsedMillis = cutoff - 1)
+        assertEquals(listOf(stale), evaluate(listOf(recent, stale), emptyList()).unusedApps)
+    }
+
+    @Test
     fun `unused apps sort largest first`() {
         val result =
             evaluate(

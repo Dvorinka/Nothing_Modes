@@ -72,6 +72,7 @@ import com.tdvorak.nothingmodes.automation.lifecycle.DeviceStateMonitor
 import com.tdvorak.nothingmodes.capabilities.CapabilitiesCache
 import com.tdvorak.nothingmodes.capabilities.CapabilityResolver
 import com.tdvorak.nothingmodes.capabilities.DeviceCapabilities
+import com.tdvorak.nothingmodes.capabilities.SdkCompat
 import com.tdvorak.nothingmodes.engine.model.BatteryDirection
 import com.tdvorak.nothingmodes.engine.model.CalendarDirection
 import com.tdvorak.nothingmodes.engine.model.CapabilityRequirements
@@ -127,6 +128,7 @@ import com.tdvorak.nothingmodes.ui.util.postTriggerResult
 import com.tdvorak.nothingmodes.ui.util.DisplayUnits
 import com.tdvorak.nothingmodes.ui.util.capabilityGaps
 import com.tdvorak.nothingmodes.ui.util.defaultTimeZone
+import com.tdvorak.nothingmodes.ui.util.isDeviceStateTriggerSupported
 import com.tdvorak.nothingmodes.ui.util.isHardwareBlocked
 import com.tdvorak.nothingmodes.ui.util.missingCapabilityHint
 import com.tdvorak.nothingmodes.ui.util.rememberUnits
@@ -525,8 +527,10 @@ internal fun TriggerTypePickerSheet(
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
-    val types = remember(context) { triggerTypes(context) }
-    val resolver = remember { CapabilityResolver(caps) }
+    val types = remember(context, caps) {
+        triggerTypes(context).filter { isDeviceStateTriggerSupported(it.trigger, caps) }
+    }
+    val resolver = remember(caps, context) { CapabilityResolver(caps, context) }
     var pendingType by remember { mutableStateOf<TriggerType?>(null) }
 
     val catalogEntries =
@@ -535,7 +539,7 @@ internal fun TriggerTypePickerSheet(
                 val required = CapabilityRequirements.derive(type.trigger, emptyList())
                 val resolution = resolver.resolve(type.label, required)
                 if (isHardwareBlocked(resolution.missing, caps)) return@mapNotNull null
-                val badges = requirementBadges(required)
+                val badges = requirementBadges(required, resolution.canRun)
                 CatalogEntry(
                     label = type.label,
                     category = type.category,
@@ -545,11 +549,13 @@ internal fun TriggerTypePickerSheet(
                             type.description ?: localizedTriggerTypeDescription(context, type.trigger)
                         } else {
                             missingCapabilityHint(
-                                badges,
-                                resolution.missingReasons.values.firstOrNull() ?: localizedTriggerTypeDescription(context, type.trigger),
+                                resolution,
+                                localizedTriggerTypeDescription(context, type.trigger),
+                                context,
                             )
                         },
                     badges = badges,
+                    ready = resolution.canRun,
                 )
             }
         }
@@ -579,8 +585,7 @@ internal fun TriggerTypePickerSheet(
                 entries = catalogEntries,
                 onSelect = { entry ->
                     val type = types.firstOrNull { it.label == entry.label } ?: return@CatalogPickerContent
-                    val required = CapabilityRequirements.derive(type.trigger, emptyList())
-                    if (resolver.resolve(type.label, required).canRun) {
+                    if (entry.ready) {
                         onSelect(type.trigger)
                         onDismiss()
                     } else {
@@ -1842,7 +1847,7 @@ private fun GeofenceContent(
  */
 @Composable
 private fun BackgroundLocationGate(modifier: Modifier = Modifier) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+    if (!SdkCompat.supportsBackgroundLocationGate()) return
     val context = LocalContext.current
     fun granted(): Boolean =
         ContextCompat.checkSelfPermission(
@@ -2142,7 +2147,7 @@ internal fun HelpText(text: String) {
 
 @Composable
 private fun ExactAlarmWarning(caps: DeviceCapabilities) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || caps.hasExactAlarm) return
+    if (!SdkCompat.supportsExactAlarmApi() || caps.hasExactAlarm) return
     val context = LocalContext.current
     var showDisclosure by remember { mutableStateOf(false) }
     Column {

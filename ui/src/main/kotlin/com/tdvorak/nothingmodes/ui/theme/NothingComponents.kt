@@ -1593,6 +1593,7 @@ fun NothingListRow(
     trailing: @Composable (() -> Unit)? = null,
     infoText: String? = null,
     titleColor: androidx.compose.ui.graphics.Color? = null,
+    subtitleMaxLines: Int = 2,
 ) {
     val rowModifier =
         if (onClick != null) {
@@ -1675,7 +1676,7 @@ fun NothingListRow(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 15.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
+                    maxLines = subtitleMaxLines,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

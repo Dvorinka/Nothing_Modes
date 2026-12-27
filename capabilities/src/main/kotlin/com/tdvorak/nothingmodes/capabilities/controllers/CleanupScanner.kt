@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.MediaStore
 import android.util.Log
+import com.tdvorak.nothingmodes.capabilities.SdkCompat
 import com.tdvorak.nothingmodes.engine.runtime.AppUsageFact
 import com.tdvorak.nothingmodes.engine.runtime.CleanupFindings
 import com.tdvorak.nothingmodes.engine.runtime.CleanupScan
@@ -31,41 +32,17 @@ import kotlinx.coroutines.withContext
  */
 class CleanupScanner(private val context: Context) {
     /** True when Usage Access is granted — gates both unused-app and size data. */
-    fun hasUsageAccess(): Boolean {
-        // Asking the app-ops database, not the stats: an idle phone has zero
-        // usage events, and conflating "no events" with "no permission" hides
-        // the unused-app section exactly when it would be most useful.
-        val appOps =
-            context.getSystemService(Context.APP_OPS_SERVICE) as? android.app.AppOpsManager
-                ?: return false
-        val mode =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                appOps.unsafeCheckOpNoThrow(
-                    android.app.AppOpsManager.OPSTR_GET_USAGE_STATS,
-                    android.os.Process.myUid(),
-                    context.packageName,
-                )
-            } else {
-                @Suppress("DEPRECATION")
-                appOps.checkOpNoThrow(
-                    android.app.AppOpsManager.OPSTR_GET_USAGE_STATS,
-                    android.os.Process.myUid(),
-                    context.packageName,
-                )
-            }
-        return mode == android.app.AppOpsManager.MODE_ALLOWED
-    }
+    fun hasUsageAccess(): Boolean = SdkCompat.hasUsageAccess(context)
 
     suspend fun scan(): CleanupFindings =
         withContext(Dispatchers.IO) {
-            CleanupScan.evaluate(scanApps(), scanDownloads(), System.currentTimeMillis())
+            val now = System.currentTimeMillis()
+            CleanupScan.evaluate(scanApps(now), scanDownloads(), now)
         }
 
-    // PACKAGE_USAGE_STATS is ops-granted, never runtime-requested — the ops
-    // check in hasUsageAccess() is the real gate, same pattern as
-    // AndroidStateProvider.
     @android.annotation.SuppressLint("MissingPermission")
-    private fun scanApps(): List<AppUsageFact> {
+    private fun scanApps(now: Long): List<AppUsageFact> {
+        if (!hasUsageAccess()) return emptyList()
         val pm = context.packageManager
         val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         val launchable =
@@ -74,34 +51,28 @@ class CleanupScanner(private val context: Context) {
             }.getOrDefault(emptyList())
         if (launchable.isEmpty()) return emptyList()
 
-        val packages = launchable.map { it.activityInfo.packageName }.distinct()
-        val labels = launchable.associate { it.activityInfo.packageName to it.loadLabel(pm).toString() }
-
-        val now = System.currentTimeMillis()
         val lastUsed =
-            if (hasUsageAccess()) {
+            runCatching {
                 val usm = context.getSystemService(UsageStatsManager::class.java)
-                runCatching {
-                    usm
-                        .queryUsageStats(
-                            UsageStatsManager.INTERVAL_BEST,
-                            now - 90L * 24 * 60 * 60 * 1000,
-                            now,
-                        ).associate { it.packageName to it.lastTimeUsed }
-                }.getOrDefault(emptyMap())
-            } else {
-                // Without usage access every app would look "never used" —
-                // report nothing rather than a sheet full of false positives.
-                Log.i(TAG, "scanApps: no usage access, skipping unused-app scan")
+                usm.queryUsageStats(UsageStatsManager.INTERVAL_BEST, now - 90L * 24 * 60 * 60 * 1000, now)
+                    .associate { it.packageName to it.lastTimeUsed }
+            }.getOrElse {
+                // A failed query would make every installed app look unused.
+                Log.w(TAG, "usage scan failed", it)
                 return emptyList()
             }
 
+        // Load labels and query storage only for packages eligible for review.
+        val cutoff = CleanupScan.unusedAppCutoff(now)
+        val candidates = launchable.associateBy { it.activityInfo.packageName }.filterKeys { pkg ->
+            pkg != context.packageName && (lastUsed[pkg] ?: 0L) < cutoff
+        }
         val sizes =
             runCatching {
                 val ssm = context.getSystemService(StorageStatsManager::class.java)
                 val uuid = android.os.storage.StorageManager.UUID_DEFAULT
                 val user = android.os.Process.myUserHandle()
-                packages.associateWith { pkg ->
+                candidates.keys.associateWith { pkg ->
                     runCatching {
                         ssm.queryStatsForPackage(uuid, pkg, user).let {
                             it.appBytes + it.dataBytes + it.cacheBytes
@@ -110,16 +81,14 @@ class CleanupScanner(private val context: Context) {
                 }
             }.getOrDefault(emptyMap())
 
-        return packages
-            .filter { it != context.packageName }
-            .map { pkg ->
-                AppUsageFact(
-                    packageName = pkg,
-                    label = labels[pkg] ?: pkg,
-                    lastUsedMillis = lastUsed[pkg] ?: 0L,
-                    totalBytes = sizes[pkg] ?: -1L,
-                )
-            }
+        return candidates.map { (pkg, info) ->
+            AppUsageFact(
+                packageName = pkg,
+                label = info.loadLabel(pm).toString(),
+                lastUsedMillis = lastUsed[pkg] ?: 0L,
+                totalBytes = sizes[pkg] ?: -1L,
+            )
+        }
     }
 
     private fun scanDownloads(): List<DownloadFact> {
