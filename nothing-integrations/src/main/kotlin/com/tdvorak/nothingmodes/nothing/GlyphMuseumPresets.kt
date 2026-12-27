@@ -1,4 +1,5 @@
 package com.tdvorak.nothingmodes.nothing
+import com.tdvorak.nothingmodes.strings.AppLinks
 
 import android.content.Context
 import org.json.JSONObject
@@ -83,6 +84,6 @@ class GlyphMuseumPresets(
 
     companion object {
         private const val PRESETS_DIR = "glyph_presets"
-        private const val GLYPH_MUSEUM = "https://app.glyphmuseum.com"
+        private const val GLYPH_MUSEUM = AppLinks.GLYPH_MUSEUM_WEB
     }
 }

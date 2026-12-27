@@ -1,4 +1,5 @@
 package com.tdvorak.nothingmodes.nothing
+import com.tdvorak.nothingmodes.strings.AppLinks
 
 import android.content.Context
 import android.net.Uri
@@ -21,7 +22,7 @@ import java.net.URLEncoder
  */
 object GlyphMuseumApi {
     private const val REST_BASE = "https://supabase.pauwma.com/rest/v1"
-    const val POST_URL_BASE = "https://app.glyphmuseum.com/post/"
+    const val POST_URL_BASE = AppLinks.GLYPH_MUSEUM_POST_BASE
 
     // Public anon key shipped in the museum's own web bundle. RLS-limited to
     // published, non-hidden posts — equivalent to what any browser can read.
@@ -42,7 +43,7 @@ object GlyphMuseumApi {
     fun postIdFrom(uri: Uri?): Long? {
         uri ?: return null
         val host = uri.host?.lowercase() ?: return null
-        if (host != "app.glyphmuseum.com" && host != "glyphmuseum.com" && host != "www.glyphmuseum.com") return null
+        if (host !in AppLinks.GLYPH_MUSEUM_HOSTS) return null
         val segments = uri.pathSegments
         val postIdx = segments.indexOfFirst { it.equals("post", ignoreCase = true) }
         return segments.getOrNull(postIdx + 1)?.toLongOrNull()

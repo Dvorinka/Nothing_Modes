@@ -52,4 +52,23 @@ class NothingDeviceDetectorTest {
         assertNull(detector.detectModel())
         assertEquals(GlyphHardware.NONE, detector.detectGlyphHardware())
     }
+
+    @Test
+    fun `catalog returns marketing names for sku variants`() {
+        withModel("A059P")
+        assertEquals("Phone (3a) Pro", detector.displayName())
+        assertEquals(NothingDeviceIds.PHONE_3A, detector.detectModel())
+
+        withModel("A024")
+        assertEquals("Phone (3)", detector.displayName())
+        assertEquals(GlyphHardware.MATRIX_25, detector.detectGlyphHardware())
+    }
+
+    @Test
+    fun `stripe model picker derives from catalog without duplicates`() {
+        val ids = NothingDeviceCatalog.stripeModels.map { it.modelId }
+        assertEquals(ids.distinct(), ids)
+        assertEquals(NothingDeviceIds.PHONE_4A, NothingDeviceCatalog.byModelId(NothingDeviceIds.PHONE_4A)?.modelId)
+        assertEquals("DEVICE_25111", NothingDeviceCatalog.byModelId(NothingDeviceIds.PHONE_4B)?.stripeSdkDeviceId)
+    }
 }

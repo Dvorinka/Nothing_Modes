@@ -231,16 +231,7 @@ class NothingGlyphProvider(
     fun availableZones(): Set<String> = deviceChannels?.zones?.keys ?: emptySet()
 
     private fun mapToDevice(model: String?): String? =
-        when (model) {
-            NothingDeviceIds.PHONE_1 -> Glyph.DEVICE_20111
-            NothingDeviceIds.PHONE_2 -> Glyph.DEVICE_22111
-            NothingDeviceIds.PHONE_2A -> Glyph.DEVICE_23111
-            NothingDeviceIds.PHONE_2A_PLUS -> Glyph.DEVICE_23113
-            NothingDeviceIds.PHONE_3A -> Glyph.DEVICE_24111
-            NothingDeviceIds.PHONE_4A -> Glyph.DEVICE_25111
-            NothingDeviceIds.PHONE_4B -> Glyph.DEVICE_25111
-            else -> null
-        }
+        NothingDeviceCatalog.byModelId(model)?.stripeSdkDeviceId
 
     companion object {
         private const val TAG = "NothingGlyphProvider"

@@ -101,6 +101,7 @@ class RealActionExecutor(
     private val modeEnabler: (suspend (String, Boolean) -> ActionResult)? = null,
     private val variableStore: VariableStore? = null,
     private val stateProvider: StateProvider? = null,
+    private val platform: PlatformAdapter = PlatformAdapters.current(),
 ) : ActionExecutor {
     override suspend fun execute(
         action: Action,
@@ -635,10 +636,7 @@ class RealActionExecutor(
             Settings.ACTION_WIFI_SETTINGS
         }
 
-    // `svc wifi` still answers on Nothing OS 5.0 but is undocumented and gone
-    // from `svc help`; `cmd wifi` is the supported shell path.
-    private fun wifiCommand(on: Boolean) =
-        listOf("cmd", "wifi", "set-wifi-enabled", if (on) "enabled" else "disabled")
+    private fun wifiCommand(on: Boolean) = platform.wifiCommand(on)
 
     /**
      * Hotspot via the Shizuku user service (uid 2000), which invokes
@@ -669,10 +667,7 @@ class RealActionExecutor(
         }
     }
 
-    // `svc bluetooth` still works on 5.0 but is hidden; `cmd bluetooth_manager`
-    // is the documented shell path (enable|disable|enableBle|disableBle).
-    private fun bluetoothCommand(on: Boolean) =
-        listOf("cmd", "bluetooth_manager", if (on) "enable" else "disable")
+    private fun bluetoothCommand(on: Boolean) = platform.bluetoothCommand(on)
 
     /**
      * Enable the radio if asked, then page [action]'s device until a profile
@@ -871,14 +866,9 @@ class RealActionExecutor(
     /** 2s, 4s, 8s, then 15s. Short enough to notice, long enough not to hammer the radio. */
     private fun backoff(attempt: Int): Long = minOf(2_000L shl attempt.coerceAtMost(3), 15_000L)
 
-    // Nothing OS 5.0 removed `svc data` entirely — it exits 0 and changes
-    // nothing. `cmd phone data` is the replacement (TelephonyManager path).
-    private fun mobileDataCommand(on: Boolean) =
-        listOf("cmd", "phone", "data", if (on) "enable" else "disable")
+    private fun mobileDataCommand(on: Boolean) = platform.mobileDataCommand(on)
 
-    // Nothing OS <=4.1 path — kept for devices where `cmd phone data` errors.
-    private fun legacyMobileDataCommand(on: Boolean) =
-        listOf("svc", "data", if (on) "enable" else "disable")
+    private fun legacyMobileDataCommand(on: Boolean) = platform.legacyMobileDataCommand(on)
 
     /**
      * Master auto-sync via ContentResolver inside the Shizuku user service —
@@ -1875,7 +1865,7 @@ class RealActionExecutor(
                     source,
                     ctx,
                     verify = { verifyWifiIs(on) },
-                    legacyCommand = listOf("svc", "wifi", if (on) "enable" else "disable"),
+                    legacyCommand = platform.legacyWifiCommand(on),
                 )
             }
         } catch (_: SecurityException) {
@@ -1885,7 +1875,7 @@ class RealActionExecutor(
                 source,
                 ctx,
                 verify = { verifyWifiIs(on) },
-                legacyCommand = listOf("svc", "wifi", if (on) "enable" else "disable"),
+                legacyCommand = platform.legacyWifiCommand(on),
             )
         } catch (_: NoSuchMethodError) {
             // Method removed on newer API levels — Shizuku or the panel
@@ -1895,7 +1885,7 @@ class RealActionExecutor(
                 source,
                 ctx,
                 verify = { verifyWifiIs(on) },
-                legacyCommand = listOf("svc", "wifi", if (on) "enable" else "disable"),
+                legacyCommand = platform.legacyWifiCommand(on),
             )
         } catch (e: Exception) {
             shellOrPanel(
@@ -1904,7 +1894,7 @@ class RealActionExecutor(
                 source,
                 ctx,
                 verify = { verifyWifiIs(on) },
-                legacyCommand = listOf("svc", "wifi", if (on) "enable" else "disable"),
+                legacyCommand = platform.legacyWifiCommand(on),
             )
         }
     }
@@ -1947,12 +1937,7 @@ class RealActionExecutor(
         // setting atomically (Android 12+); the AIRPLANE_MODE broadcast is
         // protected even for shell, so it is not usable.
         return shellOrPanel(
-            listOf(
-                "cmd",
-                "connectivity",
-                "airplane-mode",
-                if (on) "enable" else "disable",
-            ),
+            platform.airplaneModeCommand(on),
             Settings.ACTION_AIRPLANE_MODE_SETTINGS,
             source,
             ctx,
@@ -1992,25 +1977,11 @@ class RealActionExecutor(
         return result
     }
 
-    private fun batterySaverCommand(on: Boolean) =
-        listOf(
-            "settings",
-            "put",
-            "global",
-            "low_power",
-            if (on) "1" else "0",
-        )
+    private fun batterySaverCommand(on: Boolean) = platform.batterySaverCommand(on)
 
     // `settings put global data_saver` writes a dead key — Data Saver is the
     // NetworkPolicyManagerService restrict-background flag, reachable via shell.
-    private fun dataSaverCommand(on: Boolean) =
-        listOf(
-            "cmd",
-            "netpolicy",
-            "set",
-            "restrict-background",
-            if (on) "true" else "false",
-        )
+    private fun dataSaverCommand(on: Boolean) = platform.dataSaverCommand(on)
 
     /**
      * Nothing OS master Glyph switch (`led_effect_enable`, Global). Off darkens

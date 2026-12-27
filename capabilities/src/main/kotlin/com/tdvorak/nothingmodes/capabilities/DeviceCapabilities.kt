@@ -19,6 +19,7 @@ data class DeviceCapabilities(
     val hasBluetooth: Boolean = false,
     val hasLocation: Boolean = false,
     val hasVibrator: Boolean = false,
+    val hasAccelerometer: Boolean = false,
     // Permissions
     val hasNotificationPolicyAccess: Boolean = false,
     val hasWriteSettings: Boolean = false,

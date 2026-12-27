@@ -1,4 +1,5 @@
 package com.tdvorak.nothingmodes
+import com.tdvorak.nothingmodes.strings.AppLinks
 
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -248,7 +249,7 @@ class DebugActionReceiver : BroadcastReceiver() {
             "set_dnd" -> Action.SetDnd(DndMode.valueOf(mode.ifBlank { "TOTAL" }.uppercase()))
             "set_ringer" -> Action.SetRinger(mode.ifBlank { "NORMAL" })
             "launch_app" -> Action.LaunchApp(pkg.split(",").filter { it.isNotBlank() })
-            "open_url" -> Action.OpenUrl(url.ifBlank { "https://nothing-modes-infos-team.tdvorak.dev" })
+            "open_url" -> Action.OpenUrl(url.ifBlank { AppLinks.COMMUNITY_BASE })
             "show_notification" -> {
                 val glyph = intent.getStringExtra("glyph").orEmpty().ifBlank { null }
                 val glyphTimeout = intent.getIntExtra("glyph_timeout", 0)

@@ -1,4 +1,5 @@
 package com.tdvorak.nothingmodes.shizuku
+import com.tdvorak.nothingmodes.strings.AppLinks
 
 import android.content.Context
 import android.content.pm.PackageManager
@@ -120,7 +121,7 @@ internal class AndroidShizukuApi(
     }
 
     private companion object {
-        const val MANAGER_PACKAGE = "moe.shizuku.privileged.api"
+        const val MANAGER_PACKAGE = AppLinks.SHIZUKU_PACKAGE
     }
 }
 

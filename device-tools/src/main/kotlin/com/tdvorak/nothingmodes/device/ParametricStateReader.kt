@@ -92,10 +92,10 @@ class ParametricStateReader(
         }
 
     internal companion object {
-        const val SETTINGS = "/system/bin/settings"
-        const val GETPROP = "/system/bin/getprop"
-        const val CAT = "/system/bin/cat"
-        const val DUMPSYS = "/system/bin/dumpsys"
+        const val SETTINGS = SystemBinaries.SETTINGS
+        const val GETPROP = SystemBinaries.GETPROP
+        const val CAT = SystemBinaries.CAT
+        const val DUMPSYS = SystemBinaries.DUMPSYS
         const val SETTINGS_MISSING_VALUE = "null"
 
         fun normalizeScalar(raw: String): String? =

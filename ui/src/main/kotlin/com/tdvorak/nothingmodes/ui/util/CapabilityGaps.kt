@@ -32,6 +32,7 @@ import com.tdvorak.nothingmodes.ui.components.specialAccessDisclosure
 import com.tdvorak.nothingmodes.ui.util.openAppPermissionPage
 import com.tdvorak.nothingmodes.capabilities.ShizukuCapabilityStatus
 import com.tdvorak.nothingmodes.engine.model.CapabilityIds
+import com.tdvorak.nothingmodes.strings.AppLinks
 import com.tdvorak.nothingmodes.strings.R as StringsR
 
 /** A missing capability with a human label, an icon, and a fix action.
@@ -405,20 +406,20 @@ private fun shizukuFixIntent(
     when (caps.shizukuStatus) {
         ShizukuCapabilityStatus.NOT_INSTALLED ->
             runCatching {
-                context.packageManager.getLaunchIntentForPackage("moe.shizuku.privileged.api")
-                    ?: Intent(Intent.ACTION_VIEW, Uri.parse("https://shizuku.rikka.app/download"))
-            }.getOrDefault(Intent(Intent.ACTION_VIEW, Uri.parse("https://shizuku.rikka.app/download")))
+                context.packageManager.getLaunchIntentForPackage(AppLinks.SHIZUKU_PACKAGE)
+                    ?: Intent(Intent.ACTION_VIEW, Uri.parse(AppLinks.SHIZUKU_DOWNLOAD_URL))
+            }.getOrDefault(Intent(Intent.ACTION_VIEW, Uri.parse(AppLinks.SHIZUKU_DOWNLOAD_URL)))
 
         ShizukuCapabilityStatus.INSTALLED_NOT_RUNNING,
         ShizukuCapabilityStatus.RUNNING_NOT_AUTHORIZED,
         ->
-            context.packageManager.getLaunchIntentForPackage("moe.shizuku.privileged.api")
+            context.packageManager.getLaunchIntentForPackage(AppLinks.SHIZUKU_PACKAGE)
                 ?: Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                    data = Uri.parse("package:moe.shizuku.privileged.api")
+                    data = Uri.parse("package:${AppLinks.SHIZUKU_PACKAGE}")
                 }
 
         else ->
             Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                data = Uri.parse("package:moe.shizuku.privileged.api")
+                data = Uri.parse("package:${AppLinks.SHIZUKU_PACKAGE}")
             }
     }

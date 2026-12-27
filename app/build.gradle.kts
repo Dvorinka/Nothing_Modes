@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -5,6 +7,11 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
 }
+
+val appVersion =
+    Properties().apply {
+        rootProject.file("version.properties").inputStream().use { load(it) }
+    }
 
 android {
     namespace = "com.tdvorak.nothingmodes"
@@ -14,8 +21,8 @@ android {
         applicationId = "com.tdvorak.nothingmodes"
         minSdk = 28
         targetSdk = 36
-        versionCode = 65
-        versionName = "0.23.0"
+        versionCode = appVersion.getProperty("VERSION_CODE").toInt()
+        versionName = appVersion.getProperty("VERSION_NAME")
         testInstrumentationRunner = "com.tdvorak.nothingmodes.HiltTestRunner"
     }
 

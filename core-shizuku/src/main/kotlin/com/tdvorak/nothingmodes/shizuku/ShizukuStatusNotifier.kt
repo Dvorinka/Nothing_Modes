@@ -1,4 +1,5 @@
 package com.tdvorak.nothingmodes.shizuku
+import com.tdvorak.nothingmodes.strings.AppLinks
 
 import com.tdvorak.nothingmodes.strings.R as StringsR
 import android.Manifest
@@ -24,7 +25,7 @@ object ShizukuStatusNotifier {
     private const val KEY_LAST = "last_notified_ms"
     private const val KEY_EVER_AUTHORIZED = "ever_authorized"
     private const val THROTTLE_MS = 60 * 60 * 1000L
-    private const val MANAGER_PACKAGE = "moe.shizuku.privileged.api"
+    private const val MANAGER_PACKAGE = AppLinks.SHIZUKU_PACKAGE
 
     /** Remember that privileged access once worked — only then is losing it worth nagging about. */
     fun markAuthorized(context: Context) {

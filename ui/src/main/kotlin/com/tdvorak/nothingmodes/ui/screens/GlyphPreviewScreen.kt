@@ -1,4 +1,5 @@
 package com.tdvorak.nothingmodes.ui.screens
+import com.tdvorak.nothingmodes.strings.AppLinks
 
 import androidx.compose.ui.platform.LocalResources
 import android.content.Context
@@ -308,7 +309,7 @@ private fun openSystemSettings(context: Context): Boolean {
     return runCatching { context.startActivity(intent) }.isSuccess
 }
 
-private const val GLYPH_MUSEUM_PKG = "com.pauwma.glyphmuseum"
+private const val GLYPH_MUSEUM_PKG = AppLinks.GLYPH_MUSEUM_ANDROID_PACKAGE
 
 private fun openGlyphMuseum(context: Context) {
     val launch = context.packageManager.getLaunchIntentForPackage(GLYPH_MUSEUM_PKG)
@@ -317,7 +318,7 @@ private fun openGlyphMuseum(context: Context) {
     } else {
         val store =
             Intent(Intent.ACTION_VIEW).apply {
-                data = Uri.parse("https://play.google.com/store/apps/details?id=$GLYPH_MUSEUM_PKG")
+                data = Uri.parse(AppLinks.playStoreUrl(GLYPH_MUSEUM_PKG))
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
         runCatching { context.startActivity(store) }

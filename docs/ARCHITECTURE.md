@@ -9,6 +9,7 @@ Nothing Modes is an Android automation app built around a single user-facing con
 | Module | Responsibility |
 |--------|----------------|
 | `app` | Application shell, `MainActivity`, navigation, Hilt setup, flavor manifests. |
+| `strings` | Single localization module: 3 073 strings + 35 plurals in English, Spanish, Hindi, Czech, German and French. |
 | `ui` | Compose screens, components, theme, ViewModels, navigation graph. |
 | `automation-android` | Foreground service, broadcast receivers, notification listener, scheduler, usage stats monitor, media session monitor. |
 | `engine-core` | Domain models (`Trigger`, `Action`, `Condition`), serialization, `TriggerMatcher`, `ConditionEvaluator`, runtime state (`ActiveMedia`). |
@@ -16,7 +17,7 @@ Nothing Modes is an Android automation app built around a single user-facing con
 | `data` | Room entities/DAOs, `NothingModesDatabase`, `AutomationStore`, data models. |
 | `device-tools` | System settings, usage stats, state readers, battery/location helpers. |
 | `core-shizuku` | Shizuku binder, privileged shell bridge. |
-| `nothing-integrations` | Nothing Ketchum SDK integration, Glyph presets, matrix rendering. |
+| `nothing-integrations` | Nothing Ketchum SDK integration, Glyph presets, matrix rendering, and `NothingDeviceCatalog` (single source for SKU mapping and Glyph hardware). |
 
 ## Data flow
 
@@ -30,9 +31,12 @@ Nothing Modes is an Android automation app built around a single user-facing con
 ## Key abstractions
 
 - **Action / Trigger / Condition**: sealed data classes in `engine-core`. They are serializable and persisted as JSON by `data`.
-- **CapabilityIds**: string tokens describing what a trigger or action needs from the device. `CapabilityResolver` checks them against `DeviceCapabilities`.
+- **CapabilityIds**: string tokens describing what a trigger or action needs from the device. `CapabilityCatalog` owns the declarative requirement + reason table; `CapabilityResolver` only evaluates it against `DeviceCapabilities`.
 - **Controllers**: thin interfaces (`WallpaperController`, `VolumeController`, etc.) with Android implementations in `capabilities` and fakes in unit tests.
 - **AutomationStore**: the source of truth for saved modes and execution logs.
+- **PlatformAdapter**: per-OEM shell command policy used by `RealActionExecutor`; `NothingOsPlatformAdapter` and `AospPlatformAdapter` share verified defaults, future OEM profiles extend the interface without touching the executor.
+- **NothingDeviceCatalog**: declarative SKU catalog consumed by `NothingDeviceDetector`, `DeviceProfiler`, `CapabilityDetector`, Studio pickers and Glyph SDK providers.
+- **AppLinks**: single source for external URLs, package identifiers and deep-link hosts; `version.properties` is the single source for Gradle + release workflows.
 
 ## Threading
 
