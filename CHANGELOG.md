@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.24.0]
+
+### Changed
+- Centralized device detection in `NothingDeviceCatalog` and wired it through capability detection, device profiling, the Studio picker, and the Nothing Glyph and Glyph Matrix providers.
+- Extended `CapabilityCatalog` to own each capability's reason, permanent device restriction (`DeviceRequirement`), and fixable permission (`CapabilityFix`). `CapabilityResolver` now checks hardware and grants together; catalog badges, capability gaps, cards, and `PermissionHealth` derive from the same rules.
+- Added `PlatformAdapter` with AOSP and Nothing OS shell command policies, shared `SystemBinaries` paths, `AppLinks` for external URLs and package IDs, `SdkCompat` for Android API checks, and `version.properties` as the single release version source read by Gradle and CI. Release workflow fails when the pushed tag does not match `VERSION_NAME`.
+- Permission Health includes end triggers and treats usage access as a valid grant for periodic cleanup. Cleanup scanning filters candidate apps before loading labels and storage sizes.
+- Catalog rows use a larger checkbox tap target, the capability warning dialog scrolls, and onboarding, template, and Quick Settings widget descriptions display in full.
+
+### Fixed
+- Non-Nothing devices now hide Glyph device-state triggers and block Nothing OS feature actions instead of offering options the phone cannot run.
+- Capability detection distinguishes cached Shizuku checks, checks vibrator support directly, and matches the exact package in the notification listener list.
+- Empty-state Search is disabled, and release metadata cannot drift between Gradle, GitHub releases, and F-Droid.
+
 ## [0.23.0]
 
 ### Changed
