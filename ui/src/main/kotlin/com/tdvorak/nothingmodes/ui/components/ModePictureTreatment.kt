@@ -26,7 +26,7 @@ fun modePictureMood(
     isActive: Boolean,
     isPaused: Boolean,
     needsSetup: Boolean,
-    isFiringSoon: Boolean,
+    isScheduled: Boolean,
     enabled: Boolean,
 ): ModePictureMood =
     when {
@@ -34,7 +34,7 @@ fun modePictureMood(
         isPaused -> ModePictureMood.PAUSED
         needsSetup -> ModePictureMood.ATTENTION
         !enabled -> ModePictureMood.OFF
-        isFiringSoon -> ModePictureMood.SCHEDULED
+        isScheduled -> ModePictureMood.SCHEDULED
         else -> ModePictureMood.ARMED
     }
 

@@ -754,7 +754,7 @@ fun AutomationDetailScreen(
                         needsSetup =
                             data.status == AutomationStatus.NEEDS_REVIEW ||
                                 data.status == AutomationStatus.PENDING_APPROVAL,
-                        isFiringSoon = false,
+                        isScheduled = isScheduledTrigger(data.trigger),
                         enabled = data.enabled,
                     )
                 val heroContent = if (photoHero) Color.White else MaterialTheme.colorScheme.onSurface

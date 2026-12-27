@@ -110,6 +110,7 @@ import com.tdvorak.nothingmodes.engine.runtime.ModeActivationProvider
 import com.tdvorak.nothingmodes.strings.R as StringsR
 import com.tdvorak.nothingmodes.ui.R
 import com.tdvorak.nothingmodes.ui.components.ModePictureBackdrop
+import com.tdvorak.nothingmodes.ui.components.ModePictureMood
 import com.tdvorak.nothingmodes.ui.components.modePictureMood
 import com.tdvorak.nothingmodes.ui.theme.NothingCircleIconButton
 import com.tdvorak.nothingmodes.ui.theme.NothingColors
@@ -1373,18 +1374,26 @@ private fun ModeTile(
     val trigger = localizedTriggerDescription(context, automation.trigger, units, appLabel)
     val paused = (automation.pausedUntilMillis ?: 0L) > System.currentTimeMillis()
     val needsSetup = automation.status == AutomationStatus.NEEDS_REVIEW || automation.status == AutomationStatus.PENDING_APPROVAL
-    val scheduledSoon = isFiringSoon && nextFireAt != null
     val pictureMood =
         modePictureMood(
             isActive = isActive,
             isPaused = paused,
             needsSetup = needsSetup,
-            isFiringSoon = scheduledSoon,
+            isScheduled = isScheduledTrigger(automation.trigger),
             enabled = automation.enabled,
         )
-    val contentColor = if (photoCard) Color.White else MaterialTheme.colorScheme.onSurface
+    val contentColor =
+        if (photoCard) {
+            Color.White.copy(alpha = if (pictureMood == ModePictureMood.OFF) 0.78f else 1f)
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        }
     val subColor =
-        if (photoCard) Color.White.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant
+        if (photoCard) {
+            Color.White.copy(alpha = if (pictureMood == ModePictureMood.OFF) 0.58f else 0.78f)
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        }
     val status = when {
         isActive -> stringResource(StringsR.string.list_filter_active)
         paused -> stringResource(StringsR.string.list_filter_paused)
@@ -1395,7 +1404,7 @@ private fun ModeTile(
     val statusColor =
         when {
             needsSetup -> NothingColors.warning
-            photoCard -> Color.White.copy(alpha = 0.72f)
+            photoCard -> Color.White.copy(alpha = if (pictureMood == ModePictureMood.OFF) 0.55f else 0.72f)
             else -> NothingColors.muted
         }
     val name = automation.name.ifBlank { stringResource(StringsR.string.state_untitled) }
@@ -1512,7 +1521,7 @@ private fun ModeTile(
                 null
             },
         modifier = Modifier.fillMaxWidth()
-            .alpha(if (!automation.enabled && !isSelected && !isActive) 0.62f else 1f)
+            .alpha(if (!automation.enabled && !isSelected && !isActive && !photoCard) 0.62f else 1f)
             .combinedClickable(
                 onClick = { if (inSelectionMode) onToggleSelection() else onClick() },
                 onLongClick = onToggleSelection,
@@ -1569,7 +1578,7 @@ private fun ModeTile(
 
 private const val FIRING_SOON_THRESHOLD_MS = 30 * 60 * 1000L
 
-private fun isScheduledTrigger(trigger: Trigger): Boolean =
+internal fun isScheduledTrigger(trigger: Trigger): Boolean =
     trigger is Trigger.Time || trigger is Trigger.TimeWindow || trigger is Trigger.Solar || trigger is Trigger.CalendarEvent
 
 private fun isHardwareTrigger(trigger: Trigger): Boolean =

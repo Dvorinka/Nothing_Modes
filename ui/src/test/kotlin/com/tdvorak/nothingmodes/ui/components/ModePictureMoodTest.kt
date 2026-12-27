@@ -8,7 +8,7 @@ class ModePictureMoodTest {
     fun `active outranks every other state`() {
         assertEquals(
             ModePictureMood.LIVE,
-            modePictureMood(isActive = true, isPaused = true, needsSetup = true, isFiringSoon = true, enabled = false),
+            modePictureMood(isActive = true, isPaused = true, needsSetup = true, isScheduled = true, enabled = false),
         )
     }
 
@@ -16,7 +16,7 @@ class ModePictureMoodTest {
     fun `paused outranks setup, off and scheduled`() {
         assertEquals(
             ModePictureMood.PAUSED,
-            modePictureMood(isActive = false, isPaused = true, needsSetup = true, isFiringSoon = true, enabled = false),
+            modePictureMood(isActive = false, isPaused = true, needsSetup = true, isScheduled = true, enabled = false),
         )
     }
 
@@ -24,7 +24,7 @@ class ModePictureMoodTest {
     fun `needs setup outranks off and scheduled`() {
         assertEquals(
             ModePictureMood.ATTENTION,
-            modePictureMood(isActive = false, isPaused = false, needsSetup = true, isFiringSoon = true, enabled = false),
+            modePictureMood(isActive = false, isPaused = false, needsSetup = true, isScheduled = true, enabled = false),
         )
     }
 
@@ -32,7 +32,7 @@ class ModePictureMoodTest {
     fun `disabled outranks scheduled`() {
         assertEquals(
             ModePictureMood.OFF,
-            modePictureMood(isActive = false, isPaused = false, needsSetup = false, isFiringSoon = true, enabled = false),
+            modePictureMood(isActive = false, isPaused = false, needsSetup = false, isScheduled = true, enabled = false),
         )
     }
 
@@ -40,7 +40,7 @@ class ModePictureMoodTest {
     fun `firing soon outranks plain armed`() {
         assertEquals(
             ModePictureMood.SCHEDULED,
-            modePictureMood(isActive = false, isPaused = false, needsSetup = false, isFiringSoon = true, enabled = true),
+            modePictureMood(isActive = false, isPaused = false, needsSetup = false, isScheduled = true, enabled = true),
         )
     }
 
@@ -48,7 +48,7 @@ class ModePictureMoodTest {
     fun `idle enabled mode falls back to armed`() {
         assertEquals(
             ModePictureMood.ARMED,
-            modePictureMood(isActive = false, isPaused = false, needsSetup = false, isFiringSoon = false, enabled = true),
+            modePictureMood(isActive = false, isPaused = false, needsSetup = false, isScheduled = false, enabled = true),
         )
     }
 }

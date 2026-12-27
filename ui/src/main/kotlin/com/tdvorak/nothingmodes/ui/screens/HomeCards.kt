@@ -368,7 +368,7 @@ internal fun ActiveModeCard(
                 ModePictureBackdrop(
                     picture = picture,
                     modifier = Modifier.matchParentSize(),
-                    mood = ModePictureMood.LIVE,
+                    mood = if (pausedUntil != null) ModePictureMood.PAUSED else ModePictureMood.LIVE,
                 )
             }
 

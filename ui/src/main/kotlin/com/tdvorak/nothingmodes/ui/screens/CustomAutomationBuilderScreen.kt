@@ -1126,7 +1126,12 @@ fun CustomAutomationBuilderScreen(
                                     ModePictureBackdrop(
                                         picture = previewPicture,
                                         modifier = Modifier.matchParentSize(),
-                                        mood = if (state.enabled) ModePictureMood.ARMED else ModePictureMood.OFF,
+                                        mood =
+                                            when {
+                                                !state.enabled -> ModePictureMood.OFF
+                                                isScheduledTrigger(state.trigger) -> ModePictureMood.SCHEDULED
+                                                else -> ModePictureMood.ARMED
+                                            },
                                     )
                                     Row(
                                         modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(14.dp),

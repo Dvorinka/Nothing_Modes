@@ -4,7 +4,7 @@
 
 ### Changed
 - User-picked mode pictures now use a shared picture treatment across active Home cards, mode grid and list tiles, mode Overview headers, and a live Builder preview, so arbitrary photos stay legible and fit the Pure Nothing UI.
-- Picture overlays automatically reflect the mode state and theme: Midnight Veil on dark OLED, Warm Paper Ink on light Warm Paper, Dot Matrix while armed, Dot Matrix plus a Crimson Signal bloom while live, amber hold rails while paused, amber hazard hatch when setup is needed, scanlines when firing soon, and Mono Film desaturation when disabled.
+- Picture overlays automatically reflect the mode state and theme: Midnight Veil on dark OLED, Warm Paper Ink on light Warm Paper, Dot Matrix while armed, Dot Matrix plus a Crimson Signal bloom while live, amber hold rails while paused, amber hazard hatch when setup is needed, scanlines on time-scheduled triggers, and Mono Film desaturation when disabled.
 
 ## [0.22.0]
 
