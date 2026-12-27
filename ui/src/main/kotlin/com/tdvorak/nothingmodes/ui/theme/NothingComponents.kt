@@ -439,6 +439,7 @@ fun NothingToggle(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     showLabels: Boolean = false,
+    onDark: Boolean = false,
 ) {
     // Pure Nothing 3.0 monochrome hardware switch (.sw: 40x23dp, 3dp inset, 17dp thumb, zero text).
     val thumbOffset by animateFloatAsState(
@@ -452,9 +453,17 @@ fun NothingToggle(
     val thumbSize = 17.dp
     val thumbPadding = 3.dp
     val trackColor =
-        if (checked) MaterialTheme.colorScheme.primary else NothingColors.switchOffTrack
+        when {
+            onDark -> if (checked) Color.White else Color.White.copy(alpha = 0.28f)
+            checked -> MaterialTheme.colorScheme.primary
+            else -> NothingColors.switchOffTrack
+        }
     val thumbColor =
-        if (checked) MaterialTheme.colorScheme.onPrimary else NothingColors.switchOffThumb
+        when {
+            onDark -> if (checked) Color.Black else Color.White
+            checked -> MaterialTheme.colorScheme.onPrimary
+            else -> NothingColors.switchOffThumb
+        }
 
     Box(
         modifier =
@@ -2128,15 +2137,17 @@ fun NothingCircleIconButton(
     badgeCount: Int = 0,
     enabled: Boolean = true,
     tint: Color? = null,
+    backgroundColor: Color? = null,
     iconSizeDp: Float? = null,
 ) {
     val bg =
-        when {
-            active -> MaterialTheme.colorScheme.primary
-            inverted -> NothingColors.invPill
-            subtle -> MaterialTheme.colorScheme.surfaceVariant
-            else -> MaterialTheme.colorScheme.surface
-        }
+        backgroundColor
+            ?: when {
+                active -> MaterialTheme.colorScheme.primary
+                inverted -> NothingColors.invPill
+                subtle -> MaterialTheme.colorScheme.surfaceVariant
+                else -> MaterialTheme.colorScheme.surface
+            }
     val fg =
         when {
             !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)

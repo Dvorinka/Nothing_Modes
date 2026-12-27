@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+- User-picked mode pictures now use a shared dark gradient veil and card treatment across active Home cards, mode grid and list tiles, mode Overview headers, and a live Builder preview, so arbitrary photos stay legible and fit the Pure Nothing UI.
+
 ## [0.22.0]
 
 ### Added

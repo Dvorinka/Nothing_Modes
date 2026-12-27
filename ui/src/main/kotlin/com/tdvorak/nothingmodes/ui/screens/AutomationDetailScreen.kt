@@ -6,7 +6,6 @@ import android.content.Intent
 import android.media.ThumbnailUtils
 import android.net.Uri
 import android.widget.Toast
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -109,6 +108,7 @@ import com.tdvorak.nothingmodes.ui.theme.NothingCard
 import com.tdvorak.nothingmodes.ui.theme.NothingCardCompact
 import com.tdvorak.nothingmodes.ui.theme.NothingCardLarge
 import com.tdvorak.nothingmodes.ui.theme.NothingCircleIconButton
+import com.tdvorak.nothingmodes.ui.components.ModePictureBackdrop
 import com.tdvorak.nothingmodes.ui.theme.NothingColors
 import com.tdvorak.nothingmodes.ui.theme.NothingCompactPillButton
 import com.tdvorak.nothingmodes.ui.theme.NothingDivider
@@ -744,75 +744,115 @@ fun AutomationDetailScreen(
                         else -> MaterialTheme.colorScheme.outline
                     }
 
+                val picture = rememberModePicture(data.pictureUri, maxDim = 1080)
+                val photoHero = picture != null
+                val heroContent = if (photoHero) Color.White else MaterialTheme.colorScheme.onSurface
+                val heroSub =
+                    if (photoHero) Color.White.copy(alpha = 0.82f) else MaterialTheme.colorScheme.onSurfaceVariant
+                val heroGlass = Color.Black.copy(alpha = 0.42f)
+
                 Column(
                     Modifier.padding(top = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .then(if (photoHero) Modifier.clip(NothingShapes.card) else Modifier),
                     ) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                        if (picture != null) {
+                            ModePictureBackdrop(
+                                picture = picture,
+                                modifier = Modifier.matchParentSize(),
+                            )
+                        }
+                        Column(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .then(if (photoHero) Modifier.padding(16.dp) else Modifier),
+                            verticalArrangement = Arrangement.spacedBy(if (photoHero) 14.dp else 10.dp),
                         ) {
-                            NothingIconCircle(size = 48f) {
-                                Icon(
-                                    if (data.icon.isNotBlank()) iconForName(data.icon) else iconForTrigger(data.trigger),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    NothingIconCircle(
+                                        size = 48f,
+                                        backgroundColor = if (photoHero) heroGlass else null,
+                                    ) {
+                                        Icon(
+                                            if (data.icon.isNotBlank()) iconForName(data.icon) else iconForTrigger(data.trigger),
+                                            contentDescription = null,
+                                            tint = if (photoHero) Color.White else MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
+                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        ) {
+                                            NothingPulsingDot(
+                                                color =
+                                                    if (photoHero && !data.enabled) {
+                                                        Color.White.copy(alpha = 0.55f)
+                                                    } else {
+                                                        statusDotColor
+                                                    },
+                                                size = 6f,
+                                                pulse = isActive && pausedUntil == null,
+                                            )
+                                            NothingEyebrow(
+                                                statusText,
+                                                color = if (photoHero) Color.White.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                        if (isActive) {
+                                            Text(
+                                                text = heroReadout,
+                                                style = MaterialTheme.typography.displaySmall.copy(fontSize = 26.sp, lineHeight = 25.sp),
+                                                color = heroContent,
+                                                fontFamily = NothingFonts.doto(),
+                                            )
+                                        }
+                                    }
+                                }
+                                NothingToggle(
+                                    checked = data.enabled,
+                                    onCheckedChange = viewModel::setEnabled,
+                                    showLabels = false,
+                                    onDark = photoHero,
                                 )
                             }
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                ) {
-                                    NothingPulsingDot(
-                                        color = statusDotColor,
-                                        size = 6f,
-                                        pulse = isActive && pausedUntil == null,
-                                    )
-                                    NothingEyebrow(statusText, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                if (isActive) {
-                                    Text(
-                                        text = heroReadout,
-                                        style = MaterialTheme.typography.displaySmall.copy(fontSize = 26.sp, lineHeight = 25.sp),
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        fontFamily = NothingFonts.doto(),
-                                    )
-                                }
+                            if (photoHero) {
+                                Spacer(Modifier.height(26.dp))
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(
+                                    text = data.name,
+                                    style = MaterialTheme.typography.headlineLarge.copy(fontSize = 32.sp, lineHeight = 33.6.sp, letterSpacing = (-0.96).sp),
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = heroContent,
+                                )
+                                Text(
+                                    text =
+                                        data.actions
+                                            .take(3)
+                                            .joinToString(", ") { localizedActionDescriptionWithGate(context, it, units) }
+                                            .ifBlank { localizedTriggerDescription(context, data.trigger, units, appLabel) },
+                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                                    color = heroSub,
+                                    maxLines = 2,
+                                )
                             }
                         }
-                        NothingToggle(checked = data.enabled, onCheckedChange = viewModel::setEnabled, showLabels = false)
-                    }
-                    val picture = rememberModePicture(data.pictureUri, maxDim = 1080)
-                    if (picture != null) {
-                        Image(
-                            bitmap = picture,
-                            contentDescription = null,
-                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                            modifier = Modifier.fillMaxWidth().height(132.dp).clip(NothingShapes.card),
-                        )
-                    }
-                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(
-                            text = data.name,
-                            style = MaterialTheme.typography.headlineLarge.copy(fontSize = 32.sp, lineHeight = 33.6.sp, letterSpacing = (-0.96).sp),
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        Text(
-                            text =
-                                data.actions
-                                    .take(3)
-                                    .joinToString(", ") { localizedActionDescriptionWithGate(context, it, units) }
-                                    .ifBlank { localizedTriggerDescription(context, data.trigger, units, appLabel) },
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
-                        )
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         NothingPrimaryButton(
