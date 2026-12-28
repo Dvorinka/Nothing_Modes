@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.25.0]
+
+
+### Added
+- Ultra Dim app shield: a user-editable per-app exception list plus built-in protection for system permission/installer/settings/GMS surfaces, Samsung auth surfaces and GitHub Mobile.
+- Ultra Dim notification action "Hide in this app" records the current foreground package as a shield exception; usage-access polling and the accessibility host both apply the shield, and foreground changes refresh the notification.
+- Brightness fallback for shielded apps: when an app blocks obscured touches, Ultra Dim uses a temporary system-brightness reduction (restored on exit/process restart) so the screen stays dim while touches keep working.
+- Ultra Dim panel now manages shield exceptions, shows the last foreground app, opens the required Usage Access or Modify System Settings grants, and toggles brightness fallback.
+- Theme style option in Settings: Nothing OS remains the default, and Material You provides rounded surface cards, standard system typography, subtle tonal elevation, and dynamic system accent colors on Android 12+ (with a Material 3 baseline fallback on older releases).
+- Rounded Material icon set across triggers, conditions, actions, mode/routine cards, the icon picker, and the bottom navigation dock with stronger light/dark contrast and larger icon chips.
+- Wallpaper action exit behavior: Keep new wallpaper, Restore previous (snapshots the live wallpaper with standard `WallpaperManager` APIs), or Set specific image stored in app-internal storage. When a device restricts live wallpaper reads, the editor prompts once for a local restore image and routine exit still applies it with `WallpaperManager.setStream`.
+
+### Fixed
+- The Needs Setup filter chip no longer clips at the screen edge: filter chips wrap into rows with roomier padding on narrow screens.
+- Material You mode cards drop the dot-matrix picture texture so arbitrary mode pictures keep clean standard styling.
+- Ultra Dim hides its overlay for shielded apps even when the trusted accessibility host is bound, because apps can reject even trusted overlays with their own touch-obscuring or hide-overlay flags.
+- A process restart without a foreground observer can no longer leave Ultra Dim permanently hidden: persisted shield state fails open and stale brightness fallback restores on startup.
+
 ## [0.24.0]
 
 ### Changed

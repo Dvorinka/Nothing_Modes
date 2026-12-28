@@ -29,5 +29,11 @@ class ThemeManagerMigrationTest {
         assertEquals(ThemeManager.ThemeMode.DARK, manager.mode.value)
         manager.setMode(ThemeManager.ThemeMode.LIGHT)
         assertEquals(ThemeManager.ThemeMode.LIGHT, manager.mode.value)
+        assertEquals(ThemeManager.ThemeStyle.NOTHING, manager.style.value)
+        manager.setStyle(ThemeManager.ThemeStyle.MATERIAL)
+        assertEquals(ThemeManager.ThemeStyle.MATERIAL, manager.style.value)
+        val reloaded = ctor.newInstance(context)
+        assertEquals(ThemeManager.ThemeStyle.MATERIAL, reloaded.style.value)
+        assertEquals(ThemeManager.ThemeMode.LIGHT, reloaded.mode.value)
     }
 }

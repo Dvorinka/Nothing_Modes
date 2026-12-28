@@ -110,6 +110,7 @@ fun NothingCard(
     Surface(
         color = MaterialTheme.colorScheme.surface,
         shape = NothingShapes.card,
+        tonalElevation = nothingCardTonalElevation(),
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(
@@ -131,6 +132,7 @@ fun NothingCardLarge(
     Surface(
         color = MaterialTheme.colorScheme.surface,
         shape = NothingShapes.cardLarge,
+        tonalElevation = nothingCardTonalElevation(),
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(NothingSpacing.cardPadding)) {
@@ -320,9 +322,10 @@ fun NothingDotRow(
     filled: Int,
     modifier: Modifier = Modifier,
     dotSize: Float = 6f,
-    activeColor: Color = NothingColors.accent,
+    activeColor: Color = Color.Unspecified,
     spacing: Float = 4f,
 ) {
+    val resolvedActive = if (activeColor == Color.Unspecified) NothingColors.accent else activeColor
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(spacing.dp),
@@ -337,7 +340,7 @@ fun NothingDotRow(
                         .clip(CircleShape)
                         .background(
                             if (index < active) {
-                                activeColor
+                                resolvedActive
                             } else {
                                 MaterialTheme.colorScheme.surfaceVariant
                             },
@@ -1477,9 +1480,10 @@ fun NothingSegmentedBar(
     total: Int,
     filled: Int,
     modifier: Modifier = Modifier,
-    fillColor: Color = NothingColors.accent,
+    fillColor: Color = Color.Unspecified,
     height: Float = 8f,
 ) {
+    val resolvedFill = if (fillColor == Color.Unspecified) NothingColors.accent else fillColor
     Row(
         modifier =
             modifier
@@ -1495,7 +1499,7 @@ fun NothingSegmentedBar(
                         .height(height.dp)
                         .background(
                             if (i < filled) {
-                                fillColor
+                                resolvedFill
                             } else {
                                 MaterialTheme.colorScheme.outlineVariant
                             },
@@ -1563,17 +1567,18 @@ fun NothingIconChip(
 fun NothingRequirementBadge(
     text: String,
     modifier: Modifier = Modifier,
-    color: Color = NothingColors.accent,
+    color: Color = Color.Unspecified,
 ) {
+    val resolvedColor = if (color == Color.Unspecified) NothingColors.accent else color
     Surface(
-        color = color.copy(alpha = 0.14f),
+        color = resolvedColor.copy(alpha = 0.14f),
         shape = NothingShapes.pill,
         modifier = modifier,
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall,
-            color = color,
+            color = resolvedColor,
             fontFamily = NothingFonts.mono(),
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
         )
@@ -1949,6 +1954,7 @@ fun Modifier.nothingDotMatrixBg(
     spacingDp: Float = 14f,
     radiusDp: Float = 1f,
 ): Modifier {
+    if (LocalThemeStyle.current == ThemeManager.ThemeStyle.MATERIAL) return this
     val dotColor = NothingColors.dotGrid
     return this.drawBehind {
         val step = spacingDp.dp.toPx()
@@ -1981,9 +1987,14 @@ fun NothingEyebrow(
         if (showRedDot) {
             NothingRedDot(size = 5f)
         }
+        val material = LocalThemeStyle.current == ThemeManager.ThemeStyle.MATERIAL
         Text(
-            text = text.uppercase(),
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 0.72.sp),
+            text = if (material) text else text.uppercase(),
+            style =
+                MaterialTheme.typography.labelSmall.copy(
+                    fontSize = if (material) 11.sp else 9.sp,
+                    letterSpacing = if (material) 0.15.sp else 0.72.sp,
+                ),
             color = color,
             fontFamily = NothingFonts.mono(),
             maxLines = 1,
@@ -2220,6 +2231,7 @@ fun NothingCardCompact(
     Surface(
         color = MaterialTheme.colorScheme.surface,
         shape = NothingShapes.cardCompact,
+        tonalElevation = nothingCardTonalElevation(),
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(
@@ -2434,10 +2446,11 @@ fun NothingLedBar(
     filled: Int,
     modifier: Modifier = Modifier,
     inverted: Boolean = false,
-    activeColor: Color = NothingColors.accent,
+    activeColor: Color = Color.Unspecified,
     dotSizeDp: Float = 6f,
     spreadAcross: Boolean = false,
 ) {
+    val resolvedActive = if (activeColor == Color.Unspecified) NothingColors.accent else activeColor
     val safeTotal = total.coerceAtLeast(1)
     val safeFilled = filled.coerceIn(0, safeTotal)
     val litColor = if (inverted) MaterialTheme.colorScheme.inverseOnSurface else MaterialTheme.colorScheme.onSurface
@@ -2456,7 +2469,7 @@ fun NothingLedBar(
             val isHead = i == safeFilled - 1 && safeFilled > 0
             val color =
                 when {
-                    isHead -> activeColor
+                    isHead -> resolvedActive
                     i < safeFilled -> litColor
                     else -> unlitColor
                 }
@@ -2588,11 +2601,11 @@ fun NothingFilterChip(
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.padding(horizontal = if (compact) 8.dp else 12.dp, vertical = if (compact) 4.dp else 5.dp),
+            modifier = Modifier.padding(horizontal = if (compact) 10.dp else 14.dp, vertical = if (compact) 5.dp else 6.dp),
         ) {
             Text(
                 text = text,
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = if (compact) 9.sp else 11.sp, lineHeight = 14.sp, fontFamily = SpaceGrotesk),
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = if (compact) 10.sp else 12.sp, lineHeight = 15.sp, fontFamily = NothingFonts.sans()),
                 color = fg,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                 maxLines = 1,

@@ -49,7 +49,8 @@ class UsageStatsMonitor(
                 if (!polling) return
                 // Run queryUsageStats on IO dispatcher to avoid blocking main thread
                 bgScope.launch { checkForegroundApp() }
-                handler.postDelayed(this, POLL_INTERVAL_MS)
+                val interval = if (UltraDimController.isActive) ACTIVE_POLL_INTERVAL_MS else POLL_INTERVAL_MS
+                handler.postDelayed(this, interval)
             }
         }
 
@@ -159,6 +160,7 @@ class UsageStatsMonitor(
     companion object {
         private const val TAG = "UsageStatsMonitor"
         private const val POLL_INTERVAL_MS = 5000L
+        private const val ACTIVE_POLL_INTERVAL_MS = 1500L
         const val EXTRA_PACKAGE = "foreground_pkg"
         const val EXTRA_IN_FOREGROUND = "in_foreground"
     }

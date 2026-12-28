@@ -18,7 +18,6 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.tdvorak.nothingmodes.automation.R
-import com.tdvorak.nothingmodes.capabilities.controllers.SecureSurfacePolicy
 import com.tdvorak.nothingmodes.capabilities.controllers.UltraDimController
 import com.tdvorak.nothingmodes.capabilities.controllers.batteryChargingState
 import com.tdvorak.nothingmodes.engine.model.ScreenState
@@ -372,16 +371,14 @@ class PersistentMonitorService : Service() {
 
         // App-foreground polling via UsageStats (no-ops without Usage Access).
         // Besides app-opened triggers, this lets Ultra Dim get out of the way
-        // of Play/permission/installer surfaces that reject obscured touches.
+        // of Play/permission/installer surfaces and user-shielded apps that
+        // reject obscured touches, even when an accessibility host is active.
         val appLimitEnforcer = AppLimitEnforcer(this)
         usageStatsMonitor =
             UsageStatsMonitor(
                 this,
                 onForegroundPackage = { packageName ->
-                    UltraDimController.setSecureSurfaceHidden(
-                        this,
-                        SecureSurfacePolicy.isSecureSurface(packageName) && !UltraDimController.hasTrustedHost,
-                    )
+                    UltraDimController.onForegroundPackageChanged(this, packageName)
                 },
                 onUsageAccessLost = {
                     UltraDimController.setSecureSurfaceHidden(this, false)

@@ -1,23 +1,22 @@
 Nothing Modes is an open-source automation and mode manager for Nothing phones - and every other Android device.
 
-Built in the Pure Nothing 3.0 design language with OLED Dark and Warm Paper Light themes, dot-matrix telemetry, and matching Glance home-screen widgets. Every mode runs offline on your device with no account and no trackers.
+Built in the Pure Nothing 3.0 design language with OLED Dark and Warm Paper Light themes, dot-matrix telemetry, matching Glance home-screen widgets, and an optional Material You theme with dynamic system accent colors for non-Nothing devices. Every mode runs offline on your device with no account and no trackers.
 
-WHAT'S NEW IN 0.20.0
+WHAT'S NEW IN 0.25.0
 
-- Pure Nothing 3.0 redesign across Home, Routines, Detail, Flow, Builder, Studio, Activity, and Settings
-- Dual OLED Dark and Warm Paper Light themes plus theme-aware Glance home-screen widgets
-- Universal Quick Deck overlay with 21-tick Ultra Dim ruler and shade swipe-repost recovery
-- Interactive Visual Flow circuit simulator to dry-run triggers, branch gates, and restore loops
-- Studio Glyph animator (13x13 & 25x25 matrices) and Light-Stripe Zone Editor (Zones A-E)
-- User variables ({var_<name>}), per-action error policies, step delays, and "Until" end triggers
-- AES-256-GCM passphrase-protected encrypted backups (including automations and user variables)
+- Material You theme option in Settings with rounded cards, standard typography, subtle elevation, and system accent colors
+- Rounded high-contrast icons across mode cards, action/trigger lists, the icon picker, and the bottom navigation dock
+- Filter chips wrap cleanly so Needs Setup and user tags never clip at the screen edge
+- Wallpaper action exit choices: keep the new wallpaper, restore the previous wallpaper automatically, or apply a chosen restore image saved in app storage
+- Ultra Dim per-app shield exceptions, notification Hide in this app action, and brightness-only fallback for apps that block overlay touches
+- Cleaner mode-picture styling on the Material You theme without the dot-matrix texture
 
 FEATURES
 
-- Modes & Routines: persistent modes that snapshot and automatically revert settings on exit, plus event-based routines
+- Modes & Routines: persistent modes that snapshot and automatically revert settings and wallpapers on exit, plus event-based routines
 - 32 triggers: time windows, cron schedules, geofences, battery/charging, screen state, alarm dismissed, notifications, calls, SMS, Wi-Fi, Bluetooth, foreground app, boot, screenshot, and flip-to-glyph
-- 36+ conditions: compose with AND, OR, and NOT logic, plus per-action ONLY IF branch gates, variable checks, and metered network detection
-- 89 actions: DND, brightness, Ultra Dim overlay, screen timeout, dark mode, volume, flashlight, auto-rotate, clipboard/text transforms, alarms, timers, HTTP requests, SMS, TTS, app launch, and more
+- 39 conditions: compose with AND, OR, and NOT logic, plus per-action ONLY IF branch gates, variable checks, and metered network detection
+- 88 actions: DND, brightness, Ultra Dim overlay, screen timeout, dark mode, volume, flashlight, auto-rotate, clipboard/text transforms, alarms, timers, HTTP requests, SMS, TTS, app launch, and more
 - Nothing Glyph integration: light stripe zones A-E, Glyph Matrix text/icons/marquees/countdowns/visualizers, and Glyph Toy support on Phone (3) and Phone (4a) Pro
 - Optional Shizuku integration for privileged toggles (Wi-Fi, Bluetooth, mobile data, airplane mode, hotspot, battery saver, data saver, AOD, refresh rate, and Nothing OS feature flags)
 - Honest telemetry: live "Will it fire now?" diagnostics, conflict resolution, priority ordering, cooldowns, and execution audit log

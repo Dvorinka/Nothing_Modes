@@ -1,15 +1,16 @@
 # Nothing Modes - Roadmap & Open Work
 
-> Refreshed 2026-12-22 for **v0.20.0** (`vc60`) release prep on `feat/action-conditions`.
-> Previous production release: **v0.19.34** (`vc59`) - Google Play production
-> (completed, >105 installs), GitHub Releases, and self-hosted F-Droid.
-> Reference device: **Nothing Phone (3) - A024, Android 16/17, Nothing OS 4.1/5.0**.
+> Refreshed 2026-12-28 for **v0.25.0** (`vc67`) release prep.
+> Previous production release: **v0.24.0** (`vc66`) - Google Play production,
+> GitHub Releases, and self-hosted F-Droid.
+> Reference devices: **Nothing Phone (3) - A024, Android 16/17, Nothing OS 4.1/5.0**
+> and **Samsung SM-A336B, Android 16** (non-Nothing fallback QA).
 
 ---
 
 ## P0 - Immediate Stability, UX Clarity & Release Hygiene (target: `v0.20.0`)
 
-Grounded directly in live Neon feedback (26 user reports) and crash reports (106 total, 0 in `0.19.34` at 16:40 UTC):
+Grounded directly in live Neon feedback (26 user reports) and crash reports (446 total at 2026-12-27; 334 FGS timeouts in `0.19.34` and 6 in `0.21.0` after the 21 Dec release, zero rows for `0.20.2`, `0.22.0` and `0.23.0`):
 
 - [x] **Calm `already_active` and precise condition diagnostics** (`engine-core`, `ui`) -
   Shipped in `feat/action-conditions`: renders neutrally (`Already active - duplicate edge ignored`) and surfaces exact failing condition leaves.
@@ -26,10 +27,26 @@ Grounded directly in live Neon feedback (26 user reports) and crash reports (106
   requires zero manual `rsync` or `docker exec` syncs after releases.
 - [x] **Expand `data` Room migration & concurrency tests** -
   Added `DatabaseMigrationTest` (`1 -> 4`) and `DatabaseConcurrencyTest` (shared WAL pool).
+  **In progress (2026-12-27):** add focused per-hop migration scenarios (`2 -> 3` and `3 -> 4`) so migration failures point to the exact schema hop, and document the matrix in the thesis and PR checklist.
 - [ ] **Resolve remaining Issue #77 stubs honestly** -
   `AlarmDismissed` trigger is wired and tested. `Action.OcrText` still returns `"text recognition is not available in this build"` and remains excluded from release catalogs; real-hardware NFC tag tap and live incoming regex notification matching still need Nothing Phone (3) verification.
-- [ ] **Continue `v0.20.0` stability watch** -
-  Monitor Neon `crash_reports` after rollout to confirm `SQLiteDatabaseLockedException` and FGS crashes stay at zero across both `play` and `github` flavors.
+- [x] **Ultra Dim per-app shield and brightness fallback (2026-12-28)** -
+  Extended `SecureSurfacePolicy` with built-in system/OEM/authentication surfaces and GitHub Mobile,
+  added user-managed shield exceptions and a notification "Hide in this app" action, and routed
+  foreground packages from Usage Access and the accessibility host into a single shield hook
+  (even when the trusted host is bound). Shielded apps now fall back to bounded system-brightness
+  dimming with auto-brightness restore and process-death recovery; the Ultra Dim panel manages
+  exceptions, usage/write-settings grants, and the fallback toggle.
+- [x] **Issue #111: icon set, Material You theme, and wallpaper restore (2026-12-28)** -
+  Rounded Material icons with stronger contrast on cards, triggers/actions, icon picker and the
+  bottom navigation dock; FlowRow filter chips fix the clipped Needs Setup chip. Settings now
+  offers Nothing OS and Material You styles (dynamic system accent colors on Android 12+, standard
+  typography, rounded surface cards, subtle tonal elevation, no dot-matrix texture). Wallpaper
+  actions support Keep new wallpaper, Restore previous (live snapshot via standard WallpaperManager
+  APIs), and Set specific image with a locally saved fallback image prompt; routine exit restores
+  through WallpaperManager.setStream with engine snapshots and tests.
+- [ ] **Continue stability watch after `v0.24.0`** -
+  The `v0.19.34` rollout was hit by a post-release wave of 334 `ForegroundServiceDidNotStartInTimeException` rows (plus 6 in `0.21.0`); fixes shipped in `0.20.1` (PR #101) and `0.20.2` (PR #104). Keep monitoring Neon `crash_reports` for `v0.24.0` (`vc66`, released 2026-12-27 evening, no post-release row yet) across both `play` and `github` flavors.
 
 ---
 
@@ -73,12 +90,32 @@ Grounded directly in live Neon feedback (26 user reports) and crash reports (106
   (`scripts/i18n_check.py --strict` + `scripts/i18n_new_locale.py`). More languages can be
   added in three steps: generate locale file, register tag, translate.
 - [ ] **APK size optimization for IzzyOnDroid (< 30 MB target)** -
-  Audit the ~57 MB APK: consolidate overlapping map dependencies (`osmdroid` and
-  `maplibre` are both declared in `gradle/libs.versions.toml`) and trim
-  `material-icons-extended` via explicit vector icons and R8 shrinking.
+  **In progress (started 2026-12-27).** Audit of the published 63.1 MB `v0.24.0` APK:
+  four `libmaplibre.so` ABIs account for about 49 MB (`x86` 13.4 MB, `x86_64` 13.4 MB,
+  `arm64-v8a` 13.1 MB, `armeabi-v7a` 9.5 MB), `classes.dex` is 7.6 MB, `resources.arsc`
+  1.5 MB and Sentry native libraries total about 3.3 MB; `osmdroid` is *not* declared in
+  this tree despite the earlier note, and `LocationMapPicker` is the only MapLibre consumer.
+  Added opt-in `-PabiSplit=true` in `app/build.gradle.kts` (default remains the universal
+  GitHub APK so existing CI output paths do not change). A verified local
+  `:app:assembleGithubRelease -PabiSplit=true` build produced
+  `app-github-arm64-v8a-release.apk` (24,306,018 bytes, about 24.3 MB) and
+  `app-github-armeabi-v7a-release.apk` (20,417,506 bytes, about 20.4 MB), both below
+  30 MB. Next: publish the per-ABI artifacts from `release.yml` and the self-hosted F-Droid
+  index, verify update paths, and evaluate replacing MapLibre or trimming
+  `material-icons-extended` if a single universal APK below 30 MB is required.
 - [ ] **QR code & HTTPS App Link sharing** -
-  Allow sharing and importing community/local modes via QR codes and verified deep links
-  routed straight into the `ImportExportService` preview.
+  **In progress (started 2026-12-27).** Existing baseline: `nothingmodes://import?type=...&id=...`
+  handling in `MainActivity`, shared `AppLinks`, JSON `ACTION_SEND`/`ACTION_VIEW` import and
+  `ImportExportService.preview`. Design direction: generate a QR for a scrubbed local export
+  or verified community item reference, scan it into the same preview flow, and verify HTTPS
+  App Links with `assetlinks.json`; keep everything offline-first. Next: QR encoder/scanner
+  UI (or a small pure-Kotlin encoder if dependency size matters), import-link validation tests,
+  and localized strings.
+- [ ] **Real-device validation rounds (in progress from 2026-12-27)** -
+  `v0.25.0` build was verified on the connected Samsung SM-A336B (Android 16, no Glyph hardware):
+  onboarding, template descriptions, trigger catalog and v0.24 phone QA board (thesis figure
+  18), plus fresh plain Home/Detail captures for figures 2 and 3. Continue with Nothing
+  Phone (3) + Samsung smoke passes after the ABI-split QR/import and migration changes.
 - [ ] **Locale / Tasker plugin host & Wear OS companion tile** -
   Optional third-party Android plugin interoperability and Wear OS quick-toggle tiles
   building on existing `ActiveModeState` mirroring.

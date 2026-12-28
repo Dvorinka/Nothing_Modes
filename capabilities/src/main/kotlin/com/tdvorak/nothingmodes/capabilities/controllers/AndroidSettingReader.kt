@@ -13,6 +13,8 @@ import android.provider.Settings
 import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
 import com.tdvorak.nothingmodes.engine.runtime.SettingReader
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Reads setting values using public Android APIs (no Shizuku required).
@@ -46,6 +48,8 @@ class AndroidSettingReader(
             "reduce_bright_colors_activated" ->
                 readSecureSettingAsString(key)
             "ultra_dim" -> UltraDimController.percent.toString()
+            "wallpaper_home" -> readWallpaperSnapshot("home")
+            "wallpaper_lock" -> readWallpaperSnapshot("lock")
             // Nothing OS 5.0 keeps the live Hz ceiling in the system table ("120.1");
             // the secure-table copy is a static mode id. Read system first.
             "peak_refresh_rate", "min_refresh_rate" ->
@@ -59,6 +63,11 @@ class AndroidSettingReader(
                     key.startsWith("glyph_") -> null
                     else -> readSettingsKey(key)
                 }
+        }
+
+    private suspend fun readWallpaperSnapshot(target: String): String? =
+        withContext(Dispatchers.IO) {
+            WallpaperRestoreStore.captureOrFallback(context, target)
         }
 
     private fun readDndMode(): String? =

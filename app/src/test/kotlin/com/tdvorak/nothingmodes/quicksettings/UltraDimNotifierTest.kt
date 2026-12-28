@@ -7,6 +7,7 @@ import android.content.IntentFilter
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import com.tdvorak.nothingmodes.capabilities.controllers.UltraDimController
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -36,6 +37,9 @@ class UltraDimNotifierTest {
         UltraDimNotifier.sync(context)
         val posted = shadowOf(notificationManager).getNotification(ULTRA_DIM_NOTIFICATION_ID)
         assertNotNull(posted)
+        assertTrue(
+            posted.actions.any { it.title?.toString() == context.getString(StringsR.string.ud_action_shield) },
+        )
         assertNotNull(posted.deleteIntent)
         val deleteIntent = shadowOf(posted.deleteIntent)
         assertTrue(deleteIntent.isBroadcast)

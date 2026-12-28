@@ -10,9 +10,11 @@ import com.tdvorak.nothingmodes.engine.model.GateDirection
 import com.tdvorak.nothingmodes.engine.model.GeofenceEndMode
 import com.tdvorak.nothingmodes.engine.model.Transition
 import com.tdvorak.nothingmodes.engine.model.Trigger
+import com.tdvorak.nothingmodes.engine.model.WallpaperEndMode
 import com.tdvorak.nothingmodes.engine.model.actionDescription
 import com.tdvorak.nothingmodes.engine.model.affectedSettings
 import com.tdvorak.nothingmodes.engine.model.conditionGate
+import com.tdvorak.nothingmodes.engine.model.effectiveEndMode
 import com.tdvorak.nothingmodes.engine.model.hasConditionGates
 import com.tdvorak.nothingmodes.engine.model.isGlyphAction
 import com.tdvorak.nothingmodes.engine.model.isLifecycle
@@ -524,14 +526,27 @@ class Engine(
         // Don't overwrite existing keys — if the mode is already active,
         // re-capturing them would store the mode's own values and break restore.
         // Keys newly introduced by a later conditional run are still captured.
-        val existingKeys = snapshotStore.forAutomation(automation.id).map { it.settingKey }.toSet()
-        val keys =
+        val existingKeys = snapshotStore.forAutomation(automation.id).map { it.settingKey }.toMutableSet()
+        val pending =
             actions
                 .filter { it.supportsRestore }
-                .flatMap { it.affectedSettings }
-                .toSet() - existingKeys
-        for (key in keys) {
-            val value = runCatching { settingReader.read(key) }.getOrNull() ?: continue
+                .flatMap { action -> action.affectedSettings.map { key -> action to key } }
+        for ((action, key) in pending) {
+            if (key in existingKeys) continue
+            val value =
+                if (action is Action.SetWallpaper && key.startsWith("wallpaper_")) {
+                    when (action.effectiveEndMode) {
+                        WallpaperEndMode.SPECIFIC -> action.fallbackUri.takeIf { it.isNotBlank() }
+                        WallpaperEndMode.PREVIOUS ->
+                            runCatching { settingReader.read(key) }.getOrNull()?.takeIf { it.isNotBlank() }
+                                ?: action.fallbackUri.takeIf { it.isNotBlank() }
+                        else -> null
+                    }
+                } else {
+                    runCatching { settingReader.read(key) }.getOrNull()?.takeIf { it.isNotBlank() }
+                }
+            if (value == null) continue
+            existingKeys += key
             snapshotStore.save(
                 StateSnapshot(
                     automationId = automation.id,
@@ -1125,6 +1140,15 @@ class Engine(
                 Action.SetRinger(mode = value, restore = false)
             snapshot.settingKey == "ultra_dim" ->
                 value.toIntOrNull()?.let { Action.SetUltraDim(percent = it, restore = false) }
+            snapshot.settingKey == "wallpaper_home" || snapshot.settingKey == "wallpaper_lock" ->
+                value.takeIf { it.isNotBlank() }?.let {
+                    Action.SetWallpaper(
+                        uri = it,
+                        which = if (snapshot.settingKey == "wallpaper_lock") "lock" else "home",
+                        restore = false,
+                        endMode = WallpaperEndMode.KEEP,
+                    )
+                }
             snapshot.settingKey.matches(volumeKeyRegex) -> {
                 val stream =
                     runCatching {

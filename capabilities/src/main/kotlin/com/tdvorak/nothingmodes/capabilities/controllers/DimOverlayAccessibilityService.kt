@@ -18,7 +18,17 @@ class DimOverlayAccessibilityService : AccessibilityService() {
         AccessibilityHome.performer = { performGlobalAction(GLOBAL_ACTION_HOME) }
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+        // Window changes identify the foreground app cheaply. This keeps the
+        // shield list responsive even when Usage Access is not granted; no
+        // window content is read (canRetrieveWindowContent=false). SystemUI is
+        // skipped because transient shade windows do not reliably report back
+        // to the underlying activity.
+        val pkg = event.packageName?.toString()?.takeIf { it.isNotBlank() } ?: return
+        if (pkg == "com.android.systemui" || pkg == packageName) return
+        UltraDimController.onForegroundPackageChanged(applicationContext, pkg)
+    }
 
     override fun onInterrupt() = Unit
 

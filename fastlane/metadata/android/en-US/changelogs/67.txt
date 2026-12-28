@@ -1,0 +1,1 @@
+Material You theme option with system accent colors, rounded higher-contrast icons across mode cards and navigation, wrapped filter chips, and wallpaper restore when a routine ends (previous, specific image, or keep). Ultra Dim adds per-app shield exceptions, a notification Hide in this app action, and brightness-only fallback. - v0.25.0

@@ -8,25 +8,25 @@
 
 Open-source Android automation for Nothing phones - and every other Android device.
 
-Built in the **Pure Nothing 3.0** design language: OLED Dark and Warm Paper Light themes, rounded hardware modules, Space Grotesk / Space Mono / Doto typography, a single crimson signal accent, and theme-aware Glance home-screen widgets. The engine is pure Kotlin; the UI is Jetpack Compose. Shizuku and Nothing Glyph are supported, not required.
+Built in the **Pure Nothing 3.0** design language: OLED Dark and Warm Paper Light themes, rounded hardware modules, Space Grotesk / Space Mono / Doto typography, a single crimson signal accent, and theme-aware Glance home-screen widgets. An optional **Material You** style in Settings adds rounded surface cards, standard typography, subtle tonal elevation, and dynamic system accent colors for non-Nothing devices. The engine is pure Kotlin; the UI is Jetpack Compose. Shizuku and Nothing Glyph are supported, not required.
 
 The app interface is available in **English, Spanish, Hindi, Czech, German, and French** (language picker in Settings); `docs/TRANSLATING.md` explains how to add another language in three steps.
 
 <p align="center">
-  <img src="fastlane/metadata/android/en-US/images/featureGraphic.png" alt="Nothing Modes v0.20 showcase banner" />
+  <img src="fastlane/metadata/android/en-US/images/featureGraphic.png" alt="Nothing Modes v0.25 showcase banner" />
 </p>
 
 <p align="center">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01_modes_hero.png" width="24%" alt="Modes and Routines with automatic revert" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/02_visual_flow.png" width="24%" alt="Visual Flow dry-run simulator" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/03_builder_logic.png" width="24%" alt="WHEN, ONLY IF, THEN builder and action catalog" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/04_quick_deck_ultradim.png" width="24%" alt="Quick Deck and Ultra Dim controls" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/02_visual_flow.png" width="24%" alt="Material You dark home with dynamic system accent colors" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/03_builder_logic.png" width="24%" alt="Material You light settings with theme style selector" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/04_quick_deck_ultradim.png" width="24%" alt="Wallpaper restore options on routine exit" />
 </p>
 <p align="center">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/05_glyph_studio.png" width="24%" alt="Glyph Studio matrix editor and light-stripe zones" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/06_oled_and_paper.png" width="24%" alt="OLED Dark and Warm Paper Light with Glance widgets" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/07_activity_audit.png" width="24%" alt="Live diagnostics and execution audit log" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/08_private_open_source.png" width="24%" alt="Offline privacy, variables, and AES-256-GCM backups" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/05_glyph_studio.png" width="24%" alt="Builder with WHEN, ONLY IF and THEN steps" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/06_oled_and_paper.png" width="24%" alt="Routines list in Material You light" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/07_activity_audit.png" width="24%" alt="Quick Deck and Ultra Dim controls" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/08_private_open_source.png" width="24%" alt="Execution log and audit telemetry" />
 </p>
 
 ## Install
@@ -53,12 +53,12 @@ Use the same Google account for all three steps — the one on your phone. If th
 
 ## What it does
 
-- **Modes & Routines** - persistent modes (Sleep, Work, Gaming) snapshot and revert settings on exit; routines fire on discrete events.
-- **WHEN / ONLY IF / THEN builder** - 32 triggers, 36+ conditions (AND/OR/NOT + per-action branch gates), and 89 actions with step delays and error policies.
+- **Modes & Routines** - persistent modes (Sleep, Work, Gaming) snapshot and revert settings on exit; routines fire on discrete events. Wallpaper actions can restore the previous wallpaper, apply a chosen restore image, or keep the new one.
+- **WHEN / ONLY IF / THEN builder** - 32 triggers, 39 conditions (AND/OR/NOT + per-action branch gates), and 88 actions with step delays and error policies.
 - **Visual Flow simulator** - inspect live condition gates, test skipped branches, and preview restore loops before a mode fires.
-- **Quick Deck & Ultra Dim** - universal overlay with a 21-tick dot-matrix dimmer, shade auto-repost recovery, timed pauses, and Quick Settings tiles.
+- **Quick Deck & Ultra Dim** - universal overlay with a 21-tick dot-matrix dimmer, shade auto-repost recovery, timed pauses, per-app shield exceptions for apps that block overlay touches, brightness-only fallback while shielded, and Quick Settings tiles.
 - **Studio Glyph & Light-Stripe Zones** - 3-frame matrix animator (13x13 & 25x25), Glyph Toy output, and interactive Zone A-E editor.
-- **Pure Nothing 3.0 themes & widgets** - OLED Dark and Warm Paper Light across every screen and Glance home-screen widget.
+- **Pure Nothing 3.0 themes & widgets** - OLED Dark and Warm Paper Light across every screen and Glance home-screen widget, plus an optional Material You style with dynamic system colors.
 - **Variables & encrypted backups** - `{var_<name>}` substitution in templates/conditions, plus plain JSON or AES-256-GCM passphrase-protected backups.
 - **Shizuku** - optional, graceful degradation everywhere else.
 - **Bluetooth reconnect** - turns the radio on and keeps paging a paired device until it connects, plus a "Reconnect watch" template.

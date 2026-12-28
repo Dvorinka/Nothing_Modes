@@ -27,6 +27,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Dashboard
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -65,6 +69,7 @@ import com.tdvorak.nothingmodes.engine.model.isLifecycle
 import com.tdvorak.nothingmodes.engine.model.supportsRestore
 import com.tdvorak.nothingmodes.engine.runtime.TriggerMatcher
 import com.tdvorak.nothingmodes.ui.R
+import com.tdvorak.nothingmodes.ui.theme.LocalThemeStyle
 import com.tdvorak.nothingmodes.ui.theme.NothingBadgeTone
 import com.tdvorak.nothingmodes.ui.theme.NothingCircleIconButton
 import androidx.compose.ui.platform.LocalContext
@@ -85,7 +90,8 @@ import com.tdvorak.nothingmodes.ui.theme.NothingPulsingDot
 import com.tdvorak.nothingmodes.ui.theme.NothingShapes
 import com.tdvorak.nothingmodes.ui.theme.NothingStatusDot
 import com.tdvorak.nothingmodes.ui.theme.NothingToggle
-import com.tdvorak.nothingmodes.ui.theme.SpaceGrotesk
+import com.tdvorak.nothingmodes.ui.theme.ThemeManager
+import com.tdvorak.nothingmodes.ui.theme.nothingCardTonalElevation
 import com.tdvorak.nothingmodes.ui.theme.nothingDotMatrixBg
 import com.tdvorak.nothingmodes.ui.util.DisplayUnits
 import com.tdvorak.nothingmodes.ui.components.ModePictureBackdrop
@@ -143,7 +149,7 @@ fun PrimaryNavigationBar(
             ) {
                 BarTab(
                     label = stringResource(StringsR.string.nav_home),
-                    icon = ImageVector.vectorResource(R.drawable.showcase_layers),
+                    icon = Icons.Rounded.Dashboard,
                     selected = selected == PrimaryDestination.HOME,
                     showDot = modesActive || routinesActive,
                     onClick = { onSelect(PrimaryDestination.HOME) },
@@ -151,7 +157,7 @@ fun PrimaryNavigationBar(
                 )
                 BarTab(
                     label = stringResource(StringsR.string.nav_studio),
-                    icon = ImageVector.vectorResource(R.drawable.showcase_studio),
+                    icon = Icons.Rounded.AutoAwesome,
                     selected = selected == PrimaryDestination.STUDIO,
                     showDot = dimActive,
                     onClick = { onSelect(PrimaryDestination.STUDIO) },
@@ -159,7 +165,7 @@ fun PrimaryNavigationBar(
                 )
                 BarTab(
                     label = stringResource(StringsR.string.nav_activity),
-                    icon = ImageVector.vectorResource(R.drawable.showcase_activity),
+                    icon = Icons.Rounded.History,
                     selected = selected == PrimaryDestination.ACTIVITY,
                     showDot = false,
                     onClick = { onSelect(PrimaryDestination.ACTIVITY) },
@@ -167,7 +173,7 @@ fun PrimaryNavigationBar(
                 )
                 BarTab(
                     label = stringResource(StringsR.string.nav_system),
-                    icon = ImageVector.vectorResource(R.drawable.showcase_sliders),
+                    icon = Icons.Rounded.Settings,
                     selected = selected == PrimaryDestination.SYSTEM,
                     showDot = hasMissingGrants,
                     onClick = { onSelect(PrimaryDestination.SYSTEM) },
@@ -187,13 +193,21 @@ private fun BarTab(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val iconColor = if (selected) MaterialTheme.colorScheme.onSurface else NothingColors.muted
+    val material = LocalThemeStyle.current == ThemeManager.ThemeStyle.MATERIAL
+    val iconColor =
+        when {
+            selected && material -> MaterialTheme.colorScheme.onSecondaryContainer
+            selected -> MaterialTheme.colorScheme.onSurface
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+        }
+    val selectedBackground =
+        if (material) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant
     Box(
         modifier =
             modifier
                 .fillMaxHeight()
                 .clip(NothingShapes.pill)
-                .background(if (selected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
+                .background(if (selected) selectedBackground else Color.Transparent)
                 .semantics { contentDescription = label }
                 .selectable(selected = selected, onClick = onClick, role = Role.Tab),
         contentAlignment = Alignment.Center,
@@ -203,7 +217,7 @@ private fun BarTab(
                 imageVector = icon,
                 contentDescription = null,
                 tint = iconColor,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(20.dp),
             )
             if (showDot) {
                 Box(
@@ -247,6 +261,7 @@ internal fun NextUpCard(
     Surface(
         color = MaterialTheme.colorScheme.surface,
         shape = NothingShapes.card,
+        tonalElevation = nothingCardTonalElevation(),
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(
@@ -272,7 +287,8 @@ internal fun NextUpCard(
                                     iconForTrigger(automation.trigger)
                                 },
                             contentDescription = null,
-                            modifier = Modifier.size(18.dp),
+                            tint = NothingColors.cardIconTint,
+                            modifier = Modifier.size(22.dp),
                         )
                     }
                     Column {
@@ -358,6 +374,7 @@ internal fun ActiveModeCard(
     Surface(
         color = if (picture != null) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.inverseSurface,
         shape = NothingShapes.cardLarge,
+        tonalElevation = if (picture != null) nothingCardTonalElevation() else 0.dp,
         modifier =
             modifier
                 .fillMaxWidth()
@@ -398,7 +415,7 @@ internal fun ActiveModeCard(
                                     },
                                 contentDescription = null,
                                 tint = textColor,
-                                modifier = Modifier.size(18.dp),
+                                modifier = Modifier.size(20.dp),
                             )
                         }
                         Column {
@@ -447,7 +464,7 @@ internal fun ActiveModeCard(
                             text = automation.name.ifBlank { stringResource(StringsR.string.state_untitled) },
                             style = MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp, lineHeight = 27.6.sp, letterSpacing = (-0.65).sp),
                             color = textColor,
-                            fontFamily = SpaceGrotesk,
+                            fontFamily = NothingFonts.sans(),
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -513,7 +530,7 @@ internal fun ActiveModeCard(
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     text = stringResource(if (pausedUntil != null) StringsR.string.hc_resume else StringsR.string.hc_pause),
-                                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = SpaceGrotesk, fontSize = 12.sp),
+                                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = NothingFonts.sans(), fontSize = 12.sp),
                                     color = textColor,
                                     fontWeight = FontWeight.SemiBold,
                                 )
@@ -570,7 +587,7 @@ internal fun ActiveModeCard(
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = stringResource(StringsR.string.list_end_and_restore),
-                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = SpaceGrotesk, fontSize = 12.sp),
+                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = NothingFonts.sans(), fontSize = 12.sp),
                                 color = solidPillFg,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
@@ -699,6 +716,7 @@ internal fun RoutineTimelineCard(
     Surface(
         color = MaterialTheme.colorScheme.surface,
         shape = NothingShapes.card,
+        tonalElevation = nothingCardTonalElevation(),
         border = homeCardBorder(isActive = isActive, isSelected = isSelected),
         modifier =
             modifier
@@ -723,7 +741,7 @@ internal fun RoutineTimelineCard(
                     horizontalArrangement = Arrangement.spacedBy(11.dp),
                     modifier = Modifier.weight(1f),
                 ) {
-                    NothingIconCircle(size = 32f, tone = if (isActive) NothingPodTone.RED else NothingPodTone.DEFAULT) {
+                    NothingIconCircle(size = 38f, tone = if (isActive) NothingPodTone.RED else NothingPodTone.DEFAULT) {
                         Icon(
                             imageVector =
                                 if (automation.icon.isNotBlank()) {
@@ -732,15 +750,15 @@ internal fun RoutineTimelineCard(
                                     iconForTrigger(automation.trigger)
                                 },
                             contentDescription = null,
-                            tint = if (isActive) NothingColors.accent else MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(16.dp),
+                            tint = if (isActive) NothingColors.accent else NothingColors.cardIconTint,
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = automation.name.ifBlank { stringResource(StringsR.string.state_untitled) },
                             style = MaterialTheme.typography.titleMedium,
-                            fontFamily = SpaceGrotesk,
+                            fontFamily = NothingFonts.sans(),
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 2,
@@ -754,7 +772,7 @@ internal fun RoutineTimelineCard(
                                     stringResource(StringsR.string.list_actions_priority, automation.actions.size, automation.priority).uppercase()
                                 },
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
-                            color = if (isActive) NothingColors.accent else NothingColors.muted,
+                            color = if (isActive) NothingColors.accent else MaterialTheme.colorScheme.onSurfaceVariant,
                             fontFamily = NothingFonts.mono(),
                         )
                     }
