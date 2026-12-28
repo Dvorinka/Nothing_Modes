@@ -98,10 +98,10 @@ object ImportLinks {
             }?.toMap()
             .orEmpty()
 
-    private fun enc(value: String): String = URLEncoder.encode(value, StandardCharsets.UTF_8).replace("+", "%20")
+    private fun enc(value: String): String = URLEncoder.encode(value, "UTF-8").replace("+", "%20")
 
     private fun dec(value: String): String? =
-        runCatching { URLDecoder.decode(value, StandardCharsets.UTF_8) }.getOrNull()
+        runCatching { URLDecoder.decode(value, "UTF-8") }.getOrNull()
 
     private fun deflate(bytes: ByteArray): ByteArray {
         val deflater = Deflater(Deflater.BEST_COMPRESSION, true)
