@@ -56,6 +56,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -95,7 +96,6 @@ import com.tdvorak.nothingmodes.capabilities.SdkCompat
 import com.tdvorak.nothingmodes.capabilities.ShizukuCapabilityStatus
 import com.tdvorak.nothingmodes.data.crash.CrashReporting
 import com.tdvorak.nothingmodes.data.prefs.NotificationPreferences
-import com.tdvorak.nothingmodes.engine.model.CreatorProfile
 import com.tdvorak.nothingmodes.engine.runtime.AutomationStore
 import com.tdvorak.nothingmodes.engine.runtime.EncryptedBackupCodec
 import com.tdvorak.nothingmodes.engine.runtime.FeatureFlags
@@ -114,7 +114,6 @@ import com.tdvorak.nothingmodes.ui.components.PermissionDisclosureDialog
 import com.tdvorak.nothingmodes.ui.components.SpecialAccess
 import com.tdvorak.nothingmodes.ui.components.permissionDisclosure
 import com.tdvorak.nothingmodes.ui.components.specialAccessDisclosure
-import com.tdvorak.nothingmodes.ui.prefs.CreatorPreferences
 import com.tdvorak.nothingmodes.ui.theme.LocalNothingDark
 import com.tdvorak.nothingmodes.ui.theme.LocalThemeStyle
 import com.tdvorak.nothingmodes.ui.theme.MaterialPalette
@@ -131,7 +130,6 @@ import com.tdvorak.nothingmodes.ui.theme.NothingDivider
 import com.tdvorak.nothingmodes.ui.theme.NothingDragHandle
 import com.tdvorak.nothingmodes.ui.theme.NothingEditorialHeader
 import com.tdvorak.nothingmodes.ui.theme.NothingEditorialTab
-import com.tdvorak.nothingmodes.ui.theme.NothingEnumSelector
 import com.tdvorak.nothingmodes.ui.theme.NothingEyebrow
 import com.tdvorak.nothingmodes.ui.theme.NothingFonts
 import com.tdvorak.nothingmodes.ui.theme.NothingGhostButton
@@ -345,6 +343,7 @@ class SettingsViewModel
         }
     }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
@@ -353,7 +352,6 @@ fun SettingsScreen(
     onGuide: () -> Unit = {},
     onGlyphPreview: () -> Unit = {},
     onNotificationLog: () -> Unit = {},
-    onQuickSettings: () -> Unit = {},
     onPermissionHealth: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
     updateViewModel: UpdateViewModel =
@@ -375,6 +373,11 @@ fun SettingsScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     var showVariablesSheet by remember { mutableStateOf(false) }
     var showEncryptExportDialog by remember { mutableStateOf(false) }
+    var showChannelSwitch by remember { mutableStateOf(false) }
+    var channelBackupSaved by remember { mutableStateOf(false) }
+    var pendingExportName by remember { mutableStateOf<String?>(null) }
+    var pendingExportIsChannel by remember { mutableStateOf(false) }
+    var lastExportWasChannel by remember { mutableStateOf(false) }
 
     // Re-detect on resume so permission grants in system settings are reflected.
     DisposableEffect(lifecycleOwner) {
@@ -436,6 +439,7 @@ fun SettingsScreen(
             contract = ActivityResultContracts.CreateDocument("application/json"),
         ) { uri: Uri? ->
             if (uri != null) viewModel.writeExportToFile(uri)
+            if (lastExportWasChannel && uri != null) channelBackupSaved = true
         }
 
     val importLauncher =
@@ -444,6 +448,18 @@ fun SettingsScreen(
         ) { uri: Uri? ->
             if (uri != null) viewModel.readImportFromFile(uri)
         }
+
+    // Wait for the async backup payload before opening the document saver.
+    // The old flow launched the picker before exportReady was populated.
+    LaunchedEffect(exportReady, pendingExportName) {
+        val ready = exportReady
+        val name = pendingExportName
+        if (ready != null && name != null) {
+            lastExportWasChannel = pendingExportIsChannel
+            pendingExportName = null
+            exportLauncher.launch(name)
+        }
+    }
 
     Box(Modifier.fillMaxSize()) {
         Scaffold(
@@ -1230,16 +1246,6 @@ fun SettingsScreen(
                         )
                     }
 
-                    // ── Quick settings tiles & widgets ────────────────────────
-                    NothingSectionHeader(text = stringResource(StringsR.string.settings_quick_settings))
-                    NothingCard {
-                        NothingListRow(
-                            title = stringResource(StringsR.string.settings_tiles_cycle),
-                            subtitle = stringResource(StringsR.string.settings_tiles_cycle_sub),
-                            onClick = onQuickSettings,
-                        )
-                    }
-
                     importResult?.let { result ->
                         Spacer(modifier = Modifier.height(NothingSpacing.sm))
                         NothingCardCompact {
@@ -1255,67 +1261,6 @@ fun SettingsScreen(
                             NothingGhostButton(
                                 text = stringResource(StringsR.string.list_dismiss),
                                 onClick = { viewModel.clearImportResult() },
-                            )
-                        }
-                    }
-
-                    // ── Creator profile ───────────────────────────────────────
-                    val creatorPrefs = remember { CreatorPreferences(context) }
-                    var profile by remember { mutableStateOf(creatorPrefs.get()) }
-
-                    NothingSectionHeader(text = stringResource(StringsR.string.settings_creator_profile))
-                    NothingCard {
-                        Column(
-                            modifier =
-                                Modifier
-                                    .padding(vertical = NothingSpacing.sm),
-                            verticalArrangement = Arrangement.spacedBy(NothingSpacing.md),
-                        ) {
-                            NothingInput(
-                                value = profile.displayName,
-                                onValueChange = { profile = profile.copy(displayName = it) },
-                                label = stringResource(StringsR.string.settings_display_name),
-                                placeholder = stringResource(StringsR.string.settings_display_name_ph),
-                            )
-                            NothingInput(
-                                value = profile.handle,
-                                onValueChange = { profile = profile.copy(handle = it) },
-                                label = stringResource(StringsR.string.settings_handle),
-                                placeholder = stringResource(StringsR.string.settings_handle_ph),
-                            )
-                            NothingInput(
-                                value = profile.email,
-                                onValueChange = { profile = profile.copy(email = it) },
-                                label = stringResource(StringsR.string.settings_email),
-                                placeholder = stringResource(StringsR.string.settings_email_ph),
-                            )
-                            NothingInput(
-                                value = profile.github,
-                                onValueChange = { profile = profile.copy(github = it) },
-                                label = stringResource(StringsR.string.settings_github),
-                                placeholder = stringResource(StringsR.string.settings_github_ph),
-                            )
-                            NothingInput(
-                                value = profile.note,
-                                onValueChange = { profile = profile.copy(note = it) },
-                                label = stringResource(StringsR.string.settings_description),
-                                placeholder = stringResource(StringsR.string.settings_description_ph),
-                                singleLine = false,
-                            )
-                            NothingEnumSelector(
-                                label = stringResource(StringsR.string.settings_license),
-                                value = profile.license,
-                                options = CreatorProfile.COMMON_LICENSES,
-                                onSelect = { profile = profile.copy(license = it) },
-                            )
-                            NothingSecondaryButton(
-                                text = stringResource(StringsR.string.settings_save_profile),
-                                onClick = {
-                                    val saved = profile.sanitized()
-                                    creatorPrefs.save(saved)
-                                    profile = saved
-                                },
-                                modifier = Modifier.fillMaxWidth(),
                             )
                         }
                     }
@@ -1400,14 +1345,15 @@ fun SettingsScreen(
                             },
                         )
                         NothingDivider()
-                        Text(
-                            text = stringResource(StringsR.string.settings_gpl_notice),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(vertical = NothingSpacing.md),
+                        NothingListRow(
+                            title = stringResource(StringsR.string.channel_switch_title),
+                            subtitle = stringResource(StringsR.string.settings_channel_switch_sub),
+                            onClick = { showChannelSwitch = true },
                         )
-                        NothingPillButton(
-                            text = stringResource(StringsR.string.settings_open_source_license),
+                        NothingDivider()
+                        NothingListRow(
+                            title = stringResource(StringsR.string.settings_open_source_license),
+                            subtitle = stringResource(StringsR.string.settings_license_gpl_sub),
                             onClick = {
                                 context.startActivity(
                                     Intent(
@@ -1478,8 +1424,9 @@ fun SettingsScreen(
             onRemove = viewModel::removeVariable,
             onClear = viewModel::clearVariables,
             onExportPlain = {
+                pendingExportName = "nothing-modes-export.json"
+                pendingExportIsChannel = false
                 viewModel.export(null)
-                exportLauncher.launch("nothing-modes-export.json")
             },
             onExportEncrypted = {
                 showVariablesSheet = false
@@ -1498,8 +1445,9 @@ fun SettingsScreen(
             confirmLabel = stringResource(StringsR.string.settings_encrypt),
             onConfirm = { passphrase ->
                 showEncryptExportDialog = false
+                pendingExportName = "nothing-modes-backup.nmenc"
+                pendingExportIsChannel = false
                 viewModel.export(passphrase)
-                exportLauncher.launch("nothing-modes-backup.nmenc")
             },
             onDismiss = { showEncryptExportDialog = false },
         )
@@ -1513,6 +1461,59 @@ fun SettingsScreen(
             onConfirm = { passphrase -> viewModel.decryptAndImport(passphrase) },
             onDismiss = { viewModel.dismissPendingEncryptedImport() },
         )
+    }
+
+    if (showChannelSwitch) {
+        ModalBottomSheet(
+            onDismissRequest = { showChannelSwitch = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            shape = NothingShapes.sheet,
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            tonalElevation = 0.dp,
+            dragHandle = { NothingDragHandle() },
+        ) {
+            ChannelSwitchSheet(
+                currentChannel = context.distributionFlavor(),
+                backupSaved = channelBackupSaved,
+                onExportBackup = {
+                    channelBackupSaved = false
+                    pendingExportName = "nothing-modes-channel-backup.json"
+                    pendingExportIsChannel = true
+                    viewModel.export(null)
+                },
+                onOpenAppSettings = {
+                    runCatching {
+                        context.startActivity(
+                            Intent(
+                                AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.parse("package:${context.packageName}"),
+                            ).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) },
+                        )
+                    }
+                },
+                onOpenChannel = { channel ->
+                    val url =
+                        when (channel) {
+                            "play" -> AppLinks.playStoreUrl(context.packageName)
+                            "fdroid" -> "${AppLinks.COMMUNITY_BASE}/fdroid/"
+                            else -> "${AppLinks.GITHUB_REPO_URL}/releases/latest"
+                        }
+                    runCatching {
+                        context.startActivity(
+                            Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            },
+                        )
+                    }
+                },
+                onImportBackup = {
+                    showChannelSwitch = false
+                    importLauncher.launch(arrayOf("*/*"))
+                },
+                onDismiss = { showChannelSwitch = false },
+            )
+        }
     }
 }
 

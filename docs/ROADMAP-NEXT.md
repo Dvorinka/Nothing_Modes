@@ -1,6 +1,6 @@
 # Nothing Modes - Roadmap & Open Work
 
-> Refreshed 2026-12-28 for **v0.25.0** (`vc67`) release prep.
+> Refreshed 2026-12-28 for **v0.25.1** (`vc68`).
 > Previous production release: **v0.24.0** (`vc66`) - Google Play production,
 > GitHub Releases, and self-hosted F-Droid.
 > Reference devices: **Nothing Phone (3) - A024, Android 16/17, Nothing OS 4.1/5.0**
@@ -54,6 +54,22 @@ Grounded directly in live Neon feedback (26 user reports) and crash reports (446
   replaces the legacy cutout mode below API 30, and wraps onboarding external-link fallbacks.
   Play Console App content declarations (16 actioned) and permission proof videos are documented in
   `Play Store compliance.md` and the thesis chapter 5.3.
+- [x] **Settings, sharing and recovery polish (2026-12-28)** -
+  Removed duplicated Quick Settings and Creator profile sections from main Settings; creator
+  metadata now auto-saves only in share/publish surfaces, edits reopen from My templates, and
+  all shared bundles use canonical `encodeShared` with one GPL-3.0 license and a privacy cleanup
+  card. Template setup fields render as numbered interactive cards with direct Open editor;
+  channel migration in Settings > About walks through backup, uninstall, install and restore.
+- [x] **Boot-safe crash recovery and feedback screenshots (2026-12-28)** -
+  Hilt-free `LauncherRouterActivity` and `CrashRecoveryActivity` surface queued startup crashes
+  with Send report / Try again / Don't send even when Application startup failed. Feedback
+  can attach a locally recompressed JPEG under 420 KB with EXIF/GPS stripped, previewed before
+  sending, stored in Neon, shown in admin and emailed. Privacy policy and privacy tests updated.
+- [x] **Parcelot scan workflow and homemade stack credits (2026-12-28)** -
+  Replaced the old dependency-scan workflow with `parcelot-scan.yml` on `[self-hosted, linux, x64]` KERN runners
+  running pinned Parcelot. Landing and README now credit self-hosted KERN, Runway, DiffOtter,
+  Parcelot and T3 Code with repository images, second-domain Runway hosting note and community
+  acknowledgements.
 - [ ] **Continue stability watch after `v0.24.0`** -
   The `v0.19.34` rollout was hit by a post-release wave of 334 `ForegroundServiceDidNotStartInTimeException` rows (plus 6 in `0.21.0`); fixes shipped in `0.20.1` (PR #101) and `0.20.2` (PR #104). Keep monitoring Neon `crash_reports` for `v0.24.0` (`vc66`, released 2026-12-27 evening, no post-release row yet) across both `play` and `github` flavors.
 

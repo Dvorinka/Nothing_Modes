@@ -56,15 +56,25 @@
             android:name="io.sentry.auto-init"
             android:value="false" />
         <activity
-            android:name=".MainActivity"
+            android:name=".LauncherRouterActivity"
             android:exported="true"
-            android:launchMode="singleTask"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|density|uiMode|fontScale|layoutDirection"
+            android:noHistory="true"
             android:theme="@style/Theme.NothingModes.Splash">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+        </activity>
+        <activity
+            android:name=".CrashRecoveryActivity"
+            android:exported="false"
+            android:theme="@style/Theme.NothingModes" />
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|density|uiMode|fontScale|layoutDirection"
+            android:theme="@style/Theme.NothingModes.Splash">
             <!-- Accept glyph design JSON (GlyphMatrixEditor / Glyph Museum open
                  format) shared to or opened with this app. -->
             <intent-filter>

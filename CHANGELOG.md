@@ -4,9 +4,23 @@
 
 ### Added
 - Material palette selector in Settings: Crimson, Ocean, Forest, Amber, Violet, Rose and Graphite curated color systems, plus Wallpaper seeded from the Android 12+ dynamic primary color.
+- Share flow creator profile auto-saves locally and stays editable from the publishing sheet and My templates, with one GPL-3.0 license note and a privacy cleanup card listing fields blanked before upload.
+- Template import preview cards for numbered setup fields and an Open editor to fill values action after installing a mode that still needs private values.
+- Interactive Switch install channel sheet in Settings > About with backup export, app-settings shortcut, Play/GitHub/F-Droid targets and backup import for migrating between differently signed builds.
+- Optional feedback screenshot/image picker: images are decoded locally, recompressed as JPEG under 420 KB and 1280 px with EXIF/GPS stripped, previewed before Send, stored in a new `/api/feedback` image column, shown in admin and attached to notification email.
+- Boot-safe crash recovery: a lightweight Hilt-free launcher router and standalone recovery activity show queued startup crash summaries with Send report, Try app again and Don't send.
 
 ### Changed
 - Material You style refreshed with expressive Material 3 typography, tighter card and control shapes, tonal surfaces, softer secondary-container selections, filled search and input fields, cleaner top bars, and a floating dock with shadow instead of a hard border. Color schemes are cached per palette and brightness to avoid recomputing during recomposition.
+- Settings now keeps creator attribution out of main settings, removes Quick Settings tile/cycle rows, shows About with one GPL-3.0 license row and the channel-switch entry.
+- All shared bundles (automation detail, saved templates, community publishing) use one canonical `ImportExportService.encodeShared` path with scrubbed fields, setup requirements, required capabilities and creator metadata pinned to GPL-3.0.
+- Settings backup export waits for the async payload before opening the document saver, fixing export picker races.
+- CI dependency scan workflow is now `parcelot-scan.yml`, running the pinned self-hosted Parcelot action on `[self-hosted, linux, x64]` KERN runners.
+- Privacy policy and landing docs updated for crash recovery, compressed feedback images and the Runway second-domain hosting note.
+
+### Fixed
+- Startup crashes during Hilt/Application initialization no longer disappear into a crash loop: the early crash handler records the failure and the next launch reaches the recovery prompt even when the normal UI cannot start.
+- Feedback attachments no longer rely on gallery metadata or oversized uploads; only the locally recompressed preview is sent and the server rejects invalid image payloads.
 
 ## [0.25.1]
 

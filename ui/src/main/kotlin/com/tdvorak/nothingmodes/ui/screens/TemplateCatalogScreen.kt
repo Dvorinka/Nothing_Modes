@@ -18,6 +18,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -233,31 +236,14 @@ class TemplateCatalogViewModel
             viewModelScope.launch {
                 _sharing.value = true
                 try {
-                    // Templates go to a public catalog - scrub private fields
-                    // before anything leaves the device.
-                    val scrubbed =
-                        template.automations.map(
-                            com.tdvorak.nothingmodes.engine.runtime.PrivacyScrubber::scrub,
-                        )
-                    val bundle =
-                        ExportBundle(
-                            schemaVersion = 1,
-                            exportedAt = System.currentTimeMillis(),
-                            automations = scrubbed.map { it.first },
-                            appVersion =
-                                runCatching {
-                                    context.packageManager
-                                        .getPackageInfo(context.packageName, 0)
-                                        .versionName
-                                }.getOrNull().orEmpty(),
-                            setupRequirements =
-                                scrubbed
-                                    .filter { it.second.isNotEmpty() }
-                                    .associate { it.first.id.value to it.second },
-                        )
+                    // One canonical shared bundle: scrubbed fields, setup
+                    // requirements, required capabilities, creator attribution
+                    // and the single GPL-3.0 community license.
                     val payload =
                         com.tdvorak.nothingmodes.engine.model.EngineJson.json
-                            .parseToJsonElement(EngineJson.json.encodeToString(bundle))
+                            .parseToJsonElement(
+                                importExportService.encodeShared(template.automations, creatorProfile.get()),
+                            )
                     _shareResult.value =
                         CommunityApi.submit(
                             type = "template",
@@ -469,6 +455,7 @@ class TemplateCatalogViewModel
 @Composable
 fun TemplateCatalogScreen(
     onBack: () -> Unit,
+    onOpenAutomation: (String) -> Unit = {},
     viewModel: TemplateCatalogViewModel = hiltViewModel(),
 ) {
     val userTemplates by viewModel.userTemplates.collectAsState()
@@ -484,6 +471,7 @@ fun TemplateCatalogScreen(
     var search by remember { mutableStateOf("") }
     var librarySort by remember { mutableStateOf("newest") }
     var selectedCaps by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var showCreatorProfile by remember { mutableStateOf(false) }
 
     // Hardware the phone permanently lacks (Glyph on non-Nothing devices)
     // hides the row entirely - same rule as the action/trigger catalogs.
@@ -622,7 +610,23 @@ fun TemplateCatalogScreen(
 
                         if (visibleUser.isNotEmpty()) {
                             item {
-                                NothingLabel(text = stringResource(StringsR.string.tpl_my_templates))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    NothingLabel(text = stringResource(StringsR.string.tpl_my_templates))
+                                    Text(
+                                        text = stringResource(StringsR.string.share_creator_section),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        fontFamily = NothingFonts.mono(),
+                                        modifier =
+                                            Modifier
+                                                .clickable { showCreatorProfile = true }
+                                                .padding(horizontal = 4.dp, vertical = 4.dp),
+                                    )
+                                }
                             }
                             items(visibleUser, key = { "u:${it.id}" }) { template ->
                                 NothingCard(modifier = Modifier.fillMaxWidth()) {
@@ -767,6 +771,30 @@ fun TemplateCatalogScreen(
                 result = shareResult,
                 onPublish = { t, d, h, e, g -> viewModel.publish(t, d, h, e, g) },
                 onDismiss = { viewModel.dismissShare() },
+                scrubbedFields =
+                    remember(template) {
+                        template.automations
+                            .flatMap {
+                                com.tdvorak.nothingmodes.engine.runtime.PrivacyScrubber.scrub(it).second
+                            }.distinct()
+                    },
+            )
+        }
+    }
+
+    if (showCreatorProfile) {
+        ModalBottomSheet(
+            onDismissRequest = { showCreatorProfile = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            shape = NothingShapes.sheet,
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            tonalElevation = 0.dp,
+            dragHandle = { NothingDragHandle() },
+        ) {
+            CreatorProfileSheet(
+                initialProfile = viewModel.creatorProfile.get(),
+                onDismiss = { showCreatorProfile = false },
             )
         }
     }
@@ -820,6 +848,18 @@ fun TemplateCatalogScreen(
                         text = stringResource(if (installedResult.enabled) StringsR.string.state_enabled else StringsR.string.tpl_enable_now),
                         onClick = { viewModel.enableInstalled() },
                         enabled = !installedResult.enabled,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                }
+                if (installedResult.requiresSetup && installedResult.automations.isNotEmpty()) {
+                    NothingPrimaryButton(
+                        text = stringResource(StringsR.string.tpl_open_editor),
+                        onClick = {
+                            val id = installedResult.automations.first().id.value
+                            viewModel.clearInstalled()
+                            onOpenAutomation(id)
+                        },
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(modifier = Modifier.height(NothingSpacing.sm))
@@ -1029,13 +1069,48 @@ private fun TemplateInstallSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = NothingFonts.mono(),
             )
-            setupFields.forEach { field ->
-                Text(
-                    text = "- $field",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = NothingColors.accent,
-                    fontFamily = NothingFonts.mono(),
-                )
+            Spacer(modifier = Modifier.height(NothingSpacing.xs))
+            setupFields.forEachIndexed { index, field ->
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .padding(horizontal = 10.dp, vertical = 9.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(24.dp)
+                                .clip(CircleShape)
+                                .background(NothingColors.accentSubtle),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "${index + 1}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = NothingColors.accent,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = NothingFonts.mono(),
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = field,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = stringResource(StringsR.string.tpl_setup_field_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             }
         }
 

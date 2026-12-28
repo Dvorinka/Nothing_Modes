@@ -31,39 +31,53 @@ class NothingModesApplication : Application() {
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLocales.wrapContext(newBase))
+        // Install the local crash queue before Hilt injection / onCreate can
+        // fail, so even a broken startup leaves a report and recovery flag.
+        runCatching { CrashReporting.installEarly(this) }
     }
 
     override fun onCreate() {
-        super.onCreate()
-        ThemeManager.init(this)
-        FeatureFlags.distribution = BuildConfig.DISTRIBUTION
-        FeatureFlags.enableInAppUpdates = BuildConfig.ENABLE_IN_APP_UPDATES
-        FeatureFlags.enableLockScreen = BuildConfig.ENABLE_LOCK_SCREEN
-        CrashReporting.init(this)
-        // Live ultra-dim control: persistent notification tracks every
-        // intensity change; also clears a stale notification left by a dead
-        // process whose overlay died with it.
-        UltraDimController.onPauseDeadlineChanged = { deadline ->
-            UltraDimPauseScheduler.sync(this, deadline)
+        try {
+            super.onCreate()
+        } catch (error: Throwable) {
+            runCatching { CrashReporting.recordBootFailure(this, error) }
+            return
         }
-        UltraDimController.onChanged = { UltraDimNotifier.sync(this) }
-        UltraDimController.onForegroundChangeCallback = {
-            if (UltraDimController.isActive) UltraDimNotifier.sync(this)
-        }
-        // Restore a dimmer that outlived its process, including an active
-        // pause deadline. The window itself never survives process death.
-        UltraDimController.restorePersistedState(this)
-        UltraDimNotifier.sync(this)
-        // Seed automations removed — user starts with a clean slate.
-        // Reap cropped wallpapers orphaned by deleted automations, replaced
-        // crops, or edits abandoned before the first save.
-        appScope.launch {
-            runCatching {
-                val automations = store.all()
-                val uris = automations.flatMap { it.wallpaperUris() }
-                val drafts = draftDao.all().map { it.draftJson }
-                WallpaperOrphanSweep.sweep(filesDir, WallpaperOrphanSweep.referencedNames(uris, drafts))
+        try {
+            ThemeManager.init(this)
+            FeatureFlags.distribution = BuildConfig.DISTRIBUTION
+            FeatureFlags.enableInAppUpdates = BuildConfig.ENABLE_IN_APP_UPDATES
+            FeatureFlags.enableLockScreen = BuildConfig.ENABLE_LOCK_SCREEN
+            CrashReporting.init(this)
+            // Live ultra-dim control: persistent notification tracks every
+            // intensity change; also clears a stale notification left by a dead
+            // process whose overlay died with it.
+            UltraDimController.onPauseDeadlineChanged = { deadline ->
+                UltraDimPauseScheduler.sync(this, deadline)
             }
+            UltraDimController.onChanged = { UltraDimNotifier.sync(this) }
+            UltraDimController.onForegroundChangeCallback = {
+                if (UltraDimController.isActive) UltraDimNotifier.sync(this)
+            }
+            // Restore a dimmer that outlived its process, including an active
+            // pause deadline. The window itself never survives process death.
+            UltraDimController.restorePersistedState(this)
+            UltraDimNotifier.sync(this)
+            // Seed automations removed — user starts with a clean slate.
+            // Reap cropped wallpapers orphaned by deleted automations, replaced
+            // crops, or edits abandoned before the first save.
+            appScope.launch {
+                runCatching {
+                    val automations = store.all()
+                    val uris = automations.flatMap { it.wallpaperUris() }
+                    val drafts = draftDao.all().map { it.draftJson }
+                    WallpaperOrphanSweep.sweep(filesDir, WallpaperOrphanSweep.referencedNames(uris, drafts))
+                }
+            }
+        } catch (error: Throwable) {
+            // Keep the process alive with just enough framework for the
+            // Hilt-free recovery screen to offer sending the report.
+            runCatching { CrashReporting.recordBootFailure(this, error) }
         }
     }
 }

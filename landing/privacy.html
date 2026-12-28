@@ -43,7 +43,7 @@
     <button class="tgl" id="theme-toggle" type="button" aria-pressed="false">OLED / Paper</button>
   </div>
   <h1>Privacy Policy</h1>
-  <p class="sub">Nothing Modes - last updated 2026-12-22</p>
+  <p class="sub">Nothing Modes - last updated 2026-12-28</p>
 
   <p>Nothing Modes is an open-source automation manager for Android, with optional Nothing Phone Glyph integration.</p>
 
@@ -52,9 +52,9 @@
   <ul>
     <li>No analytics, telemetry, or tracking SDKs are included.</li>
     <li>Crash and error reporting is <strong>optional and off by default</strong>. If you enable it in Settings &rarr; Privacy, the app sends anonymous reports (device model, Android version, app version, exception details and stack trace) to the developer's own server — not to Google or any third party. No account, advertising ID, or device identifier is included.</li>
-    <li>If reporting is off and the app crashes, the next launch shows what happened and offers a one-time <strong>Send report</strong> / <strong>Don't send</strong> choice. Nothing is uploaded without that explicit tap — "Don't send" deletes the report.</li>
+    <li>If reporting is off and the app crashes, the next launch shows what happened and offers a one-time <strong>Send report</strong> / <strong>Don't send</strong> choice. If startup itself failed, a minimal recovery screen still opens, shows the queued crash summary and offers the same choice. Nothing is uploaded without that explicit tap — "Don't send" deletes the report.</li>
     <li>No account or sign-in is required.</li>
-    <li>Feedback is sent only when you type or confirm a report and tap Send. It includes your message, optional reply email, app/device version metadata, and any diagnostic context shown in the feedback dialog before sending.</li>
+    <li>Feedback is sent only when you type or confirm a report and tap Send. It includes your message, optional reply email, app/device version metadata, and any diagnostic context shown in the feedback dialog before sending. You may optionally attach a screenshot or image: it is decoded and re-encoded locally (stripping EXIF/GPS metadata), downscaled, and shown as a preview before sending. Only the compressed image you see in that preview is uploaded.</li>
     <li>No user data is sent to our servers, except the opt-in or explicitly confirmed crash reports and user-initiated feedback described above.</li>
   </ul>
   <p>The app does make a small number of network requests, all initiated by the user or for user-facing features:</p>
@@ -66,7 +66,7 @@
     <tr><td><code>rybbit.tdvorak.dev/api/script.js</code></td><td>Anonymous page-view analytics on the website only</td><td>None (anonymous)</td></tr>
     <tr><td><code>POST nothing-modes-infos-team.tdvorak.dev/api/crash</code></td><td>Optional crash/error reporting — only when enabled in Settings &rarr; Privacy or confirmed via "Send report" on the post-crash prompt</td><td>Anonymous crash report (see above)</td></tr>
     <tr><td>Sentry-compatible ingest at <code>rustrak.tdvorak.dev</code></td><td>Optional crash/error mirroring to the self-hosted Rustrak server — only under the same crash-reporting consent</td><td>Crash exception, app/device version metadata, and runtime diagnostics</td></tr>
-    <tr><td><code>POST nothing-modes-infos-team.tdvorak.dev/api/feedback</code></td><td>User-initiated feedback or problem report, sent only after tapping Send in the feedback dialog</td><td>Message, optional contact email, app/device metadata, and the diagnostic context displayed before sending</td></tr>
+    <tr><td><code>POST nothing-modes-infos-team.tdvorak.dev/api/feedback</code></td><td>User-initiated feedback or problem report, sent only after tapping Send in the feedback dialog</td><td>Message, optional contact email, app/device metadata, the diagnostic context displayed before sending, and an optional recompressed screenshot with EXIF/GPS stripped</td></tr>
   </table>
 
   <h2>Data Storage</h2>
@@ -75,7 +75,7 @@
     <li><strong>Automation configurations</strong>: Room database (internal app storage)</li>
     <li><strong>Execution audit log</strong>: Room database (internal app storage, capped at 50 recent entries)</li>
     <li><strong>Theme preference</strong>: SharedPreferences (internal app storage)</li>
-    <li><strong>Crash report queue</strong>: internal app storage — written on every crash; uploaded on the next launch if reporting is enabled, otherwise held until you choose Send report or Don't send on the prompt (capped at 10 reports)</li>
+    <li><strong>Crash report queue</strong>: internal app storage — written on every crash, including startup failures; uploaded on the next launch if reporting is enabled, otherwise held until you choose Send report or Don't send on the main prompt or the standalone recovery screen (capped at 10 reports)</li>
     <li><strong>Exported JSON / templates</strong>: User-selected location via Storage Access Framework</li>
   </ul>
   <p>Uninstalling the app removes all internal data.</p>

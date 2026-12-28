@@ -40,6 +40,8 @@ object CrashReporting {
     private const val TAG = "CrashReporting"
     private const val PREFS_NAME = "crash_reporting"
     private const val KEY_ENABLED = "enabled"
+    private const val KEY_BOOT_CRASH = "boot_crash_pending"
+    private const val KEY_LAUNCH_IN_PROGRESS = "launch_in_progress"
     private const val REPORT_DIR = "crash_reports"
     private const val MAX_STACK_BYTES = 48 * 1024
     private const val MAX_QUEUED_REPORTS = 10
@@ -61,18 +63,109 @@ object CrashReporting {
     private var previousHandler: Thread.UncaughtExceptionHandler? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    fun init(context: Context) {
-        appContext = context.applicationContext
-        _enabled.value =
-            appContext!!
-                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                .getBoolean(KEY_ENABLED, false)
+    /**
+     * Installs the crash handler as early as possible (Application.attachBaseContext)
+     * so a failure during Hilt/Application.onCreate is queued and can trigger the
+     * standalone recovery prompt on the next launch.
+     */
+    fun installEarly(context: Context) {
+        val ctx = context.applicationContext ?: context
+        appContext = ctx
+        runCatching {
+            _enabled.value =
+                ctx
+                    .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                    .getBoolean(KEY_ENABLED, false)
+        }
         installHandler()
+    }
+
+    fun init(context: Context) {
+        installEarly(context)
+        val ctx = appContext ?: return
         if (_enabled.value) startSentry()
         // Reports queued by the crashing process only reach the server if we
         // flush here — without this they wait on disk until the user toggles
         // the setting or a non-fatal error is logged.
         if (_enabled.value) flushQueue()
+    }
+
+    /** Called by the launcher router before MainActivity starts. */
+    fun beginLaunch() {
+        val ctx = appContext ?: return
+        runCatching {
+            ctx
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean(KEY_LAUNCH_IN_PROGRESS, true)
+                .apply()
+        }
+    }
+
+    /** The first frame of the UI arrived; the previous startup crash is no longer active. */
+    fun markLaunchComplete() {
+        val ctx = appContext ?: return
+        runCatching {
+            ctx
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean(KEY_LAUNCH_IN_PROGRESS, false)
+                .putBoolean(KEY_BOOT_CRASH, false)
+                .apply()
+        }
+    }
+
+    /** True when the previous launch crashed before reaching the main UI. */
+    fun hasBootCrash(): Boolean =
+        appContext
+            ?.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            ?.getBoolean(KEY_BOOT_CRASH, false) == true
+
+    fun clearBootCrash() {
+        val ctx = appContext ?: return
+        runCatching {
+            ctx
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean(KEY_BOOT_CRASH, false)
+                .apply()
+        }
+    }
+
+    /**
+     * Records a failure thrown out of Application.onCreate or other early boot
+     * code. The app process keeps a minimal recovery UI alive instead of dying
+     * into an unrecoverable crash loop.
+     */
+    fun recordBootFailure(
+        context: Context,
+        error: Throwable,
+    ) {
+        appContext = context.applicationContext ?: context
+        runCatching {
+            saveReport(buildReport(Thread.currentThread(), error, kind = "crash", context = "startup failure"))
+            context
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean(KEY_BOOT_CRASH, true)
+                .putBoolean(KEY_LAUNCH_IN_PROGRESS, false)
+                .commit()
+        }
+    }
+
+    /** Blocking upload used by the recovery screen; returns sent/remaining counts. */
+    fun submitPendingBlocking(): Pair<Int, Int> {
+        val dir = reportDir() ?: return 0 to 0
+        var sent = 0
+        val files = dir.listFiles()?.sortedBy { it.name } ?: emptyList()
+        files.forEach { file ->
+            val ok = runCatching { post(file.readText()) }.getOrDefault(false)
+            if (ok) {
+                file.delete()
+                sent++
+            }
+        }
+        return sent to (dir.listFiles()?.size ?: 0)
     }
 
     fun setEnabled(enabled: Boolean) {
@@ -135,7 +228,14 @@ object CrashReporting {
             runCatching {
                 if (!isDeadSystemError(error)) {
                     if (_enabled.value) Sentry.captureException(error)
-                    saveReport(buildReport(thread, error, kind = "crash"))
+                    val ctx = appContext
+                    if (ctx != null) {
+                        saveReport(buildReport(thread, error, kind = "crash"))
+                        val prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                        if (prefs.getBoolean(KEY_LAUNCH_IN_PROGRESS, false)) {
+                            prefs.edit().putBoolean(KEY_BOOT_CRASH, true).commit()
+                        }
+                    }
                 }
             }
             previousHandler?.uncaughtException(thread, error)

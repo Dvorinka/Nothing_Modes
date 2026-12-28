@@ -41,7 +41,7 @@ class ImportExportCreatorTest {
                 CreatorProfile(
                     displayName = "Test Author",
                     handle = "@test",
-                    note = "A quiet routine",
+                    github = "https://github.com/test",
                     license = "MIT",
                 )
 
@@ -51,8 +51,8 @@ class ImportExportCreatorTest {
             assertTrue(preview.isSupported)
             assertEquals("Test Author", preview.creatorProfile.displayName)
             assertEquals("@test", preview.creatorProfile.handle)
-            assertEquals("A quiet routine", preview.creatorProfile.note)
-            assertEquals("MIT", preview.creatorProfile.license)
+            assertEquals("https://github.com/test", preview.creatorProfile.github)
+            assertEquals(CreatorProfile.DEFAULT_LICENSE, preview.creatorProfile.license)
         }
 
     @Test
@@ -80,15 +80,15 @@ class ImportExportCreatorTest {
                 CreatorProfile(
                     displayName = "  Author  ",
                     handle = "  ",
-                    note = "x".repeat(2000),
-                    license = "  ",
+                    github = "  github.com/author  ",
+                    license = "MIT",
                 )
 
             val result = service.export(dirty)
             val preview = service.preview(result.json)
 
             assertEquals("Author", preview.creatorProfile.displayName)
-            assertEquals(1000, preview.creatorProfile.note.length)
+            assertEquals("github.com/author", preview.creatorProfile.github)
             assertEquals(CreatorProfile.DEFAULT_LICENSE, preview.creatorProfile.license)
             assertEquals("", preview.creatorProfile.handle)
             assertFalse(preview.creatorProfile.isAnonymous)

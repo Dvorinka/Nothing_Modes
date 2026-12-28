@@ -39,7 +39,7 @@ Pick one channel and stay on it:
 | **GitHub APK** | [Releases](https://github.com/Dvorinka/Nothing_Modes/releases), or track the repo in [Obtainium](https://github.com/ImranR98/Obtainium) | manual / Obtainium |
 | **F-Droid** | add repo `https://nothing-modes-infos-team.tdvorak.dev/fdroid/` in the F-Droid client | automatic, via F-Droid |
 
-The GitHub APK and the F-Droid repo share one release signature, so those two channels can update each other freely. **The Play Store build cannot**: Google re-signs Play installs with its own Play App Signing key, and Android blocks in-place updates across signatures. Switching to or from the Play build means uninstalling first — export your modes as JSON beforehand, because uninstalling wipes local data. (An Obtainium "signing certificate mismatch" warning means the installed copy came from the Play Store.)
+The GitHub APK and the F-Droid repo share one release signature, so those two channels can update each other freely. **The Play Store build cannot**: Google re-signs Play installs with its own Play App Signing key, and Android blocks in-place updates across signatures. Switching to or from the Play build means uninstalling first. Export your modes as JSON beforehand, because uninstalling wipes local data. Settings, About, Switch install channel now walks through backup, uninstall, installing the selected channel and restoring interactively. (An Obtainium "signing certificate mismatch" warning means the installed copy came from the Play Store.)
 
 ## Beta testing (Google Play)
 
@@ -64,7 +64,8 @@ Use the same Google account for all three steps — the one on your phone. If th
 - **Bluetooth reconnect** - turns the radio on and keeps paging a paired device until it connects, plus a "Reconnect watch" template.
 - **Capability detection** - probes what the device and OS actually support instead of guessing.
 - **Priority + cooldown + conflict resolution** - deterministic ordering, overlap suppression, and fire cooldowns.
-- **Privacy-first diagnostics** - no analytics SDKs; crash reports are opt-in and ask explicitly before anything is sent.
+- **Privacy-first diagnostics** - no analytics SDKs; crash reports are opt-in and ask explicitly before anything is sent. If startup itself fails, a minimal Hilt-free recovery screen still shows the queued crash summary and the same Send report / Don't send choice. Feedback screenshots are recompressed locally with EXIF/GPS stripped and previewed before sending.
+- **Auto-saved creator profile & one license** - creator display name, handle, optional email and GitHub live only in the sharing flow, save automatically and reopen from My templates. All shared community items use GPL-3.0 and one canonical bundle format; private fields are listed as scrubbed before upload.
 
 ## Glyph support
 
@@ -155,9 +156,9 @@ The engine resolves each action through: Public Android API → Nothing API → 
 
 ## Templates and sharing
 
-Community templates live in [`templates/`](templates/) — browse them in-app via the grid icon on the Modes screen. To contribute one, see [`templates/README.md`](templates/README.md).
+Community templates live in [`templates/`](templates/). Open Templates from the create sheet to browse built-in starters, saved templates and the reviewed community library. To contribute one, see [`templates/README.md`](templates/README.md).
 
-Share any mode from the detail screen as a JSON bundle. Bundles carry `schemaVersion`, `appVersion`, and `requiredCapabilities`, so imports across users and app versions show compatibility warnings before anything is written.
+Share any mode from the detail screen as a JSON bundle. Every share path uses the same canonical bundle: `schemaVersion`, `appVersion`, `requiredCapabilities`, scrubbed private fields, setup requirements and sanitized creator attribution under GPL-3.0. Imports show compatibility warnings and numbered setup-field cards before anything is written, and installed modes that need values can open their editor directly.
 
 ## Shizuku
 
@@ -204,6 +205,20 @@ Get Shizuku from [GitHub](https://github.com/RikkaApps/Shizuku/releases) or the 
 - [DECISIONS.md](DECISIONS.md)
 - [CHANGELOG.md](CHANGELOG.md)
 - [Privacy Policy](PRIVACY_POLICY.md)
+
+## Built with homemade open-source tools
+
+Nothing Modes is built, tested, reviewed, deployed and secured with tools I maintain and self-host:
+
+| Tool | License | Role |
+|---|---|---|
+| [KERN](https://github.com/Dvorinka/kern) | MIT | Self-hosted CI/CD control plane; runs Android CI, release and F-Droid builds on my own runner fleet (including runners labelled `ubuntu-latest`). |
+| [Runway](https://github.com/Dvorinka/runway) | MIT | Self-hosted deployment platform; serves the branded second domain `nothing-modes-infos-team.tdvorak.dev` and the static F-Droid repository alongside Vercel. |
+| [DiffOtter](https://github.com/Dvorinka/DiffOtter) | Apache-2.0 | Self-hosted, evidence-linked code review for pull requests and diffs. |
+| [Parcelot](https://github.com/Dvorinka/parcelot) | MIT | Self-hosted dependency-intelligence and supply-chain security control plane; runs the dependency scan workflow at `parcelot.tdvorak.dev`. |
+| [T3 Code](https://github.com/pingdotgg/t3code) | MIT | Open-source control plane for coding agents used to coordinate app, landing and thesis work. Thank you to its creators. |
+
+Thank you to every GitHub contributor, the Google Play closed testing group, and the Reddit and X communities who tested Nothing Modes and sent feedback.
 
 ## License
 

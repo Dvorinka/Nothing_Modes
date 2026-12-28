@@ -448,12 +448,14 @@ function renderFb() {
         <div class="group-body">
           <div class="fb-msg">${esc(f.message)}</div>
           ${f.contact ? `<a class="fb-contact" href="mailto:${encodeURIComponent(f.contact)}">${esc(f.contact)}</a>` : ''}
+          ${f.image_mime && f.image_data ? `<a href="data:${esc(f.image_mime)};base64,${esc(f.image_data)}" target="_blank" rel="noreferrer"><img src="data:${esc(f.image_mime)};base64,${esc(f.image_data)}" alt="Feedback screenshot" style="display:block;max-width:100%;max-height:360px;border:1px solid #2a2a2a;border-radius:8px;margin:10px 0;object-fit:contain;background:#111;"></a>` : ''}
           <div class="meta">
             <span class="tag">${ago(f.created_at)}</span>
             <span class="tag">v${esc(f.app_version)} (${f.version_code})</span>
             <span class="tag">${esc(f.flavor)}</span>
             <span class="tag">${esc(f.device)}</span>
             <span class="tag">Android ${esc(f.android_release)} · SDK ${f.sdk_int}</span>
+            ${f.image_data ? '<span class="tag">screenshot</span>' : ''}
           </div>
         </div>
       </div>`;

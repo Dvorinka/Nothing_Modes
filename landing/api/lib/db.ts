@@ -66,8 +66,16 @@ export async function ensureFeedbackTable(sql: NeonQueryFunction<false, false>) 
       android_release text NOT NULL DEFAULT '',
       sdk_int integer NOT NULL DEFAULT 0,
       client_time bigint NOT NULL DEFAULT 0,
+      image_mime text NOT NULL DEFAULT '',
+      image_data text NOT NULL DEFAULT '',
       raw jsonb NOT NULL DEFAULT '{}'::jsonb
     )
+  `;
+  await sql`
+    ALTER TABLE feedback ADD COLUMN IF NOT EXISTS image_mime text NOT NULL DEFAULT ''
+  `;
+  await sql`
+    ALTER TABLE feedback ADD COLUMN IF NOT EXISTS image_data text NOT NULL DEFAULT ''
   `;
   await sql`
     CREATE INDEX IF NOT EXISTS feedback_list_idx

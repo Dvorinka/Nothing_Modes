@@ -96,6 +96,7 @@ import com.tdvorak.nothingmodes.engine.model.conditionGate
 import com.tdvorak.nothingmodes.engine.model.requiredSchemaVersion
 import com.tdvorak.nothingmodes.engine.runtime.AutomationDiagnostics
 import com.tdvorak.nothingmodes.engine.runtime.AutomationStore
+import com.tdvorak.nothingmodes.engine.runtime.PrivacyScrubber
 import com.tdvorak.nothingmodes.engine.runtime.ConditionEvaluator
 import com.tdvorak.nothingmodes.engine.runtime.Engine
 import com.tdvorak.nothingmodes.engine.runtime.ImportExportService
@@ -1494,6 +1495,8 @@ fun AutomationDetailScreen(
             onDismissRequest = { viewModel.dismissShare() },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         ) {
+            val scrubbedFields =
+                remember(automation) { automation?.let { PrivacyScrubber.scrub(it).second }.orEmpty() }
             ShareSheet(
                 initialTitle = automation?.name.orEmpty(),
                 initialDescription = "",
@@ -1502,6 +1505,7 @@ fun AutomationDetailScreen(
                 result = shareResult,
                 onPublish = { t, d, h, e, g -> viewModel.publish(t, d, h, e, g) },
                 onDismiss = { viewModel.dismissShare() },
+                scrubbedFields = scrubbedFields,
             )
         }
     }

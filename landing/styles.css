@@ -880,6 +880,69 @@ button { font-family: inherit; color: inherit; }
 .foot a:hover { color: var(--red-ink); }
 .foot-disclaim { color: var(--ink-3); font-size: 10px; max-width: 640px; }
 
+
+/* ===== Homemade Stack ===== */
+.stack-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.stack-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  transition: transform var(--ease), border-color var(--ease);
+}
+.stack-card:hover { transform: translateY(-2px); border-color: var(--red); }
+.stack-card:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
+.stack-card-wide { grid-column: 1 / -1; flex-direction: row; align-items: stretch; }
+.stack-card img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top center;
+  background: var(--surface-low);
+  border-bottom: 1px solid var(--line);
+}
+.stack-card-wide img {
+  width: 52%;
+  height: auto;
+  aspect-ratio: auto;
+  object-fit: cover;
+  border-bottom: 0;
+  border-right: 1px solid var(--line);
+}
+.stack-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+  flex: 1;
+}
+.stack-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.stack-top h3 { font-size: 1.3rem; font-weight: 600; letter-spacing: -0.01em; }
+.stack-body p { color: var(--ink-2); font-size: 0.92rem; }
+.stack-body code { font-family: "Space Mono", monospace; font-size: 0.84em; color: var(--ink); }
+.stack-link { margin-top: auto; color: var(--red-ink); font-size: 10px; letter-spacing: 0.08em; }
+.thanks-box {
+  margin-top: 22px;
+  padding: 22px 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--red);
+  border-radius: 16px;
+}
+.thanks-box p:last-child { margin-top: 10px; color: var(--ink-2); max-width: 78ch; font-size: 0.96rem; }
+.foot-thanks { max-width: 720px; }
+@media (max-width: 980px) {
+  .stack-grid { grid-template-columns: 1fr; }
+  .stack-card-wide { grid-column: auto; flex-direction: column; }
+  .stack-card-wide img { width: 100%; aspect-ratio: 16 / 10; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+}
+
 /* ===== Responsive ===== */
 @media (max-width: 980px) {
   .hero-grid, .flow-shell, .glyph-grid { grid-template-columns: 1fr; gap: 36px; }

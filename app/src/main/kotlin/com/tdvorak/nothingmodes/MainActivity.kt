@@ -184,6 +184,8 @@ class MainActivity : ComponentActivity() {
         // Application.onCreate is not a foreground-service-start exemption,
         // even when the process is about to show this activity. onResume is.
         startForegroundServiceSafely(Intent(this, PersistentMonitorService::class.java))
+        // The UI reached the foreground; clear the startup-crash watchdog flag.
+        CrashReporting.markLaunchComplete()
     }
 
     override fun onNewIntent(intent: Intent) {
