@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- Repeat interval for routines from 500 ms to 24 h. The foreground monitor skips missed ticks and keeps existing deadlines when another rule changes.
+- Search visible user and system apps or enter a package directly. App details and per-app notifications are available from the action catalog.
+
+### Fixed
+- Force stop confirms the target, rejects protected packages and checks the stopped state through Shizuku. Shared rules omit package targets for these controls.
+
 ## [0.25.1]
 
 ### Fixed

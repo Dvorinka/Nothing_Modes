@@ -76,6 +76,20 @@ Shizuku: installed and running. Debug package: `com.tdvorak.nothingmodes.debug`.
 | Library + preview | works | Public catalog, modal, local `seed.json` fallback. |
 | Import + hash verify | works | `ImportExportService` verifies `contentHash`. |
 
+## System app targets and interval checks (#116)
+
+Samsung SM-A336B, Android 16 (API 36), separate debug install, Shizuku absent.
+
+| Check | Result |
+|---|---|
+| Choose Repeat interval and select 500 ms | Builder displayed Every 500 ms and the battery warning. |
+| Run a local variable action, disable, enable and delete | Six consecutive gaps of 495-517 ms before log sampling. No further runs observed while disabled or after deletion. |
+| Filter system apps and enter a package hidden from the list | Non-launcher packages appeared. Unknown package warning and confirmation shown. |
+| Force stop with no Shizuku or with the test app as target | Activity recorded missing Shizuku and protected target failures. |
+| Open App details and App notification settings with the app visible | Both opened the requested Android pages. |
+
+For repeat checks, use a routine that updates a local variable. Activity samples duplicate interval entries once a minute. Check the action itself for timing. Change the period, pause, restart monitoring and confirm there is no catch-up burst. Test an authorized force stop only on a disposable app. Reopen it afterwards.
+
 ## Legend
 
 - **works** — verified on the connected Phone 3 during this pass.

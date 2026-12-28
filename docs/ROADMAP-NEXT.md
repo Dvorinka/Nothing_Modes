@@ -8,6 +8,13 @@
 
 ---
 
+## Unreleased - #116
+
+- [x] Visible system apps, package entry, app details and app notification settings. No broad package visibility permission.
+- [x] Guarded Shizuku force-stop with package and per-user stopped-state checks.
+- [x] Foreground interval trigger (500 ms to 24 h), missed-tick skipping and schema v4 exports.
+- [ ] Device matrix: verify authorized force-stop on a disposable app, overnight Doze, reboot and OEM background restrictions.
+
 ## P0 - Immediate Stability, UX Clarity & Release Hygiene (target: `v0.20.0`)
 
 Grounded directly in live Neon feedback (26 user reports) and crash reports (446 total at 2026-12-27; 334 FGS timeouts in `0.19.34` and 6 in `0.21.0` after the 21 Dec release, zero rows for `0.20.2`, `0.22.0` and `0.23.0`):
