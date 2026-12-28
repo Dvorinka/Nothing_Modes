@@ -116,15 +116,16 @@ fun localizedActionDescriptionWithGate(
     context: Context,
     action: Action,
     units: DisplayUnits,
+    automationLabel: ((String) -> String?)? = null,
 ): String =
     when (action) {
         is Action.Conditional ->
             context.getString(
                 StringsR.string.act_desc_with_gate,
-                localizedActionDescriptionWithGate(context, action.action, units),
+                localizedActionDescriptionWithGate(context, action.action, units, automationLabel),
                 localizedGateConditionDescription(context, action.condition, units),
             )
-        else -> localizedActionDescription(context, action)
+        else -> localizedActionDescription(context, action, automationLabel)
     }
 
 private fun localizedGateConditionDescription(

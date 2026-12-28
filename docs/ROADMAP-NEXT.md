@@ -1,7 +1,7 @@
 # Nothing Modes - Roadmap & Open Work
 
-> Refreshed 2026-12-28 for **v0.25.1** (`vc68`).
-> Previous production release: **v0.24.0** (`vc66`) - Google Play production,
+> Refreshed 2026-12-28 for **v0.26.0** (`vc69`).
+> Previous production release: **v0.25.1** (`vc68`) - Google Play production,
 > GitHub Releases, and self-hosted F-Droid.
 > Reference devices: **Nothing Phone (3) - A024, Android 16/17, Nothing OS 4.1/5.0**
 > and **Samsung SM-A336B, Android 16** (non-Nothing fallback QA).
@@ -33,8 +33,7 @@ Grounded directly in live Neon feedback (26 user reports) and crash reports (446
   Serve `landing/fdroid/repo` from one automated pipeline target so [F-Droid workflow](../.github/workflows/fdroid.yml)
   requires zero manual `rsync` or `docker exec` syncs after releases.
 - [x] **Expand `data` Room migration & concurrency tests** -
-  Added `DatabaseMigrationTest` (`1 -> 4`) and `DatabaseConcurrencyTest` (shared WAL pool).
-  **In progress (2026-12-27):** add focused per-hop migration scenarios (`2 -> 3` and `3 -> 4`) so migration failures point to the exact schema hop, and document the matrix in the thesis and PR checklist.
+  Added `DatabaseMigrationTest` (`1 -> 4`) and `DatabaseConcurrencyTest` (shared WAL pool). Added focused per-hop cases `2 -> 3` (notification log created, existing audit data preserved) and `3 -> 4` (active modes and default effective plan preserved); all three database migration tests pass.
 - [ ] **Resolve remaining Issue #77 stubs honestly** -
   `AlarmDismissed` trigger is wired and tested. `Action.OcrText` still returns `"text recognition is not available in this build"` and remains excluded from release catalogs; real-hardware NFC tag tap and live incoming regex notification matching still need Nothing Phone (3) verification.
 - [x] **Ultra Dim per-app shield and brightness fallback (2026-12-28)** -
@@ -121,28 +120,24 @@ Grounded directly in live Neon feedback (26 user reports) and crash reports (446
   switching, and the contributor workflow in `docs/TRANSLATING.md`
   (`scripts/i18n_check.py --strict` + `scripts/i18n_new_locale.py`). More languages can be
   added in three steps: generate locale file, register tag, translate.
-- [ ] **APK size optimization for IzzyOnDroid (< 30 MB target)** -
+- [x] **APK size optimization for IzzyOnDroid (< 30 MB target)** -
   **In progress (started 2026-12-27).** Audit of the published 63.1 MB `v0.24.0` APK:
   four `libmaplibre.so` ABIs account for about 49 MB (`x86` 13.4 MB, `x86_64` 13.4 MB,
   `arm64-v8a` 13.1 MB, `armeabi-v7a` 9.5 MB), `classes.dex` is 7.6 MB, `resources.arsc`
   1.5 MB and Sentry native libraries total about 3.3 MB; `osmdroid` is *not* declared in
   this tree despite the earlier note, and `LocationMapPicker` is the only MapLibre consumer.
-  Added opt-in `-PabiSplit=true` in `app/build.gradle.kts` (default remains the universal
-  GitHub APK so existing CI output paths do not change). A verified local
-  `:app:assembleGithubRelease -PabiSplit=true` build produced
-  `app-github-arm64-v8a-release.apk` (24,306,018 bytes, about 24.3 MB) and
-  `app-github-armeabi-v7a-release.apk` (20,417,506 bytes, about 20.4 MB), both below
-  30 MB. Next: publish the per-ABI artifacts from `release.yml` and the self-hosted F-Droid
-  index, verify update paths, and evaluate replacing MapLibre or trimming
-  `material-icons-extended` if a single universal APK below 30 MB is required.
-- [ ] **QR code & HTTPS App Link sharing** -
-  **In progress (started 2026-12-27).** Existing baseline: `nothingmodes://import?type=...&id=...`
-  handling in `MainActivity`, shared `AppLinks`, JSON `ACTION_SEND`/`ACTION_VIEW` import and
-  `ImportExportService.preview`. Design direction: generate a QR for a scrubbed local export
-  or verified community item reference, scan it into the same preview flow, and verify HTTPS
-  App Links with `assetlinks.json`; keep everything offline-first. Next: QR encoder/scanner
-  UI (or a small pure-Kotlin encoder if dependency size matters), import-link validation tests,
-  and localized strings.
+  Added opt-in `-PabiSplit=true` in `app/build.gradle.kts`; `release.yml` now builds with it,
+  publishes the canonical arm64-v8a APK as `nothing-modes-vX.apk` and the 32-bit APK as
+  `nothing-modes-vX-armeabi-v7a.apk`, enforces each below 30,000,000 bytes, and keeps the Play
+  AAB universal. Verified local release sizes were about 24.3 MB and 20.4 MB. The GitHub
+  updater selects by device ABI; the self-hosted F-Droid index carries the arm64 APK.
+- [x] **QR code & HTTPS App Link sharing** -
+  Added compact offline QR links (`nmqr1:` deflate + Base64URL bundle cap), QR rendering and
+  image scanning (ZXing core), preview/confirm before QR imports, and community glyph import.
+  Verified HTTPS App Links target `https://nothing-modes-infos-team.tdvorak.dev/import?type=...&id=...`
+  and the Vercel host, with `.well-known/assetlinks.json` carrying both release and Play signing
+  fingerprints and `landing/import.html` browser fallback. Parsing/round-trip tests cover links
+  and QR images; localized strings exist in all six languages.
 - [ ] **Real-device validation rounds (in progress from 2026-12-27)** -
   `v0.25.0` build was verified on the connected Samsung SM-A336B (Android 16, no Glyph hardware):
   onboarding, template descriptions, trigger catalog and v0.24 phone QA board (thesis figure

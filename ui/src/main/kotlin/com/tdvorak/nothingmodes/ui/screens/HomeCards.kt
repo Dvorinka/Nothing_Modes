@@ -338,6 +338,7 @@ internal fun ActiveModeCard(
     onPause: (Int?) -> Unit = {},
     onResume: () -> Unit = {},
     onFlow: () -> Unit = {},
+    automationLabel: (String) -> String? = { null },
     modifier: Modifier = Modifier,
 ) {
     val units = rememberUnits()
@@ -503,7 +504,7 @@ internal fun ActiveModeCard(
                         val summary =
                             automation.actions
                                 .take(2)
-                                .joinToString(", ") { localizedActionDescriptionWithGate(context, it, units) }
+                                .joinToString(", ") { localizedActionDescriptionWithGate(context, it, units, automationLabel) }
                         if (summary.isNotBlank()) {
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
@@ -658,7 +659,10 @@ private class TimelineStage(
 
 /** The stages a routine card shows, in run order. Empty stages are left out. */
 @Composable
-private fun timelineStages(automation: Automation): List<TimelineStage> {
+private fun timelineStages(
+    automation: Automation,
+    automationLabel: (String) -> String?,
+): List<TimelineStage> {
     val context = LocalContext.current
     val resources = LocalResources.current
     val units = rememberUnits()
@@ -686,7 +690,7 @@ private fun timelineStages(automation: Automation): List<TimelineStage> {
             )
     }
     val moreLabel: (Int) -> String = { resources.getString(StringsR.string.common_n_more, it) }
-    stages += TimelineStage("Then", automation.actions.toRows(context, units, moreLabel))
+    stages += TimelineStage("Then", automation.actions.toRows(context, units, moreLabel, automationLabel))
     if (automation.isLifecycle) {
         // An explicit end value for a setting replaces its revert.
         val endKeys = automation.endActions.flatMap { it.affectedSettings }.toSet()
@@ -694,7 +698,7 @@ private fun timelineStages(automation: Automation): List<TimelineStage> {
             automation.actions
                 .filter { it.supportsRestore && it.affectedSettings.none { key -> key in endKeys } }
                 .map { iconForAction(it) to resources.getString(StringsR.string.hc_restore_prefix, localizedActionTitle(context, it)) }
-        val rows = capTimelineRows(reverts + automation.endActions.toActionRows(context, units), moreLabel)
+        val rows = capTimelineRows(reverts + automation.endActions.toActionRows(context, units, automationLabel), moreLabel)
         if (rows.isNotEmpty()) {
             val label = stringResource(if (automation.type == AutomationType.ROUTINE) StringsR.string.hc_when_routine_ends else StringsR.string.hc_when_mode_ends)
             stages += TimelineStage(label, rows)
@@ -709,12 +713,15 @@ private fun List<Action>.toRows(
     context: android.content.Context,
     units: DisplayUnits,
     moreLabel: (Int) -> String,
-): List<Pair<ImageVector, String>> = capTimelineRows(toActionRows(context, units), moreLabel)
+    automationLabel: (String) -> String?,
+): List<Pair<ImageVector, String>> = capTimelineRows(toActionRows(context, units, automationLabel), moreLabel)
 
 private fun List<Action>.toActionRows(
     context: android.content.Context,
     units: DisplayUnits,
-): List<Pair<ImageVector, String>> = map { iconForAction(it) to localizedActionDescriptionWithGate(context, it, units) }
+    automationLabel: (String) -> String?,
+): List<Pair<ImageVector, String>> =
+    map { iconForAction(it) to localizedActionDescriptionWithGate(context, it, units, automationLabel) }
 
 internal fun capTimelineRows(
     rows: List<Pair<ImageVector, String>>,
@@ -741,6 +748,7 @@ internal fun RoutineTimelineCard(
     onDelete: () -> Unit = {},
     isPinned: Boolean = false,
     onTogglePin: () -> Unit = {},
+    automationLabel: (String) -> String? = { null },
     modifier: Modifier = Modifier,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
@@ -858,7 +866,7 @@ internal fun RoutineTimelineCard(
                     }
                 }
             }
-            val stages = timelineStages(automation)
+            val stages = timelineStages(automation, automationLabel)
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 stages.forEach { stage ->
                     val (chipLabel, tone) =

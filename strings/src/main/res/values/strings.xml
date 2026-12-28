@@ -1469,7 +1469,7 @@
     <string name="hc_live">LIVE</string>
     <string name="hc_active">ACTIVE</string>
     <string name="hc_paused_readout">PAUSED %1$s</string>
-    <string name="hc_priority_revert">P%1$d - %2$d REVERT</string>
+    <string name="hc_priority_revert">P%1$d - %2$d RESTORE</string>
     <string name="hc_open_flow">Open visual flow</string>
     <string name="hc_resume">Resume</string>
     <string name="hc_pause">Pause</string>
@@ -1618,7 +1618,7 @@
     <string name="detail_only_if_mode">Only if (%1$s)</string>
     <string name="detail_always_runs">Always runs when triggered</string>
     <string name="detail_if_prefix">IF: %1$s</string>
-    <string name="detail_tag_revert">REVERT</string>
+    <string name="detail_tag_revert">RESTORES</string>
     <string name="detail_tag_will_skip">WILL SKIP</string>
     <string name="detail_when_it_ends">When it ends</string>
     <string name="detail_pin_quick_deck">Pin to Quick Deck</string>
@@ -1735,7 +1735,7 @@
     <string name="builder_resume_draft_body">\"%1$s\" was saved as a draft. Continue editing it?</string>
     <string name="builder_resume_draft">Resume draft</string>
     <string name="builder_delete_draft">Delete draft</string>
-    <string name="builder_reverts">Reverts</string>
+    <string name="builder_reverts">Restores on end</string>
     <string name="builder_if_chip">If: %1$s</string>
     <string name="builder_retry_once">Retry once</string>
     <string name="builder_stop_on_error">Stop on error</string>
@@ -3444,4 +3444,17 @@
     <string name="app_stop_confirm">Force stop %1$s when this runs? Unsaved work may be lost and alerts may stop until you reopen the app.</string>
     <string name="app_stop_bridge">Requires Shizuku. A USB or wireless ADB connection alone cannot run this action.</string>
     <string name="app_settings_background">In the background, tap the notification to open settings. Allow notifications first.</string>
+    <string name="act_desc_launch_app_named">Launch %1$s</string>
+    <string name="act_desc_launch_apps_named">Launch apps: %1$s</string>
+    <string name="qr_import_title">Import from QR code</string>
+    <string name="qr_import_body">This link contains %1$d mode(s): %2$s.</string>
+    <string name="qr_import_needs_setup">Some setup values are missing and will need filling in after import.</string>
+    <string name="qr_import_confirm">Import</string>
+    <string name="qr_invalid">That QR code does not contain a valid Nothing Modes import link.</string>
+    <string name="detail_qr_title">Share with QR code</string>
+    <string name="detail_qr_body">Scan this code in Nothing Modes to import the shared mode.</string>
+    <string name="detail_qr_too_large">This mode is too large for a QR code - share the JSON file instead.</string>
+    <string name="detail_qr_share">Share link</string>
+    <string name="list_scan_qr">Scan QR code</string>
+    <string name="list_scan_qr_failed">Could not read a QR code from that image.</string>
 </resources>

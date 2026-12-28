@@ -2,7 +2,11 @@
   "schemaVersion": 1,
   "exportedAt": 0,
   "appVersion": "templates",
-  "requiredCapabilities": ["trigger_connectivity_bt", "action_set_volume", "action_launch_app"],
+  "requiredCapabilities": [
+    "trigger_connectivity_bt",
+    "action_set_volume",
+    "action_launch_app"
+  ],
   "automations": [
     {
       "id": "tmpl-commute-tunes",
@@ -10,10 +14,24 @@
       "type": "ROUTINE",
       "createdBy": "IMPORT",
       "status": "ARMED",
-      "trigger": { "type": "connectivity", "medium": "BT", "state": "CONNECTED" },
+      "trigger": {
+        "type": "connectivity",
+        "medium": "BT",
+        "state": "CONNECTED"
+      },
       "actions": [
-        { "type": "set_volume", "stream": "MEDIA", "level": 60 },
-        { "type": "launch_app", "pkg": "com.spotify.music" }
+        {
+          "type": "set_volume",
+          "volumes": {
+            "MEDIA": 60
+          }
+        },
+        {
+          "type": "launch_app",
+          "packages": [
+            "com.spotify.music"
+          ]
+        }
       ],
       "enabled": false,
       "quickAction": true,

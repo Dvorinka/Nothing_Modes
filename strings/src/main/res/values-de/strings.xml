@@ -1468,7 +1468,7 @@
     <string name="hc_live">LIVE</string>
     <string name="hc_active">AKTIV</string>
     <string name="hc_paused_readout">PAUSIERT %1$s</string>
-    <string name="hc_priority_revert">P%1$d - %2$d RÜCKWÄRTS</string>
+    <string name="hc_priority_revert">P%1$d - %2$d WIEDERHERSTELLEN</string>
     <string name="hc_open_flow">Offener visueller Fluss</string>
     <string name="hc_resume">Wieder aufnehmen</string>
     <string name="hc_pause">Pause</string>
@@ -1617,7 +1617,7 @@
     <string name="detail_only_if_mode">Nur wenn (%1$s)</string>
     <string name="detail_always_runs">Läuft immer, wenn es ausgelöst wird</string>
     <string name="detail_if_prefix">WENN: %1$s</string>
-    <string name="detail_tag_revert">ZURÜCK</string>
+    <string name="detail_tag_revert">STELLT WIEDER HER</string>
     <string name="detail_tag_will_skip">WIRD ÜBERSPRINGEN</string>
     <string name="detail_when_it_ends">Wenn es endet</string>
     <string name="detail_pin_quick_deck">An Quick Deck anheften</string>
@@ -1734,7 +1734,7 @@
     <string name="builder_resume_draft_body">„%1$s\" wurde als Entwurf gespeichert. Weiter bearbeiten?</string>
     <string name="builder_resume_draft">Entwurf fortsetzen</string>
     <string name="builder_delete_draft">Entwurf löschen</string>
-    <string name="builder_reverts">Kehrt zurück</string>
+    <string name="builder_reverts">Stellt am Ende wieder her</string>
     <string name="builder_if_chip">Wenn: %1$s</string>
     <string name="builder_retry_once">Versuchen Sie es einmal erneut</string>
     <string name="builder_stop_on_error">Bei Fehler stoppen</string>
@@ -3443,4 +3443,17 @@
     <string name="app_stop_confirm">%1$s bei Ausführung beenden? Ungespeicherte Daten können verloren gehen und Benachrichtigungen bis zum erneuten Öffnen ausbleiben.</string>
     <string name="app_stop_bridge">Erfordert Shizuku. Eine USB- oder WLAN-ADB-Verbindung allein reicht nicht aus.</string>
     <string name="app_settings_background">Im Hintergrund öffnet ein Tipp auf die Benachrichtigung die Einstellungen. Benachrichtigungen vorher erlauben.</string>
+    <string name="act_desc_launch_app_named">%1$s starten</string>
+    <string name="act_desc_launch_apps_named">Apps starten: %1$s</string>
+    <string name="qr_import_title">Aus QR-Code importieren</string>
+    <string name="qr_import_body">Dieser Link enthält %1$d Modus/Modi: %2$s.</string>
+    <string name="qr_import_needs_setup">Einige Einrichtungswerte fehlen und müssen nach dem Import ergänzt werden.</string>
+    <string name="qr_import_confirm">Importieren</string>
+    <string name="qr_invalid">Dieser QR-Code enthält keinen gültigen Nothing Modes Importlink.</string>
+    <string name="detail_qr_title">Per QR-Code teilen</string>
+    <string name="detail_qr_body">Scannen Sie diesen Code in Nothing Modes, um den geteilten Modus zu importieren.</string>
+    <string name="detail_qr_too_large">Dieser Modus ist zu groß für einen QR-Code - teilen Sie stattdessen die JSON-Datei.</string>
+    <string name="detail_qr_share">Link teilen</string>
+    <string name="list_scan_qr">QR-Code scannen</string>
+    <string name="list_scan_qr_failed">Aus diesem Bild konnte kein QR-Code gelesen werden.</string>
 </resources>

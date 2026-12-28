@@ -23,7 +23,7 @@ fi
 
 echo "Building githubRelease APK..."
 cd "$PROJECT_ROOT"
-./gradlew :app:assembleGithubRelease
+./gradlew :app:assembleGithubRelease -PabiSplit=true
 
 VERSION_CODE=$(
     grep -E '^\s+versionCode\s*=' "$PROJECT_ROOT/app/build.gradle.kts" |
@@ -31,8 +31,11 @@ VERSION_CODE=$(
 )
 cd "$REPO_ROOT"
 mkdir -p "repo"
-cp "$PROJECT_ROOT/app/build/outputs/apk/github/release/app-github-release.apk" \
-    "repo/com.tdvorak.nothingmodes_${VERSION_CODE}.apk"
+APK_PATH="$PROJECT_ROOT/app/build/outputs/apk/github/release/app-github-arm64-v8a-release.apk"
+if [ ! -f "$APK_PATH" ]; then
+    APK_PATH="$PROJECT_ROOT/app/build/outputs/apk/github/release/app-github-release.apk"
+fi
+cp "$APK_PATH" "repo/com.tdvorak.nothingmodes_${VERSION_CODE}.apk"
 
 echo "Updating F-Droid index..."
 if [ -x /home/tdvorak/Android/Sdk/build-tools/37.0.0/apksigner ]; then

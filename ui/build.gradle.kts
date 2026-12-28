@@ -58,6 +58,7 @@ dependencies {
     implementation(libs.reorderable)
     implementation(libs.play.services.location)
     implementation(libs.maplibre.android)
+    implementation(libs.zxing.core)
     debugImplementation(libs.compose.ui.tooling)
 
     testImplementation(libs.junit4)

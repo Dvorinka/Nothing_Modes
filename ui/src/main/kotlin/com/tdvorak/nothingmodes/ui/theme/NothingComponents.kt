@@ -11,6 +11,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -72,6 +73,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
@@ -2275,12 +2277,13 @@ fun NothingCardCompact(
 /** Vertical signal-rail item matching showcase .rail-item. */
 @Composable
 fun NothingSignalRailItem(
-    icon: ImageVector,
+    icon: ImageVector? = null,
     modifier: Modifier = Modifier,
     iconTone: NothingPodTone = NothingPodTone.DEFAULT,
     lineLit: Boolean = false,
     isLast: Boolean = false,
     onCardClick: (() -> Unit)? = null,
+    iconBitmap: ImageBitmap? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val lineColor = if (lineLit) NothingColors.success else NothingColors.lineStrong
@@ -2301,8 +2304,16 @@ fun NothingSignalRailItem(
         },
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        NothingIconCircle(size = 32f, tone = iconTone) {
-            Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(18.dp))
+        NothingIconCircle(size = 32f, tone = iconTone, backgroundColor = if (iconBitmap != null) MaterialTheme.colorScheme.surfaceVariant else null) {
+            if (iconBitmap != null) {
+                Image(
+                    bitmap = iconBitmap,
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp).clip(RoundedCornerShape(6.dp)),
+                )
+            } else if (icon != null) {
+                Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(18.dp))
+            }
         }
         Surface(
             color = MaterialTheme.colorScheme.surface,

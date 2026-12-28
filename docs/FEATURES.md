@@ -65,7 +65,7 @@ See `README.md` and `TASKS.md` for the full checklist. Highlights:
 - **Home screen widget** — same as the tile, with a larger state list.
 - **Launcher shortcuts** — long-press app icon → run mode.
 - **Voice assistant integration** — Google Assistant / Tasker plugin.
-- **Mode sharing via deep link / QR** — share a mode URL and import it.
+- **Mode sharing via deep link / QR** — share a scrubbed mode as JSON or a QR code, scan a QR image into preview/import, and open verified HTTPS App Links (`/import?type=...&id=...`) or the legacy `nothingmodes://import` scheme.
 - **Wear OS companion** — start a mode from a watch.
 - **Mode run history / execution log** — persist and display recent runs.
 - **Cloud backup / restore** — optional encrypted backup.

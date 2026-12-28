@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nothing Modes - Open import link</title>
+<meta name="description" content="Open a shared Nothing Modes mode or glyph design.">
+<style>
+  body { background:#000; color:#fff; font:16px/1.5 system-ui,sans-serif; max-width:36rem; margin:0 auto; padding:3rem 1.25rem; }
+  h1 { font-size:1.5rem; margin-bottom:.75rem; }
+  p { color:#a1a1aa; margin:.75rem 0; }
+  .actions { display:flex; flex-wrap:wrap; gap:.75rem; margin-top:1.5rem; }
+  a, button { border:1px solid rgba(255,255,255,.22); border-radius:999px; padding:.65rem 1.1rem; color:#fff; background:#111114; text-decoration:none; cursor:pointer; font:inherit; }
+  a.primary { background:#fff; color:#111114; border-color:transparent; }
+</style>
+</head>
+<body>
+  <h1>Nothing Modes import link</h1>
+  <p id="summary">This link points to a shared mode or Glyph design.</p>
+  <div class="actions">
+    <button id="openApp" class="primary" type="button">Open in Nothing Modes</button>
+    <a id="libraryLink" href="/library">Browse the library</a>
+    <a href="https://github.com/Dvorinka/Nothing_Modes/releases" target="_blank" rel="noopener">Get the app</a>
+  </div>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const type = (params.get('type') || 'template').toLowerCase() === 'glyph' ? 'glyph' : 'template';
+    const id = params.get('id') || '';
+    const library = '/library?type=' + encodeURIComponent(type) + (id ? '&id=' + encodeURIComponent(id) : '');
+    document.getElementById('libraryLink').href = library;
+    const legacy = 'nothingmodes://import?type=' + encodeURIComponent(type) + '&id=' + encodeURIComponent(id);
+    document.getElementById('openApp').addEventListener('click', () => { location.href = legacy; });
+    if (id) {
+      document.getElementById('summary').textContent = 'Opening this ' + (type === 'glyph' ? 'Glyph design' : 'mode') + ' in Nothing Modes. If the app is not installed, browse the library instead.';
+      setTimeout(() => { location.href = legacy; }, 350);
+    } else {
+      setTimeout(() => { location.href = library; }, 300);
+    }
+  </script>
+</body>
+</html>

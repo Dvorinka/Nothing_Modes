@@ -31,10 +31,12 @@ playServicesLocation = "21.3.0"
 appUpdate = "2.1.0"
 maplibre = "11.13.5"
 sentryAndroid = "8.67.0"
+zxing = "3.5.3"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
 sentry-android = { module = "io.sentry:sentry-android", version.ref = "sentryAndroid" }
+zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 androidx-lifecycle-runtime-ktx = { module = "androidx.lifecycle:lifecycle-runtime-ktx", version.ref = "lifecycle" }
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 androidx-lifecycle-viewmodel-ktx = { module = "androidx.lifecycle:lifecycle-viewmodel-ktx", version.ref = "lifecycle" }

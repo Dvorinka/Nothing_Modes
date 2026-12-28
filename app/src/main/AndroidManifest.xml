@@ -103,6 +103,16 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="nothingmodes" android:host="import" />
             </intent-filter>
+            <!-- Verified HTTPS App Links for shared community items. The assetlinks.json
+                 on both hosts lists the release and Play signing certificates. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="nothing-modes-infos-team.tdvorak.dev" android:pathPrefix="/import" />
+                <data android:host="nothing-modes.vercel.app" android:pathPrefix="/import" />
+            </intent-filter>
             <!-- Glyph Museum post links open straight into an import. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

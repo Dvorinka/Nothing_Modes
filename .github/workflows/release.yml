@@ -56,7 +56,7 @@ jobs:
       - name: Build signed release APK + Play AAB
         # Same 6g cap as ci.yml. gradle.properties asks for 4g, and R8 on top
         # of that gets the daemon OOM-killed.
-        run: ./gradlew assembleGithubRelease bundlePlayRelease --no-daemon --parallel --build-cache --stacktrace -Dorg.gradle.workers.max=3 -Dkotlin.compiler.execution.strategy=in-process -Dorg.gradle.jvmargs='-Xmx2560m -XX:MaxMetaspaceSize=768m'
+        run: ./gradlew assembleGithubRelease -PabiSplit=true bundlePlayRelease --no-daemon --parallel --build-cache --stacktrace -Dorg.gradle.workers.max=3 -Dkotlin.compiler.execution.strategy=in-process -Dorg.gradle.jvmargs='-Xmx2560m -XX:MaxMetaspaceSize=768m'
         env:
           # NOTHING_MODES_KEYSTORE rides $GITHUB_ENV — re-declaring it here as
           # ${{ env.* }} self-references under kern and blanks the path.
@@ -68,11 +68,24 @@ jobs:
         id: apk
         run: |
           VERSION=${GITHUB_REF_NAME#v}
-          cp app/build/outputs/apk/github/release/app-github-release.apk "nothing-modes-v${VERSION}.apk"
+          # Canonical asset remains arm64-v8a (all Nothing phones and modern 64-bit
+          # devices). A 32-bit split is published beside it. Both stay under the
+          # 30 MB IzzyOnDroid budget instead of the 61 MB universal APK.
+          cp app/build/outputs/apk/github/release/app-github-arm64-v8a-release.apk "nothing-modes-v${VERSION}.apk"
+          cp app/build/outputs/apk/github/release/app-github-armeabi-v7a-release.apk "nothing-modes-v${VERSION}-armeabi-v7a.apk"
+          for APK in "nothing-modes-v${VERSION}.apk" "nothing-modes-v${VERSION}-armeabi-v7a.apk"; do
+            SIZE=$(stat -c%s "$APK")
+            echo "$APK: $SIZE bytes"
+            if [ "$SIZE" -ge 30000000 ]; then
+              echo "::error::$APK exceeds the 30 MB release budget ($SIZE bytes)"
+              exit 1
+            fi
+          done
           cp app/build/outputs/bundle/playRelease/app-play-release.aab "nothing-modes-play-v${VERSION}.aab"
           cp app/build/outputs/mapping/playRelease/mapping.txt "nothing-modes-play-mapping-v${VERSION}.txt"
           cp app/build/outputs/mapping/githubRelease/mapping.txt "nothing-modes-github-mapping-v${VERSION}.txt"
           echo "path=nothing-modes-v${VERSION}.apk" >> $GITHUB_OUTPUT
+          echo "armv7_path=nothing-modes-v${VERSION}-armeabi-v7a.apk" >> $GITHUB_OUTPUT
           echo "aab_path=nothing-modes-play-v${VERSION}.aab" >> $GITHUB_OUTPUT
           echo "play_mapping=nothing-modes-play-mapping-v${VERSION}.txt" >> $GITHUB_OUTPUT
           echo "github_mapping=nothing-modes-github-mapping-v${VERSION}.txt" >> $GITHUB_OUTPUT
@@ -82,6 +95,7 @@ jobs:
         with:
           files: |
             ${{ steps.apk.outputs.path }}
+            ${{ steps.apk.outputs.armv7_path }}
             ${{ steps.apk.outputs.aab_path }}
             ${{ steps.apk.outputs.play_mapping }}
             ${{ steps.apk.outputs.github_mapping }}

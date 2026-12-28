@@ -165,12 +165,15 @@
             "actions": [
               {
                 "type": "set_volume",
-                "stream": "MEDIA",
-                "level": 60
+                "volumes": {
+                  "MEDIA": 60
+                }
               },
               {
                 "type": "launch_app",
-                "pkg": "com.spotify.music"
+                "packages": [
+                  "com.spotify.music"
+                ]
               }
             ],
             "enabled": false,

@@ -36,7 +36,7 @@ Pick one channel and stay on it:
 | Channel | How to install | Updates |
 |---|---|---|
 | **Google Play** | [Play Store](https://play.google.com/store/apps/details?id=com.tdvorak.nothingmodes) (production live) | automatic, via Play |
-| **GitHub APK** | [Releases](https://github.com/Dvorinka/Nothing_Modes/releases), or track the repo in [Obtainium](https://github.com/ImranR98/Obtainium) | manual / Obtainium |
+| **GitHub APK** | [Releases](https://github.com/Dvorinka/Nothing_Modes/releases) (arm64 `nothing-modes-vX.apk` plus a 32-bit `-armeabi-v7a` APK, both under 30 MB), or track the repo in [Obtainium](https://github.com/ImranR98/Obtainium) | manual / Obtainium |
 | **F-Droid** | add repo `https://nothing-modes-infos-team.tdvorak.dev/fdroid/` in the F-Droid client | automatic, via F-Droid |
 
 The GitHub APK and the F-Droid repo share one release signature, so those two channels can update each other freely. **The Play Store build cannot**: Google re-signs Play installs with its own Play App Signing key, and Android blocks in-place updates across signatures. Switching to or from the Play build means uninstalling first. Export your modes as JSON beforehand, because uninstalling wipes local data. Settings, About, Switch install channel now walks through backup, uninstall, installing the selected channel and restoring interactively. (An Obtainium "signing certificate mismatch" warning means the installed copy came from the Play Store.)
@@ -166,7 +166,9 @@ Under **Then**, search for **App details**, **App notification settings** or **F
 
 Community templates live in [`templates/`](templates/). Open Templates from the create sheet to browse built-in starters, saved templates and the reviewed community library. To contribute one, see [`templates/README.md`](templates/README.md).
 
-Share any mode from the detail screen as a JSON bundle. Every share path uses the same canonical bundle: `schemaVersion`, `appVersion`, `requiredCapabilities`, scrubbed private fields, setup requirements and sanitized creator attribution under GPL-3.0. Imports show compatibility warnings and numbered setup-field cards before anything is written, and installed modes that need values can open their editor directly.
+Share any mode from the detail screen as a JSON bundle or choose **Share with QR code** for a compact offline link; scan a QR image from **Home > menu > Scan QR code** or the empty-state shortcut. Every share path uses the same canonical bundle: `schemaVersion`, `appVersion`, `requiredCapabilities`, scrubbed private fields, setup requirements and sanitized creator attribution under GPL-3.0. Imports show compatibility warnings and numbered setup-field cards before anything is written, and installed modes that need values can open their editor directly.
+
+The community site also publishes verified HTTPS App Links (`https://nothing-modes-infos-team.tdvorak.dev/import?type=template&id=...`), backed by `.well-known/assetlinks.json` for both the release and Play signing certificates. If the app is not installed, `/import` falls back to the web library item.
 
 ## Shizuku
 

@@ -225,9 +225,26 @@ fun localizedRingerMode(
         else -> mode.replaceFirstChar { it.uppercase() }
     }
 
+private fun resolveAppLabel(
+    context: Context,
+    pkg: String,
+): String =
+    runCatching {
+        val pm = context.packageManager
+        val info =
+            if (android.os.Build.VERSION.SDK_INT >= 33) {
+                pm.getApplicationInfo(pkg, android.content.pm.PackageManager.ApplicationInfoFlags.of(0))
+            } else {
+                @Suppress("DEPRECATION")
+                pm.getApplicationInfo(pkg, 0)
+            }
+        pm.getApplicationLabel(info).toString().takeIf { it.isNotBlank() } ?: pkg
+    }.getOrDefault(pkg)
+
 fun localizedActionDescription(
     context: Context,
     action: Action,
+    automationLabel: ((String) -> String?)? = null,
 ): String =
     when (action) {
         is Action.SetWifi -> context.getString(StringsR.string.act_desc_wifi, localizedOnOff(context, action.on))
@@ -254,7 +271,12 @@ fun localizedActionDescription(
             if (action.packages.isEmpty()) {
                 context.getString(StringsR.string.act_desc_launch_app_empty)
             } else {
-                context.resources.getQuantityString(StringsR.plurals.act_desc_launch_apps, action.packages.size, action.packages.size)
+                val labels = action.packages.map { resolveAppLabel(context, it) }
+                if (labels.size == 1) {
+                    context.getString(StringsR.string.act_desc_launch_app_named, labels.first())
+                } else {
+                    context.getString(StringsR.string.act_desc_launch_apps_named, labels.joinToString(", "))
+                }
             }
         is Action.OpenUrl ->
             when {
@@ -414,11 +436,15 @@ fun localizedActionDescription(
         is Action.ShellCommand -> context.getString(StringsR.string.act_desc_shell, action.command.take(40))
         is Action.ShowToast -> context.getString(StringsR.string.act_desc_toast, action.message.take(30))
         is Action.SpeakText -> context.getString(StringsR.string.act_desc_speak, action.text.take(30))
-        is Action.RunMode -> context.getString(StringsR.string.act_desc_run_mode, action.automationId)
+        is Action.RunMode ->
+            context.getString(
+                StringsR.string.act_desc_run_mode,
+                automationLabel?.invoke(action.automationId)?.takeIf { it.isNotBlank() } ?: action.automationId,
+            )
         is Action.SetModeEnabled ->
             context.getString(
                 if (action.enabled) StringsR.string.act_desc_set_mode_enabled else StringsR.string.act_desc_set_mode_disabled,
-                action.automationId,
+                automationLabel?.invoke(action.automationId)?.takeIf { it.isNotBlank() } ?: action.automationId,
             )
         is Action.RejectCall -> context.getString(StringsR.string.act_desc_reject_call)
         is Action.SpeakerPhone -> context.getString(StringsR.string.act_desc_speakerphone, localizedOnOff(context, action.on))
@@ -466,7 +492,7 @@ fun localizedActionDescription(
                 action.value.take(24),
             )
         is Action.WithPolicy -> {
-            val base = localizedActionDescription(context, action.action)
+            val base = localizedActionDescription(context, action.action, automationLabel)
             val extras =
                 buildList {
                     if (action.delayMs > 0) add(context.getString(StringsR.string.act_desc_after_delay, localizedDuration(context, action.delayMs)))
@@ -485,7 +511,7 @@ fun localizedActionDescription(
             if (extras.isEmpty()) base else "$base (${extras.joinToString(", ")})"
         }
         is Action.Conditional ->
-            localizedActionDescription(context, action.action) + context.getString(StringsR.string.common_conditional_suffix)
+            localizedActionDescription(context, action.action, automationLabel) + context.getString(StringsR.string.common_conditional_suffix)
         is Action.Group ->
             if (action.repeat > 1) {
                 context.resources.getQuantityString(

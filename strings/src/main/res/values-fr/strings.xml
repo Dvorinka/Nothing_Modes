@@ -1468,7 +1468,7 @@
     <string name="hc_live">DIRECT</string>
     <string name="hc_active">ACTIF</string>
     <string name="hc_paused_readout">EN PAUSE %1$s</string>
-    <string name="hc_priority_revert">P%1$d - %2$d RETOUR</string>
+    <string name="hc_priority_revert">P%1$d - %2$d RESTAURER</string>
     <string name="hc_open_flow">Flux visuel ouvert</string>
     <string name="hc_resume">CV</string>
     <string name="hc_pause">Pause</string>
@@ -1617,7 +1617,7 @@
     <string name="detail_only_if_mode">Seulement si (%1$s)</string>
     <string name="detail_always_runs">Fonctionne toujours lorsqu\'il est déclenché</string>
     <string name="detail_if_prefix">SI : %1$s</string>
-    <string name="detail_tag_revert">REVENIR</string>
+    <string name="detail_tag_revert">RESTAURE</string>
     <string name="detail_tag_will_skip">SAUTERA</string>
     <string name="detail_when_it_ends">Quand ça se termine</string>
     <string name="detail_pin_quick_deck">Épingler sur Quick Deck</string>
@@ -1734,7 +1734,7 @@
     <string name="builder_resume_draft_body">\"%1$s\" a été enregistré en tant que brouillon. Continuer à le modifier ?</string>
     <string name="builder_resume_draft">Reprendre le brouillon</string>
     <string name="builder_delete_draft">Supprimer le brouillon</string>
-    <string name="builder_reverts">Rétablit</string>
+    <string name="builder_reverts">Rétablit à la fin</string>
     <string name="builder_if_chip">Si : %1$s</string>
     <string name="builder_retry_once">Réessayez une fois</string>
     <string name="builder_stop_on_error">Arrêter sur erreur</string>
@@ -3443,4 +3443,17 @@
     <string name="app_stop_confirm">Forcer l’arrêt de %1$s à l’exécution ? Vous risquez de perdre les modifications et de manquer des alertes jusqu’à la réouverture.</string>
     <string name="app_stop_bridge">Nécessite Shizuku. Une connexion ADB par USB ou sans fil ne suffit pas.</string>
     <string name="app_settings_background">En arrière-plan, touchez la notification pour ouvrir les paramètres. Autorisez d’abord les notifications.</string>
+    <string name="act_desc_launch_app_named">Ouvrir %1$s</string>
+    <string name="act_desc_launch_apps_named">Ouvrir les applis : %1$s</string>
+    <string name="qr_import_title">Importer depuis un QR code</string>
+    <string name="qr_import_body">Ce lien contient %1$d mode(s) : %2$s.</string>
+    <string name="qr_import_needs_setup">Certaines valeurs de configuration manquent et devront être renseignées après l\'importation.</string>
+    <string name="qr_import_confirm">Importer</string>
+    <string name="qr_invalid">Ce QR code ne contient pas de lien d\'importation Nothing Modes valide.</string>
+    <string name="detail_qr_title">Partager avec un QR code</string>
+    <string name="detail_qr_body">Scannez ce code dans Nothing Modes pour importer le mode partagé.</string>
+    <string name="detail_qr_too_large">Ce mode est trop volumineux pour un QR code - partagez plutôt le fichier JSON.</string>
+    <string name="detail_qr_share">Partager le lien</string>
+    <string name="list_scan_qr">Scanner un QR code</string>
+    <string name="list_scan_qr_failed">Impossible de lire un QR code dans cette image.</string>
 </resources>

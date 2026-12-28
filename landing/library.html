@@ -507,7 +507,7 @@ async function install(id, name, type) {
   if (isAndroid()) {
     const it = allItems.find(x => x.id === id);
     const t = type || it?.type || 'template';
-    const url = `nothingmodes://import?type=${encodeURIComponent(t)}&id=${encodeURIComponent(id)}`;
+    const url = `https://nothing-modes-infos-team.tdvorak.dev/import?type=${encodeURIComponent(t)}&id=${encodeURIComponent(id)}`;
     window.location.href = url;
     setTimeout(() => {
       if (confirm('If Nothing Modes did not open, download the JSON file instead?')) {
@@ -732,7 +732,43 @@ document.getElementById('modal').addEventListener('click', (e) => {
 });
 
 if (adminToken) document.getElementById('adminChip').style.display = '';
-loadIcons().then(load);
+loadIcons().then(async () => {
+  await load();
+  const params = new URLSearchParams(location.search);
+  const wantedId = params.get('id');
+  const wantedType = (params.get('type') || '').toLowerCase();
+  if (wantedType === 'glyph' || wantedType === 'template') {
+    type = wantedType;
+    document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x.dataset.type === type));
+  }
+  if (wantedId) {
+    let item = allItems.find(x => x.id === wantedId);
+    if (!item) {
+      try {
+        const res = await fetch('/api/item?id=' + encodeURIComponent(wantedId));
+        if (res.ok) {
+          const { item: raw } = await res.json();
+          const payload = raw.payload || {};
+          item = {
+            id: raw.id,
+            type: raw.type || type,
+            title: raw.title || 'Shared item',
+            description: raw.description || '',
+            handle: raw.handle || 'nothing-modes',
+            github: raw.github || '',
+            summary: raw.summary || '',
+            capabilities: raw.capabilities || [],
+            downloads: raw.downloads || 0,
+            created_at: raw.created_at || '',
+            preview: null,
+            _payload: payload,
+          };
+        }
+      } catch (e) {}
+    }
+    if (item) openModal(item);
+  }
+});
 </script>
 </body>
 </html>

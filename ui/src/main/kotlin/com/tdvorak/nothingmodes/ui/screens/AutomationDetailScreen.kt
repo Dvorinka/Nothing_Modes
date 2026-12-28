@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.AddToHomeScreen
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Edit
@@ -79,6 +80,8 @@ import com.tdvorak.nothingmodes.capabilities.CapabilitiesCache
 import com.tdvorak.nothingmodes.capabilities.localizedActionDescription
 import com.tdvorak.nothingmodes.capabilities.localizedOnOff
 import com.tdvorak.nothingmodes.capabilities.localizedRingerMode
+import com.tdvorak.nothingmodes.capabilities.localizedScreenOrientation
+import com.tdvorak.nothingmodes.strings.ImportLinks
 import com.tdvorak.nothingmodes.strings.R as StringsR
 import com.tdvorak.nothingmodes.data.community.CommunityApi
 import com.tdvorak.nothingmodes.engine.model.Action
@@ -110,6 +113,7 @@ import com.tdvorak.nothingmodes.ui.theme.NothingCardCompact
 import com.tdvorak.nothingmodes.ui.theme.NothingCardLarge
 import com.tdvorak.nothingmodes.ui.theme.NothingCircleIconButton
 import com.tdvorak.nothingmodes.ui.components.ModePictureBackdrop
+import com.tdvorak.nothingmodes.ui.components.QrShareDialog
 import com.tdvorak.nothingmodes.ui.components.modePictureMood
 import com.tdvorak.nothingmodes.ui.theme.NothingColors
 import com.tdvorak.nothingmodes.ui.theme.NothingCompactPillButton
@@ -168,6 +172,9 @@ class AutomationDetailViewModel
     ) : ViewModel() {
         private val _automation = MutableStateFlow<Automation?>(null)
         val automation: StateFlow<Automation?> = _automation.asStateFlow()
+
+        private val _automationNames = MutableStateFlow<Map<String, String>>(emptyMap())
+        val automationNames: StateFlow<Map<String, String>> = _automationNames.asStateFlow()
 
         private val _diagnostics = MutableStateFlow<AutomationDiagnostics?>(null)
         val diagnostics: StateFlow<AutomationDiagnostics?> = _diagnostics.asStateFlow()
@@ -263,6 +270,11 @@ class AutomationDetailViewModel
                     putExtra(AutomationService.EXTRA_MANUAL_ID, current.id.value)
                 }
             context.startForegroundServiceSafely(intent)
+            Toast.makeText(
+                context,
+                context.getString(StringsR.string.list_running_toast, current.name.take(40)),
+                Toast.LENGTH_SHORT,
+            ).show()
             viewModelScope.launch {
                 delay(1_500)
                 refreshActive(current.id.value)
@@ -374,6 +386,9 @@ class AutomationDetailViewModel
                         com.tdvorak.nothingmodes.engine.model
                             .AutomationId(id),
                     )
+                _automationNames.value =
+                    runCatching { store.all() }.getOrDefault(emptyList())
+                        .associate { it.id.value to it.name }
                 _nextFireAt.value = scheduledTimeAlarmDao.getNextStart(id)?.wakeAtMillis
                 refreshActive(id)
                 _automation.value?.let { automation ->
@@ -454,6 +469,31 @@ class AutomationDetailViewModel
 
         private val _shareResult = MutableStateFlow<CommunityApi.SubmitResult?>(null)
         val shareResult: StateFlow<CommunityApi.SubmitResult?> = _shareResult.asStateFlow()
+
+        private val _qrLink = MutableStateFlow<String?>(null)
+        val qrLink: StateFlow<String?> = _qrLink.asStateFlow()
+
+        fun prepareQr() {
+            val current = _automation.value ?: return
+            viewModelScope.launch {
+                runCatching {
+                    val appVersion =
+                        runCatching {
+                            context.packageManager.getPackageInfo(context.packageName, 0).versionName
+                        }.getOrNull().orEmpty()
+                    val export =
+                        ImportExportService(store, appVersion)
+                            .export(listOf(current.id), creatorProfile.get())
+                    ImportLinks.bundleUrl(export.json)
+                }.getOrNull()?.let { link ->
+                    _qrLink.value = link
+                } ?: Toast.makeText(context, context.getString(StringsR.string.detail_qr_too_large), Toast.LENGTH_LONG).show()
+            }
+        }
+
+        fun dismissQr() {
+            _qrLink.value = null
+        }
 
         fun stageShare() {
             _shareResult.value = null
@@ -542,6 +582,7 @@ class AutomationDetailViewModel
                     val updated = current.copy(actions = listOf(Action.RunMode(routineId.value)))
                     store.save(updated)
                     _automation.value = updated
+                    _automationNames.value = _automationNames.value + (routineId.value to routineName)
                     WidgetRefreshHelper.refresh(context)
                     refreshDiagnostics()
                     onDone(context.getString(StringsR.string.detail_split_done, routineName))
@@ -618,6 +659,7 @@ fun AutomationDetailScreen(
     val shareOpen by viewModel.shareOpen.collectAsState()
     val sharing by viewModel.sharing.collectAsState()
     val shareResult by viewModel.shareResult.collectAsState()
+    val qrLink by viewModel.qrLink.collectAsState()
     val recentEvents by viewModel.recentEvents.collectAsState()
     val missingGrants by viewModel.missingGrants.collectAsState()
     val liveScenario by viewModel.liveScenario.collectAsState()
@@ -638,6 +680,9 @@ fun AutomationDetailScreen(
     var pinned by remember(automation?.id) { mutableStateOf(automation?.let { QuickDeckPrefs.isPinned(context, it.id.value) } ?: false) }
     var reportContext by remember { mutableStateOf<String?>(null) }
     val appLabel = rememberAppLabelResolver()
+    val appIcon = rememberAppIconResolver()
+    val automationNames by viewModel.automationNames.collectAsState()
+    val automationLabel: (String) -> String? = { id -> automationNames[id]?.takeIf { it.isNotBlank() } }
     val units = rememberUnits()
 
     Scaffold(
@@ -667,6 +712,7 @@ fun AutomationDetailScreen(
                             onClick = { showConflicts = true },
                         ),
                         TopBarAction(stringResource(StringsR.string.detail_stop_no_restore), enabled = isActive, onClick = viewModel::stop),
+                        TopBarAction(stringResource(StringsR.string.detail_qr_title), icon = Icons.Filled.QrCode2, onClick = { viewModel.prepareQr() }),
                         TopBarAction(stringResource(StringsR.string.list_share), icon = Icons.Filled.Share, onClick = { viewModel.share() }),
                         TopBarAction(stringResource(StringsR.string.detail_copy), icon = ImageVector.vectorResource(R.drawable.showcase_copy), onClick = { viewModel.duplicate(onBack) }),
                         TopBarAction(stringResource(StringsR.string.detail_home_screen), icon = Icons.AutoMirrored.Filled.AddToHomeScreen, onClick = { viewModel.pinShortcut() }),
@@ -858,7 +904,7 @@ fun AutomationDetailScreen(
                                     text =
                                         data.actions
                                             .take(3)
-                                            .joinToString(", ") { localizedActionDescriptionWithGate(context, it, units) }
+                                            .joinToString(", ") { localizedActionDescriptionWithGate(context, it, units, automationLabel) }
                                             .ifBlank { localizedTriggerDescription(context, data.trigger, units, appLabel) },
                                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
                                     color = heroSub,
@@ -1298,7 +1344,12 @@ fun AutomationDetailScreen(
                     val conditions = flattenConditions(data.conditions)
                     val restorable = data.actions.filter { it.canRestore }
                     val hasEnd = data.endTrigger != null || restorable.isNotEmpty() || data.endActions.isNotEmpty()
-                    NothingSignalRailItem(iconForTrigger(data.trigger), lineLit = true, onCardClick = onEdit) {
+                    NothingSignalRailItem(
+                        icon = iconForTrigger(data.trigger),
+                        iconBitmap = appPackageOf(data.trigger)?.let { appIcon(it) },
+                        lineLit = true,
+                        onCardClick = onEdit,
+                    ) {
                         NothingEyebrow(stringResource(StringsR.string.detail_when_trigger))
                         Text(
                             localizedTriggerDescription(context, data.trigger, units, appLabel),
@@ -1341,6 +1392,7 @@ fun AutomationDetailScreen(
                         val skipped = plan?.disposition == PlannedActionDisposition.SKIPPED_GATE
                         NothingSignalRailItem(
                             icon = iconForAction(action),
+                            iconBitmap = appPackageOf(action)?.let { appIcon(it) },
                             iconTone = if (skipped) NothingPodTone.AMBER else NothingPodTone.DEFAULT,
                             isLast = index == data.actions.lastIndex && !hasEnd,
                             onCardClick = { detailAction = action },
@@ -1366,7 +1418,7 @@ fun AutomationDetailScreen(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 verticalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
-                                actionDiffLabel(context, action)?.let { NothingDiffPill(it) }
+                                actionDiffLabel(context, action, automationLabel, appLabel)?.let { NothingDiffPill(it) }
                                 action.conditionGate?.let { NothingMicroTag(stringResource(StringsR.string.detail_if_prefix, localizedConditionDescription(context, it, units)), tone = NothingBadgeTone.AMBER) }
                                 if (action.canRestore) NothingMicroTag(stringResource(StringsR.string.detail_tag_revert), tone = NothingBadgeTone.GREEN)
                                 if (skipped) NothingMicroTag(stringResource(StringsR.string.detail_tag_will_skip), tone = NothingBadgeTone.AMBER)
@@ -1392,7 +1444,7 @@ fun AutomationDetailScreen(
                                 )
                             }
                             data.endActions.forEach { action ->
-                                Text(localizedActionDescriptionWithGate(context, action, units), style = MaterialTheme.typography.bodySmall)
+                                Text(localizedActionDescriptionWithGate(context, action, units, automationLabel), style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
@@ -1466,7 +1518,7 @@ fun AutomationDetailScreen(
 
     detailAction?.let { action ->
         com.tdvorak.nothingmodes.ui.components.InfoDialog(
-            title = localizedActionDescriptionWithGate(context, action, units),
+            title = localizedActionDescriptionWithGate(context, action, units, automationLabel),
             text = actionDetailText(context, action),
             onDismiss = { detailAction = null },
         )
@@ -1509,6 +1561,15 @@ fun AutomationDetailScreen(
             )
         }
     }
+
+    qrLink?.let { link ->
+        QrShareDialog(
+            title = stringResource(StringsR.string.detail_qr_title),
+            message = stringResource(StringsR.string.detail_qr_body),
+            content = link,
+            onDismiss = { viewModel.dismissQr() },
+        )
+    }
 }
 
 
@@ -1545,9 +1606,26 @@ private val BLOCKING_AUDIT_KINDS = REPORTABLE_AUDIT_KINDS
 private fun actionDiffLabel(
     context: Context,
     action: com.tdvorak.nothingmodes.engine.model.Action,
+    automationLabel: (String) -> String?,
+    appLabel: (String) -> String,
 ): String? =
     when (action) {
-        is com.tdvorak.nothingmodes.engine.model.Action.Conditional -> actionDiffLabel(context, action.action)
+        is com.tdvorak.nothingmodes.engine.model.Action.Conditional -> actionDiffLabel(context, action.action, automationLabel, appLabel)
+        is com.tdvorak.nothingmodes.engine.model.Action.RunMode ->
+            automationLabel(action.automationId)?.let { context.getString(StringsR.string.common_current_arrow, it) }
+        is com.tdvorak.nothingmodes.engine.model.Action.SetModeEnabled ->
+            automationLabel(action.automationId)?.let { context.getString(StringsR.string.common_current_arrow, it) }
+        is com.tdvorak.nothingmodes.engine.model.Action.LaunchApp ->
+            action.packages
+                .takeIf { it.size > 1 }
+                ?.joinToString(", ") { appLabel(it) }
+                ?.let { context.getString(StringsR.string.common_current_arrow, it) }
+        is com.tdvorak.nothingmodes.engine.model.Action.SetAutoRotate ->
+            context.getString(StringsR.string.common_current_arrow, localizedOnOff(context, action.on))
+        is com.tdvorak.nothingmodes.engine.model.Action.SetScreenRotation ->
+            context.getString(StringsR.string.common_current_arrow, localizedScreenOrientation(context, action.orientation))
+        is com.tdvorak.nothingmodes.engine.model.Action.SetRefreshRate ->
+            context.getString(StringsR.string.common_current_arrow, "${action.hz} Hz")
         is com.tdvorak.nothingmodes.engine.model.Action.SetDnd -> context.getString(StringsR.string.common_current_arrow, localizedEnumLabel(context, action.mode))
         is com.tdvorak.nothingmodes.engine.model.Action.SetBrightness -> context.getString(StringsR.string.common_current_arrow, "${((action.level * 100 + 127) / 255).coerceIn(0, 100)}%")
         is com.tdvorak.nothingmodes.engine.model.Action.SetUltraDim -> context.getString(StringsR.string.common_current_arrow, "${action.percent}%")

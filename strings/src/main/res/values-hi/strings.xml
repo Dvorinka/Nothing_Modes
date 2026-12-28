@@ -1468,7 +1468,7 @@
     <string name="hc_live">LIVE</string>
     <string name="hc_active">सक्रिय</string>
     <string name="hc_paused_readout">रोका गया %1$s</string>
-    <string name="hc_priority_revert">P%1$d - %2$d वापसी</string>
+    <string name="hc_priority_revert">P%1$d - %2$d वापस करें</string>
     <string name="hc_open_flow">दृश्य प्रवाह खोलें</string>
     <string name="hc_resume">फिर शुरू करना</string>
     <string name="hc_pause">विराम</string>
@@ -1617,7 +1617,7 @@
     <string name="detail_only_if_mode">केवल यदि (%1$s)</string>
     <string name="detail_always_runs">ट्रिगर होने पर हमेशा चलता है</string>
     <string name="detail_if_prefix">यदि: %1$s</string>
-    <string name="detail_tag_revert">फिर लौट आना</string>
+    <string name="detail_tag_revert">वापस करता है</string>
     <string name="detail_tag_will_skip">छोड़ देंगे</string>
     <string name="detail_when_it_ends">जब यह ख़त्म हो जायेगा</string>
     <string name="detail_pin_quick_deck">Quick Deck पर पिन करें</string>
@@ -1734,7 +1734,7 @@
     <string name="builder_resume_draft_body">\"%1$s\" को ड्राफ्ट के रूप में सहेजा गया था। इसे संपादित करना जारी रखें?</string>
     <string name="builder_resume_draft">ड्राफ्ट फिर से शुरू करें</string>
     <string name="builder_delete_draft">ड्राफ्ट हटाएं</string>
-    <string name="builder_reverts">बदले गए</string>
+    <string name="builder_reverts">अंत में वापस करता है</string>
     <string name="builder_if_chip">यदि: %1$s</string>
     <string name="builder_retry_once">एक बार पुनः प्रयास करें</string>
     <string name="builder_stop_on_error">गलती पर रोकें</string>
@@ -3443,4 +3443,17 @@
     <string name="app_stop_confirm">चलने पर %1$s को ज़बरदस्ती रोकें? बिना सहेजा काम खो सकता है और ऐप फिर खोलने तक सूचनाएँ रुक सकती हैं।</string>
     <string name="app_stop_bridge">Shizuku ज़रूरी है। सिर्फ़ USB या वायरलेस ADB कनेक्शन काफ़ी नहीं है।</string>
     <string name="app_settings_background">बैकग्राउंड में सेटिंग खोलने के लिए सूचना पर टैप करें। पहले सूचनाओं की अनुमति दें।</string>
+    <string name="act_desc_launch_app_named">%1$s खोलें</string>
+    <string name="act_desc_launch_apps_named">ऐप्स खोलें: %1$s</string>
+    <string name="qr_import_title">QR कोड से इम्पोर्ट करें</string>
+    <string name="qr_import_body">इस लिंक में %1$d मोड हैं: %2$s.</string>
+    <string name="qr_import_needs_setup">कुछ सेटअप मान गायब हैं और इम्पोर्ट के बाद भरने होंगे।</string>
+    <string name="qr_import_confirm">इम्पोर्ट करें</string>
+    <string name="qr_invalid">इस QR कोड में मान्य Nothing Modes इम्पोर्ट लिंक नहीं है।</string>
+    <string name="detail_qr_title">QR कोड से शेयर करें</string>
+    <string name="detail_qr_body">साझा किए गए मोड को इम्पोर्ट करने के लिए इस कोड को Nothing Modes में स्कैन करें।</string>
+    <string name="detail_qr_too_large">यह मोड QR कोड के लिए बहुत बड़ा है - इसके बजाय JSON फ़ाइल शेयर करें।</string>
+    <string name="detail_qr_share">लिंक शेयर करें</string>
+    <string name="list_scan_qr">QR कोड स्कैन करें</string>
+    <string name="list_scan_qr_failed">उस छवि से QR कोड नहीं पढ़ा जा सका।</string>
 </resources>

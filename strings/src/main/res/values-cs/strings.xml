@@ -1496,7 +1496,7 @@
     <string name="hc_live">ŽIVĚ</string>
     <string name="hc_active">AKTIVNÍ</string>
     <string name="hc_paused_readout">POZASTAVENO %1$s</string>
-    <string name="hc_priority_revert">P%1$d - %2$d VRÁTIT</string>
+    <string name="hc_priority_revert">P%1$d - %2$d OBNOVIT</string>
     <string name="hc_open_flow">Otevřete vizuální tok</string>
     <string name="hc_resume">Resumé</string>
     <string name="hc_pause">Pauza</string>
@@ -1645,7 +1645,7 @@
     <string name="detail_only_if_mode">Pouze pokud (%1$s)</string>
     <string name="detail_always_runs">Vždy běží při spuštění</string>
     <string name="detail_if_prefix">POKUD: %1$s</string>
-    <string name="detail_tag_revert">VRÁTIT</string>
+    <string name="detail_tag_revert">OBNOVÍ</string>
     <string name="detail_tag_will_skip">PŘESKOČÍ</string>
     <string name="detail_when_it_ends">Když to skončí</string>
     <string name="detail_pin_quick_deck">Připnout na Quick Deck</string>
@@ -1772,7 +1772,7 @@
     <string name="builder_resume_draft_body">„%1$s\" bylo uloženo jako koncept. Pokračovat v úpravách?</string>
     <string name="builder_resume_draft">Obnovit koncept</string>
     <string name="builder_delete_draft">Smazat koncept</string>
-    <string name="builder_reverts">Vrátí se</string>
+    <string name="builder_reverts">Na konci obnoví</string>
     <string name="builder_if_chip">Pokud: %1$s</string>
     <string name="builder_retry_once">Zkuste to jednou znovu</string>
     <string name="builder_stop_on_error">Zastavit při chybě</string>
@@ -3513,4 +3513,17 @@
     <string name="app_stop_confirm">Při spuštění vynutit ukončení %1$s? Můžete přijít o neuloženou práci a do opětovného otevření i o oznámení.</string>
     <string name="app_stop_bridge">Vyžaduje Shizuku. Samotné USB nebo bezdrátové připojení ADB nestačí.</string>
     <string name="app_settings_background">Na pozadí otevřete nastavení klepnutím na oznámení. Nejprve povolte oznámení.</string>
+    <string name="act_desc_launch_app_named">Spustit %1$s</string>
+    <string name="act_desc_launch_apps_named">Spustit aplikace: %1$s</string>
+    <string name="qr_import_title">Importovat z QR kódu</string>
+    <string name="qr_import_body">Tento odkaz obsahuje %1$d režim(ů): %2$s.</string>
+    <string name="qr_import_needs_setup">Některé hodnoty nastavení chybí a po importu je bude potřeba doplnit.</string>
+    <string name="qr_import_confirm">Importovat</string>
+    <string name="qr_invalid">Tento QR kód neobsahuje platný odkaz pro import do Nothing Modes.</string>
+    <string name="detail_qr_title">Sdílet pomocí QR kódu</string>
+    <string name="detail_qr_body">Naskenujte tento kód v aplikaci Nothing Modes pro import sdíleného režimu.</string>
+    <string name="detail_qr_too_large">Tento režim je pro QR kód příliš velký - sdílejte místo toho soubor JSON.</string>
+    <string name="detail_qr_share">Sdílet odkaz</string>
+    <string name="list_scan_qr">Skenovat QR kód</string>
+    <string name="list_scan_qr_failed">Z obrázku se nepodařilo načíst QR kód.</string>
 </resources>

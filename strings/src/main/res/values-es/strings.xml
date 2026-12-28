@@ -1468,7 +1468,7 @@
     <string name="hc_live">VIVO</string>
     <string name="hc_active">ACTIVO</string>
     <string name="hc_paused_readout">PAUSADO %1$s</string>
-    <string name="hc_priority_revert">P%1$d - %2$d REVERTIR</string>
+    <string name="hc_priority_revert">P%1$d - %2$d RESTAURAR</string>
     <string name="hc_open_flow">Flujo visual abierto</string>
     <string name="hc_resume">Reanudar</string>
     <string name="hc_pause">Pausa</string>
@@ -1617,7 +1617,7 @@
     <string name="detail_only_if_mode">Sólo si (%1$s)</string>
     <string name="detail_always_runs">Siempre se ejecuta cuando se activa</string>
     <string name="detail_if_prefix">SI: %1$s</string>
-    <string name="detail_tag_revert">REVERTIR</string>
+    <string name="detail_tag_revert">RESTAURA</string>
     <string name="detail_tag_will_skip">SALTARÁ</string>
     <string name="detail_when_it_ends">cuando termine</string>
     <string name="detail_pin_quick_deck">Fijar en Quick Deck</string>
@@ -1734,7 +1734,7 @@
     <string name="builder_resume_draft_body">\"%1$s\" se guardó como borrador. ¿Continuar editándolo?</string>
     <string name="builder_resume_draft">Reanudar borrador</string>
     <string name="builder_delete_draft">Eliminar borrador</string>
-    <string name="builder_reverts">Revierte</string>
+    <string name="builder_reverts">Restaura al terminar</string>
     <string name="builder_if_chip">Si: %1$s</string>
     <string name="builder_retry_once">Reintentar una vez</string>
     <string name="builder_stop_on_error">Detenerse en caso de error</string>
@@ -3443,4 +3443,17 @@
     <string name="app_stop_confirm">¿Forzar la detención de %1$s al ejecutar? Puedes perder cambios sin guardar y avisos hasta que vuelvas a abrir la app.</string>
     <string name="app_stop_bridge">Requiere Shizuku. La conexión ADB por USB o inalámbrica no basta.</string>
     <string name="app_settings_background">En segundo plano, toca la notificación para abrir los ajustes. Permite primero las notificaciones.</string>
+    <string name="act_desc_launch_app_named">Abrir %1$s</string>
+    <string name="act_desc_launch_apps_named">Abrir apps: %1$s</string>
+    <string name="qr_import_title">Importar desde código QR</string>
+    <string name="qr_import_body">Este enlace contiene %1$d modo(s): %2$s.</string>
+    <string name="qr_import_needs_setup">Faltan algunos valores de configuración y deberás completarlos después de importar.</string>
+    <string name="qr_import_confirm">Importar</string>
+    <string name="qr_invalid">Este código QR no contiene un enlace de importación válido de Nothing Modes.</string>
+    <string name="detail_qr_title">Compartir con código QR</string>
+    <string name="detail_qr_body">Escanea este código en Nothing Modes para importar el modo compartido.</string>
+    <string name="detail_qr_too_large">Este modo es demasiado grande para un código QR - comparte el archivo JSON en su lugar.</string>
+    <string name="detail_qr_share">Compartir enlace</string>
+    <string name="list_scan_qr">Escanear código QR</string>
+    <string name="list_scan_qr_failed">No se pudo leer un código QR de esa imagen.</string>
 </resources>
