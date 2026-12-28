@@ -20,6 +20,7 @@ concurrency:
 jobs:
   parcelot-scan:
     runs-on: [self-hosted, linux, x64]
+    priority: 60
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
