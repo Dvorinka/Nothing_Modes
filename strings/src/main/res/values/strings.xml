@@ -3365,4 +3365,21 @@
         <item quantity="one">%d minute before</item>
         <item quantity="other">%d minutes before</item>
     </plurals>
+    <string name="interval_title">Repeat interval</string>
+    <string name="interval_hint">Interval in ms (500 to 86,400,000)</string>
+    <string name="interval_every">Every %1$s</string>
+    <string name="interval_invalid">Enter a whole number in range. Current interval stays at %1$s.</string>
+    <string name="interval_monitor">Runs while monitoring is active. Sleep and slow actions can delay runs. Missed runs are skipped. Restarting starts a new interval.</string>
+    <string name="interval_battery">Frequent runs use more battery and fill the activity log. Test with a longer interval first.</string>
+    <string name="app_notifications">App notification settings</string>
+    <string name="app_system">System apps</string>
+    <string name="app_search_package">Search by app or package name</string>
+    <string name="app_manual">Enter package name</string>
+    <string name="app_invalid">Invalid package name. Example: com.example.app</string>
+    <string name="app_unknown">Not installed or hidden by Android. You can still use this package.</string>
+    <string name="app_empty">No matching apps visible to Android.</string>
+    <string name="app_protected">Protected app. Choose a different package.</string>
+    <string name="app_stop_confirm">Force stop %1$s when this runs? Unsaved work may be lost and alerts may stop until you reopen the app.</string>
+    <string name="app_stop_bridge">Requires Shizuku. A USB or wireless ADB connection alone cannot run this action.</string>
+    <string name="app_settings_background">In the background, tap the notification to open settings. Allow notifications first.</string>
 </resources>

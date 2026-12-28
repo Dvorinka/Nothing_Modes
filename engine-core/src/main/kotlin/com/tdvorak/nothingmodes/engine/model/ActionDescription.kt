@@ -88,7 +88,8 @@ fun actionDescription(action: Action): String =
             }
             is Action.SetFlashlight -> "Flashlight: ${if (action.on) "On" else "Off"}"
             is Action.SetDarkMode -> "Dark Mode: ${action.mode.name.enumLabel()}"
-            is Action.OpenSettingsScreen -> "Open Settings: ${action.screen.name.enumLabel()}"
+            is Action.OpenSettingsScreen -> "Open Settings: ${action.screen.name.enumLabel()}" +
+                if (action.screen.targetsApp && !action.pkg.isNullOrBlank()) " · ${action.pkg}" else ""
             is Action.Vibrate -> {
                 val label = vibratePresets.firstOrNull { it.second == action.durationMs }?.first ?: "${action.durationMs}ms"
                 "Vibrate: $label"

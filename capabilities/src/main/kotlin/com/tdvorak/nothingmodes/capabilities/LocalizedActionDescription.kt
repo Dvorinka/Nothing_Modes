@@ -1,6 +1,7 @@
 package com.tdvorak.nothingmodes.capabilities
 
 import android.content.Context
+import com.tdvorak.nothingmodes.engine.model.targetsApp
 import com.tdvorak.nothingmodes.engine.model.Action
 import com.tdvorak.nothingmodes.engine.model.ActionErrorPolicy
 import com.tdvorak.nothingmodes.engine.model.AodMode
@@ -128,6 +129,7 @@ fun localizedSettingsScreen(
             SettingsScreen.LOCATION -> StringsR.string.enum_settings_location
             SettingsScreen.BATTERY -> StringsR.string.enum_settings_battery
             SettingsScreen.DATE -> StringsR.string.enum_settings_date
+            SettingsScreen.APP_NOTIFICATIONS -> StringsR.string.app_notifications
             SettingsScreen.APP_DETAILS -> StringsR.string.enum_settings_app_details
             SettingsScreen.STORAGE -> StringsR.string.enum_settings_storage
             SettingsScreen.SECURITY -> StringsR.string.enum_settings_security
@@ -275,7 +277,9 @@ fun localizedActionDescription(
             }
         is Action.SetFlashlight -> context.getString(StringsR.string.act_desc_flashlight, localizedOnOff(context, action.on))
         is Action.SetDarkMode -> context.getString(StringsR.string.act_desc_dark_mode, localizedNightMode(context, action.mode))
-        is Action.OpenSettingsScreen -> context.getString(StringsR.string.act_desc_open_settings, localizedSettingsScreen(context, action.screen))
+        is Action.OpenSettingsScreen ->
+            context.getString(StringsR.string.act_desc_open_settings, localizedSettingsScreen(context, action.screen)) +
+                if (action.screen.targetsApp && !action.pkg.isNullOrBlank()) " · ${action.pkg}" else ""
         is Action.Vibrate -> context.getString(StringsR.string.act_desc_vibrate, localizedVibrateLabel(context, action.durationMs))
         is Action.SetBrightness -> context.getString(StringsR.string.act_desc_brightness, ((action.level * 100 + 127) / 255).coerceIn(0, 100))
         is Action.SetAutoBrightness -> context.getString(StringsR.string.act_desc_auto_brightness, localizedOnOff(context, action.on))

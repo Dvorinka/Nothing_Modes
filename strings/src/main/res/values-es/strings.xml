@@ -3364,4 +3364,21 @@
         <item quantity="one">%d minuto antes</item>
         <item quantity="other">%d minutos antes</item>
     </plurals>
+    <string name="interval_title">Intervalo de repetición</string>
+    <string name="interval_hint">Intervalo en ms (500 a 86.400.000)</string>
+    <string name="interval_every">Cada %1$s</string>
+    <string name="interval_invalid">Introduce un entero en el rango. Se mantiene %1$s.</string>
+    <string name="interval_monitor">Requiere supervisión activa. El reposo y las acciones lentas pueden retrasar la ejecución. Se omiten los ciclos perdidos. Al reiniciar empieza otro intervalo.</string>
+    <string name="interval_battery">Las ejecuciones frecuentes gastan batería y llenan el registro. Prueba primero un intervalo más largo.</string>
+    <string name="app_notifications">Notificaciones de la aplicación</string>
+    <string name="app_system">Apps del sistema</string>
+    <string name="app_search_package">Buscar por aplicación o paquete</string>
+    <string name="app_manual">Introducir nombre de paquete</string>
+    <string name="app_invalid">Paquete no válido. Ejemplo: com.example.app</string>
+    <string name="app_unknown">No instalado u oculto por Android. Puedes usar el paquete igualmente.</string>
+    <string name="app_empty">No hay aplicaciones coincidentes visibles.</string>
+    <string name="app_protected">Aplicación protegida. Elige otro paquete.</string>
+    <string name="app_stop_confirm">¿Forzar la detención de %1$s al ejecutar? Puedes perder cambios sin guardar y avisos hasta que vuelvas a abrir la app.</string>
+    <string name="app_stop_bridge">Requiere Shizuku. La conexión ADB por USB o inalámbrica no basta.</string>
+    <string name="app_settings_background">En segundo plano, toca la notificación para abrir los ajustes. Permite primero las notificaciones.</string>
 </resources>

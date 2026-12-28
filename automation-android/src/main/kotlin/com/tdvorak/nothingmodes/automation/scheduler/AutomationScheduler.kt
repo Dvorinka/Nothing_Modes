@@ -48,6 +48,7 @@ class AutomationScheduler(
     fun schedule(automation: Automation) {
         // ponytail: UI endTrigger options are broadcast/monitor-driven (AlarmDismissed, DeviceLocked, ScreenOff, Charger); schedule Time/Solar/Geofence endTriggers here when exposed.
         when (val trigger = automation.trigger) {
+            is Trigger.Interval -> Unit // PersistentMonitorService owns elapsed-time deadlines.
             is Trigger.Time -> scheduleTime(automation, trigger)
             is Trigger.Solar -> scheduleSolar(automation, trigger)
             is Trigger.TimeWindow -> scheduleWindow(automation, trigger)

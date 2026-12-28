@@ -174,6 +174,7 @@ object CapabilityCatalog {
         register(
             CapabilityIds.TRIGGER_TIME,
             CapabilityIds.TRIGGER_TIME_WINDOW,
+            CapabilityIds.TRIGGER_INTERVAL,
             CapabilityIds.TRIGGER_SOLAR,
             CapabilityIds.TRIGGER_IMMEDIATE,
             CapabilityIds.TRIGGER_BOOT,

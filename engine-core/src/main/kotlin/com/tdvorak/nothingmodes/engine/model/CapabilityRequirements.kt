@@ -5,6 +5,7 @@ object CapabilityIds {
     // Triggers
     const val TRIGGER_TIME = "trigger_time"
     const val TRIGGER_TIME_WINDOW = "trigger_time_window"
+    const val TRIGGER_INTERVAL = "trigger_interval"
     const val TRIGGER_SOLAR = "trigger_solar"
     /** Approximate device location used only when a solar trigger has no fixed coordinates. */
     const val TRIGGER_SOLAR_LOCATION = "trigger_solar_location"
@@ -244,6 +245,7 @@ object CapabilityRequirements {
     private fun triggerCapabilities(trigger: Trigger): Set<String> =
         when (trigger) {
             is Trigger.Time -> setOf(CapabilityIds.TRIGGER_TIME)
+            is Trigger.Interval -> setOf(CapabilityIds.TRIGGER_INTERVAL)
             is Trigger.TimeWindow -> setOf(CapabilityIds.TRIGGER_TIME_WINDOW)
             is Trigger.Solar ->
                 buildSet {

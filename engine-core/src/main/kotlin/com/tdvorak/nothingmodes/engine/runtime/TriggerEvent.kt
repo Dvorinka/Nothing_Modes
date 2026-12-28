@@ -1,5 +1,7 @@
 package com.tdvorak.nothingmodes.engine.runtime
 
+import com.tdvorak.nothingmodes.engine.model.AutomationId
+
 /** Event delivered to the engine when a trigger fires. */
 sealed interface TriggerEvent {
     val eventId: String
@@ -8,6 +10,12 @@ sealed interface TriggerEvent {
         override val eventId: String,
         val automationId: com.tdvorak.nothingmodes.engine.model.AutomationId,
         val approvalFingerprint: String? = null,
+    ) : TriggerEvent
+
+    /** All deadlines reached in one pass compete in the same priority batch. */
+    data class IntervalElapsed(
+        override val eventId: String,
+        val due: Map<AutomationId, Set<Long>>,
     ) : TriggerEvent
 
     data class TimeFired(

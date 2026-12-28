@@ -290,6 +290,7 @@ fun localizedTriggerTypeDescription(
     when (trigger) {
         is Trigger.Time -> context.getString(StringsR.string.trig_type_time)
         is Trigger.TimeWindow -> context.getString(StringsR.string.trig_type_time_window)
+        is Trigger.Interval -> context.getString(StringsR.string.interval_title)
         is Trigger.Solar -> context.getString(StringsR.string.trig_type_solar)
         is Trigger.Immediate -> context.getString(StringsR.string.trig_type_immediate)
         is Trigger.Notification -> context.getString(StringsR.string.trig_type_notification)
@@ -337,6 +338,7 @@ fun localizedTriggerDescription(
                 ?: context.getString(StringsR.string.trig_desc_time_based)
         is Trigger.TimeWindow ->
             "${units.formatLocalTime(trigger.startLocal)}-${units.formatLocalTime(trigger.endLocal)}"
+        is Trigger.Interval -> context.getString(StringsR.string.interval_every, intervalLabel(trigger.intervalMs))
         is Trigger.Solar -> {
             val base = localizedEnumLabel(context, trigger.event)
             val offset =

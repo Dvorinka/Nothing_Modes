@@ -33,10 +33,12 @@ import androidx.core.content.ContextCompat
 import com.tdvorak.nothingmodes.capabilities.CapabilityDetector
 import com.tdvorak.nothingmodes.capabilities.PendingUnlockStore
 import com.tdvorak.nothingmodes.device.DeviceTools
+import com.tdvorak.nothingmodes.engine.model.targetsApp
 import com.tdvorak.nothingmodes.engine.model.Action
 import com.tdvorak.nothingmodes.engine.model.ActionErrorPolicy
 import com.tdvorak.nothingmodes.engine.model.AodMode
 import com.tdvorak.nothingmodes.engine.model.AodSchedule
+import com.tdvorak.nothingmodes.engine.model.AppTarget
 import com.tdvorak.nothingmodes.engine.model.ClockSection
 import com.tdvorak.nothingmodes.engine.model.HttpMethod
 import com.tdvorak.nothingmodes.engine.model.MediaCommand
@@ -375,12 +377,7 @@ class RealActionExecutor(
                 }
             is Action.RejectCall -> executeShell(listOf("input", "keyevent", "6"))
             is Action.SpeakerPhone -> speakerPhone(action.on)
-            is Action.ForceStopApp ->
-                if (action.packageName.isBlank()) {
-                    ActionResult.Failure("no app selected")
-                } else {
-                    executeShell(listOf("am", "force-stop", action.packageName))
-                }
+            is Action.ForceStopApp -> forceStop(action.packageName)
             is Action.ExpandStatusBar -> executeShell(listOf("cmd", "statusbar", "expand-notifications"))
             is Action.SendBroadcast -> sendBroadcastIntent(action)
             is Action.Conditional ->
@@ -411,6 +408,36 @@ class RealActionExecutor(
         }
 
     // --- Shizuku shell actions ---
+
+    private suspend fun forceStop(pkg: String): ActionResult {
+        if (!AppTarget.canForceStop(pkg, context.packageName)) return ActionResult.Failure("Invalid or protected app")
+        if (shellFactory?.resolve() == null) return ActionResult.ShizukuRequired
+        val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        val launcher = context.packageManager.resolveActivity(home, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
+        val keyboard = android.provider.Settings.Secure.getString(
+            context.contentResolver,
+            android.provider.Settings.Secure.DEFAULT_INPUT_METHOD,
+        )?.substringBefore('/')
+        val dialer = context.getSystemService(android.telecom.TelecomManager::class.java)?.defaultDialerPackage
+        if (pkg == launcher?.activityInfo?.packageName || pkg == keyboard || pkg == dialer) {
+            return ActionResult.Failure("Protected default app")
+        }
+
+        // The app may be invisible to PackageManager. Check the exact package as
+        // shell, constrain the user, and reject reserved Android and shared core UIDs.
+        val user = android.os.Process.myUid() / 100_000
+        val packages = executeShellRead(listOf("pm", "list", "packages", "-U", "--user", user.toString(), pkg))
+            ?: return ActionResult.Failure("Could not check installed package")
+        if (!ForceStopCheck.allowedUid(packages, pkg, user)) {
+            return ActionResult.Failure("Package missing or protected")
+        }
+        val result = executeShell(listOf("am", "force-stop", "--user", user.toString(), pkg))
+        if (result != ActionResult.Success) return result
+        // am may exit zero when Android refuses to stop a protected app.
+        val state = executeShellRead(listOf("dumpsys", "package", pkg))
+        return if (ForceStopCheck.stopped(state, user)) ActionResult.Success
+        else ActionResult.Failure("Android did not confirm the stopped state")
+    }
 
     private suspend fun executeShell(command: List<String>): ActionResult {
         val sh = shellFactory?.resolve() ?: return ActionResult.ShizukuRequired
@@ -587,6 +614,9 @@ class RealActionExecutor(
         ctx: FireContext,
     ): ActionResult? {
         if (canShowUi()) return null
+        // Periodic UI actions retry on the next tick. Never replay a queue of
+        // launches after unlock, especially if the rule has since been deleted.
+        if (ctx.eventId.startsWith("interval:")) return ActionResult.Skipped
         val store = pendingUnlockStore ?: return null
         store.enqueue(ctx.automationId, source)
         return ActionResult.DeferredUntilUnlock
@@ -1686,7 +1716,7 @@ class RealActionExecutor(
         }
     }
 
-    private fun openSettings(
+    private suspend fun openSettings(
         screen: SettingsScreen,
         pkg: String?,
         source: Action,
@@ -1703,6 +1733,7 @@ class RealActionExecutor(
                     SettingsScreen.LOCATION -> android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS
                     SettingsScreen.BATTERY -> Intent.ACTION_POWER_USAGE_SUMMARY
                     SettingsScreen.DATE -> android.provider.Settings.ACTION_DATE_SETTINGS
+                    SettingsScreen.APP_NOTIFICATIONS -> android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS
                     SettingsScreen.APP_DETAILS -> android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS
                     SettingsScreen.STORAGE -> android.provider.Settings.ACTION_INTERNAL_STORAGE_SETTINGS
                     SettingsScreen.SECURITY -> android.provider.Settings.ACTION_SECURITY_SETTINGS
@@ -1714,17 +1745,38 @@ class RealActionExecutor(
                     SettingsScreen.SETTINGS -> android.provider.Settings.ACTION_SETTINGS
                 }
             val intent = Intent(action).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
-            if (screen == SettingsScreen.APP_DETAILS && pkg != null) {
-                intent.data = Uri.parse("package:$pkg")
+            if (screen.targetsApp) {
+                if (!AppTarget.valid(pkg.orEmpty())) return ActionResult.Failure("Invalid package name")
+                if (screen == SettingsScreen.APP_DETAILS) {
+                    intent.data = Uri.fromParts("package", pkg, null)
+                } else {
+                    intent.putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, pkg)
+                }
+                // Android can silently drop background activity launches. Give
+                // the user a direct, immutable shortcut instead of claiming success.
+                if (!appInForeground()) {
+                    val target = pkg.orEmpty()
+                    val shortcut = android.app.PendingIntent.getActivity(
+                        context,
+                        target.hashCode(),
+                        intent,
+                        android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
+                    )
+                    val title = com.tdvorak.nothingmodes.capabilities.localizedSettingsScreen(context, screen)
+                    return showNotification(Action.ShowNotification(title, target), shortcut)
+                }
             }
             context.startActivity(intent)
-            ActionResult.Success
+            if (screen.targetsApp) ActionResult.NeedsUserAction else ActionResult.Success
         } catch (e: Exception) {
             ActionResult.Failure(e.message ?: "openSettings failed")
         }
     }
 
-    private suspend fun showNotification(action: Action.ShowNotification): ActionResult {
+    private suspend fun showNotification(
+        action: Action.ShowNotification,
+        shortcut: android.app.PendingIntent? = null,
+    ): ActionResult {
         val title = action.title
         val text = action.text
         return try {
@@ -1743,6 +1795,10 @@ class RealActionExecutor(
                     NotificationManager.IMPORTANCE_DEFAULT,
                 )
             nm.createNotificationChannel(channel)
+            if (shortcut != null) {
+                val blocked = nm.getNotificationChannel(NOTIFICATION_CHANNEL_ID)?.importance == NotificationManager.IMPORTANCE_NONE
+                if (blocked || !nm.areNotificationsEnabled()) return ActionResult.PermissionRequired
+            }
             val smallIcon =
                 context.resources
                     .getIdentifier("ic_notification", "drawable", context.packageName)
@@ -1758,10 +1814,16 @@ class RealActionExecutor(
                     .Builder(context, NOTIFICATION_CHANNEL_ID)
                     .setContentTitle(title)
                     .setContentText(text)
+                    .setContentIntent(shortcut)
+                    .setOnlyAlertOnce(shortcut != null)
                     .setSmallIcon(smallIcon)
                     .setLargeIcon(largeIcon)
                     .setAutoCancel(true)
                     .build()
+            if (shortcut != null) {
+                nm.notify(text, NOTIFICATION_ID_BASE + (title.hashCode() and 0xFFF), notification)
+                return ActionResult.NeedsUserAction
+            }
             nm.notify(NOTIFICATION_ID_BASE + (title.hashCode() and 0xFFF), notification)
 
             // Optional Glyph pattern for the notification.
@@ -2428,6 +2490,7 @@ class RealActionExecutor(
         if (result != ActionResult.Success) return
         if (action.isGlyphAction || action is Action.GlyphTurnOff) return
         if (action.affectedSettings.isEmpty()) return
+        if (ctx.eventId.startsWith("interval:")) return
         val store = lockedWriteStore ?: return
         val km = context.getSystemService(KeyguardManager::class.java) ?: return
         if (!km.isDeviceLocked) return
