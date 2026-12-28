@@ -539,7 +539,7 @@ internal fun TriggerTypePickerSheet(
     var pendingType by remember { mutableStateOf<TriggerType?>(null) }
 
     val catalogEntries =
-        remember(types, caps, context) {
+        remember(types, caps, resources) {
             types.mapNotNull { type ->
                 val required = CapabilityRequirements.derive(type.trigger, emptyList())
                 val resolution = resolver.resolve(type.label, required)
@@ -551,7 +551,7 @@ internal fun TriggerTypePickerSheet(
                     icon = type.icon,
                     description =
                         if (type.trigger is Trigger.Interval) {
-                            context.getString(StringsR.string.interval_hint)
+                            resources.getString(StringsR.string.interval_hint)
                         } else if (resolution.canRun) {
                             type.description ?: localizedTriggerTypeDescription(context, type.trigger)
                         } else {
