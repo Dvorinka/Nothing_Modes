@@ -9,6 +9,8 @@
 - Interactive Switch install channel sheet in Settings > About with backup export, app-settings shortcut, Play/GitHub/F-Droid targets and backup import for migrating between differently signed builds.
 - Optional feedback screenshot/image picker: images are decoded locally, recompressed as JPEG under 420 KB and 1280 px with EXIF/GPS stripped, previewed before Send, stored in a new `/api/feedback` image column, shown in admin and attached to notification email.
 - Boot-safe crash recovery: a lightweight Hilt-free launcher router and standalone recovery activity show queued startup crash summaries with Send report, Try app again and Don't send.
+- Repeat interval for routines from 500 ms to 24 h. The foreground monitor skips missed ticks and keeps existing deadlines when another rule changes.
+- Search visible user and system apps or enter a package directly. App details and per-app notifications are available from the action catalog.
 
 ### Changed
 - Material You style refreshed with expressive Material 3 typography, tighter card and control shapes, tonal surfaces, softer secondary-container selections, filled search and input fields, cleaner top bars, and a floating dock with shadow instead of a hard border. Color schemes are cached per palette and brightness to avoid recomputing during recomposition.
@@ -21,6 +23,7 @@
 ### Fixed
 - Startup crashes during Hilt/Application initialization no longer disappear into a crash loop: the early crash handler records the failure and the next launch reaches the recovery prompt even when the normal UI cannot start.
 - Feedback attachments no longer rely on gallery metadata or oversized uploads; only the locally recompressed preview is sent and the server rejects invalid image payloads.
+- Force stop confirms the target, rejects protected packages and checks the stopped state through Shizuku. Shared rules omit package targets for these controls.
 
 ## [0.25.1]
 

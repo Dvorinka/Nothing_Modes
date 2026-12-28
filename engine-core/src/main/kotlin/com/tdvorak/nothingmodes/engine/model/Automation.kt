@@ -24,12 +24,16 @@ const val AUTOMATION_SCHEMA_VERSION_V2 = 2
 /** Tags, endTrigger, SetVariable, and WithPolicy were introduced in schema v3. */
 const val AUTOMATION_SCHEMA_VERSION_V3 = 3
 
+/** Repeating intervals and package notification settings. */
+const val AUTOMATION_SCHEMA_VERSION_V4 = 4
+
 object AutomationSchema {
     val supportedVersions: Set<Int> =
         setOf(
             AUTOMATION_SCHEMA_VERSION_V1,
             AUTOMATION_SCHEMA_VERSION_V2,
             AUTOMATION_SCHEMA_VERSION_V3,
+            AUTOMATION_SCHEMA_VERSION_V4,
         )
 
     fun isSupportedVersion(version: Int): Boolean = version in supportedVersions
@@ -41,9 +45,12 @@ fun requiredSchemaVersion(
     endActions: List<Action> = emptyList(),
     tags: List<String> = emptyList(),
     endTrigger: Trigger? = null,
+    trigger: Trigger? = null,
 ): Int {
     val allActions = actions + endActions
     return when {
+        trigger is Trigger.Interval || endTrigger is Trigger.Interval || allActions.any { it.usesV4Action } ->
+            AUTOMATION_SCHEMA_VERSION_V4
         tags.isNotEmpty() || endTrigger != null || allActions.any { it.usesV3Action } ->
             AUTOMATION_SCHEMA_VERSION_V3
         allActions.any { it.hasConditionGates } -> AUTOMATION_SCHEMA_VERSION_V2
@@ -51,9 +58,19 @@ fun requiredSchemaVersion(
     }
 }
 
+private val Action.usesV4Action: Boolean
+    get() =
+        when (this) {
+            is Action.OpenSettingsScreen -> screen == SettingsScreen.APP_NOTIFICATIONS
+            is Action.Conditional -> action.usesV4Action
+            is Action.WithPolicy -> action.usesV4Action
+            is Action.Group -> actions.any { it.usesV4Action }
+            else -> false
+        }
+
 /** Lowest schema able to represent this automation losslessly. */
 val Automation.minimumSchemaVersion: Int
-    get() = requiredSchemaVersion(actions, endActions, tags, endTrigger)
+    get() = requiredSchemaVersion(actions, endActions, tags, endTrigger, trigger)
 
 @Serializable
 data class Automation(

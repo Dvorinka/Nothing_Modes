@@ -1367,7 +1367,10 @@ fun CustomAutomationBuilderScreen(
         if (showTriggerPicker) {
             TriggerTypePickerSheet(
                 selected = state.trigger,
-                onSelect = viewModel::updateTrigger,
+                onSelect = { trigger ->
+                    viewModel.updateTrigger(trigger)
+                    if (trigger is Trigger.Interval) onConfigureTrigger?.invoke(Json.encodeToString<Trigger>(trigger))
+                },
                 onDismiss = { showTriggerPicker = false },
                 caps = caps,
             )

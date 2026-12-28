@@ -1,52 +1,65 @@
 package com.tdvorak.nothingmodes.ui.screens
 
-import com.tdvorak.nothingmodes.strings.R as StringsR
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
-import android.content.pm.ResolveInfo
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
+import android.net.Uri
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
-import com.tdvorak.nothingmodes.ui.theme.NothingColors
+import com.tdvorak.nothingmodes.capabilities.CapabilitiesCache
+import com.tdvorak.nothingmodes.capabilities.ShizukuCapabilityStatus
+import com.tdvorak.nothingmodes.engine.model.Action
+import com.tdvorak.nothingmodes.engine.model.AppTarget
+import com.tdvorak.nothingmodes.engine.model.SettingsScreen
+import com.tdvorak.nothingmodes.engine.model.targetsApp
 import com.tdvorak.nothingmodes.ui.theme.NothingFonts
 import com.tdvorak.nothingmodes.ui.theme.NothingInput
 import com.tdvorak.nothingmodes.ui.theme.NothingPillButton
 import com.tdvorak.nothingmodes.ui.theme.NothingShapes
 import com.tdvorak.nothingmodes.ui.theme.NothingSpacing
+import com.tdvorak.nothingmodes.ui.theme.NothingTypedSelector
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import com.tdvorak.nothingmodes.strings.R as StringsR
 
 private data class InstalledApp(
     val label: String,
     val pkg: String,
-    val resolveInfo: ResolveInfo,
+    val system: Boolean,
 )
 
 /**
@@ -102,375 +115,245 @@ fun rememberAppIconResolver(): (String) -> androidx.compose.ui.graphics.ImageBit
     }
 }
 
+internal fun validAppTarget(action: Action, context: Context): Boolean =
+    when (action) {
+        is Action.ForceStopApp -> AppTarget.canForceStop(action.packageName, context.packageName)
+        is Action.OpenSettingsScreen -> !action.screen.targetsApp || AppTarget.valid(action.pkg.orEmpty())
+        else -> true
+    }
+
 @Composable
-fun AppPicker(
-    currentPackage: String,
-    onPkgChange: (String) -> Unit,
-    browserOnly: Boolean = false,
-) {
+internal fun AppSettingsPicker(action: Action.OpenSettingsScreen, update: (Action) -> Unit) {
     val context = LocalContext.current
-    var searchQuery by remember { mutableStateOf("") }
-    var showList by remember { mutableStateOf(false) }
-
-    val installedApps =
-        remember(browserOnly) {
-            runCatching {
-                val pm = context.packageManager
-                val intent =
-                    if (browserOnly) {
-                        android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
-                            data = android.net.Uri.parse("https://")
-                        }
-                    } else {
-                        android.content.Intent(android.content.Intent.ACTION_MAIN).apply {
-                            addCategory(android.content.Intent.CATEGORY_LAUNCHER)
-                        }
-                    }
-                pm
-                    .queryIntentActivities(intent, 0)
-                    .map { ri ->
-                        InstalledApp(
-                            label = ri.loadLabel(pm).toString(),
-                            pkg = ri.activityInfo.packageName,
-                            resolveInfo = ri,
-                        )
-                    }.distinctBy { it.pkg }
-                    .sortedBy { it.label.lowercase() }
-            }.getOrDefault(emptyList())
-        }
-
-    val filteredApps =
-        remember(searchQuery, installedApps) {
-            if (searchQuery.isBlank()) {
-                installedApps
-            } else {
-                installedApps.filter {
-                    it.label.contains(searchQuery, ignoreCase = true) ||
-                        it.pkg.contains(searchQuery, ignoreCase = true)
-                }
-            }
-        }
-
-    val selectedApp = installedApps.find { it.pkg == currentPackage }
-    val selectedLabel = selectedApp?.label ?: currentPackage
-    val selectedIcon =
-        remember(selectedApp?.pkg) {
-            selectedApp?.let {
-                runCatching { it.resolveInfo.loadIcon(context.packageManager)?.toBitmap(96, 96)?.asImageBitmap() }.getOrNull()
-            }
-        }
-
-    Column {
-        Text(
-            text = stringResource(StringsR.string.app_pick_selected),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontFamily = NothingFonts.mono(),
+    Column(verticalArrangement = Arrangement.spacedBy(NothingSpacing.sm)) {
+        NothingTypedSelector(
+            label = stringResource(StringsR.string.cfg_settings_screen),
+            selected = action.screen,
+            options = SettingsScreen.entries,
+            optionLabel = { localizedEnumLabel(context, it) },
+            onSelect = { screen -> update(action.copy(screen = screen, pkg = action.pkg.takeIf { screen.targetsApp })) },
         )
-        Spacer(modifier = Modifier.height(NothingSpacing.xs))
-        Surface(
-            color = MaterialTheme.colorScheme.background,
-            shape = NothingShapes.input,
-            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .clickable { showList = !showList },
-        ) {
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(NothingSpacing.md),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
-            ) {
-                if (selectedIcon != null) {
-                    Image(
-                        bitmap = selectedIcon,
-                        contentDescription = null,
-                        modifier = Modifier.size(28.dp),
-                    )
-                }
-                Text(
-                    text = selectedLabel.ifBlank { stringResource(StringsR.string.app_pick_tap_select) },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontFamily = NothingFonts.mono(),
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    text = if (showList) stringResource(StringsR.string.cal_pick_close_bracket) else stringResource(StringsR.string.cal_pick_open_bracket),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontFamily = NothingFonts.mono(),
-                )
-            }
-        }
-
-        if (showList) {
-            Spacer(modifier = Modifier.height(NothingSpacing.sm))
-            NothingInput(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                label = stringResource(StringsR.string.action_search),
-                placeholder = stringResource(StringsR.string.app_pick_search_ph),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(modifier = Modifier.height(NothingSpacing.sm))
-            LazyColumn(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 300.dp),
-                verticalArrangement = Arrangement.spacedBy(NothingSpacing.xs),
-            ) {
-                items(filteredApps, key = { it.pkg }) { app ->
-                    val icon =
-                        remember(app.pkg) {
-                            runCatching {
-                                app.resolveInfo
-                                    .loadIcon(context.packageManager)
-                                    ?.toBitmap(96, 96)
-                                    ?.asImageBitmap()
-                            }.getOrNull()
-                        }
-                    Surface(
-                        color = MaterialTheme.colorScheme.surface,
-                        shape = NothingShapes.input,
-                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    onPkgChange(app.pkg)
-                                    showList = false
-                                    searchQuery = ""
-                                },
-                    ) {
-                        Row(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .padding(NothingSpacing.sm),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
-                        ) {
-                            if (app.pkg == currentPackage) {
-                                Box(
-                                    modifier =
-                                        Modifier
-                                            .width(2.dp)
-                                            .height(20.dp)
-                                            .background(NothingColors.accent),
-                                )
-                            }
-                            if (icon != null) {
-                                Image(
-                                    bitmap = icon,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(32.dp),
-                                )
-                            } else {
-                                Box(
-                                    modifier =
-                                        Modifier
-                                            .size(32.dp)
-                                            .background(MaterialTheme.colorScheme.surfaceVariant),
-                                )
-                            }
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = app.label,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    fontFamily = NothingFonts.mono(),
-                                )
-                                Text(
-                                    text = app.pkg,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    fontFamily = NothingFonts.mono(),
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+        if (action.screen.targetsApp) {
+            HelpText(stringResource(StringsR.string.app_settings_background))
+            AppPicker(action.pkg.orEmpty(), { update(action.copy(pkg = it)) }, initiallyExpanded = true)
+        } else {
+            HelpText(stringResource(StringsR.string.cfg_settings_screen_desc))
         }
     }
 }
 
 @Composable
-fun MultiAppPicker(
-    currentPackages: List<String>,
-    onChange: (List<String>) -> Unit,
+fun AppPicker(
+    currentPackage: String,
+    onPkgChange: (String) -> Unit,
+    browserOnly: Boolean = false,
+    forceStop: Boolean = false,
+    initiallyExpanded: Boolean = false,
+) {
+    var expanded by rememberSaveable { mutableStateOf((forceStop || initiallyExpanded) && currentPackage.isBlank()) }
+    var pending by rememberSaveable { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    Column(verticalArrangement = Arrangement.spacedBy(NothingSpacing.sm)) {
+        if (forceStop) ForceStopStatus()
+        if (currentPackage.isNotBlank()) {
+            val label = rememberAppLabelResolver()(currentPackage)
+            AppRow(currentPackage, label, null) { expanded = !expanded }
+            if (forceStop && !AppTarget.canForceStop(currentPackage, context.packageName)) {
+                HelpText(stringResource(StringsR.string.app_protected))
+            } else if (label == currentPackage) {
+                HelpText(stringResource(StringsR.string.app_unknown))
+            }
+            TextButton(onClick = {
+                onPkgChange("")
+                expanded = true
+            }) { Text(stringResource(StringsR.string.action_clear)) }
+        } else if (!expanded) {
+            NothingPillButton(stringResource(StringsR.string.app_pick_tap_select), { expanded = true })
+        }
+        if (expanded) {
+            AppChoices(null, browserOnly, forceStop) { pkg ->
+                if (forceStop) pending = pkg else {
+                    onPkgChange(pkg)
+                    expanded = false
+                }
+            }
+        }
+    }
+    pending?.let { pkg ->
+        AlertDialog(
+            onDismissRequest = { pending = null },
+            title = { Text(stringResource(StringsR.string.act_title_force_stop)) },
+            text = { Text(stringResource(StringsR.string.app_stop_confirm, pkg)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    pending = null
+                    expanded = false
+                    onPkgChange(pkg)
+                }) { Text(stringResource(StringsR.string.action_ok)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pending = null }) { Text(stringResource(StringsR.string.action_cancel)) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun ForceStopStatus() {
+    val context = LocalContext.current
+    val status by produceState(CapabilitiesCache.peek()?.shizukuStatus, context) {
+        value = CapabilitiesCache.refresh(context).shizukuStatus
+    }
+    val hint = when (status) {
+        ShizukuCapabilityStatus.AUTHORIZED -> StringsR.string.settings_shizuku_active
+        ShizukuCapabilityStatus.NOT_INSTALLED -> StringsR.string.settings_shizuku_step_install
+        ShizukuCapabilityStatus.INSTALLED_NOT_RUNNING -> StringsR.string.settings_shizuku_installed_not_running
+        ShizukuCapabilityStatus.RUNNING_NOT_AUTHORIZED -> StringsR.string.settings_shizuku_running_not_auth
+        ShizukuCapabilityStatus.UNSUPPORTED -> StringsR.string.settings_shizuku_too_old
+        else -> StringsR.string.detail_loading
+    }
+    HelpText(stringResource(hint))
+    if (status != ShizukuCapabilityStatus.AUTHORIZED) HelpText(stringResource(StringsR.string.app_stop_bridge))
+}
+
+@Composable
+fun MultiAppPicker(currentPackages: List<String>, onChange: (List<String>) -> Unit) {
+    val selected = currentPackages.toSet()
+    Column(verticalArrangement = Arrangement.spacedBy(NothingSpacing.sm)) {
+        if (selected.isNotEmpty()) {
+            Text(pluralStringResource(StringsR.plurals.app_pick_n_apps, selected.size, selected.size))
+            Text(selected.joinToString(), style = MaterialTheme.typography.labelSmall)
+            TextButton(onClick = { onChange(emptyList()) }) { Text(stringResource(StringsR.string.action_clear)) }
+        }
+        AppChoices(selected) { pkg ->
+            onChange(if (pkg in selected) currentPackages - pkg else currentPackages + pkg)
+        }
+    }
+}
+
+@Suppress("DEPRECATION")
+private fun PackageManager.visibleApps(browserOnly: Boolean): List<InstalledApp> {
+    val apps = if (browserOnly) {
+        queryIntentActivities(Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com")), 0)
+            .map { it.activityInfo.applicationInfo }
+    } else {
+        getInstalledApplications(PackageManager.MATCH_DISABLED_COMPONENTS)
+    }
+    return apps.distinctBy { it.packageName }.map { info ->
+        InstalledApp(
+            runCatching { info.loadLabel(this).toString() }.getOrDefault(info.packageName),
+            info.packageName,
+            info.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0,
+        )
+    }.sortedBy { it.label.lowercase() }
+}
+
+@Composable
+private fun AppChoices(
+    selected: Set<String>?,
+    browserOnly: Boolean = false,
+    forceStop: Boolean = false,
+    choose: (String) -> Unit,
 ) {
     val context = LocalContext.current
-    var searchQuery by remember { mutableStateOf("") }
-    val selected = remember(currentPackages) { currentPackages.toSortedSet() }
-
-    val installedApps =
-        remember {
-            runCatching {
-                val pm = context.packageManager
-                val mainIntent =
-                    android.content.Intent(android.content.Intent.ACTION_MAIN).apply {
-                        addCategory(android.content.Intent.CATEGORY_LAUNCHER)
-                    }
-                pm
-                    .queryIntentActivities(mainIntent, 0)
-                    .map { ri ->
-                        InstalledApp(
-                            label = ri.loadLabel(pm).toString(),
-                            pkg = ri.activityInfo.packageName,
-                            resolveInfo = ri,
-                        )
-                    }.distinctBy { it.pkg }
-                    .sortedBy { it.label.lowercase() }
-            }.getOrDefault(emptyList())
+    var manual by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var filter by rememberSaveable { mutableStateOf(0) }
+    val apps by produceState<List<InstalledApp>?>(null, browserOnly, context) {
+        value = withContext(Dispatchers.IO) {
+            runCatching { context.packageManager.visibleApps(browserOnly) }.getOrDefault(emptyList())
         }
-
-    val filteredApps =
-        remember(searchQuery, installedApps) {
-            if (searchQuery.isBlank()) {
-                installedApps
-            } else {
-                installedApps.filter {
-                    it.label.contains(searchQuery, ignoreCase = true) ||
-                        it.pkg.contains(searchQuery, ignoreCase = true)
-                }
-            }
-        }
-
-    Column {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(StringsR.string.app_pick_selected_apps),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontFamily = NothingFonts.mono(),
-            )
-            if (selected.isNotEmpty()) {
-                NothingPillButton(
-                    text = stringResource(StringsR.string.action_clear),
-                    onClick = { onChange(emptyList()) },
+    }
+    val pkg = query.trim()
+    val filters = listOf(StringsR.string.action_all, StringsR.string.cat_apps, StringsR.string.app_system)
+    if (!browserOnly) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(NothingSpacing.xs)) {
+            filters.forEachIndexed { index, label ->
+                FilterChip(
+                    selected = !manual && filter == index,
+                    onClick = {
+                        manual = false
+                        filter = index
+                    },
+                    label = { Text(stringResource(label)) },
                 )
             }
-        }
-        Spacer(modifier = Modifier.height(NothingSpacing.xs))
-        Surface(
-            color = MaterialTheme.colorScheme.background,
-            shape = NothingShapes.input,
-            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(NothingSpacing.md),
-        ) {
-            Text(
-                text =
-                    if (selected.isEmpty()) {
-                        stringResource(StringsR.string.app_pick_tap_below)
-                    } else {
-                        pluralStringResource(StringsR.plurals.app_pick_n_apps, selected.size, selected.size)
-                    },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontFamily = NothingFonts.mono(),
-                modifier = Modifier.padding(NothingSpacing.md),
+            FilterChip(
+                selected = manual,
+                onClick = { manual = !manual },
+                label = { Text(stringResource(StringsR.string.app_manual)) },
             )
         }
-        Spacer(modifier = Modifier.height(NothingSpacing.sm))
-        NothingInput(
-            value = searchQuery,
-            onValueChange = { searchQuery = it },
-            label = stringResource(StringsR.string.action_search),
-            placeholder = stringResource(StringsR.string.app_pick_search_ph),
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Spacer(modifier = Modifier.height(NothingSpacing.sm))
-        LazyColumn(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 360.dp),
-            verticalArrangement = Arrangement.spacedBy(NothingSpacing.xs),
-        ) {
-            items(filteredApps, key = { it.pkg }) { app ->
-                val isSelected = app.pkg in selected
-                val icon =
-                    remember(app.pkg) {
-                        runCatching {
-                            app.resolveInfo
-                                .loadIcon(context.packageManager)
-                                ?.toBitmap(96, 96)
-                                ?.asImageBitmap()
-                        }.getOrNull()
-                    }
-                Surface(
-                    color = MaterialTheme.colorScheme.surface,
-                    shape = NothingShapes.input,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                val next =
-                                    if (isSelected) {
-                                        selected - app.pkg
-                                    } else {
-                                        selected + app.pkg
-                                    }
-                                onChange(next.toList())
-                            },
-                ) {
-                    Row(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(NothingSpacing.sm),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
-                    ) {
-                        Checkbox(
-                            checked = isSelected,
-                            onCheckedChange = null,
-                        )
-                        if (icon != null) {
-                            Image(
-                                bitmap = icon,
-                                contentDescription = null,
-                                modifier = Modifier.size(40.dp),
-                            )
-                        } else {
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .size(40.dp)
-                                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                            )
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = app.label,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                fontFamily = NothingFonts.mono(),
-                            )
-                            Text(
-                                text = app.pkg,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontFamily = NothingFonts.mono(),
-                            )
-                        }
-                    }
+    }
+    NothingInput(
+        value = query,
+        onValueChange = { query = it },
+        label = stringResource(if (manual) StringsR.string.cfg_pkg_name else StringsR.string.app_search_package),
+        placeholder = stringResource(if (manual) StringsR.string.trig_ph_pkg else StringsR.string.app_pick_search_ph),
+    )
+    if (manual) {
+        val match = apps?.find { it.pkg == pkg }
+        when {
+            pkg.isEmpty() -> Unit
+            !AppTarget.valid(pkg) -> HelpText(stringResource(StringsR.string.app_invalid))
+            forceStop && !AppTarget.canForceStop(pkg, context.packageName) -> HelpText(stringResource(StringsR.string.app_protected))
+            else -> {
+                if (match == null && apps != null) HelpText(stringResource(StringsR.string.app_unknown))
+                val label = match?.label ?: stringResource(StringsR.string.action_add)
+                AppRow(pkg, label, selected?.contains(pkg)) {
+                    choose(pkg)
+                    if (selected != null) query = ""
                 }
+            }
+        }
+        return
+    }
+    val results = remember(pkg, filter, apps) {
+        apps.orEmpty().filter {
+            (filter == 0 || it.system == (filter == 2)) &&
+                (it.label.contains(pkg, true) || it.pkg.contains(pkg, true))
+        }
+    }
+    if (results.isEmpty()) {
+        HelpText(stringResource(if (apps == null) StringsR.string.detail_loading else StringsR.string.app_empty))
+    }
+    LazyColumn(
+        modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp),
+        verticalArrangement = Arrangement.spacedBy(NothingSpacing.xs),
+    ) {
+        items(results, key = { it.pkg }) { app ->
+            val blocked = forceStop && !AppTarget.canForceStop(app.pkg, context.packageName)
+            AppRow(app.pkg, app.label, selected?.contains(app.pkg), blocked) { choose(app.pkg) }
+        }
+    }
+}
+
+@Composable
+private fun AppRow(pkg: String, label: String, checked: Boolean?, blocked: Boolean = false, onClick: () -> Unit) {
+    val pm = LocalContext.current.packageManager
+    val icon by produceState<ImageBitmap?>(null, pkg) {
+        value = null
+        value = withContext(Dispatchers.IO) {
+            runCatching { pm.getApplicationIcon(pkg).toBitmap(96, 96).asImageBitmap() }.getOrNull()
+        }
+    }
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        shape = NothingShapes.input,
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth().clickable(enabled = !blocked, onClick = onClick),
+    ) {
+        Row(
+            modifier = Modifier.padding(NothingSpacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
+        ) {
+            if (checked != null) Checkbox(checked, onCheckedChange = null)
+            icon?.let { Image(it, contentDescription = null, modifier = Modifier.size(36.dp)) }
+            Column(Modifier.weight(1f)) {
+                Text(label, style = MaterialTheme.typography.bodyMedium)
+                if (pkg != label) Text(pkg, style = MaterialTheme.typography.labelSmall, fontFamily = NothingFonts.mono())
+                if (blocked) Text(stringResource(StringsR.string.app_protected), style = MaterialTheme.typography.labelSmall)
             }
         }
     }

@@ -3426,4 +3426,21 @@
     <string name="channel_play">Google Play</string>
     <string name="channel_github">GitHub</string>
     <string name="channel_fdroid">F-Droid</string>
+    <string name="interval_title">Intervalle de répétition</string>
+    <string name="interval_hint">Intervalle en ms (500 à 86 400 000)</string>
+    <string name="interval_every">Toutes les %1$s</string>
+    <string name="interval_invalid">Saisissez un entier dans la plage. L’intervalle reste à %1$s.</string>
+    <string name="interval_monitor">Nécessite la surveillance active. La veille et les actions lentes peuvent retarder les exécutions. Les cycles manqués sont ignorés. Le redémarrage relance le délai.</string>
+    <string name="interval_battery">Les exécutions fréquentes consomment plus de batterie et remplissent le journal. Testez d’abord un intervalle plus long.</string>
+    <string name="app_notifications">Notifications de l’application</string>
+    <string name="app_system">Applis système</string>
+    <string name="app_search_package">Rechercher une appli ou un paquet</string>
+    <string name="app_manual">Saisir le nom du paquet</string>
+    <string name="app_invalid">Nom de paquet incorrect. Exemple : com.example.app</string>
+    <string name="app_unknown">Absent ou masqué par Android. Vous pouvez quand même utiliser ce paquet.</string>
+    <string name="app_empty">Aucune application correspondante visible.</string>
+    <string name="app_protected">Application protégée. Choisissez un autre paquet.</string>
+    <string name="app_stop_confirm">Forcer l’arrêt de %1$s à l’exécution ? Vous risquez de perdre les modifications et de manquer des alertes jusqu’à la réouverture.</string>
+    <string name="app_stop_bridge">Nécessite Shizuku. Une connexion ADB par USB ou sans fil ne suffit pas.</string>
+    <string name="app_settings_background">En arrière-plan, touchez la notification pour ouvrir les paramètres. Autorisez d’abord les notifications.</string>
 </resources>

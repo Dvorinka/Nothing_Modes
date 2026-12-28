@@ -78,6 +78,7 @@ class Engine(
         val candidates =
             when (event) {
                 is TriggerEvent.Registered -> listOfNotNull(store.get(event.automationId))
+                is TriggerEvent.IntervalElapsed -> event.due.keys.mapNotNull { store.get(it) }
                 is TriggerEvent.TimeFired -> listOfNotNull(store.get(event.automationId))
                 is TriggerEvent.ModeWindowStart -> listOfNotNull(store.get(event.automationId))
                 is TriggerEvent.ModeWindowEnd -> listOfNotNull(store.get(event.automationId))
@@ -145,12 +146,12 @@ class Engine(
                     continue
                 }
 
-                if (!forcedRun && !matcher.matches(automation.trigger, event)) {
+                if (!forcedRun && !matcher.matches(automation.trigger, event, automation.id)) {
                     // Explicit "Until" trigger ends an active lifecycle mode.
                     val matchedEndTrigger =
                         modeLike &&
                             automation.endTrigger != null &&
-                            matcher.matches(automation.endTrigger, event) &&
+                            matcher.matches(automation.endTrigger, event, automation.id) &&
                             isLifecycleActive(automation)
                     // Inverse edge of a state-lifecycle trigger: the state the
                     // mode is bound to ended — restore and deactivate without
@@ -167,7 +168,7 @@ class Engine(
                     modeLike &&
                     event !is TriggerEvent.ModeWindowEnd &&
                     automation.endTrigger != null &&
-                    matcher.matches(automation.endTrigger, event) &&
+                    matcher.matches(automation.endTrigger, event, automation.id) &&
                     isLifecycleActive(automation)
                 ) {
                     outcomes += gatedEndOrDefer(automation, envelope.id, executionId, batchNow)

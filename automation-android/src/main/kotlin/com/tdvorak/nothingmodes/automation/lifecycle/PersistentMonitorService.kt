@@ -1,5 +1,13 @@
 package com.tdvorak.nothingmodes.automation.lifecycle
 
+import com.tdvorak.nothingmodes.engine.model.AutomationId
+import com.tdvorak.nothingmodes.engine.runtime.ActionResult
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.channels.Channel
+import com.tdvorak.nothingmodes.engine.runtime.TriggerEvent
+import com.tdvorak.nothingmodes.engine.runtime.TriggerEnvelope
+import com.tdvorak.nothingmodes.engine.runtime.IntervalSchedule
+import com.tdvorak.nothingmodes.engine.runtime.Engine
 import com.tdvorak.nothingmodes.strings.R as StringsR
 import android.annotation.SuppressLint
 import android.app.Service
@@ -8,6 +16,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.hardware.camera2.CameraManager
+import android.os.SystemClock
 import android.os.BatteryManager
 import android.os.Build
 import android.os.IBinder
@@ -27,10 +36,13 @@ import com.tdvorak.nothingmodes.shizuku.ShizukuGateway
 import com.tdvorak.nothingmodes.shizuku.ShizukuGatewayStatus
 import com.tdvorak.nothingmodes.shizuku.ShizukuStatusNotifier
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.util.Locale
 import javax.inject.Inject
@@ -48,6 +60,10 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class PersistentMonitorService : Service() {
     @Inject lateinit var shizukuGateway: ShizukuGateway
+
+    @Inject lateinit var engine: Engine
+
+    private val intervalRefresh = Channel<Unit>(Channel.CONFLATED)
 
     @Inject lateinit var store: com.tdvorak.nothingmodes.engine.runtime.AutomationStore
 
@@ -82,7 +98,7 @@ class PersistentMonitorService : Service() {
 
     // Watches the shared gateway for Shizuku loss — kept service-scoped so
     // the observation outlives the UI.
-    private val shizukuWatchScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val monitorScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     override fun onCreate() {
         // Same deadline as AutomationService: super.onCreate() injects on
@@ -107,8 +123,65 @@ class PersistentMonitorService : Service() {
             return START_NOT_STICKY
         }
         ensureMonitorsStarted()
+        intervalRefresh.trySend(Unit)
         if (intent?.action == ACTION_REFRESH_INTENT_TRIGGERS) refreshIntentTriggers()
         return START_STICKY
+    }
+
+    // A single consumer keeps slow actions from queuing work. Refresh on startup
+    // (including sticky restart) and on the store's save/delete service intent.
+    private fun watchIntervals() {
+        monitorScope.launch(Dispatchers.IO) {
+            val schedule = IntervalSchedule()
+            val reported = mutableMapOf<AutomationId, Pair<Long, List<ActionResult>>>()
+            while (isActive) {
+                try {
+                    val wait = schedule.nextDelay(SystemClock.elapsedRealtime())
+                    val refresh =
+                        if (wait == null) intervalRefresh.receive()
+                        else withTimeoutOrNull(wait) { intervalRefresh.receive() }
+                    if (refresh != null) {
+                        val armed = store.armed()
+                        schedule.refresh(armed, SystemClock.elapsedRealtime())
+                        reported.keys.retainAll(armed.map { it.id }.toSet())
+                        continue
+                    }
+                    val (event, outcomes) = AutomationService.engineMutex.withLock {
+                        val now = SystemClock.elapsedRealtime()
+                        val tick = TriggerEvent.IntervalElapsed("interval:$now", schedule.due(now))
+                        try {
+                            val envelope = TriggerEnvelope(tick.eventId, tick, System.currentTimeMillis())
+                            tick to engine.onTrigger(envelope)
+                        } finally {
+                            schedule.completed(tick.due, SystemClock.elapsedRealtime())
+                        }
+                    }
+                    // Controls are enabled by default. Avoid rebuilding and posting
+                    // the same notification twice a second for an unchanged routine.
+                    val now = SystemClock.elapsedRealtime()
+                    val changed = outcomes.filter { outcome ->
+                        val id = outcome.automation.id
+                        val last = reported[id]
+                        if (outcome.isDeactivation) {
+                            reported.remove(id)
+                            true
+                        } else if (last == null || last.second != outcome.results || now - last.first >= 60_000) {
+                            reported[id] = now to outcome.results
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                    AutomationService.reportOutcomes(this@PersistentMonitorService, event, changed)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "Interval dispatch failed", e)
+                    kotlinx.coroutines.delay(5_000)
+                    intervalRefresh.trySend(Unit)
+                }
+            }
+        }
     }
 
     private fun ensureMonitorsStarted() {
@@ -122,6 +195,7 @@ class PersistentMonitorService : Service() {
         deviceStateMonitor?.let { monitor ->
             sensorStateMonitor = SensorStateMonitor(this, monitor)
         }
+        watchIntervals()
         watchShizukuStatus()
         watchActiveModes()
         refreshIntentTriggers()
@@ -135,7 +209,7 @@ class PersistentMonitorService : Service() {
      * throttled heads-up telling the user to restart Shizuku.
      */
     private fun watchShizukuStatus() {
-        shizukuWatchScope.launch {
+        monitorScope.launch {
             shizukuGateway.observeStatus().collect { status ->
                 if (status == ShizukuGatewayStatus.AUTHORIZED) {
                     ShizukuStatusNotifier.markAuthorized(this@PersistentMonitorService)
@@ -166,7 +240,7 @@ class PersistentMonitorService : Service() {
         deviceStateMonitor = null
         sensorStateMonitor?.stop()
         sensorStateMonitor = null
-        shizukuWatchScope.cancel()
+        monitorScope.cancel()
         Log.i(TAG, "Persistent monitor stopped")
         super.onDestroy()
     }
@@ -436,7 +510,7 @@ class PersistentMonitorService : Service() {
      * leaves the receiver unregistered.
      */
     private fun refreshIntentTriggers() {
-        shizukuWatchScope.launch {
+        monitorScope.launch {
             val armed = runCatching { store.armed() }.getOrDefault(emptyList())
             val triggers = armed.flatMap { listOfNotNull(it.trigger, it.endTrigger) }
             usageStatsMonitor?.setAutomationDispatchEnabled(
@@ -698,7 +772,7 @@ class PersistentMonitorService : Service() {
 
     /** Follows active-mode names into the ongoing notification. */
     private fun watchActiveModes() {
-        shizukuWatchScope.launch {
+        monitorScope.launch {
             com.tdvorak.nothingmodes.engine.runtime.ActiveModeState.activeNames.collect { names ->
                 if (names != lastPublishedModeNames) {
                     lastPublishedModeNames = names

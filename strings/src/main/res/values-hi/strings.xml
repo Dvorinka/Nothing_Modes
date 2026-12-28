@@ -3426,4 +3426,21 @@
     <string name="channel_play">Google Play</string>
     <string name="channel_github">GitHub</string>
     <string name="channel_fdroid">F-Droid</string>
+    <string name="interval_title">दोहराने का अंतराल</string>
+    <string name="interval_hint">अंतराल मिलीसेकंड में (500 से 86,400,000)</string>
+    <string name="interval_every">हर %1$s</string>
+    <string name="interval_invalid">सीमा में पूर्णांक डालें। मौजूदा अंतराल %1$s रहेगा।</string>
+    <string name="interval_monitor">निगरानी चालू होने पर चलता है। स्लीप या धीमी कार्रवाइयों से देरी हो सकती है। छूटे चक्र छोड़ दिए जाते हैं। रीस्टार्ट पर नया अंतराल शुरू होता है।</string>
+    <string name="interval_battery">बार-बार चलने से बैटरी और लॉग की जगह ज़्यादा लगती है। पहले लंबा अंतराल आज़माएँ।</string>
+    <string name="app_notifications">ऐप की सूचना सेटिंग</string>
+    <string name="app_system">सिस्टम ऐप</string>
+    <string name="app_search_package">ऐप या पैकेज का नाम खोजें</string>
+    <string name="app_manual">पैकेज का नाम डालें</string>
+    <string name="app_invalid">पैकेज का नाम अमान्य है। उदाहरण: com.example.app</string>
+    <string name="app_unknown">इंस्टॉल नहीं है या Android ने छिपाया है। आप फिर भी यह पैकेज चुन सकते हैं।</string>
+    <string name="app_empty">कोई मेल खाता ऐप दिखाई नहीं दे रहा है।</string>
+    <string name="app_protected">सुरक्षित ऐप। दूसरा पैकेज चुनें।</string>
+    <string name="app_stop_confirm">चलने पर %1$s को ज़बरदस्ती रोकें? बिना सहेजा काम खो सकता है और ऐप फिर खोलने तक सूचनाएँ रुक सकती हैं।</string>
+    <string name="app_stop_bridge">Shizuku ज़रूरी है। सिर्फ़ USB या वायरलेस ADB कनेक्शन काफ़ी नहीं है।</string>
+    <string name="app_settings_background">बैकग्राउंड में सेटिंग खोलने के लिए सूचना पर टैप करें। पहले सूचनाओं की अनुमति दें।</string>
 </resources>

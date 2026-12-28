@@ -41,7 +41,7 @@ Engine.onTrigger(envelope)
 
 ### Trigger (sealed interface)
 
-12 trigger types. Each has a matching `TriggerEvent` subtype dispatched by the Android layer.
+The Android layer dispatches `TriggerEvent` values. `PersistentMonitorService` owns one elapsed-time interval schedule. It refreshes on store mutations and restart, batches due rules under the shared engine mutex and skips missed periods.
 
 ### Action (sealed interface)
 
@@ -90,9 +90,10 @@ All model types use `kotlinx.serialization` with `@SerialName` discriminators fo
 ./gradlew :engine-core:test
 ```
 
-37 tests covering:
-- Trigger matching (all 12 trigger types)
-- Condition evaluation (all 12 condition types)
+The suite covers these areas.
+
+- Trigger matching and interval scheduling
+- Condition evaluation
 - Fire policy (cooldown suppression)
 - Conflict detection (overlapping settings)
 - State restoration (snapshot/restore on mode window)

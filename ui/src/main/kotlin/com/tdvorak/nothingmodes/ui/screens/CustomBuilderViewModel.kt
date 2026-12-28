@@ -714,7 +714,7 @@ class CustomBuilderViewModel
                         pausedUntilMillis = existing?.pausedUntilMillis,
                         tags = s.tags,
                         endTrigger = s.endTrigger,
-                        schemaVersion = requiredSchemaVersion(s.actions, s.endActions, s.tags, s.endTrigger),
+                        schemaVersion = requiredSchemaVersion(s.actions, s.endActions, s.tags, s.endTrigger, s.trigger),
                     )
                 runCatching {
                     store.save(automation)
@@ -767,7 +767,7 @@ class CustomBuilderViewModel
                         pictureUri = s.pictureUri,
                         tags = s.tags,
                         endTrigger = s.endTrigger,
-                        schemaVersion = requiredSchemaVersion(s.actions, s.endActions, s.tags, s.endTrigger),
+                        schemaVersion = requiredSchemaVersion(s.actions, s.endActions, s.tags, s.endTrigger, s.trigger),
                     )
                 runCatching {
                     store.save(automation)

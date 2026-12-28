@@ -61,7 +61,6 @@ import com.tdvorak.nothingmodes.engine.model.NightMode
 import com.tdvorak.nothingmodes.engine.model.NothingFeatures
 import com.tdvorak.nothingmodes.engine.model.PrivacySensor
 import com.tdvorak.nothingmodes.engine.model.ScreenOrientation
-import com.tdvorak.nothingmodes.engine.model.SettingsScreen
 import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.model.VolumeStream
 import com.tdvorak.nothingmodes.engine.model.actionDescription
@@ -262,6 +261,7 @@ fun ActionConfigSheet(
             Spacer(Modifier.height(14.dp))
             NothingPillButton(
                 text = stringResource(StringsR.string.action_done),
+                enabled = validAppTarget(current, sheetContext),
                 onClick = { onDone(wrapWithPolicy(current.withConditionGate(currentGate()))) },
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -853,36 +853,7 @@ fun ActionConfigContent(
             }
         }
 
-        is Action.OpenSettingsScreen -> {
-            val ctx = LocalContext.current
-            Column {
-                NothingTypedSelector(
-                    label = stringResource(StringsR.string.cfg_settings_screen),
-                    selected = a.screen,
-                    options = SettingsScreen.entries,
-                    optionLabel = { localizedEnumLabel(ctx, it) },
-                    onSelect = { onActionChange(a.copy(screen = it)) },
-                )
-                Text(
-                    text = stringResource(StringsR.string.cfg_settings_screen_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontFamily = NothingFonts.mono(),
-                    modifier = Modifier.padding(top = NothingSpacing.sm),
-                )
-                if (a.screen == SettingsScreen.APP_DETAILS) {
-                    Spacer(modifier = Modifier.height(NothingSpacing.sm))
-                    NothingInput(
-                        value = a.pkg ?: "",
-                        onValueChange = { onActionChange(a.copy(pkg = it.takeIf { it.isNotBlank() })) },
-                        label = stringResource(StringsR.string.cfg_pkg_name),
-                        placeholder = stringResource(StringsR.string.trig_ph_pkg),
-                        infoText = stringResource(StringsR.string.cfg_pkg_info),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-        }
+        is Action.OpenSettingsScreen -> AppSettingsPicker(a, onActionChange)
 
         is Action.SetFlashlight -> {
             Column {
@@ -1193,6 +1164,7 @@ fun ActionConfigContent(
         is Action.ForceStopApp -> {
             AppPicker(
                 currentPackage = a.packageName,
+                forceStop = true,
                 onPkgChange = { onActionChange(a.copy(packageName = it)) },
             )
         }

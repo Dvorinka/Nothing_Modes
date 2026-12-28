@@ -1,5 +1,6 @@
 package com.tdvorak.nothingmodes.engine.runtime
 
+import com.tdvorak.nothingmodes.engine.model.AutomationId
 import com.tdvorak.nothingmodes.engine.model.ConnMedium
 import com.tdvorak.nothingmodes.engine.model.ConnState
 import com.tdvorak.nothingmodes.engine.model.DayOfWeek
@@ -17,8 +18,13 @@ class TriggerMatcher {
     fun matches(
         trigger: Trigger,
         event: TriggerEvent,
+        automationId: AutomationId? = null,
     ): Boolean =
         when (trigger) {
+            is Trigger.Interval ->
+                event is TriggerEvent.IntervalElapsed &&
+                    if (automationId == null) event.due.values.any { trigger.intervalMs in it }
+                    else trigger.intervalMs in event.due[automationId].orEmpty()
             is Trigger.Time, is Trigger.Solar -> event is TriggerEvent.TimeFired
 
             is Trigger.TimeWindow ->

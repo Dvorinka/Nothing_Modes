@@ -107,6 +107,7 @@ import com.tdvorak.nothingmodes.ui.util.NUMERIC_STATE_ITEMS
 fun iconForTrigger(trigger: Trigger): ImageVector =
     when (trigger) {
         is Trigger.Time, is Trigger.TimeWindow -> Icons.Rounded.Schedule
+        is Trigger.Interval -> Icons.Rounded.Timer
         is Trigger.Solar -> Icons.Rounded.WbTwilight
         is Trigger.Immediate -> Icons.Rounded.Bolt
         is Trigger.Manual -> Icons.Rounded.TouchApp

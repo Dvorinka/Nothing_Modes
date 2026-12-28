@@ -36,6 +36,15 @@ class CapabilityCatalogTest {
         )
 
     @Test
+    fun `interval and settings shortcuts need no shell but force stop does`() {
+        val missing = CapabilityResolver(DeviceCapabilities(shizukuStatus = ShizukuCapabilityStatus.NOT_INSTALLED))
+        assertTrue(missing.resolve("", setOf(CapabilityIds.TRIGGER_INTERVAL, CapabilityIds.ACTION_OPEN_SETTINGS_SCREEN)).canRun)
+        val stop = setOf(CapabilityIds.ACTION_FORCE_STOP_APP, CapabilityIds.SHIZUKU_REQUIRED)
+        assertFalse(missing.resolve("", stop).canRun)
+        assertTrue(CapabilityResolver(everything()).resolve("", stop).canRun)
+    }
+
+    @Test
     fun `Nothing OS settings need both a compatible device and Shizuku`() {
         val samsung = DeviceCapabilities(
             deviceModel = "SM-A336B",

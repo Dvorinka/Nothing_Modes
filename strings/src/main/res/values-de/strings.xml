@@ -3426,4 +3426,21 @@
     <string name="channel_play">Google Play</string>
     <string name="channel_github">GitHub</string>
     <string name="channel_fdroid">F-Droid</string>
+    <string name="interval_title">Wiederholungsintervall</string>
+    <string name="interval_hint">Intervall in ms (500 bis 86.400.000)</string>
+    <string name="interval_every">Alle %1$s</string>
+    <string name="interval_invalid">Ganze Zahl im Bereich eingeben. Das Intervall bleibt bei %1$s.</string>
+    <string name="interval_monitor">Nur bei aktiver Überwachung. Ruhezustand und lange Aktionen können Läufe verzögern. Verpasste Läufe entfallen. Nach Neustart beginnt ein neues Intervall.</string>
+    <string name="interval_battery">Häufige Läufe belasten den Akku und füllen das Protokoll. Zuerst ein längeres Intervall testen.</string>
+    <string name="app_notifications">App-Benachrichtigungen</string>
+    <string name="app_system">System-Apps</string>
+    <string name="app_search_package">App oder Paket suchen</string>
+    <string name="app_manual">Paketnamen eingeben</string>
+    <string name="app_invalid">Ungültiger Paketname. Beispiel: com.example.app</string>
+    <string name="app_unknown">Nicht installiert oder von Android ausgeblendet. Paket kann trotzdem verwendet werden.</string>
+    <string name="app_empty">Keine passenden Apps sichtbar.</string>
+    <string name="app_protected">Geschützte App. Anderes Paket wählen.</string>
+    <string name="app_stop_confirm">%1$s bei Ausführung beenden? Ungespeicherte Daten können verloren gehen und Benachrichtigungen bis zum erneuten Öffnen ausbleiben.</string>
+    <string name="app_stop_bridge">Erfordert Shizuku. Eine USB- oder WLAN-ADB-Verbindung allein reicht nicht aus.</string>
+    <string name="app_settings_background">Im Hintergrund öffnet ein Tipp auf die Benachrichtigung die Einstellungen. Benachrichtigungen vorher erlauben.</string>
 </resources>

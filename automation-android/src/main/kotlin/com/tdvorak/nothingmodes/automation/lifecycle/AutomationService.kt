@@ -35,6 +35,7 @@ import com.tdvorak.nothingmodes.engine.model.NotifyRule
 import com.tdvorak.nothingmodes.engine.model.isLifecycle
 import com.tdvorak.nothingmodes.engine.runtime.ActionResult
 import com.tdvorak.nothingmodes.engine.runtime.Engine
+import com.tdvorak.nothingmodes.engine.runtime.FireOutcome
 import com.tdvorak.nothingmodes.engine.runtime.TriggerEnvelope
 import com.tdvorak.nothingmodes.engine.runtime.TriggerEvent
 import dagger.hilt.android.AndroidEntryPoint
@@ -88,10 +89,6 @@ class AutomationService : Service() {
     private var inFlightCommands = 0
     private val progressHandler = Handler(Looper.getMainLooper())
     private val pendingProgress = mutableSetOf<Runnable>()
-
-    // Serializes all Engine access — concurrent onTrigger calls race on
-    // lifecycle snapshots and can double-restore or lose activations.
-    private val engineMutex = Mutex()
 
     // Last observed battery level — lets the matcher detect threshold
     // crossings when a broadcast is missed (doze, process restart).
@@ -1095,60 +1092,7 @@ class AutomationService : Service() {
                             receivedAtMillis = System.currentTimeMillis(),
                         )
                     val outcomes = engineMutex.withLock { engine.onTrigger(envelope) }
-                    val isEnd = event is TriggerEvent.ModeWindowEnd
-                    val helper = ModeNotificationHelper(this@AutomationService)
-                    outcomes.forEach { outcome ->
-                        when {
-                            // A gated geofence end postponed itself — arm the
-                            // snooze re-check and surface the override.
-                            outcome.endDeferred -> deferGateEnd(outcome.automation)
-                            isEnd || outcome.isDeactivation -> {
-                                clearGateState(outcome.automation.id)
-                                helper.cancelControls(outcome.automation.id)
-                                helper.postOnEnd(outcome.automation, outcome.restoredSettingCount)
-                            }
-                            // Manual runs always confirm — the user tapped
-                            // Run and expects to see what happened.
-                            else -> {
-                                helper.postOnTrigger(
-                                    outcome.automation,
-                                    outcome.results,
-                                    force = event is TriggerEvent.ManualFired,
-                                )
-                                // Quick-controls surface for automations that
-                                // opted in — ongoing while a mode is active,
-                                // a dismissible card after a routine fire.
-                                if (helper.effectiveRules(outcome.automation).contains(com.tdvorak.nothingmodes.engine.model.NotifyRule.Controls)) {
-                                    val ran =
-                                        outcome.results.any {
-                                            it is ActionResult.Success ||
-                                                it is ActionResult.NeedsUserAction ||
-                                                it is ActionResult.DeferredUntilUnlock ||
-                                                (outcome.automation.isLifecycle && it is ActionResult.Skipped)
-                                        }
-                                    if (ran) {
-                                        helper.postControls(
-                                            outcome.automation,
-                                            ongoing = outcome.automation.isLifecycle,
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    val deferred =
-                        outcomes.sumOf { outcome ->
-                            outcome.results.count { it is ActionResult.DeferredUntilUnlock }
-                        }
-                    if (deferred > 0) {
-                        val name =
-                            outcomes
-                                .firstOrNull { o ->
-                                    o.results.any { it is ActionResult.DeferredUntilUnlock }
-                                }?.automation
-                                ?.name
-                        UnlockNotifier.notifyPending(this@AutomationService, name, deferred)
-                    }
+                    reportOutcomes(this@AutomationService, event, outcomes)
                 } finally {
                     cancelProgressNotification(progress)
                 }
@@ -1237,6 +1181,72 @@ class AutomationService : Service() {
     }
 
     companion object {
+        // Both foreground services share the singleton engine and its lifecycle snapshots.
+        internal val engineMutex = Mutex()
+
+        internal fun reportOutcomes(
+            context: Service,
+            event: TriggerEvent,
+            outcomes: List<FireOutcome>,
+        ) {
+            if (outcomes.isEmpty()) return
+            val service = context as? AutomationService
+            val isEnd = event is TriggerEvent.ModeWindowEnd
+            val helper = ModeNotificationHelper(context)
+            outcomes.forEach { outcome ->
+                when {
+                    // A gated geofence end postponed itself — arm the
+                    // snooze re-check and surface the override.
+                    outcome.endDeferred -> service?.deferGateEnd(outcome.automation)
+                    isEnd || outcome.isDeactivation -> {
+                        service?.clearGateState(outcome.automation.id)
+                        helper.cancelControls(outcome.automation.id)
+                        helper.postOnEnd(outcome.automation, outcome.restoredSettingCount)
+                    }
+                    // Manual runs always confirm — the user tapped
+                    // Run and expects to see what happened.
+                    else -> {
+                        helper.postOnTrigger(
+                            outcome.automation,
+                            outcome.results,
+                            force = event is TriggerEvent.ManualFired,
+                        )
+                        // Quick-controls surface for automations that
+                        // opted in — ongoing while a mode is active,
+                        // a dismissible card after a routine fire.
+                        if (helper.effectiveRules(outcome.automation).contains(com.tdvorak.nothingmodes.engine.model.NotifyRule.Controls)) {
+                            val ran =
+                                outcome.results.any {
+                                    it is ActionResult.Success ||
+                                        it is ActionResult.NeedsUserAction ||
+                                        it is ActionResult.DeferredUntilUnlock ||
+                                        (outcome.automation.isLifecycle && it is ActionResult.Skipped)
+                                }
+                            if (ran) {
+                                helper.postControls(
+                                    outcome.automation,
+                                    ongoing = outcome.automation.isLifecycle,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            val deferred =
+                outcomes.sumOf { outcome ->
+                    outcome.results.count { it is ActionResult.DeferredUntilUnlock }
+                }
+            if (deferred > 0) {
+                val name =
+                    outcomes
+                        .firstOrNull { o ->
+                            o.results.any { it is ActionResult.DeferredUntilUnlock }
+                        }?.automation
+                        ?.name
+                UnlockNotifier.notifyPending(context, name, deferred)
+            }
+        }
+
         const val ACTION_RESCHEDULE = "com.tdvorak.nothingmodes.RESCHEDULE"
         const val ACTION_REGISTERED = "com.tdvorak.nothingmodes.REGISTERED"
         const val ACTION_BOOT = "com.tdvorak.nothingmodes.BOOT"

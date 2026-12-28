@@ -99,6 +99,7 @@ The response is written to the app's cache as `mcp-response.json` and printed to
 |------|-----------------|-------|
 | `manual` | none | Only trigger that can be run over `command=run`. |
 | `time` | `cron` or `at` or `afterMs`, `tz` | Cron string in standard 5-field cron. `precision` can be `flexible` or `exact`. |
+| `interval` | `intervalMs` | Schema 4. Repeat every 500 to 86400000 ms while monitored. |
 | `time_window` | `startLocal`, `endLocal`, `tz` | Active between the two local times. |
 | `notification` | `pkg` | Optional `sender`, `titleMatch`, `textMatch`, `conversationId`, `isGroup`. |
 | `phone_state` | `event` | Optional `number`, `textMatch`. Events: `incoming_call`, `call_ended`, `sms_received`. |
@@ -141,9 +142,10 @@ The response is written to the app's cache as `mcp-response.json` and printed to
 | `take_screenshot` | `force` | Requires `MediaProjection` / Shizuku. |
 | `write_setting` | `namespace` (`system`/`secure`/`global`), `key`, `value` | Privileged; Shizuku. |
 | `clear_notifications` | none | Requires notification listener. |
+| `force_stop_app` | `packageName` | Requires Shizuku. Protected targets are rejected. |
 | `launch_app` | `packages` | Opens first available package. |
 | `open_url` | `url`, `packageName` | Opens URL. Validate URL scheme. |
-| `open_settings_screen` | `screen` | Opens a settings screen. |
+| `open_settings_screen` | `screen`, `pkg` | Use a package with `APP_DETAILS` or `APP_NOTIFICATIONS` (schema 4). |
 | `show_notification` | `title`, `text` | Shows a local notification. |
 
 For every action, `restore: true` means the previous value is restored when a windowed mode ends.

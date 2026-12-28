@@ -40,7 +40,6 @@ import com.tdvorak.nothingmodes.engine.model.MusicVisualizerStyles
 import com.tdvorak.nothingmodes.engine.model.NightMode
 import com.tdvorak.nothingmodes.engine.model.NothingFeatures
 import com.tdvorak.nothingmodes.engine.model.ScreenOrientation
-import com.tdvorak.nothingmodes.engine.model.SettingsScreen
 import com.tdvorak.nothingmodes.engine.model.actionDescription
 import com.tdvorak.nothingmodes.engine.model.displayName
 import com.tdvorak.nothingmodes.ui.components.BondedDevicePickerDialog
@@ -328,15 +327,7 @@ fun ActionConfigScreen(
                         )
                     }
 
-                    is Action.OpenSettingsScreen -> {
-                        NothingTypedSelector(
-                            label = stringResource(StringsR.string.cfg_settings_screen),
-                            selected = a.screen,
-                            options = SettingsScreen.entries,
-                            optionLabel = { localizedEnumLabel(context, it) },
-                            onSelect = { action = a.copy(screen = it) },
-                        )
-                    }
+                    is Action.OpenSettingsScreen -> AppSettingsPicker(a) { action = it }
 
                     is Action.SetFlashlight -> {
                         BooleanRow(
@@ -597,6 +588,7 @@ fun ActionConfigScreen(
                     is Action.ForceStopApp -> {
                         AppPicker(
                             currentPackage = a.packageName,
+                            forceStop = true,
                             onPkgChange = { action = a.copy(packageName = it) },
                         )
                     }
@@ -939,6 +931,7 @@ fun ActionConfigScreen(
                 Spacer(modifier = Modifier.height(NothingSpacing.xxxl))
                 NothingPillButton(
                     text = stringResource(StringsR.string.action_done),
+                    enabled = validAppTarget(action, context),
                     onClick = {
                         val result = Json.encodeToString(action)
                         navController.previousBackStackEntry?.savedStateHandle?.set("action_result", result)

@@ -61,8 +61,7 @@ class SchedulingAutomationStore(
 
     /**
      * Asks the persistent monitor to re-read the armed automations for the
-     * dynamic Intent-received receiver registration. Cheap: the monitor
-     * registers receive only when the action set changed.
+     * dynamic receivers and interval deadlines. Existing deadlines keep their phase.
      */
     private fun refreshIntentTriggers() {
         runCatching {

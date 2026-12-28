@@ -14,7 +14,10 @@ enum class NightMode { OFF, ON, AUTO }
 @Serializable
 enum class VolumeStream { MEDIA, RING, ALARM, NOTIFICATION }
 
-enum class SettingsScreen { WIFI, BLUETOOTH, DISPLAY, SOUND, LOCATION, BATTERY, DATE, APP_DETAILS, STORAGE, SECURITY, ACCESSIBILITY, NOTIFICATION, APPS, NETWORK, ACCOUNTS, SETTINGS }
+val SettingsScreen.targetsApp: Boolean
+    get() = this == SettingsScreen.APP_DETAILS || this == SettingsScreen.APP_NOTIFICATIONS
+
+enum class SettingsScreen { WIFI, BLUETOOTH, DISPLAY, SOUND, LOCATION, BATTERY, DATE, APP_DETAILS, APP_NOTIFICATIONS, STORAGE, SECURITY, ACCESSIBILITY, NOTIFICATION, APPS, NETWORK, ACCOUNTS, SETTINGS }
 
 /** Stable wire discriminators shared by JSON, manifest capability, and journal. */
 object ActionTypeIds {

@@ -3496,4 +3496,21 @@
     <string name="channel_play">Google Play</string>
     <string name="channel_github">GitHub</string>
     <string name="channel_fdroid">F-Droid</string>
+    <string name="interval_title">Interval opakování</string>
+    <string name="interval_hint">Interval v ms (500 až 86 400 000)</string>
+    <string name="interval_every">Každých %1$s</string>
+    <string name="interval_invalid">Zadejte celé číslo v rozsahu. Platí interval %1$s.</string>
+    <string name="interval_monitor">Běží při aktivním sledování. Spánek a pomalé akce mohou běh zpozdit. Zmeškané běhy se přeskočí. Po restartu začne nový interval.</string>
+    <string name="interval_battery">Časté spouštění vybíjí baterii a plní protokol. Nejdřív zkuste delší interval.</string>
+    <string name="app_notifications">Oznámení aplikace</string>
+    <string name="app_system">Systémové aplikace</string>
+    <string name="app_search_package">Hledat název aplikace nebo balíčku</string>
+    <string name="app_manual">Zadat název balíčku</string>
+    <string name="app_invalid">Neplatný název balíčku. Příklad: com.example.app</string>
+    <string name="app_unknown">Není nainstalováno nebo je skryto Androidem. Balíček lze přesto použít.</string>
+    <string name="app_empty">Android nezobrazí žádné odpovídající aplikace.</string>
+    <string name="app_protected">Chráněná aplikace. Vyberte jiný balíček.</string>
+    <string name="app_stop_confirm">Při spuštění vynutit ukončení %1$s? Můžete přijít o neuloženou práci a do opětovného otevření i o oznámení.</string>
+    <string name="app_stop_bridge">Vyžaduje Shizuku. Samotné USB nebo bezdrátové připojení ADB nestačí.</string>
+    <string name="app_settings_background">Na pozadí otevřete nastavení klepnutím na oznámení. Nejprve povolte oznámení.</string>
 </resources>

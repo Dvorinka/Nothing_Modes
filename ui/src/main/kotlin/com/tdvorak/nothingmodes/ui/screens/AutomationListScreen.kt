@@ -1588,7 +1588,7 @@ private fun ModeTile(
 private const val FIRING_SOON_THRESHOLD_MS = 30 * 60 * 1000L
 
 internal fun isScheduledTrigger(trigger: Trigger): Boolean =
-    trigger is Trigger.Time || trigger is Trigger.TimeWindow || trigger is Trigger.Solar || trigger is Trigger.CalendarEvent
+    trigger is Trigger.Interval || trigger is Trigger.Time || trigger is Trigger.TimeWindow || trigger is Trigger.Solar || trigger is Trigger.CalendarEvent
 
 private fun isHardwareTrigger(trigger: Trigger): Boolean =
     trigger is Trigger.BluetoothDevice || trigger is Trigger.ChargerConnected ||

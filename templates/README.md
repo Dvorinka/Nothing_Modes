@@ -5,6 +5,8 @@ The app reads `index.json` in this directory; each entry points to an
 `ExportBundle` JSON file - the same format the app produces when you share
 a mode.
 
+Interval triggers (`{"type":"interval","intervalMs":60000}`) and per-app notification settings require schema 4. Shared exports remove force-stop and app settings targets. Pick a local package before enabling the imported rule.
+
 ## Adding a template
 
 1. Build the mode in the app, then use **Share** on the mode detail

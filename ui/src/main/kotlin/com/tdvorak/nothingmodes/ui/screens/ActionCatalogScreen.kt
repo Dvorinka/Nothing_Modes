@@ -63,6 +63,7 @@ import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.model.VolumeStream
 import com.tdvorak.nothingmodes.engine.model.actionDescription
 import com.tdvorak.nothingmodes.engine.model.canRestore
+import com.tdvorak.nothingmodes.engine.model.targetsApp
 import com.tdvorak.nothingmodes.engine.model.ungatedSelf
 import com.tdvorak.nothingmodes.engine.runtime.FeatureFlags
 import com.tdvorak.nothingmodes.strings.R as StringsR
@@ -96,6 +97,14 @@ private data class ActionItem(
     val desc: String? = null,
     val searchAliases: String = "",
 )
+
+private fun ActionItem.matches(configured: Action): Boolean {
+    val target = configured.ungatedSelf()
+    if (action is Action.OpenSettingsScreen && target is Action.OpenSettingsScreen) {
+        return if (action.screen.targetsApp) action.screen == target.screen else !target.screen.targetsApp
+    }
+    return action != null && action::class == target::class
+}
 
 /** Combined add-action screen. Every action type is available in one place,
  *  organized by category and searchable. Tapping a row opens its config sheet;
@@ -244,6 +253,8 @@ fun ActionCatalogScreen(navController: NavController) {
                 ActionItem(s(StringsR.string.act_label_show_notif), catApps, Icons.Outlined.Campaign, Action.ShowNotification("", ""), searchAliases = "show notification alert message"),
                 ActionItem(s(StringsR.string.act_label_open_url), catApps, Icons.Outlined.Link, Action.OpenUrl(""), searchAliases = "open url link browser website"),
                 ActionItem(s(StringsR.string.act_label_launch_app), catApps, Icons.Outlined.OpenInBrowser, Action.LaunchApp(emptyList()), searchAliases = "launch open app start"),
+                ActionItem(s(StringsR.string.enum_settings_app_details), catApps, Icons.Outlined.Info, Action.OpenSettingsScreen(SettingsScreen.APP_DETAILS), searchAliases = "app info details system package permissions storage battery"),
+                ActionItem(s(StringsR.string.app_notifications), catApps, Icons.Outlined.Notifications, Action.OpenSettingsScreen(SettingsScreen.APP_NOTIFICATIONS), searchAliases = "app notification settings system package channels alerts"),
                 ActionItem(s(StringsR.string.act_label_open_settings), catApps, Icons.Outlined.Settings, Action.OpenSettingsScreen(SettingsScreen.SETTINGS, null), searchAliases = "open settings screen android"),
                 ActionItem(s(StringsR.string.act_label_media_control), catApps, Icons.AutoMirrored.Outlined.VolumeUp, Action.MediaControl(MediaCommand.PLAY_PAUSE), searchAliases = "media control play pause next previous stop music"),
                 ActionItem(s(StringsR.string.act_label_wait), catApps, Icons.Outlined.Snooze, Action.Wait(1000), searchAliases = "wait delay sleep pause seconds"),
@@ -260,7 +271,7 @@ fun ActionCatalogScreen(navController: NavController) {
                 ActionItem(s(StringsR.string.act_label_enable_mode), catAdvanced, Icons.Outlined.ToggleOn, Action.SetModeEnabled("", true), desc = s(StringsR.string.act_desc_cat_enable_mode), searchAliases = "enable disable automation mode routine"),
                 ActionItem(s(StringsR.string.act_label_reject_call), catAdvanced, Icons.Outlined.CallEnd, Action.RejectCall, desc = s(StringsR.string.act_desc_cat_reject_call), searchAliases = "reject end call phone shizuku"),
                 ActionItem(s(StringsR.string.act_label_speakerphone), catSound, Icons.AutoMirrored.Outlined.VolumeUp, Action.SpeakerPhone(true), desc = s(StringsR.string.act_desc_cat_speakerphone), searchAliases = "speakerphone loudspeaker call audio"),
-                ActionItem(s(StringsR.string.act_label_force_stop), catAdvanced, Icons.Outlined.Block, Action.ForceStopApp(""), desc = s(StringsR.string.act_desc_cat_force_stop), searchAliases = "force stop kill close app shizuku"),
+                ActionItem(s(StringsR.string.act_label_force_stop), catAdvanced, Icons.Outlined.Block, Action.ForceStopApp(""), desc = s(StringsR.string.act_desc_cat_force_stop), searchAliases = "force stop kill close app shizuku system package adb"),
                 ActionItem(s(StringsR.string.act_label_expand_status_bar), catAdvanced, Icons.Outlined.UnfoldMore, Action.ExpandStatusBar, desc = s(StringsR.string.act_desc_cat_expand_status_bar), searchAliases = "expand status bar notification shade shizuku"),
                 ActionItem(s(StringsR.string.act_label_send_broadcast), catAdvanced, Icons.Outlined.Send, Action.SendBroadcast(""), desc = s(StringsR.string.act_desc_cat_send_broadcast), searchAliases = "send broadcast intent"),
                 ActionItem(
@@ -342,7 +353,7 @@ fun ActionCatalogScreen(navController: NavController) {
     val iconForAction =
         remember(items) {
             { action: Action ->
-                items.firstOrNull { it.action != null && it.action::class == action::class }?.icon
+                items.firstOrNull { it.matches(action) }?.icon
                     ?: if (action is Action.Group) Icons.Outlined.FlashlightOn else Icons.Outlined.Settings
             }
         }
@@ -402,9 +413,7 @@ fun ActionCatalogScreen(navController: NavController) {
                     .padding(padding),
         ) {
             fun selectedIndex(entry: CatalogEntry): Int = selected.indexOfLast { configured ->
-                items.any { item -> item.label == entry.label && item.action?.let {
-                    it::class == configured.ungatedSelf()::class
-                } == true }
+                items.any { item -> item.label == entry.label && item.matches(configured) }
             }
 
             CatalogPickerContent(
@@ -449,7 +458,7 @@ fun ActionCatalogScreen(navController: NavController) {
                                 if (index > 0) NothingDivider()
                                 NothingListRow(
                                     title =
-                                        items.firstOrNull { it.action != null && it.action::class == action::class }?.label
+                                        items.firstOrNull { it.matches(action) }?.label
                                             ?: (action as? Action.Group)?.name
                                             ?: stringResource(StringsR.string.act_cat_action_fallback),
                                     subtitle = localizedActionDescription(context, action),

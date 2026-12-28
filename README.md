@@ -54,7 +54,7 @@ Use the same Google account for all three steps — the one on your phone. If th
 ## What it does
 
 - **Modes & Routines** - persistent modes (Sleep, Work, Gaming) snapshot and revert settings on exit; routines fire on discrete events. Wallpaper actions can restore the previous wallpaper, apply a chosen restore image, or keep the new one.
-- **WHEN / ONLY IF / THEN builder** - 32 triggers, 39 conditions (AND/OR/NOT + per-action branch gates), and 88 actions with step delays and error policies.
+- **WHEN / ONLY IF / THEN builder** - 33 triggers, 39 conditions (AND/OR/NOT + per-action branch gates), and 88 actions with step delays and error policies.
 - **Visual Flow simulator** - inspect live condition gates, test skipped branches, and preview restore loops before a mode fires.
 - **Quick Deck & Ultra Dim** - universal overlay with a 21-tick dot-matrix dimmer, shade auto-repost recovery, timed pauses, per-app shield exceptions for apps that block overlay touches, brightness-only fallback while shielded, and Quick Settings tiles.
 - **Studio Glyph & Light-Stripe Zones** - 3-frame matrix animator (13x13 & 25x25), Glyph Toy output, and interactive Zone A-E editor.
@@ -154,6 +154,14 @@ The engine resolves each action through: Public Android API → Nothing API → 
 3. Create a mode from the builder, a template, or a shared JSON link.
 4. Automations fire on triggers, check conditions, then execute actions in order.
 
+## Repeat intervals and app targets
+
+Choose **Routine > When > Repeat interval**. Pick a preset or enter 500 to 86,400,000 milliseconds. The first run follows a full interval. Conditions, priority, pause and cooldown still apply. A mode stays active until it ends, so use a routine for repeated actions.
+
+The foreground monitor keeps time while Android lets it run. Sleep, battery restrictions and slow actions can delay a run. Missed ticks are skipped and restarting the monitor starts a fresh interval. Short intervals cost battery. Identical interval log entries are sampled once per minute. Disable or delete the rule to stop future ticks.
+
+Under **Then**, search for **App details**, **App notification settings** or **Force stop app**. Filter by Apps, System apps or All. Android limits the list to visible packages. **Enter package name** accepts a hidden package too. Only apps with a launch activity can be opened. When Nothing Modes is in the background, allow notifications and tap the shortcut to open the settings page.
+
 ## Templates and sharing
 
 Community templates live in [`templates/`](templates/). Open Templates from the create sheet to browse built-in starters, saved templates and the reviewed community library. To contribute one, see [`templates/README.md`](templates/README.md).
@@ -162,7 +170,7 @@ Share any mode from the detail screen as a JSON bundle. Every share path uses th
 
 ## Shizuku
 
-Optional. Without it, every action still resolves — silent where the platform allows, a jump to the right settings panel where it doesn't. Shizuku turns the panel fallback into a silent toggle.
+Optional. Some actions open a settings panel without Shizuku. Force stop requires an authorized Shizuku connection and verifies the stopped state. Reopen the target app to resume it.
 
 Verified on Nothing Phone 3, Nothing OS 5.0 (`C5.0-260924-2115`), Android 16:
 
