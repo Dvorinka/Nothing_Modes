@@ -13,20 +13,20 @@ Built in the **Pure Nothing 3.0** design language: OLED Dark and Warm Paper Ligh
 The app interface is available in **English, Spanish, Hindi, Czech, German, and French** (language picker in Settings); `docs/TRANSLATING.md` explains how to add another language in three steps.
 
 <p align="center">
-  <img src="fastlane/metadata/android/en-US/images/featureGraphic.png" alt="Nothing Modes v0.25 showcase banner" />
+  <img src="fastlane/metadata/android/en-US/images/featureGraphic.png" alt="Nothing Modes showcase banner" />
 </p>
 
 <p align="center">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01_modes_hero.png" width="24%" alt="Modes and Routines with automatic revert" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/02_visual_flow.png" width="24%" alt="Material You dark home with curated Crimson accents" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/03_builder_logic.png" width="24%" alt="Material You light settings with palette selector" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/04_quick_deck_ultradim.png" width="24%" alt="Wallpaper restore options on routine exit" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/02_visual_flow.png" width="24%" alt="Visual Flow dry-run simulator" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/03_builder_logic.png" width="24%" alt="WHEN, ONLY IF, THEN builder and action catalog" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/04_quick_deck_ultradim.png" width="24%" alt="Quick Deck and Ultra Dim controls" />
 </p>
 <p align="center">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/05_glyph_studio.png" width="24%" alt="Builder with WHEN, ONLY IF and THEN steps" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/06_oled_and_paper.png" width="24%" alt="Routines list in Material You light" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/07_activity_audit.png" width="24%" alt="Quick Deck and Ultra Dim controls" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/08_private_open_source.png" width="24%" alt="Execution log and audit telemetry" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/05_glyph_studio.png" width="24%" alt="Glyph Studio matrix editor and light-stripe zones" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/06_oled_and_paper.png" width="24%" alt="OLED Dark and Warm Paper Light with Glance widgets" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/07_activity_audit.png" width="24%" alt="Live diagnostics and execution audit log" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/08_private_open_source.png" width="24%" alt="Offline privacy, variables, and AES-256-GCM backups" />
 </p>
 
 ## Install

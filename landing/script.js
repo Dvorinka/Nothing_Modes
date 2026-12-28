@@ -9,11 +9,11 @@
 
   // ---- Screen switcher metadata ----
   const SCREEN_MAP = {
-    home: { dark: "shots/home.png", light: "shots/home-light.png", alt: "Nothing Modes home screen showing active Sleep mode" },
-    flow: { dark: "shots/flow.png", light: "shots/flow.png", alt: "Visual Flow dry-run circuit simulator" },
-    "quick-deck": { dark: "shots/quick-deck.png", light: "shots/quick-deck.png", alt: "Studio Ultra Dim and Quick Settings controls" },
-    builder: { dark: "shots/builder.png", light: "shots/builder.png", alt: "WHEN, ONLY IF, THEN automation builder" },
-    glyph: { dark: "shots/glyph.png", light: "shots/glyph.png", alt: "Studio Glyph Matrix animator and light-stripe zone editor" },
+    home: { dark: "shots/home.png?v=3", light: "shots/home-light.png?v=3", alt: "Nothing Modes home screen showing active Sleep mode" },
+    flow: { dark: "shots/flow.png?v=3", light: "shots/flow.png?v=3", alt: "Visual Flow dry-run circuit simulator" },
+    "quick-deck": { dark: "shots/quick-deck.png?v=3", light: "shots/quick-deck.png?v=3", alt: "Studio Ultra Dim and Quick Settings controls" },
+    builder: { dark: "shots/builder.png?v=3", light: "shots/builder.png?v=3", alt: "WHEN, ONLY IF, THEN automation builder" },
+    glyph: { dark: "shots/glyph.png?v=3", light: "shots/glyph.png?v=3", alt: "Studio Glyph Matrix animator and light-stripe zone editor" },
   };
   let activeScreen = "home";
 
