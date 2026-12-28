@@ -12,7 +12,6 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
@@ -37,6 +36,7 @@ import com.tdvorak.nothingmodes.nav.Routes
 import com.tdvorak.nothingmodes.nothing.CustomGlyphStore
 import com.tdvorak.nothingmodes.nothing.GlyphMuseumApi
 import com.tdvorak.nothingmodes.ui.theme.NothingModesThemeDynamic
+import com.tdvorak.nothingmodes.ui.util.setupEdgeToEdge
 import com.tdvorak.nothingmodes.update.PlatformInAppUpdate
 import com.tdvorak.nothingmodes.update.UpdateStatus
 import com.tdvorak.nothingmodes.update.UpdateViewModel
@@ -65,7 +65,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         importDesignIntent(intent)
         platformInAppUpdate.check()
-        enableEdgeToEdge()
+        setupEdgeToEdge()
         setContent {
             NothingModesThemeDynamic {
                 val navController = rememberNavController()

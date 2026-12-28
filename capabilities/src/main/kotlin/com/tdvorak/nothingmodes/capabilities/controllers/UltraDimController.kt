@@ -790,14 +790,14 @@ object UltraDimController {
             y = 0
             alpha = opacity(host)
             dimAmount = 0f
-            // jarvis: SHORT_EDGES is the best available below API 30 — a
-            // landscape (long-edge) cutout can stay undimmed there; upgrade if
-            // minSdk rises to 30.
+            // Android 11+ extends into every cutout edge. Older releases use
+            // the non-deprecated default mode; a narrow landscape cutout can
+            // stay undimmed there until minSdk reaches 30.
             layoutInDisplayCutoutMode =
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                     WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
                 } else {
-                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT
                 }
         }
     }

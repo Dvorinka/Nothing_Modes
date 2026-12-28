@@ -45,6 +45,14 @@ Grounded directly in live Neon feedback (26 user reports) and crash reports (446
   actions support Keep new wallpaper, Restore previous (live snapshot via standard WallpaperManager
   APIs), and Set specific image with a locally saved fallback image prompt; routine exit restores
   through WallpaperManager.setStream with engine snapshots and tests.
+- [x] **Address Play Console edge-to-edge recommendations for v0.25.0 (2026-12-28)** -
+  Play Console flagged 2 actions for release `0.25.0`: edge-to-edge coverage and deprecated
+  `Window.setStatusBarColor`, `Window.setNavigationBarColor` and
+  `LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES` parameters. Release `0.25.1` (`vc68`) removes the
+  AndroidX Activity `enableEdgeToEdge()` call in favor of `WindowCompat` + transparent theme bars,
+  replaces the legacy cutout mode below API 30, and wraps onboarding external-link fallbacks.
+  Play Console App content declarations (16 actioned) and permission proof videos are documented in
+  `Play Store compliance.md` and the thesis chapter 5.3.
 - [ ] **Continue stability watch after `v0.24.0`** -
   The `v0.19.34` rollout was hit by a post-release wave of 334 `ForegroundServiceDidNotStartInTimeException` rows (plus 6 in `0.21.0`); fixes shipped in `0.20.1` (PR #101) and `0.20.2` (PR #104). Keep monitoring Neon `crash_reports` for `v0.24.0` (`vc66`, released 2026-12-27 evening, no post-release row yet) across both `play` and `github` flavors.
 

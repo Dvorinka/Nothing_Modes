@@ -7,7 +7,6 @@ import com.tdvorak.nothingmodes.strings.AppLocales
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.ui.res.stringResource
 import com.tdvorak.nothingmodes.strings.R as StringsR
 import androidx.glance.appwidget.GlanceAppWidgetManager
@@ -15,6 +14,7 @@ import androidx.lifecycle.lifecycleScope
 import com.tdvorak.nothingmodes.quicksettings.cycle.CycleSpecEditorScreen
 import com.tdvorak.nothingmodes.quicksettings.cycle.CycleTilePrefs
 import kotlinx.coroutines.launch
+import com.tdvorak.nothingmodes.ui.util.setupEdgeToEdge
 
 /**
  * Picker shown when a Cycle widget is placed on the home screen: choose the
@@ -42,7 +42,7 @@ class CycleWidgetConfigActivity : ComponentActivity() {
             return
         }
 
-        enableEdgeToEdge()
+        setupEdgeToEdge()
         setContent {
             CycleSpecEditorScreen(
                 title = stringResource(StringsR.string.widget_cycle_title),
