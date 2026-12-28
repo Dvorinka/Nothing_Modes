@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -116,6 +117,8 @@ import com.tdvorak.nothingmodes.ui.components.specialAccessDisclosure
 import com.tdvorak.nothingmodes.ui.prefs.CreatorPreferences
 import com.tdvorak.nothingmodes.ui.theme.LocalNothingDark
 import com.tdvorak.nothingmodes.ui.theme.LocalThemeStyle
+import com.tdvorak.nothingmodes.ui.theme.MaterialPalette
+import com.tdvorak.nothingmodes.ui.theme.MaterialPalettes
 import com.tdvorak.nothingmodes.ui.theme.NothingBadgeTone
 import com.tdvorak.nothingmodes.ui.theme.NothingCard
 import com.tdvorak.nothingmodes.ui.theme.NothingCardCompact
@@ -1989,8 +1992,18 @@ private fun ThemeSection() {
     val manager = ThemeManager.instance
     val mode by manager.mode.collectAsState()
     val style by manager.style.collectAsState()
+    val palette by manager.materialPalette.collectAsState()
     val isDark = LocalNothingDark.current
     val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
+    val context = LocalContext.current
+    val materialScheme =
+        remember(palette, isDark, context) {
+            MaterialPalettes.scheme(context, palette, isDark)
+        }
+    val lightMaterialScheme =
+        remember(palette, style, context) {
+            if (style == ThemeStyle.MATERIAL) MaterialPalettes.scheme(context, palette, false) else null
+        }
 
     NothingEyebrow(stringResource(StringsR.string.settings_theme_style))
     Spacer(Modifier.height(10.dp))
@@ -1999,34 +2012,25 @@ private fun ThemeSection() {
             val material = entry == ThemeStyle.MATERIAL
             val selected = style == entry
             val previewBg =
-                if (material) {
-                    if (isDark) Color(0xFF141218) else Color(0xFFF7F2FA)
-                } else {
-                    if (isDark) Color.Black else Color(0xFFF3F3EF)
-                }
-            val previewInk = if (isDark) Color.White else Color(0xFF1D1B20)
+                if (material) materialScheme.background else if (isDark) Color.Black else Color(0xFFF3F3EF)
+            val previewInk =
+                if (material) materialScheme.onSurface else if (isDark) Color.White else Color(0xFF1D1B20)
             val previewSurface =
-                if (material) {
-                    if (isDark) Color(0xFF2B2930) else Color.White
-                } else {
-                    if (isDark) Color(0xFF111114) else Color.White
-                }
-            val previewAccent =
-                if (material) {
-                    if (style == ThemeStyle.MATERIAL) MaterialTheme.colorScheme.primary else Color(0xFF6750A4)
-                } else {
-                    Color(0xFFD71921)
+                if (material) materialScheme.surface else if (isDark) Color(0xFF111114) else Color.White
+            val previewAccent = if (material) materialScheme.primary else Color(0xFFD71921)
+            val previewShape = if (material) RoundedCornerShape(16.dp) else NothingShapes.railCard
+            val selectedBorder =
+                when {
+                    selected && material -> materialScheme.primary
+                    selected -> MaterialTheme.colorScheme.onSurface
+                    else -> Color.Transparent
                 }
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(if (material) RoundedCornerShape(16.dp) else NothingShapes.railCard)
+                    .clip(previewShape)
                     .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .border(
-                        1.5.dp,
-                        if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent,
-                        if (material) RoundedCornerShape(16.dp) else NothingShapes.railCard,
-                    )
+                    .border(1.5.dp, selectedBorder, previewShape)
                     .clickable { manager.setStyle(entry) }
                     .padding(10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -2048,7 +2052,7 @@ private fun ThemeSection() {
                         Box(
                             Modifier
                                 .size(14.dp)
-                                .clip(if (material) RoundedCornerShape(7.dp) else NothingShapes.technical)
+                                .clip(if (material) CircleShape else NothingShapes.technical)
                                 .background(previewAccent),
                         )
                         Box(
@@ -2085,6 +2089,35 @@ private fun ThemeSection() {
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+
+    if (style == ThemeStyle.MATERIAL) {
+        Spacer(Modifier.height(14.dp))
+        NothingEyebrow(stringResource(StringsR.string.settings_material_palette))
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = stringResource(StringsR.string.settings_material_palette_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(10.dp))
+        val wallpaperAvailable = MaterialPalettes.wallpaperAvailable()
+        val palettes = MaterialPalette.entries.filter { it != MaterialPalette.WALLPAPER || wallpaperAvailable }
+        palettes.chunked(2).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { entry ->
+                    MaterialPaletteCard(
+                        palette = entry,
+                        selected = palette == entry,
+                        isDark = isDark,
+                        modifier = Modifier.weight(1f),
+                        onClick = { manager.setMaterialPalette(entry) },
+                    )
+                }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(10.dp))
+        }
+    }
     Spacer(Modifier.height(14.dp))
 
     NothingEyebrow(stringResource(StringsR.string.settings_appearance))
@@ -2096,31 +2129,38 @@ private fun ThemeSection() {
                 if (mode == ThemeManager.ThemeMode.SYSTEM) dark == isDark
                 else entry == mode
             val material = style == ThemeStyle.MATERIAL
+            val lightScheme = lightMaterialScheme ?: materialScheme
             val previewBg =
                 if (material) {
-                    if (dark) Color(0xFF141218) else Color(0xFFF7F2FA)
+                    if (dark) materialScheme.background else lightScheme.background
                 } else {
                     if (dark) Color.Black else Color(0xFFF3F3EF)
                 }
-            val previewInk = if (dark) Color.White else Color(0xFF111114)
+            val previewInk =
+                if (material) {
+                    if (dark) materialScheme.onSurface else lightScheme.onSurface
+                } else {
+                    if (dark) Color.White else Color(0xFF111114)
+                }
             val previewSurface =
                 if (material) {
-                    if (dark) Color(0xFF2B2930) else Color.White
+                    if (dark) materialScheme.surface else lightScheme.surface
                 } else {
                     if (dark) Color(0xFF111114) else Color.White
                 }
+            val cardShape = if (material) RoundedCornerShape(16.dp) else NothingShapes.railCard
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(NothingShapes.railCard)
+                    .clip(cardShape)
                     .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .border(1.5.dp, if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent, NothingShapes.railCard)
+                    .border(1.5.dp, if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent, cardShape)
                     .clickable { manager.setMode(entry) }
                     .padding(10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Column(
-                    Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(10.dp)).background(previewBg).padding(8.dp),
+                    Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(if (material) 12.dp else 10.dp)).background(previewBg).padding(8.dp),
                     verticalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Box(Modifier.fillMaxWidth(0.45f).height(6.dp).clip(NothingShapes.pill).background(previewInk))
@@ -2148,6 +2188,76 @@ private fun ThemeSection() {
         )
     }
 }
+
+@Composable
+private fun MaterialPaletteCard(
+    palette: MaterialPalette,
+    selected: Boolean,
+    isDark: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val context = LocalContext.current
+    val scheme = remember(palette, isDark, context) {
+        MaterialPalettes.scheme(context, palette, isDark)
+    }
+    val shape = RoundedCornerShape(16.dp)
+    Column(
+        modifier = modifier
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surface)
+            .border(
+                width = if (selected) 2.dp else 1.dp,
+                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
+                shape = shape,
+            )
+            .clickable { onClick() }
+            .padding(9.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(34.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(scheme.background)
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(13.dp).clip(CircleShape).background(scheme.primary))
+                    Box(Modifier.size(9.dp).clip(CircleShape).background(scheme.tertiary))
+                    Box(Modifier.size(9.dp).clip(CircleShape).background(scheme.secondary))
+                }
+                Box(Modifier.width(26.dp).height(10.dp).clip(RoundedCornerShape(5.dp)).background(scheme.surface))
+            }
+        }
+        Text(
+            text = stringResource(paletteLabelRes(palette)),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+private fun paletteLabelRes(palette: MaterialPalette): Int =
+    when (palette) {
+        MaterialPalette.WALLPAPER -> StringsR.string.material_palette_wallpaper
+        MaterialPalette.CRIMSON -> StringsR.string.material_palette_crimson
+        MaterialPalette.OCEAN -> StringsR.string.material_palette_ocean
+        MaterialPalette.FOREST -> StringsR.string.material_palette_forest
+        MaterialPalette.AMBER -> StringsR.string.material_palette_amber
+        MaterialPalette.VIOLET -> StringsR.string.material_palette_violet
+        MaterialPalette.ROSE -> StringsR.string.material_palette_rose
+        MaterialPalette.GRAPHITE -> StringsR.string.material_palette_graphite
+    }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

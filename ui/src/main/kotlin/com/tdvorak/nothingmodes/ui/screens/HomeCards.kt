@@ -91,6 +91,7 @@ import com.tdvorak.nothingmodes.ui.theme.NothingShapes
 import com.tdvorak.nothingmodes.ui.theme.NothingStatusDot
 import com.tdvorak.nothingmodes.ui.theme.NothingToggle
 import com.tdvorak.nothingmodes.ui.theme.ThemeManager
+import com.tdvorak.nothingmodes.ui.theme.themeCardShape
 import com.tdvorak.nothingmodes.ui.theme.nothingCardTonalElevation
 import com.tdvorak.nothingmodes.ui.theme.nothingDotMatrixBg
 import com.tdvorak.nothingmodes.ui.util.DisplayUnits
@@ -122,6 +123,7 @@ fun PrimaryNavigationBar(
     onSelect: (PrimaryDestination) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val material = LocalThemeStyle.current == ThemeManager.ThemeStyle.MATERIAL
     val bg = MaterialTheme.colorScheme.background
     Box(
         modifier =
@@ -139,7 +141,9 @@ fun PrimaryNavigationBar(
         Surface(
             color = NothingColors.dockBg,
             shape = NothingShapes.pill,
-            border = BorderStroke(1.dp, NothingColors.line),
+            border = if (material) null else BorderStroke(1.dp, NothingColors.line),
+            shadowElevation = if (material) 6.dp else 0.dp,
+            tonalElevation = if (material) 2.dp else 0.dp,
             modifier = Modifier.fillMaxWidth().height(54.dp),
         ) {
             Row(
@@ -206,6 +210,7 @@ private fun BarTab(
         modifier =
             modifier
                 .fillMaxHeight()
+                .padding(vertical = if (material) 5.dp else 0.dp)
                 .clip(NothingShapes.pill)
                 .background(if (selected) selectedBackground else Color.Transparent)
                 .semantics { contentDescription = label }
@@ -338,18 +343,39 @@ internal fun ActiveModeCard(
     val units = rememberUnits()
     val context = LocalContext.current
     val resources = LocalResources.current
+    val material = LocalThemeStyle.current == ThemeManager.ThemeStyle.MATERIAL
     val picture = rememberModePicture(automation.pictureUri, maxDim = 1080)
     var pauseOpen by remember { mutableStateOf(false) }
     val textColor =
-        if (picture != null) Color.White else MaterialTheme.colorScheme.inverseOnSurface
+        when {
+            picture != null -> Color.White
+            material -> MaterialTheme.colorScheme.onPrimaryContainer
+            else -> MaterialTheme.colorScheme.inverseOnSurface
+        }
     val subColor =
-        if (picture != null) Color.White.copy(alpha = 0.72f) else NothingColors.invSub
+        when {
+            picture != null -> Color.White.copy(alpha = 0.72f)
+            material -> MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.74f)
+            else -> NothingColors.invSub
+        }
     val softPillBg =
-        if (picture != null) Color.Black.copy(alpha = 0.42f) else NothingColors.invPill
+        when {
+            picture != null -> Color.Black.copy(alpha = 0.42f)
+            material -> MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.10f)
+            else -> NothingColors.invPill
+        }
     val solidPillBg =
-        if (picture != null) Color.White else MaterialTheme.colorScheme.inverseOnSurface
+        when {
+            picture != null -> Color.White
+            material -> MaterialTheme.colorScheme.primary
+            else -> MaterialTheme.colorScheme.inverseOnSurface
+        }
     val solidPillFg =
-        if (picture != null) Color.Black else MaterialTheme.colorScheme.inverseSurface
+        when {
+            picture != null -> Color.Black
+            material -> MaterialTheme.colorScheme.onPrimary
+            else -> MaterialTheme.colorScheme.inverseSurface
+        }
     val window = automation.trigger as? Trigger.TimeWindow
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(window, automation.pausedUntilMillis) {
@@ -372,9 +398,14 @@ internal fun ActiveModeCard(
     }
 
     Surface(
-        color = if (picture != null) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.inverseSurface,
-        shape = NothingShapes.cardLarge,
-        tonalElevation = if (picture != null) nothingCardTonalElevation() else 0.dp,
+        color =
+            when {
+                picture != null -> MaterialTheme.colorScheme.surface
+                material -> MaterialTheme.colorScheme.primaryContainer
+                else -> MaterialTheme.colorScheme.inverseSurface
+            },
+        shape = if (material) themeCardShape(large = true) else NothingShapes.cardLarge,
+        tonalElevation = if (picture != null || material) nothingCardTonalElevation() else 0.dp,
         modifier =
             modifier
                 .fillMaxWidth()
@@ -489,14 +520,14 @@ internal fun ActiveModeCard(
                         contentDescription = stringResource(StringsR.string.hc_open_flow),
                         onClick = onFlow,
                         sizeDp = 36f,
-                        inverted = picture == null,
+                        inverted = picture == null && !material,
                     )
                 }
 
                 NothingLedBar(
                     total = 16,
                     filled = litDots,
-                    inverted = picture == null,
+                    inverted = picture == null && !material,
                     activeColor = if (pausedUntil != null) NothingColors.warning else NothingColors.accent,
                     dotSizeDp = 6f,
                     spreadAcross = true,

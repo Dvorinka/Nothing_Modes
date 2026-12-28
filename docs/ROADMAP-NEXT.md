@@ -40,8 +40,9 @@ Grounded directly in live Neon feedback (26 user reports) and crash reports (446
 - [x] **Issue #111: icon set, Material You theme, and wallpaper restore (2026-12-28)** -
   Rounded Material icons with stronger contrast on cards, triggers/actions, icon picker and the
   bottom navigation dock; FlowRow filter chips fix the clipped Needs Setup chip. Settings now
-  offers Nothing OS and Material You styles (dynamic system accent colors on Android 12+, standard
-  typography, rounded surface cards, subtle tonal elevation, no dot-matrix texture). Wallpaper
+  offers Nothing OS and Material You styles (expressive Material 3 typography and shapes, tonal
+  surfaces, eight curated palettes from Crimson to Graphite plus refined Wallpaper seeding on
+  Android 12+, no dot-matrix texture). Wallpaper
   actions support Keep new wallpaper, Restore previous (live snapshot via standard WallpaperManager
   APIs), and Set specific image with a locally saved fallback image prompt; routine exit restores
   through WallpaperManager.setStream with engine snapshots and tests.

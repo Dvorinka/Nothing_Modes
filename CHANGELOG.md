@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- Material palette selector in Settings: Crimson, Ocean, Forest, Amber, Violet, Rose and Graphite curated color systems, plus Wallpaper seeded from the Android 12+ dynamic primary color.
+
+### Changed
+- Material You style refreshed with expressive Material 3 typography, tighter card and control shapes, tonal surfaces, softer secondary-container selections, filled search and input fields, cleaner top bars, and a floating dock with shadow instead of a hard border. Color schemes are cached per palette and brightness to avoid recomputing during recomposition.
+
 ## [0.25.1]
 
 ### Fixed

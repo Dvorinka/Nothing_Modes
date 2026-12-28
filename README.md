@@ -8,7 +8,7 @@
 
 Open-source Android automation for Nothing phones - and every other Android device.
 
-Built in the **Pure Nothing 3.0** design language: OLED Dark and Warm Paper Light themes, rounded hardware modules, Space Grotesk / Space Mono / Doto typography, a single crimson signal accent, and theme-aware Glance home-screen widgets. An optional **Material You** style in Settings adds rounded surface cards, standard typography, subtle tonal elevation, and dynamic system accent colors for non-Nothing devices. The engine is pure Kotlin; the UI is Jetpack Compose. Shizuku and Nothing Glyph are supported, not required.
+Built in the **Pure Nothing 3.0** design language: OLED Dark and Warm Paper Light themes, rounded hardware modules, Space Grotesk / Space Mono / Doto typography, a single crimson signal accent, and theme-aware Glance home-screen widgets. An optional **Material You** style in Settings adds an expressive Material 3 layout with rounded tonal surfaces, confident typography and eight curated color systems: Crimson, Ocean, Forest, Amber, Violet, Rose, Graphite and a refined Wallpaper palette on Android 12+. The engine is pure Kotlin; the UI is Jetpack Compose. Shizuku and Nothing Glyph are supported, not required.
 
 The app interface is available in **English, Spanish, Hindi, Czech, German, and French** (language picker in Settings); `docs/TRANSLATING.md` explains how to add another language in three steps.
 
@@ -18,8 +18,8 @@ The app interface is available in **English, Spanish, Hindi, Czech, German, and 
 
 <p align="center">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01_modes_hero.png" width="24%" alt="Modes and Routines with automatic revert" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/02_visual_flow.png" width="24%" alt="Material You dark home with dynamic system accent colors" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/03_builder_logic.png" width="24%" alt="Material You light settings with theme style selector" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/02_visual_flow.png" width="24%" alt="Material You dark home with curated Crimson accents" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/03_builder_logic.png" width="24%" alt="Material You light settings with palette selector" />
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/04_quick_deck_ultradim.png" width="24%" alt="Wallpaper restore options on routine exit" />
 </p>
 <p align="center">
