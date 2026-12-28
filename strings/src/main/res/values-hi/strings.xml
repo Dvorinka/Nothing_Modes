@@ -2433,6 +2433,11 @@
     <string name="cfg_reqs_met_when">आवश्यकताएँ पूरी होती हैं जब</string>
     <string name="cfg_reqs_any">कोई भी आवश्यकता सत्य है</string>
     <string name="cfg_reqs_all">सभी आवश्यकताएँ सत्य हैं</string>
+    <string name="cfg_reqs_none">कोई भी सत्य नहीं (मेल होने पर छोड़ें)</string>
+    <string name="cfg_req_invert">नहीं</string>
+    <string name="cond_mode_all">सभी</string>
+    <string name="cond_mode_any">कोई भी</string>
+    <string name="cond_mode_none">कोई नहीं</string>
     <string name="cfg_add_req">आवश्यकता जोड़ें</string>
     <string name="cfg_add_another_req">एक और आवश्यकता जोड़ें</string>
     <string name="cfg_choose_type">एक प्रकार चुनें</string>

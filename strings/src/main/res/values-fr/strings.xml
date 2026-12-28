@@ -2433,6 +2433,11 @@
     <string name="cfg_reqs_met_when">Les exigences sont remplies lorsque</string>
     <string name="cfg_reqs_any">Toute exigence est vraie</string>
     <string name="cfg_reqs_all">Toutes les exigences sont vraies</string>
+    <string name="cfg_reqs_none">Aucune n\'est vraie (ignorer si vérifiée)</string>
+    <string name="cfg_req_invert">NON</string>
+    <string name="cond_mode_all">Toutes</string>
+    <string name="cond_mode_any">Quelconque</string>
+    <string name="cond_mode_none">Aucune</string>
     <string name="cfg_add_req">Ajouter une exigence</string>
     <string name="cfg_add_another_req">Ajouter une autre exigence</string>
     <string name="cfg_choose_type">Choisissez un type</string>

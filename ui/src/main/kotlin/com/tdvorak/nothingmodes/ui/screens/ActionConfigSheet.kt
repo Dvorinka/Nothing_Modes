@@ -119,11 +119,10 @@ fun ActionConfigSheet(
     var stepDelayMs by remember(action) { mutableStateOf(initialPolicy?.delayMs ?: 0L) }
     val initialGate = action.conditionGate
     var gateConditions by remember(action) { mutableStateOf(gateConditionRows(initialGate)) }
-    var gateMode by remember(action) {
-        mutableStateOf(if (initialGate is Condition.Or) ConditionMode.ANY else ConditionMode.ALL)
-    }
+    var gateMode by remember(action) { mutableStateOf(gateModeFor(initialGate)) }
     var gateEditorIndex by remember { mutableStateOf<Int?>(null) }
     var gateEditorCondition by remember { mutableStateOf<Condition?>(null) }
+    var gateEditorNegated by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val sheetContext = LocalContext.current
 
@@ -238,11 +237,21 @@ fun ActionConfigSheet(
                     onModeChange = { gateMode = it },
                     onAdd = { condition ->
                         gateEditorIndex = null
+                        gateEditorNegated = false
                         gateEditorCondition = condition
                     },
                     onEdit = { index ->
                         gateEditorIndex = index
-                        gateEditorCondition = gateConditions.getOrNull(index)
+                        val row = gateConditions.getOrNull(index)
+                        gateEditorNegated = row is Condition.Not
+                        gateEditorCondition = if (row is Condition.Not) row.cond else row
+                    },
+                    onToggleInvert = { index ->
+                        gateConditions =
+                            gateConditions.toMutableList().also { rows ->
+                                val row = rows.getOrNull(index) ?: return@also
+                                rows[index] = if (row is Condition.Not) row.cond else Condition.Not(row)
+                            }
                     },
                     onRemove = { index ->
                         gateConditions = gateConditions.filterIndexed { i, _ -> i != index }
@@ -273,39 +282,57 @@ fun ActionConfigSheet(
             condition = condition,
             onDone = { updated ->
                 val index = gateEditorIndex
+                val row = if (gateEditorNegated) Condition.Not(updated) else updated
                 gateConditions =
                     if (index != null && index < gateConditions.size) {
-                        gateConditions.toMutableList().also { it[index] = updated }
+                        gateConditions.toMutableList().also { it[index] = row }
                     } else {
-                        gateConditions + updated
+                        gateConditions + row
                     }
                 gateEditorIndex = null
                 gateEditorCondition = null
+                gateEditorNegated = false
             },
             onDismiss = {
                 gateEditorIndex = null
                 gateEditorCondition = null
+                gateEditorNegated = false
             },
         )
     }
 }
 
-private fun gateConditionRows(condition: Condition?): List<Condition> =
+internal fun gateConditionRows(condition: Condition?): List<Condition> =
     when (condition) {
         null -> emptyList()
         is Condition.And -> condition.all
         is Condition.Or -> condition.any
+        is Condition.Not ->
+            when (val inner = condition.cond) {
+                is Condition.Or -> inner.any
+                else -> listOf(inner)
+            }
         else -> listOf(condition)
     }
 
-private fun combineGateConditions(
+internal fun gateModeFor(condition: Condition?): ConditionMode =
+    when (condition) {
+        is Condition.Or -> ConditionMode.ANY
+        is Condition.Not -> ConditionMode.NONE
+        else -> ConditionMode.ALL
+    }
+
+internal fun combineGateConditions(
     conditions: List<Condition>,
     mode: ConditionMode,
 ): Condition? =
     when {
         conditions.isEmpty() -> null
+        mode == ConditionMode.ANY ->
+            if (conditions.size == 1) conditions.single() else Condition.Or(conditions)
+        mode == ConditionMode.NONE ->
+            if (conditions.size == 1) Condition.Not(conditions.single()) else Condition.Not(Condition.Or(conditions))
         conditions.size == 1 -> conditions.single()
-        mode == ConditionMode.ANY -> Condition.Or(conditions)
         else -> Condition.And(conditions)
     }
 
@@ -317,6 +344,7 @@ private fun ActionGateEditor(
     onModeChange: (ConditionMode) -> Unit,
     onAdd: (Condition) -> Unit,
     onEdit: (Int) -> Unit,
+    onToggleInvert: (Int) -> Unit,
     onRemove: (Int) -> Unit,
 ) {
     val units = rememberUnits()
@@ -351,11 +379,22 @@ private fun ActionGateEditor(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = localizedConditionDescription(gateContext, condition, units),
+                text = localizedGateConditionDescription(gateContext, condition, units),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 fontFamily = NothingFonts.mono(),
                 modifier = Modifier.weight(1f),
+            )
+            val negated = condition is Condition.Not
+            Text(
+                text = stringResource(StringsR.string.cfg_req_invert),
+                style = MaterialTheme.typography.labelSmall,
+                color = if (negated) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                fontFamily = NothingFonts.mono(),
+                modifier =
+                    Modifier
+                        .clickable { onToggleInvert(index) }
+                        .padding(horizontal = NothingSpacing.xs),
             )
             Text(
                 text = "[X]",
@@ -370,15 +409,34 @@ private fun ActionGateEditor(
         }
     }
 
-    if (conditions.size > 1) {
+    if (conditions.isNotEmpty()) {
         val allLabel = stringResource(StringsR.string.cfg_reqs_all)
         val anyLabel = stringResource(StringsR.string.cfg_reqs_any)
+        val noneLabel = stringResource(StringsR.string.cfg_reqs_none)
+        val options =
+            buildList {
+                add(allLabel)
+                if (conditions.size > 1 || mode == ConditionMode.ANY) add(anyLabel)
+                add(noneLabel)
+            }
+        val currentLabel =
+            when (mode) {
+                ConditionMode.ANY -> anyLabel
+                ConditionMode.NONE -> noneLabel
+                else -> allLabel
+            }
         NothingEnumSelector(
             label = stringResource(StringsR.string.cfg_reqs_met_when),
-            value = if (mode == ConditionMode.ANY) anyLabel else allLabel,
-            options = listOf(allLabel, anyLabel),
+            value = currentLabel,
+            options = options,
             onSelect = { selected ->
-                onModeChange(if (selected == anyLabel) ConditionMode.ANY else ConditionMode.ALL)
+                onModeChange(
+                    when (selected) {
+                        anyLabel -> ConditionMode.ANY
+                        noneLabel -> ConditionMode.NONE
+                        else -> ConditionMode.ALL
+                    },
+                )
             },
             modifier = Modifier.fillMaxWidth(),
         )

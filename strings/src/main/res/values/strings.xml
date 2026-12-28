@@ -2434,6 +2434,11 @@
     <string name="cfg_reqs_met_when">Requirements are met when</string>
     <string name="cfg_reqs_any">Any requirement is true</string>
     <string name="cfg_reqs_all">All requirements are true</string>
+    <string name="cfg_reqs_none">None are true (skip if matched)</string>
+    <string name="cfg_req_invert">NOT</string>
+    <string name="cond_mode_all">All</string>
+    <string name="cond_mode_any">Any</string>
+    <string name="cond_mode_none">None</string>
     <string name="cfg_add_req">Add requirement</string>
     <string name="cfg_add_another_req">Add another requirement</string>
     <string name="cfg_choose_type">Choose a type</string>

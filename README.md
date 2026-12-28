@@ -54,7 +54,7 @@ Use the same Google account for all three steps — the one on your phone. If th
 ## What it does
 
 - **Modes & Routines** - persistent modes (Sleep, Work, Gaming) snapshot and revert settings on exit; routines fire on discrete events. Wallpaper actions can restore the previous wallpaper, apply a chosen restore image, or keep the new one.
-- **WHEN / ONLY IF / THEN builder** - 33 triggers, 39 conditions (AND/OR/NOT + per-action branch gates), and 88 actions with step delays and error policies.
+- **WHEN / ONLY IF / THEN builder** - 33 triggers, 39 conditions (AND/OR/NOT + per-action ONLY IF/UNLESS gates with NOT and ALL/ANY/NONE), and 88 actions with step delays and error policies.
 - **Visual Flow simulator** - inspect live condition gates, test skipped branches, and preview restore loops before a mode fires.
 - **Quick Deck & Ultra Dim** - universal overlay with a 21-tick dot-matrix dimmer, shade auto-repost recovery, timed pauses, per-app shield exceptions for apps that block overlay touches, brightness-only fallback while shielded, and Quick Settings tiles.
 - **Studio Glyph & Light-Stripe Zones** - 3-frame matrix animator (13x13 & 25x25), Glyph Toy output, and interactive Zone A-E editor.

@@ -2487,6 +2487,11 @@
     <string name="cfg_reqs_met_when">Požadavky jsou splněny, když</string>
     <string name="cfg_reqs_any">Jakýkoli požadavek je pravdivý</string>
     <string name="cfg_reqs_all">Všechny požadavky jsou pravdivé</string>
+    <string name="cfg_reqs_none">Žádný není pravdivý (přeskočit při shodě)</string>
+    <string name="cfg_req_invert">NE</string>
+    <string name="cond_mode_all">Všechny</string>
+    <string name="cond_mode_any">Kterákoli</string>
+    <string name="cond_mode_none">Žádná</string>
     <string name="cfg_add_req">Přidat požadavek</string>
     <string name="cfg_add_another_req">Přidejte další požadavek</string>
     <string name="cfg_choose_type">Vyberte typ</string>

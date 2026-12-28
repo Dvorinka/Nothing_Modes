@@ -190,5 +190,13 @@ fun localizedEnumLabel(
                     ActionErrorPolicy.STOP -> StringsR.string.enum_error_stop
                 },
             )
+        is ConditionMode ->
+            context.getString(
+                when (value) {
+                    ConditionMode.ALL -> StringsR.string.cond_mode_all
+                    ConditionMode.ANY -> StringsR.string.cond_mode_any
+                    ConditionMode.NONE -> StringsR.string.cond_mode_none
+                },
+            )
         else -> value.name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
     }

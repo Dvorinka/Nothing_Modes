@@ -8,9 +8,11 @@ import com.tdvorak.nothingmodes.engine.model.AutomationType
 import com.tdvorak.nothingmodes.engine.model.CapabilityIds
 import com.tdvorak.nothingmodes.engine.model.CapabilityRequirements
 import com.tdvorak.nothingmodes.engine.model.Condition
+import com.tdvorak.nothingmodes.engine.model.DndMode
 import com.tdvorak.nothingmodes.engine.model.CreatedBy
 import com.tdvorak.nothingmodes.engine.model.EngineJson
 import com.tdvorak.nothingmodes.engine.model.Trigger
+import com.tdvorak.nothingmodes.engine.model.VolumeStream
 import com.tdvorak.nothingmodes.engine.runtime.ActionExecutor
 import com.tdvorak.nothingmodes.engine.runtime.ActionResult
 import com.tdvorak.nothingmodes.engine.runtime.AuditEvent
@@ -398,6 +400,114 @@ class ActionConditionGateTest {
 
             assertFalse(executed.any { it == Action.SetBrightness(200, restore = false) })
         }
+
+    @Test
+    fun `sleep mode skips ultra dim in car while dnd and volume still run`() =
+        runTest {
+            val store = InMemoryAutomationStore()
+            store.save(
+                automation(
+                    "sleep",
+                    listOf(
+                        Action.Conditional(
+                            Condition.Not(Condition.BluetoothConnected("Car")),
+                            Action.SetUltraDim(70),
+                        ),
+                        Action.SetDnd(DndMode.TOTAL),
+                        Action.SetVolume(mapOf(VolumeStream.MEDIA to 20)),
+                    ),
+                    type = AutomationType.MODE,
+                ),
+            )
+            val executed = mutableListOf<Action>()
+            val engine =
+                Engine(
+                    store = store,
+                    executor =
+                        ActionExecutor { action, _ ->
+                            executed += action
+                            ActionResult.Success
+                        },
+                    stateProvider =
+                        {
+                            DeviceState(
+                                bluetoothConnected = true,
+                                bluetoothDeviceName = "Car",
+                            )
+                        },
+                )
+
+            val outcome = engine.onTrigger(boot()).single()
+
+            assertEquals(
+                listOf(
+                    Action.SetDnd(DndMode.TOTAL),
+                    Action.SetVolume(mapOf(VolumeStream.MEDIA to 20)),
+                ),
+                executed,
+            )
+            assertTrue(outcome.results[0] is ActionResult.Skipped)
+            assertTrue(outcome.results[1] is ActionResult.Success)
+            assertTrue(outcome.results[2] is ActionResult.Success)
+        }
+
+    @Test
+    fun `skip-if-any gate skips on one match and runs when none match`() =
+        runTest {
+            val store = InMemoryAutomationStore()
+            val gate =
+                Condition.Not(
+                    Condition.Or(
+                        listOf(
+                            Condition.BluetoothConnected("Car"),
+                            Condition.Charging(true),
+                        ),
+                    ),
+                )
+            store.save(
+                automation(
+                    "sleep",
+                    listOf(
+                        Action.Conditional(gate, Action.SetUltraDim(70)),
+                        Action.SetDnd(DndMode.TOTAL),
+                    ),
+                ),
+            )
+            val executed = mutableListOf<Action>()
+            var inCar = true
+            val engine =
+                Engine(
+                    store = store,
+                    executor =
+                        ActionExecutor { action, _ ->
+                            executed += action
+                            ActionResult.Success
+                        },
+                    stateProvider =
+                        {
+                            DeviceState(
+                                bluetoothConnected = inCar,
+                                bluetoothDeviceName = if (inCar) "Car" else null,
+                            )
+                        },
+                )
+
+            val whileInCar = engine.onTrigger(boot("first")).single()
+            assertEquals(listOf(Action.SetDnd(DndMode.TOTAL)), executed)
+            assertTrue(whileInCar.results[0] is ActionResult.Skipped)
+
+            executed.clear()
+            inCar = false
+            val atHome = engine.onTrigger(boot("second")).single()
+            assertEquals(
+                listOf(
+                    Action.SetUltraDim(70),
+                    Action.SetDnd(DndMode.TOTAL),
+                ),
+                executed,
+            )
+            assertTrue(atHome.results[0] is ActionResult.Success)
+    }
 
     @Test
     fun `conditional action serialization uses a stable discriminator`() {

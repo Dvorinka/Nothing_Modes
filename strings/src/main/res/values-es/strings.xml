@@ -2433,6 +2433,11 @@
     <string name="cfg_reqs_met_when">Los requisitos se cumplen cuando</string>
     <string name="cfg_reqs_any">Cualquier requisito es verdadero.</string>
     <string name="cfg_reqs_all">Todos los requisitos son verdaderos.</string>
+    <string name="cfg_reqs_none">Ninguno es verdadero (omitir si coincide)</string>
+    <string name="cfg_req_invert">NO</string>
+    <string name="cond_mode_all">Todos</string>
+    <string name="cond_mode_any">Cualquiera</string>
+    <string name="cond_mode_none">Ninguno</string>
     <string name="cfg_add_req">Agregar requisito</string>
     <string name="cfg_add_another_req">Agregar otro requisito</string>
     <string name="cfg_choose_type">Elige un tipo</string>

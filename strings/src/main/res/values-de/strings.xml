@@ -2433,6 +2433,11 @@
     <string name="cfg_reqs_met_when">Anforderungen sind erfüllt, wenn</string>
     <string name="cfg_reqs_any">Jede Anforderung ist wahr</string>
     <string name="cfg_reqs_all">Alle Anforderungen sind wahr</string>
+    <string name="cfg_reqs_none">Keine ist wahr (überspringen, wenn erfüllt)</string>
+    <string name="cfg_req_invert">NICHT</string>
+    <string name="cond_mode_all">Alle</string>
+    <string name="cond_mode_any">Beliebig</string>
+    <string name="cond_mode_none">Keine</string>
     <string name="cfg_add_req">Anforderung hinzufügen</string>
     <string name="cfg_add_another_req">Fügen Sie eine weitere Anforderung hinzu</string>
     <string name="cfg_choose_type">Wählen Sie einen Typ</string>

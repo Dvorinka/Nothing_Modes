@@ -1419,7 +1419,7 @@ fun AutomationDetailScreen(
                                 verticalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
                                 actionDiffLabel(context, action, automationLabel, appLabel)?.let { NothingDiffPill(it) }
-                                action.conditionGate?.let { NothingMicroTag(stringResource(StringsR.string.detail_if_prefix, localizedConditionDescription(context, it, units)), tone = NothingBadgeTone.AMBER) }
+                                action.conditionGate?.let { NothingMicroTag(stringResource(StringsR.string.detail_if_prefix, localizedGateConditionDescription(context, it, units)), tone = NothingBadgeTone.AMBER) }
                                 if (action.canRestore) NothingMicroTag(stringResource(StringsR.string.detail_tag_revert), tone = NothingBadgeTone.GREEN)
                                 if (skipped) NothingMicroTag(stringResource(StringsR.string.detail_tag_will_skip), tone = NothingBadgeTone.AMBER)
                             }

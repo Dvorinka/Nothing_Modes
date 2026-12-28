@@ -128,7 +128,7 @@ fun localizedActionDescriptionWithGate(
         else -> localizedActionDescription(context, action, automationLabel)
     }
 
-private fun localizedGateConditionDescription(
+fun localizedGateConditionDescription(
     context: Context,
     condition: Condition,
     units: DisplayUnits,
@@ -136,7 +136,15 @@ private fun localizedGateConditionDescription(
     when (condition) {
         is Condition.And -> condition.all.joinToString(context.getString(StringsR.string.common_and_join)) { localizedGateConditionDescription(context, it, units) }
         is Condition.Or -> condition.any.joinToString(context.getString(StringsR.string.common_or_join)) { localizedGateConditionDescription(context, it, units) }
-        is Condition.Not -> context.getString(StringsR.string.common_not_prefix, localizedGateConditionDescription(context, condition.cond, units))
+        is Condition.Not ->
+            context.getString(
+                StringsR.string.common_not_prefix,
+                when (val inner = condition.cond) {
+                    is Condition.And, is Condition.Or ->
+                        "(${localizedGateConditionDescription(context, inner, units)})"
+                    else -> localizedGateConditionDescription(context, inner, units)
+                },
+            )
         else -> localizedConditionDescription(context, condition, units)
     }
 

@@ -1696,7 +1696,7 @@ private fun ReorderableListItemScope.ActionRow(
                 if (metadata.isNotEmpty()) {
                     Text(metadata, style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                gate?.let { NothingMicroTag(stringResource(StringsR.string.builder_if_chip, localizedConditionDescription(context, it, units)), tone = NothingBadgeTone.AMBER) }
+                gate?.let { NothingMicroTag(stringResource(StringsR.string.builder_if_chip, localizedGateConditionDescription(context, it, units)), tone = NothingBadgeTone.AMBER) }
                 if (policy?.onError == ActionErrorPolicy.RETRY_ONCE) NothingMicroTag(stringResource(StringsR.string.builder_retry_once))
                 if (policy?.onError == ActionErrorPolicy.STOP) NothingMicroTag(stringResource(StringsR.string.builder_stop_on_error))
             }
