@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.NothingModes" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.NothingModes" parent="android:Theme.Material.Light.NoActionBar">
+        <!-- Content draws behind system bars on all API levels; icon contrast is
+             controlled from Compose. No Window.setStatusBarColor calls at runtime. -->
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
     <style name="Theme.NothingModes.Splash" parent="Theme.NothingModes">
         <item name="android:windowBackground">@color/splash_background</item>
     </style>

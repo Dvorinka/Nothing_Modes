@@ -2,8 +2,9 @@ Nothing Modes is an open-source automation and mode manager for Nothing phones -
 
 Built in the Pure Nothing 3.0 design language with OLED Dark and Warm Paper Light themes, dot-matrix telemetry, matching Glance home-screen widgets, and an optional Material You theme with dynamic system accent colors for non-Nothing devices. Every mode runs offline on your device with no account and no trackers.
 
-WHAT'S NEW IN 0.25.0
+WHAT'S NEW IN 0.25.1
 
+- Edge-to-edge layout fixes for Android 15 and newer without deprecated window color APIs or legacy display cutout mode
 - Material You theme option in Settings with rounded cards, standard typography, subtle elevation, and system accent colors
 - Rounded high-contrast icons across mode cards, action/trigger lists, the icon picker, and the bottom navigation dock
 - Filter chips wrap cleanly so Needs Setup and user tags never clip at the screen edge

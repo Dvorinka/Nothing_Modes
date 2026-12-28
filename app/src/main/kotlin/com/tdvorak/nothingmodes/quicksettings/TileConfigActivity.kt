@@ -8,7 +8,6 @@ import com.tdvorak.nothingmodes.strings.AppLocales
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,6 +21,7 @@ import com.tdvorak.nothingmodes.quicksettings.cycle.CycleSpecEditorScreen
 import com.tdvorak.nothingmodes.quicksettings.cycle.CycleTilePrefs
 import com.tdvorak.nothingmodes.quicksettings.cycle.localizedLabel
 import com.tdvorak.nothingmodes.ui.theme.NothingModesThemeDynamic
+import com.tdvorak.nothingmodes.ui.util.setupEdgeToEdge
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -62,7 +62,7 @@ class TileConfigActivity : ComponentActivity() {
                 )
         val addToShade = intent.getBooleanExtra(EXTRA_ADD_TO_SHADE, false)
 
-        enableEdgeToEdge()
+        setupEdgeToEdge()
         setContent {
             NothingModesThemeDynamic {
                 var fullEditor by remember { mutableStateOf(!openQuick) }

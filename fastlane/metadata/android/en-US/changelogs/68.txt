@@ -1,0 +1,1 @@
+Fixes Google Play edge-to-edge recommendations for Android 15 and newer: no deprecated window color APIs or legacy cutout mode, while light and dark themes keep readable edge-to-edge layout. Hardens onboarding external link fallbacks. - v0.25.1

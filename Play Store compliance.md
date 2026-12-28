@@ -94,6 +94,52 @@ Distribution:
 
 > The Play build does not link to a GitHub APK. Lock screen and in-app updates are absent from that build. They stay on the GitHub flavor.
 
+### Play Console App content declarations (observed 28 Dec 2026)
+
+The Play Console **App content** page showed **16 actioned declarations**:
+
+| Declaration | Last edited | Values shown |
+|---|---|---|
+| Privacy policy | 25 Nov 2026 | https://nothing-modes-infos-team.tdvorak.dev/privacy |
+| App-level trader status and Terms of Service | 4 Nov 2026 | Trader status does not apply to this app |
+| Full-screen intent | 26 Sep 2026 | `USE_FULL_SCREEN_INTENT` |
+| Accessibility services | 19 Sep 2026 | `BIND_ACCESSIBILITY_SERVICE` |
+| Foreground service permissions | 18 Sep 2026 | `FOREGROUND_SERVICE_SPECIAL_USE`, `FOREGROUND_SERVICE_MEDIA_PROJECTION` |
+| Location permissions | 10 Sep 2026 | `ACCESS_BACKGROUND_LOCATION`, `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` |
+| SMS and call log permissions | 10 Sep 2026 | `READ_CALL_LOG`, `RECEIVE_SMS`, `SEND_SMS` |
+| Health apps | 7 Sep 2026 | No health features |
+| Advertising ID | 7 Sep 2026 | Not used |
+| Financial features | 7 Sep 2026 | No financial features |
+| Government apps | 7 Sep 2026 | Not a government app |
+| Data safety | 7 Sep 2026 | 1 data type collected or shared; deletion not supported; encrypted in transit |
+| Target audience and content | 7 Sep 2026 | 18 and over |
+| Content ratings | 7 Sep 2026 | All ages / PEGI 3 and regional equivalents |
+| Ads | 7 Sep 2026 | No ads |
+| Sign-in details | 7 Sep 2026 | All functionality available without special access |
+
+Sensitive permission declarations required proof videos because the app exercises many optional
+capabilities:
+
+- Location permissions: https://www.youtube.com/watch?v=49FVan5zLKs
+- Foreground service permissions: https://www.youtube.com/watch?v=AFnJASbJ87A
+- Foreground service media projection: https://www.youtube.com/watch?v=6wm1uBHPmZc
+- Bind accessibility service: https://www.youtube.com/watch?v=SLHElgvI0HU
+
+Strict rejection: on 18 Nov 2026 the console rejected `0.19.24` with "This submission was rejected
+because we found an issue with your app." The fixes in PR #49-#51 added in-app prominent disclosure
+dialogs and an unpermissioned Try it now path; the next submission was approved.
+
+Play Console recommendations for release `0.25.0` showed "2 actions recommended":
+
+1. Edge-to-edge may not display for all users (Android 15 / targetSdk 35+ default edge-to-edge).
+2. Deprecated APIs/parameters: `Window.setStatusBarColor`, `Window.setNavigationBarColor` and
+   `LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES`.
+
+Release `0.25.1` (`versionCode` 68) addresses both: `setupEdgeToEdge()` uses
+`WindowCompat.setDecorFitsSystemWindows`, transparent theme system bars and Compose icon contrast;
+Ultra Dim uses `LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT` below API 30 and `ALWAYS` on API 30+.
+Onboarding external-link fallbacks are wrapped against `ActivityNotFoundException`.
+
 Sections below this status note are the historical roadmap. The "Current baseline" still describes 0.10.0 / versionCode 3.
 
 ## Two-version strategy

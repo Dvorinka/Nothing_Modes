@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.1]
+
+### Fixed
+- Removed calls to `androidx.activity.enableEdgeToEdge()` that exercised deprecated `Window.setStatusBarColor` and `Window.setNavigationBarColor` APIs flagged by Google Play for release `0.25.0`. Activities now use a small `setupEdgeToEdge()` helper based on `WindowCompat.setDecorFitsSystemWindows`, transparent theme bars and Compose icon contrast.
+- Replaced the deprecated `LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES` parameter in the Ultra Dim overlay with the non-deprecated default cutout mode below Android 11 (Android 11+ keeps `ALWAYS`).
+- Guarded onboarding external link fallbacks against `ActivityNotFoundException` when Play Store or app launch intents are unavailable.
+
 ## [0.25.0]
 
 
