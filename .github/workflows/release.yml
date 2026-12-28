@@ -56,7 +56,10 @@ jobs:
       - name: Build signed release APK + Play AAB
         # Same 6g cap as ci.yml. gradle.properties asks for 4g, and R8 on top
         # of that gets the daemon OOM-killed.
-        run: ./gradlew assembleGithubRelease -PabiSplit=true bundlePlayRelease --no-daemon --parallel --build-cache --stacktrace -Dorg.gradle.workers.max=3 -Dkotlin.compiler.execution.strategy=in-process -Dorg.gradle.jvmargs='-Xmx2560m -XX:MaxMetaspaceSize=768m'
+        run: |
+          # Split only the GitHub APK; the Play AAB must stay a single universal bundle.
+          ./gradlew assembleGithubRelease -PabiSplit=true --no-daemon --parallel --build-cache --stacktrace -Dorg.gradle.workers.max=3 -Dkotlin.compiler.execution.strategy=in-process -Dorg.gradle.jvmargs='-Xmx2560m -XX:MaxMetaspaceSize=768m'
+          ./gradlew bundlePlayRelease --no-daemon --parallel --build-cache --stacktrace -Dorg.gradle.workers.max=3 -Dkotlin.compiler.execution.strategy=in-process -Dorg.gradle.jvmargs='-Xmx2560m -XX:MaxMetaspaceSize=768m'
         env:
           # NOTHING_MODES_KEYSTORE rides $GITHUB_ENV — re-declaring it here as
           # ${{ env.* }} self-references under kern and blanks the path.
