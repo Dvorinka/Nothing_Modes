@@ -335,6 +335,145 @@ class ConflictAndRestoreTest {
         }
 
     @Test
+    fun `wallpaper restore previous snapshots live wallpaper and restores on end`() =
+        runTest {
+            val store = InMemoryAutomationStore()
+            val mode =
+                makeMode(
+                    "mode-college",
+                    "College",
+                    priority = 10,
+                    actions =
+                        listOf(
+                            Action.SetWallpaper(
+                                uri = "content://new-wallpaper",
+                                which = "home",
+                                restore = true,
+                                endMode = "previous",
+                            ),
+                        ),
+                )
+            store.save(mode)
+
+            val snapshots = mutableListOf<StateSnapshot>()
+            val snapshotStore =
+                object : StateSnapshotStore {
+                    override suspend fun save(snapshot: StateSnapshot) {
+                        snapshots.add(snapshot)
+                    }
+
+                    override suspend fun forAutomation(id: AutomationId): List<StateSnapshot> = snapshots.filter { it.automationId == id }
+
+                    override suspend fun deleteForAutomation(id: AutomationId) {
+                        snapshots.removeAll { it.automationId == id }
+                    }
+                }
+
+            val executed = mutableListOf<Action>()
+            val engine =
+                Engine(
+                    store = store,
+                    executor =
+                        ActionExecutor { action, _ ->
+                            executed.add(action)
+                            ActionResult.Success
+                        },
+                    snapshotStore = snapshotStore,
+                    settingReader = SettingReader { key -> if (key == "wallpaper_home") "file:///matched/live.jpg" else null },
+                )
+
+            engine.onTrigger(envelope("evt1", TriggerEvent.ModeWindowStart("evt1", AutomationId("mode-college"), 1000L)))
+
+            assertEquals(1, snapshots.size)
+            assertEquals("wallpaper_home", snapshots[0].settingKey)
+            assertEquals("file:///matched/live.jpg", snapshots[0].previousValue)
+            assertEquals(
+                listOf(Action.SetWallpaper(uri = "content://new-wallpaper", which = "home", restore = true, endMode = "previous")),
+                executed,
+            )
+
+            executed.clear()
+            engine.onTrigger(envelope("evt2", TriggerEvent.ModeWindowEnd("evt2", AutomationId("mode-college"), 2000L)))
+
+            assertEquals(
+                listOf(Action.SetWallpaper(uri = "file:///matched/live.jpg", which = "home", restore = false, endMode = "keep")),
+                executed,
+            )
+            assertTrue(snapshots.isEmpty())
+        }
+
+    @Test
+    fun `wallpaper specific restore uses fallback image for both screens`() =
+        runTest {
+            val store = InMemoryAutomationStore()
+            val mode =
+                makeMode(
+                    "mode-focus",
+                    "Focus",
+                    priority = 10,
+                    actions =
+                        listOf(
+                            Action.SetWallpaper(
+                                uri = "content://new-wallpaper",
+                                which = "both",
+                                restore = true,
+                                endMode = "specific",
+                                fallbackUri = "file:///fallback/restore.jpg",
+                            ),
+                        ),
+                )
+            store.save(mode)
+
+            val snapshots = mutableListOf<StateSnapshot>()
+            val snapshotStore =
+                object : StateSnapshotStore {
+                    override suspend fun save(snapshot: StateSnapshot) {
+                        snapshots.add(snapshot)
+                    }
+
+                    override suspend fun forAutomation(id: AutomationId): List<StateSnapshot> = snapshots.filter { it.automationId == id }
+
+                    override suspend fun deleteForAutomation(id: AutomationId) {
+                        snapshots.removeAll { it.automationId == id }
+                    }
+                }
+
+            val executed = mutableListOf<Action>()
+            val engine =
+                Engine(
+                    store = store,
+                    executor =
+                        ActionExecutor { action, _ ->
+                            executed.add(action)
+                            ActionResult.Success
+                        },
+                    snapshotStore = snapshotStore,
+                    settingReader = SettingReader { key -> error("specific restore must not read $key") },
+                )
+
+            engine.onTrigger(envelope("evt1", TriggerEvent.ModeWindowStart("evt1", AutomationId("mode-focus"), 1000L)))
+
+            assertEquals(setOf("wallpaper_home", "wallpaper_lock"), snapshots.map { it.settingKey }.toSet())
+            assertTrue(snapshots.all { it.previousValue == "file:///fallback/restore.jpg" })
+
+            executed.clear()
+            engine.onTrigger(envelope("evt2", TriggerEvent.ModeWindowEnd("evt2", AutomationId("mode-focus"), 2000L)))
+
+            assertEquals(2, executed.size)
+            assertTrue(
+                executed.contains(
+                    Action.SetWallpaper(uri = "file:///fallback/restore.jpg", which = "home", restore = false, endMode = "keep"),
+                ),
+            )
+            assertTrue(
+                executed.contains(
+                    Action.SetWallpaper(uri = "file:///fallback/restore.jpg", which = "lock", restore = false, endMode = "keep"),
+                ),
+            )
+            assertTrue(snapshots.isEmpty())
+        }
+
+    @Test
     fun `disabled automation does not fire`() =
         runTest {
             val store = InMemoryAutomationStore()

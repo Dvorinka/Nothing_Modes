@@ -197,8 +197,8 @@ object PrivacyScrubber {
                 action.copy(packageName = "")
             }
             is Action.SetWallpaper -> {
-                if (action.uri.isNotBlank()) missing += "wallpaper image"
-                action.copy(uri = "")
+                if (action.uri.isNotBlank() || action.fallbackUri.isNotBlank()) missing += "wallpaper image"
+                action.copy(uri = "", fallbackUri = "")
             }
             is Action.ConnectBluetoothDevice -> {
                 if (action.address.isNotBlank() || action.deviceName != null) missing += "Bluetooth device"

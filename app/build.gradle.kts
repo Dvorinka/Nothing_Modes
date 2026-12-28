@@ -13,6 +13,11 @@ val appVersion =
         rootProject.file("version.properties").inputStream().use { load(it) }
     }
 
+// Opt-in per-ABI release splits for the IzzyOnDroid < 30 MB budget. The
+// default stays a universal GitHub APK so release workflow output paths and
+// Play's single AAB pipeline are unchanged.
+val abiSplit = (findProperty("abiSplit") as String?)?.toBoolean() ?: false
+
 android {
     namespace = "com.tdvorak.nothingmodes"
     compileSdk = 37
@@ -96,6 +101,17 @@ android {
             buildConfigField("boolean", "ENABLE_IN_APP_UPDATES", "false")
             buildConfigField("boolean", "ENABLE_LOCK_SCREEN", "false")
             manifestPlaceholders["distribution"] = "play"
+        }
+    }
+
+    if (abiSplit) {
+        splits {
+            abi {
+                isEnable = true
+                reset()
+                include("arm64-v8a", "armeabi-v7a")
+                isUniversalApk = false
+            }
         }
     }
 

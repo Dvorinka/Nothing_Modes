@@ -3,7 +3,9 @@ package com.tdvorak.nothingmodes.quicksettings
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.widget.Toast
 import com.tdvorak.nothingmodes.capabilities.controllers.UltraDimController
+import com.tdvorak.nothingmodes.strings.R as StringsR
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -29,6 +31,21 @@ class UltraDimControlReceiver : BroadcastReceiver() {
             ACTION_DIM_PAUSE -> UltraDimController.pauseFor(context, PAUSE_MS)
             ACTION_DIM_PAUSE_REDUCE -> UltraDimController.adjustPauseBy(context, -PAUSE_MS)
             ACTION_DIM_RESUME -> UltraDimController.resumePause(context)
+            ACTION_DIM_SHIELD_FOREGROUND -> {
+                val pkg = UltraDimController.shieldCurrentForegroundApp(context)
+                val appContext = context.applicationContext
+                if (pkg == null) {
+                    Toast.makeText(appContext, appContext.getString(StringsR.string.ud_shield_none), Toast.LENGTH_SHORT).show()
+                } else {
+                    val label =
+                        runCatching {
+                            val pm = appContext.packageManager
+                            pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
+                        }.getOrDefault(pkg)
+                    Toast.makeText(appContext, appContext.getString(StringsR.string.ud_shielded_app, label), Toast.LENGTH_SHORT).show()
+                    UltraDimNotifier.sync(context)
+                }
+            }
             ACTION_DIM_DISMISSED -> {
                 UltraDimNotifier.sync(context)
                 val pending = goAsync()
@@ -64,6 +81,7 @@ class UltraDimControlReceiver : BroadcastReceiver() {
         const val ACTION_DIM_PAUSE = "com.tdvorak.nothingmodes.ULTRA_DIM_PAUSE"
         const val ACTION_DIM_PAUSE_REDUCE = "com.tdvorak.nothingmodes.ULTRA_DIM_PAUSE_REDUCE"
         const val ACTION_DIM_RESUME = "com.tdvorak.nothingmodes.ULTRA_DIM_RESUME"
+        const val ACTION_DIM_SHIELD_FOREGROUND = "com.tdvorak.nothingmodes.ULTRA_DIM_SHIELD_FOREGROUND"
         const val ACTION_DIM_DISMISSED = "com.tdvorak.nothingmodes.ULTRA_DIM_DISMISSED"
         private const val STEP = 10
         private const val PAUSE_MS = 5 * 60 * 1000L

@@ -226,6 +226,7 @@ class AndroidWallpaperController(
                         else -> WallpaperManager.FLAG_SYSTEM
                     }
                 wallpaperManager.setStream(stream, null, true, target)
+                WallpaperRestoreStore.deleteSnapshotIfOwned(context, uri)
                 ControllerResult.Success
             } ?: ControllerResult.Failure("Could not open wallpaper URI: $uri")
         } catch (e: SecurityException) {

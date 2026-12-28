@@ -17,7 +17,9 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import com.tdvorak.nothingmodes.ui.theme.LocalNothingDark
+import com.tdvorak.nothingmodes.ui.theme.LocalThemeStyle
 import com.tdvorak.nothingmodes.ui.theme.NothingColors
+import com.tdvorak.nothingmodes.ui.theme.ThemeManager
 
 /** Runtime state drawn into the picture overlay, in precedence order. */
 enum class ModePictureMood { LIVE, PAUSED, ATTENTION, OFF, SCHEDULED, ARMED }
@@ -51,6 +53,7 @@ fun ModePictureBackdrop(
     mood: ModePictureMood = ModePictureMood.ARMED,
 ) {
     val dark = LocalNothingDark.current
+    val accentColor = NothingColors.accent
     val veil =
         if (dark) {
             Brush.verticalGradient(
@@ -97,7 +100,7 @@ fun ModePictureBackdrop(
                             drawRect(
                                 brush =
                                     Brush.radialGradient(
-                                        colors = listOf(NothingColors.accent.copy(alpha = 0.34f), Color.Transparent),
+                                        colors = listOf(accentColor.copy(alpha = 0.34f), Color.Transparent),
                                         center = Offset(size.width * 0.9f, size.height * 0.08f),
                                         radius = size.width * 0.85f,
                                     ),
@@ -118,6 +121,7 @@ fun ModePictureBackdrop(
 
 @Composable
 private fun Modifier.modePictureTexture(mood: ModePictureMood): Modifier {
+    if (LocalThemeStyle.current == ThemeManager.ThemeStyle.MATERIAL) return this
     val white = Color.White
     val amber = Color(0xFFE0A82E)
     return drawBehind {

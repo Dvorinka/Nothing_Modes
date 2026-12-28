@@ -47,6 +47,9 @@ class NothingModesApplication : Application() {
             UltraDimPauseScheduler.sync(this, deadline)
         }
         UltraDimController.onChanged = { UltraDimNotifier.sync(this) }
+        UltraDimController.onForegroundChangeCallback = {
+            if (UltraDimController.isActive) UltraDimNotifier.sync(this)
+        }
         // Restore a dimmer that outlived its process, including an active
         // pause deadline. The window itself never survives process death.
         UltraDimController.restorePersistedState(this)
@@ -70,7 +73,8 @@ internal fun Automation.wallpaperUris(): List<String> =
 
 private fun Action.wallpaperUris(): List<String> =
     when (this) {
-        is Action.SetWallpaper -> listOf(uri)
+        is Action.SetWallpaper ->
+            listOfNotNull(uri.takeIf { it.isNotBlank() }, fallbackUri.takeIf { it.isNotBlank() })
         is Action.OcrText -> if (imageUri.isNotBlank()) listOf(imageUri) else emptyList()
         is Action.Conditional -> action.wallpaperUris()
         is Action.WithPolicy -> action.wallpaperUris()

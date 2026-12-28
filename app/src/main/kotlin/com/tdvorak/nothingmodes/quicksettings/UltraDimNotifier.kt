@@ -148,6 +148,7 @@ object UltraDimNotifier {
             .setContentText(context.getString(StringsR.string.ud_text_on))
             .setContentIntent(adjustIntent(context, percent))
             .addAction(0, context.getString(StringsR.string.ud_action_pause5), pendingAction(context, UltraDimControlReceiver.ACTION_DIM_PAUSE))
+            .addAction(0, context.getString(StringsR.string.ud_action_shield), pendingAction(context, UltraDimControlReceiver.ACTION_DIM_SHIELD_FOREGROUND))
             .addAction(0, context.getString(StringsR.string.ud_action_minus10), pendingAction(context, UltraDimControlReceiver.ACTION_DIM_LESS))
             .addAction(0, context.getString(StringsR.string.dim_turn_off), pendingAction(context, UltraDimControlReceiver.ACTION_DIM_OFF))
             .setOngoing(true)

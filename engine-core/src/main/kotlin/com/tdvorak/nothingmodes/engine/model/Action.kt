@@ -308,13 +308,23 @@ sealed interface Action {
         val restore: Boolean = false,
     ) : Action
 
-    /** Set the device wallpaper from a content URI. which = "home", "lock" or "both". */
+    /**
+     * Set the device wallpaper from a content URI. which = "home", "lock" or "both".
+     *
+     * [restore] keeps backward compatibility with older automations: true means
+     * restore the previous wallpaper when the routine or mode ends. [endMode]
+     * makes the three exit choices explicit ("keep", "previous", "specific"),
+     * and [fallbackUri] is the local restore image used for "specific" or as
+     * the fallback when Android blocks reading the live wallpaper.
+     */
     @Serializable
     @SerialName(ActionTypeIds.SET_WALLPAPER)
     data class SetWallpaper(
         val uri: String,
         val which: String = "home",
         val restore: Boolean = false,
+        val endMode: String = "",
+        val fallbackUri: String = "",
     ) : Action
 
     /** Glyph light stripe on/off. channels = specific LED zones (null = all). */
@@ -969,6 +979,23 @@ val Action.isGlyphAction: Boolean
             else -> false
         }
 
+/** Exit behaviour for [Action.SetWallpaper]. */
+object WallpaperEndMode {
+    const val KEEP = "keep"
+    const val PREVIOUS = "previous"
+    const val SPECIFIC = "specific"
+
+    fun resolve(action: Action.SetWallpaper): String =
+        when {
+            action.endMode.isNotBlank() -> action.endMode.lowercase()
+            action.restore -> PREVIOUS
+            else -> KEEP
+        }
+}
+
+val Action.SetWallpaper.effectiveEndMode: String
+    get() = WallpaperEndMode.resolve(this)
+
 /** Whether this action type can revert at all (has a restorable setting). */
 val Action.canRestore: Boolean
     get() =
@@ -1007,6 +1034,7 @@ val Action.canRestore: Boolean
             is Action.SetDaltonizer,
             is Action.SetOneHandedMode,
             is Action.SetNothingFeature,
+            is Action.SetWallpaper,
             -> true
             is Action.Conditional -> action.canRestore
             is Action.WithPolicy -> action.canRestore
@@ -1051,6 +1079,16 @@ fun Action.withRestore(restore: Boolean): Action =
         is Action.SetDaltonizer -> copy(restore = restore)
         is Action.SetOneHandedMode -> copy(restore = restore)
         is Action.SetNothingFeature -> copy(restore = restore)
+        is Action.SetWallpaper ->
+            if (restore) {
+                copy(
+                    restore = true,
+                    endMode = effectiveEndMode.takeIf { it != WallpaperEndMode.KEEP } ?: WallpaperEndMode.PREVIOUS,
+                    fallbackUri = fallbackUri,
+                )
+            } else {
+                copy(restore = false, endMode = WallpaperEndMode.KEEP, fallbackUri = "")
+            }
         is Action.Conditional -> copy(action = action.withRestore(restore))
         is Action.WithPolicy -> copy(action = action.withRestore(restore))
         is Action.Group -> copy(actions = actions.map { it.withRestore(restore) })
@@ -1095,6 +1133,7 @@ val Action.supportsRestore: Boolean
             is Action.SetDaltonizer -> restore
             is Action.SetOneHandedMode -> restore
             is Action.SetNothingFeature -> restore
+            is Action.SetWallpaper -> effectiveEndMode != WallpaperEndMode.KEEP
             is Action.Conditional -> action.supportsRestore
             is Action.WithPolicy -> action.supportsRestore
             is Action.Group -> actions.any { it.supportsRestore }
@@ -1110,7 +1149,12 @@ val Action.affectedSettings: Set<String>
             is Action.SetExtraDim -> setOf("reduce_bright_colors_activated")
             is Action.SetUltraDim -> setOf("ultra_dim")
             is Action.SetScreenTimeout -> setOf("screen_off_timeout")
-            is Action.SetWallpaper -> setOf("wallpaper_$which")
+            is Action.SetWallpaper ->
+                when (which.lowercase()) {
+                    "lock" -> setOf("wallpaper_lock")
+                    "both" -> setOf("wallpaper_home", "wallpaper_lock")
+                    else -> setOf("wallpaper_home")
+                }
             is Action.SetDarkMode -> setOf("night_mode")
             is Action.SetDnd -> setOf("dnd_mode")
             is Action.SetVolume -> volumes.keys.map { "volume_${it.name.lowercase()}" }.toSet()

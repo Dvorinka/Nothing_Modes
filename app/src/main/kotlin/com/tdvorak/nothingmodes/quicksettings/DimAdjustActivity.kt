@@ -4,6 +4,7 @@ import com.tdvorak.nothingmodes.strings.R as StringsR
 import androidx.compose.ui.res.stringResource
 import android.content.Context
 import android.os.Bundle
+import android.provider.Settings
 import com.tdvorak.nothingmodes.strings.AppLocales
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -17,11 +18,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -29,12 +34,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
+import com.tdvorak.nothingmodes.capabilities.SdkCompat
 import com.tdvorak.nothingmodes.capabilities.controllers.UltraDimController
 import com.tdvorak.nothingmodes.ui.theme.NothingCompactPillButton
 import com.tdvorak.nothingmodes.ui.theme.NothingFonts
@@ -94,6 +102,9 @@ class DimAdjustActivity : ComponentActivity() {
         var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
         val scrimInteraction = remember { MutableInteractionSource() }
         val cardInteraction = remember { MutableInteractionSource() }
+        var shieldTick by remember { mutableIntStateOf(0) }
+        var fallbackEnabled by remember { mutableStateOf(UltraDimController.brightnessFallbackEnabled(this@DimAdjustActivity)) }
+        val maxPanelHeight = LocalConfiguration.current.screenHeightDp.dp * 0.82f
 
         LaunchedEffect(Unit) {
             while (true) {
@@ -124,13 +135,19 @@ class DimAdjustActivity : ComponentActivity() {
                     Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 24.dp)
+                        .heightIn(max = maxPanelHeight)
                         // Consume taps so the scrim doesn't close the panel.
                         .clickable(interactionSource = cardInteraction, indication = null) {},
                 shape = RoundedCornerShape(24.dp),
                 color = MaterialTheme.colorScheme.surface,
                 tonalElevation = 6.dp,
             ) {
-                Column(modifier = Modifier.padding(20.dp)) {
+                Column(
+                    modifier =
+                        Modifier
+                            .padding(20.dp)
+                            .verticalScroll(rememberScrollState()),
+                ) {
                     Text(
                         text = stringResource(StringsR.string.ui_ultra_dim),
                         style = MaterialTheme.typography.labelSmall,
@@ -282,6 +299,153 @@ class DimAdjustActivity : ComponentActivity() {
                             }
                         }
                     }
+
+                    Spacer(modifier = Modifier.height(NothingSpacing.md))
+                    Text(
+                        text = stringResource(StringsR.string.dim_app_shield_title),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontFamily = NothingFonts.mono(),
+                    )
+                    val shieldPackages = remember(shieldTick) { UltraDimController.shieldPackages(this@DimAdjustActivity).sorted() }
+                    val lastPkg = remember(shieldTick) { UltraDimController.lastForegroundPackage }
+                    val activity = this@DimAdjustActivity
+                    if (shieldPackages.isEmpty()) {
+                        Spacer(modifier = Modifier.height(NothingSpacing.xs))
+                        Text(
+                            text = stringResource(StringsR.string.dim_app_shield_empty),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else {
+                        shieldPackages.forEach { pkg ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text(
+                                    text = packageLabel(activity, pkg),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                TextButton(
+                                    onClick = {
+                                        UltraDimController.removeShieldPackage(activity, pkg)
+                                        shieldTick++
+                                        refresh()
+                                    },
+                                ) {
+                                    Text(stringResource(StringsR.string.dim_app_shield_remove))
+                                }
+                            }
+                        }
+                    }
+                    if (lastPkg != null) {
+                        val lastLabel = remember(shieldTick, lastPkg) { packageLabel(activity, lastPkg) }
+                        val alreadyShielded = remember(shieldTick, lastPkg) { UltraDimController.isShieldedPackage(activity, lastPkg) }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = stringResource(StringsR.string.dim_app_shield_last_app, lastLabel),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f),
+                            )
+                            TextButton(
+                                onClick = {
+                                    UltraDimController.addShieldPackage(activity, lastPkg)
+                                    shieldTick++
+                                    refresh()
+                                },
+                                enabled = !alreadyShielded,
+                            ) {
+                                Text(stringResource(StringsR.string.dim_app_shield_add))
+                            }
+                        }
+                    }
+                    Text(
+                        text = stringResource(StringsR.string.dim_app_shield_system_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (!SdkCompat.hasUsageAccess(activity) && !UltraDimController.hasTrustedHost) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = stringResource(StringsR.string.dim_shield_usage_needed),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f),
+                            )
+                            TextButton(
+                                onClick = {
+                                    runCatching {
+                                        activity.startActivity(
+                                            android.content.Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
+                                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                                        )
+                                    }
+                                },
+                            ) {
+                                Text(stringResource(StringsR.string.dim_shield_usage_grant))
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = stringResource(StringsR.string.dim_brightness_fallback),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Switch(
+                            checked = fallbackEnabled,
+                            onCheckedChange = { checked ->
+                                fallbackEnabled = checked
+                                UltraDimController.setBrightnessFallbackEnabled(activity, checked)
+                                refresh()
+                            },
+                        )
+                    }
+                    Text(
+                        text = stringResource(StringsR.string.dim_brightness_fallback_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (fallbackEnabled && !UltraDimController.canWriteSystemBrightness(activity)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = stringResource(StringsR.string.dim_brightness_fallback_needs),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f),
+                            )
+                            TextButton(
+                                onClick = {
+                                    runCatching { activity.startActivity(UltraDimController.writeSettingsPermissionIntent(activity)) }
+                                },
+                            ) {
+                                Text(stringResource(StringsR.string.dim_brightness_fallback_grant))
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -325,6 +489,15 @@ class DimAdjustActivity : ComponentActivity() {
         const val EXTRA_SUGGESTED_PERCENT = "suggested_percent"
     }
 }
+
+private fun packageLabel(
+    context: Context,
+    packageName: String,
+): String =
+    runCatching {
+        val pm = context.packageManager
+        pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0)).toString()
+    }.getOrDefault(packageName)
 
 private fun formatRemaining(ms: Long): String {
     val totalSeconds = ((ms + 999L) / 1000L).coerceAtLeast(0L)

@@ -21,6 +21,8 @@ import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -57,7 +59,11 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.tdvorak.nothingmodes.capabilities.controllers.WallpaperRestoreStore
 import com.tdvorak.nothingmodes.engine.model.Action
+import com.tdvorak.nothingmodes.engine.model.WallpaperEndMode
+import com.tdvorak.nothingmodes.engine.model.effectiveEndMode
+import com.tdvorak.nothingmodes.ui.theme.NothingColors
 import com.tdvorak.nothingmodes.ui.theme.NothingCompactPillButton
 import com.tdvorak.nothingmodes.ui.theme.NothingInput
 import com.tdvorak.nothingmodes.ui.theme.NothingLabel
@@ -85,6 +91,7 @@ private const val WALLPAPER_EXPORT_LONG_EDGE = 2400
  * copied into app storage, so applying the automation later needs no picker,
  * gallery permission prompt, or system wallpaper activity.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun WallpaperActionEditor(
     action: Action.SetWallpaper,
@@ -94,6 +101,10 @@ fun WallpaperActionEditor(
     val context = LocalContext.current
     var thumbnail by remember { mutableStateOf<Bitmap?>(null) }
     var cropSource by remember { mutableStateOf<Uri?>(null) }
+    var fallbackThumbnail by remember { mutableStateOf<Bitmap?>(null) }
+    var fallbackCropSource by remember { mutableStateOf<Uri?>(null) }
+    var liveReadable by remember { mutableStateOf<Boolean?>(null) }
+    val endMode = action.effectiveEndMode
 
     val imagePicker =
         rememberLauncherForActivityResult(
@@ -111,11 +122,47 @@ fun WallpaperActionEditor(
             cropSource = uri
         }
 
+    val fallbackPicker =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.GetContent(),
+        ) { uri: Uri? ->
+            if (uri == null) return@rememberLauncherForActivityResult
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+            }
+            fallbackCropSource = uri
+        }
+
     LaunchedEffect(action.uri) {
         thumbnail =
             withContext(Dispatchers.IO) {
                 loadWallpaperThumbnail(context, action.uri)
             }
+    }
+    LaunchedEffect(action.fallbackUri) {
+        fallbackThumbnail =
+            withContext(Dispatchers.IO) {
+                loadWallpaperThumbnail(context, action.fallbackUri)
+            }
+    }
+    val needsLiveCheck = endMode == WallpaperEndMode.PREVIOUS && action.fallbackUri.isBlank()
+    LaunchedEffect(needsLiveCheck, action.which) {
+        liveReadable =
+            if (needsLiveCheck) {
+                withContext(Dispatchers.IO) {
+                    WallpaperRestoreStore.canReadLiveWallpaper(context, action.which)
+                }
+            } else {
+                null
+            }
+    }
+    LaunchedEffect(action.which, action.fallbackUri, endMode) {
+        if (endMode != WallpaperEndMode.KEEP && action.fallbackUri.isNotBlank()) {
+            WallpaperRestoreStore.saveFallback(context, action.which, action.fallbackUri)
+        }
     }
 
     Column(modifier = modifier) {
@@ -173,6 +220,121 @@ fun WallpaperActionEditor(
         WallpaperTargetSelector(
             value = action.which,
             onValueChange = { onActionChange(action.copy(which = it)) },
+        )
+
+        Spacer(modifier = Modifier.height(NothingSpacing.md))
+        NothingLabel(text = stringResource(StringsR.string.wp_end_behavior))
+        Spacer(modifier = Modifier.height(NothingSpacing.xs))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(NothingSpacing.xs),
+        ) {
+            NothingCompactPillButton(
+                text = stringResource(StringsR.string.wp_end_keep),
+                onClick = {
+                    onActionChange(action.copy(restore = false, endMode = WallpaperEndMode.KEEP, fallbackUri = ""))
+                },
+                active = endMode == WallpaperEndMode.KEEP,
+            )
+            NothingCompactPillButton(
+                text = stringResource(StringsR.string.wp_end_restore_previous),
+                onClick = {
+                    onActionChange(action.copy(restore = true, endMode = WallpaperEndMode.PREVIOUS))
+                },
+                active = endMode == WallpaperEndMode.PREVIOUS,
+            )
+            NothingCompactPillButton(
+                text = stringResource(StringsR.string.wp_end_set_specific),
+                onClick = {
+                    onActionChange(action.copy(restore = true, endMode = WallpaperEndMode.SPECIFIC))
+                },
+                active = endMode == WallpaperEndMode.SPECIFIC,
+            )
+        }
+
+        if (endMode != WallpaperEndMode.KEEP) {
+            Spacer(modifier = Modifier.height(NothingSpacing.sm))
+            val specific = endMode == WallpaperEndMode.SPECIFIC
+            val fallbackBlank = action.fallbackUri.isBlank()
+            NothingLabel(
+                text =
+                    stringResource(
+                        if (specific) StringsR.string.wp_fallback_title_specific else StringsR.string.wp_fallback_title_fallback,
+                    ),
+            )
+            Spacer(modifier = Modifier.height(NothingSpacing.xs))
+            Text(
+                text =
+                    stringResource(
+                        if (specific) StringsR.string.wp_fallback_specific_desc else StringsR.string.wp_fallback_optional_desc,
+                    ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (fallbackThumbnail != null) {
+                Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                Image(
+                    bitmap = fallbackThumbnail!!.asImageBitmap(),
+                    contentDescription = stringResource(StringsR.string.wp_selected_wallpaper),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(100.dp)
+                            .clip(NothingShapes.input),
+                    contentScale = ContentScale.Crop,
+                )
+            }
+            Spacer(modifier = Modifier.height(NothingSpacing.xs))
+            NothingSecondaryButton(
+                text =
+                    stringResource(
+                        if (action.fallbackUri.isBlank()) StringsR.string.wp_fallback_pick else StringsR.string.wp_fallback_replace,
+                    ),
+                onClick = { fallbackPicker.launch("image/*") },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (specific && fallbackBlank) {
+                Spacer(modifier = Modifier.height(NothingSpacing.xs))
+                Text(
+                    text = stringResource(StringsR.string.wp_fallback_required_warning),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = NothingColors.accent,
+                )
+            } else if (!specific && fallbackBlank && liveReadable == false) {
+                Spacer(modifier = Modifier.height(NothingSpacing.xs))
+                Text(
+                    text = stringResource(StringsR.string.wp_live_unreadable_prompt),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = NothingColors.accent,
+                )
+            } else if (liveReadable == true || !fallbackBlank) {
+                Spacer(modifier = Modifier.height(NothingSpacing.xs))
+                Text(
+                    text = stringResource(StringsR.string.wp_restore_enabled_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+
+    fallbackCropSource?.let { source ->
+        WallpaperCropDialog(
+            source = source,
+            initialWhich = action.which,
+            onDismiss = { fallbackCropSource = null },
+            onCrop = { cropped, _ ->
+                val mode = endMode.takeIf { it != WallpaperEndMode.KEEP } ?: WallpaperEndMode.PREVIOUS
+                onActionChange(
+                    action.copy(
+                        restore = true,
+                        endMode = mode,
+                        fallbackUri = cropped.toString(),
+                    ),
+                )
+                WallpaperRestoreStore.saveFallback(context, action.which, cropped.toString())
+                fallbackCropSource = null
+            },
         )
     }
 

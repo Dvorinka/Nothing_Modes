@@ -1,10 +1,10 @@
 package com.tdvorak.nothingmodes.ui.screens
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.Headphones
-import androidx.compose.material.icons.outlined.School
-import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.Star
 import com.tdvorak.nothingmodes.engine.model.Action
 import com.tdvorak.nothingmodes.engine.model.CmpOp
 import com.tdvorak.nothingmodes.engine.model.Condition
@@ -88,13 +88,13 @@ class CircuitPresentationTest {
 
     @Test
     fun `icon aliases map showcase names to semantic icons`() {
-        assertEquals(Icons.Outlined.DarkMode, iconForName("moon"))
-        assertEquals(Icons.Outlined.Headphones, iconForName("headphones"))
-        assertEquals(Icons.Outlined.Headphones, iconForName("buds"))
-        assertEquals(Icons.Outlined.School, iconForName("school"))
-        assertNotEquals(Icons.Outlined.Star, iconForName("zap"))
-        assertNotEquals(Icons.Outlined.Star, iconForName("shield"))
-        assertNotEquals(Icons.Outlined.Star, iconForName("dim"))
+        assertEquals(Icons.Rounded.DarkMode, iconForName("moon"))
+        assertEquals(Icons.Rounded.Headphones, iconForName("headphones"))
+        assertEquals(Icons.Rounded.Headphones, iconForName("buds"))
+        assertEquals(Icons.Rounded.School, iconForName("school"))
+        assertNotEquals(Icons.Rounded.Star, iconForName("zap"))
+        assertNotEquals(Icons.Rounded.Star, iconForName("shield"))
+        assertNotEquals(Icons.Rounded.Star, iconForName("dim"))
     }
 
     @Test

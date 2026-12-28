@@ -493,6 +493,7 @@ private fun homeFilterLabel(
         else -> key
     }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AutomationListScreen(
     onAutomationClick: (String) -> Unit,
@@ -909,9 +910,10 @@ fun AutomationListScreen(
                         }
                         if (selectedTab == AutomationType.MODE || searchQuery.isNotBlank()) {
                             item(span = { GridItemSpan(maxLineSpan) }) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp).horizontalScroll(rememberScrollState()),
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
                                     horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
                                 ) {
                                     filterOptions.forEach { option ->
                                         NothingFilterChip(homeFilterLabel(context, option), activeFilter == option, { activeFilter = option })
@@ -1412,22 +1414,22 @@ private fun ModeTile(
         when {
             needsSetup -> NothingColors.warning
             photoCard -> Color.White.copy(alpha = if (pictureMood == ModePictureMood.OFF) 0.55f else 0.72f)
-            else -> NothingColors.muted
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
         }
     val name = automation.name.ifBlank { stringResource(StringsR.string.state_untitled) }
     val glassBg = Color.Black.copy(alpha = 0.42f)
 
     val icon: @Composable () -> Unit = {
         NothingIconCircle(
-            size = 32f,
+            size = 38f,
             backgroundColor = if (photoCard) glassBg else null,
         ) {
             val vector = if (automation.icon.isNotBlank()) iconForName(automation.icon) else iconForTrigger(automation.trigger)
             Icon(
                 vector,
                 contentDescription = null,
-                tint = if (photoCard) Color.White else MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(18.dp),
+                tint = if (photoCard) Color.White else NothingColors.cardIconTint,
+                modifier = Modifier.size(20.dp),
             )
         }
     }

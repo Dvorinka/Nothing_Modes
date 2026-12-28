@@ -261,14 +261,14 @@ fun QuickDeckSheet(
                                 horizontalArrangement = Arrangement.spacedBy(9.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                NothingIconCircle(size = 32f, backgroundColor = NothingColors.invPill) {
+                                NothingIconCircle(size = 36f, backgroundColor = NothingColors.invPill) {
                                     Icon(
                                         imageVector =
                                             if (automation.icon.isNotBlank()) iconForName(automation.icon)
                                             else iconForTrigger(automation.trigger),
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.inverseOnSurface,
-                                        modifier = Modifier.size(16.dp),
+                                        modifier = Modifier.size(20.dp),
                                     )
                                 }
                                 Column(

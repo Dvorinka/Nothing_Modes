@@ -115,6 +115,7 @@ import com.tdvorak.nothingmodes.ui.components.permissionDisclosure
 import com.tdvorak.nothingmodes.ui.components.specialAccessDisclosure
 import com.tdvorak.nothingmodes.ui.prefs.CreatorPreferences
 import com.tdvorak.nothingmodes.ui.theme.LocalNothingDark
+import com.tdvorak.nothingmodes.ui.theme.LocalThemeStyle
 import com.tdvorak.nothingmodes.ui.theme.NothingBadgeTone
 import com.tdvorak.nothingmodes.ui.theme.NothingCard
 import com.tdvorak.nothingmodes.ui.theme.NothingCardCompact
@@ -149,6 +150,7 @@ import com.tdvorak.nothingmodes.ui.theme.NothingSpacing
 import com.tdvorak.nothingmodes.ui.theme.NothingStatusDot
 import com.tdvorak.nothingmodes.ui.theme.NothingToggle
 import com.tdvorak.nothingmodes.ui.theme.ThemeManager
+import com.tdvorak.nothingmodes.ui.theme.ThemeManager.ThemeStyle
 import com.tdvorak.nothingmodes.ui.util.UnitSystem
 import com.tdvorak.nothingmodes.ui.util.UnitsManager
 import com.tdvorak.nothingmodes.ui.util.openAppPermissionPage
@@ -1986,7 +1988,104 @@ private fun PermissionRow(
 private fun ThemeSection() {
     val manager = ThemeManager.instance
     val mode by manager.mode.collectAsState()
+    val style by manager.style.collectAsState()
     val isDark = LocalNothingDark.current
+    val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
+
+    NothingEyebrow(stringResource(StringsR.string.settings_theme_style))
+    Spacer(Modifier.height(10.dp))
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        ThemeStyle.entries.forEach { entry ->
+            val material = entry == ThemeStyle.MATERIAL
+            val selected = style == entry
+            val previewBg =
+                if (material) {
+                    if (isDark) Color(0xFF141218) else Color(0xFFF7F2FA)
+                } else {
+                    if (isDark) Color.Black else Color(0xFFF3F3EF)
+                }
+            val previewInk = if (isDark) Color.White else Color(0xFF1D1B20)
+            val previewSurface =
+                if (material) {
+                    if (isDark) Color(0xFF2B2930) else Color.White
+                } else {
+                    if (isDark) Color(0xFF111114) else Color.White
+                }
+            val previewAccent =
+                if (material) {
+                    if (style == ThemeStyle.MATERIAL) MaterialTheme.colorScheme.primary else Color(0xFF6750A4)
+                } else {
+                    Color(0xFFD71921)
+                }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(if (material) RoundedCornerShape(16.dp) else NothingShapes.railCard)
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .border(
+                        1.5.dp,
+                        if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent,
+                        if (material) RoundedCornerShape(16.dp) else NothingShapes.railCard,
+                    )
+                    .clickable { manager.setStyle(entry) }
+                    .padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(46.dp)
+                        .clip(RoundedCornerShape(if (material) 12.dp else 10.dp))
+                        .background(previewBg)
+                        .padding(8.dp),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            Modifier
+                                .size(14.dp)
+                                .clip(if (material) RoundedCornerShape(7.dp) else NothingShapes.technical)
+                                .background(previewAccent),
+                        )
+                        Box(
+                            Modifier
+                                .width(18.dp)
+                                .height(4.dp)
+                                .clip(NothingShapes.pill)
+                                .background(previewInk.copy(alpha = 0.55f)),
+                        )
+                    }
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(14.dp)
+                            .clip(RoundedCornerShape(if (material) 8.dp else 6.dp))
+                            .background(previewSurface),
+                    )
+                }
+                Text(
+                    text = stringResource(if (material) StringsR.string.theme_style_material else StringsR.string.theme_style_nothing),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+        }
+    }
+    Spacer(Modifier.height(8.dp))
+    Text(
+        text =
+            stringResource(
+                if (style == ThemeStyle.MATERIAL) StringsR.string.theme_style_material_desc else StringsR.string.theme_style_nothing_desc,
+            ),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Spacer(Modifier.height(14.dp))
 
     NothingEyebrow(stringResource(StringsR.string.settings_appearance))
     Spacer(Modifier.height(12.dp))
@@ -1996,9 +2095,20 @@ private fun ThemeSection() {
             val selected =
                 if (mode == ThemeManager.ThemeMode.SYSTEM) dark == isDark
                 else entry == mode
-            val previewBg = if (dark) Color.Black else Color(0xFFF3F3EF)
+            val material = style == ThemeStyle.MATERIAL
+            val previewBg =
+                if (material) {
+                    if (dark) Color(0xFF141218) else Color(0xFFF7F2FA)
+                } else {
+                    if (dark) Color.Black else Color(0xFFF3F3EF)
+                }
             val previewInk = if (dark) Color.White else Color(0xFF111114)
-            val previewSurface = if (dark) Color(0xFF111114) else Color.White
+            val previewSurface =
+                if (material) {
+                    if (dark) Color(0xFF2B2930) else Color.White
+                } else {
+                    if (dark) Color(0xFF111114) else Color.White
+                }
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -2026,7 +2136,6 @@ private fun ThemeSection() {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(stringResource(StringsR.string.settings_follow_system), style = MaterialTheme.typography.bodySmall)
-        val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
         NothingToggle(
             checked = mode == ThemeManager.ThemeMode.SYSTEM,
             onCheckedChange = { checked ->
@@ -2045,6 +2154,7 @@ private fun ThemeSection() {
 private fun DevicePassportCard(capabilities: DeviceCapabilities) {
     val context = LocalContext.current
     val ink = MaterialTheme.colorScheme.onSurface
+    val accentColor = NothingColors.accent
     NothingCardCompact {
         Row(
             Modifier.fillMaxWidth(),
@@ -2065,7 +2175,7 @@ private fun DevicePassportCard(capabilities: DeviceCapabilities) {
                         ink.copy(alpha = 0.45f), Offset(8.dp.toPx(), 34.dp.toPx()), Size(22.dp.toPx(), 14.dp.toPx()),
                         CornerRadius(4.dp.toPx()), style = Stroke(1.35.dp.toPx()),
                     )
-                    drawCircle(NothingColors.accent, 1.3.dp.toPx(), Offset(28.dp.toPx(), 44.dp.toPx()))
+                    drawCircle(accentColor, 1.3.dp.toPx(), Offset(28.dp.toPx(), 44.dp.toPx()))
                 } else {
                     drawCircle(ink, 1.7.dp.toPx(), Offset(19.dp.toPx(), 8.dp.toPx()))
                     drawRoundRect(

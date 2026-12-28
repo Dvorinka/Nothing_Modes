@@ -1,6 +1,8 @@
 package com.tdvorak.nothingmodes.capabilities.controllers
 
 import android.content.Context
+import android.os.Looper
+import android.provider.Settings
 import android.view.WindowManager
 import androidx.test.core.app.ApplicationProvider
 import org.junit.After
@@ -11,6 +13,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -22,6 +25,9 @@ class UltraDimControllerTest {
     fun resetPercent() {
         UltraDimController.nowMillis = { System.currentTimeMillis() }
         UltraDimController.onPauseDeadlineChanged = null
+        UltraDimController.onForegroundChangeCallback = null
+        UltraDimController.canWriteSystemSettings = { Settings.System.canWrite(it) }
+        UltraDimController.hasUsageAccess = { com.tdvorak.nothingmodes.capabilities.SdkCompat.hasUsageAccess(it) }
         UltraDimController.hide(context)
         resetRuntimeState()
         context
@@ -170,6 +176,104 @@ class UltraDimControllerTest {
         assertFalse(UltraDimController.restorePersistedState(context))
     }
 
+    @Test
+    fun `shield list persists and extends the built-in policy`() {
+        assertTrue(UltraDimController.addShieldPackage(context, "com.example.bank"))
+        assertTrue("com.example.bank" in UltraDimController.shieldPackages(context))
+        assertTrue(UltraDimController.isShieldedPackage(context, "com.example.bank"))
+        assertFalse(UltraDimController.addShieldPackage(context, "com.example.bank"))
+        assertTrue(UltraDimController.removeShieldPackage(context, "com.example.bank"))
+        assertFalse(UltraDimController.isShieldedPackage(context, "com.example.bank"))
+        assertFalse(UltraDimController.addShieldPackage(context, context.packageName))
+    }
+
+    @Test
+    fun `shielded foreground package protects built-in and user apps`() {
+        setPercent(60)
+
+        UltraDimController.onForegroundPackageChanged(context, "com.github.android")
+        assertTrue(UltraDimController.isInteractionPaused)
+        assertEquals("com.github.android", UltraDimController.lastForegroundPackage)
+
+        UltraDimController.onForegroundPackageChanged(context, "com.spotify.music")
+        assertFalse(UltraDimController.isInteractionPaused)
+
+        UltraDimController.addShieldPackage(context, "com.example.bank")
+        UltraDimController.onForegroundPackageChanged(context, "com.example.bank")
+        assertTrue(UltraDimController.isInteractionPaused)
+
+        UltraDimController.onForegroundPackageChanged(context, context.packageName)
+        assertFalse(UltraDimController.isInteractionPaused)
+    }
+
+    @Test
+    fun `notification shield action adds the last non-self foreground app`() {
+        setPercent(60)
+        UltraDimController.onForegroundPackageChanged(context, "com.example.bank")
+        assertFalse(UltraDimController.isInteractionPaused)
+
+        val packaged = UltraDimController.shieldCurrentForegroundApp(context)
+
+        assertEquals("com.example.bank", packaged)
+        assertTrue("com.example.bank" in UltraDimController.shieldPackages(context))
+        assertTrue(UltraDimController.isInteractionPaused)
+    }
+
+    @Test
+    fun `brightness fallback dims compatible shielded apps and restores settings`() {
+        UltraDimController.canWriteSystemSettings = { true }
+        Settings.System.putInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS, 200)
+        Settings.System.putInt(
+            context.contentResolver,
+            Settings.System.SCREEN_BRIGHTNESS_MODE,
+            Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC,
+        )
+        setPercent(50)
+
+        UltraDimController.onForegroundPackageChanged(context, "com.github.android")
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(100, Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS))
+        assertEquals(
+            Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL,
+            Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS_MODE),
+        )
+
+        UltraDimController.onForegroundPackageChanged(context, "com.spotify.music")
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(200, Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS))
+        assertEquals(
+            Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC,
+            Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS_MODE),
+        )
+    }
+
+    @Test
+    fun `restore fails open when no foreground observer is available`() {
+        UltraDimController.hasUsageAccess = { false }
+        setPercent(50)
+        UltraDimController.setSecureSurfaceHidden(context, true)
+        assertTrue(UltraDimController.isInteractionPaused)
+        resetRuntimeState()
+
+        assertTrue(UltraDimController.restorePersistedState(context))
+        assertFalse(UltraDimController.isInteractionPaused)
+    }
+
+    @Test
+    fun `brightness fallback does nothing when write settings is denied`() {
+        UltraDimController.canWriteSystemSettings = { false }
+        Settings.System.putInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS, 180)
+        setPercent(50)
+
+        UltraDimController.onForegroundPackageChanged(context, "com.github.android")
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertTrue(UltraDimController.isInteractionPaused)
+        assertEquals(180, Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS))
+    }
+
     private fun layoutParams(
         windowType: Int,
         percent: Int = 50,
@@ -206,6 +310,8 @@ class UltraDimControllerTest {
         setField("secureSurfaceHidden", false)
         setField("timedPauseHidden", false)
         setField("timedPauseEndsAt", null)
+        setField("lastForegroundPackage", null)
+        setField("brightnessFallbackActive", false)
     }
 
     private fun setField(

@@ -22,6 +22,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityManager
+import com.tdvorak.nothingmodes.capabilities.SdkCompat
 
 /**
  * Ultra-dim overlay: a black, untouchable window over the whole screen so the
@@ -56,6 +57,18 @@ object UltraDimController {
     private const val KEY_BASELINE_PERCENT = "baseline_percent"
     private const val KEY_PAUSE_ENDS_AT = "pause_ends_at"
     private const val KEY_SECURE_SURFACE_HIDDEN = "secure_surface_hidden"
+    private const val KEY_SHIELD_APPS = "shield_apps"
+    private const val KEY_BRIGHTNESS_FALLBACK = "brightness_fallback"
+    private const val KEY_BRIGHTNESS_ACTIVE = "brightness_fallback_active"
+    private const val KEY_BRIGHTNESS_ORIGINAL = "brightness_original"
+    private const val KEY_BRIGHTNESS_MODE_ORIGINAL = "brightness_mode_original"
+    private const val KEY_BRIGHTNESS_APPLIED = "brightness_applied"
+    private val TRANSIENT_WINDOW_PACKAGES =
+        setOf(
+            "com.google.android.inputmethod.latin",
+            "com.samsung.android.honeyboard",
+            "com.android.inputmethod.latin",
+        )
     private val mainHandler = Handler(Looper.getMainLooper())
 
     /** Test clock — production always uses the wall clock. */
@@ -105,6 +118,24 @@ object UltraDimController {
     /** Fired on the main thread after every effective intensity change (0 = off). */
     @Volatile
     var onChanged: ((Int) -> Unit)? = null
+
+    /** Last non-self foreground app, used by the "Hide in this app" action. */
+    @Volatile
+    var lastForegroundPackage: String? = null
+        private set
+
+    /** Fired when the shield/foreground package changes; refreshes notification actions. */
+    @Volatile
+    var onForegroundChangeCallback: ((String?) -> Unit)? = null
+
+    /** Test seam for Settings.System.canWrite in Robolectric. */
+    internal var canWriteSystemSettings: (Context) -> Boolean = { Settings.System.canWrite(it) }
+
+    /** Test seam for Usage Access detection. */
+    internal var hasUsageAccess: (Context) -> Boolean = { SdkCompat.hasUsageAccess(it) }
+
+    @Volatile
+    private var brightnessFallbackActive = false
 
     fun canDrawOverlays(context: Context): Boolean = Settings.canDrawOverlays(context)
 
@@ -187,10 +218,7 @@ object UltraDimController {
         // silently replacing whatever pause time was still left.
         val base = timedPauseEndsAt?.takeIf { it > now } ?: now
         armTimedPause(appContext, base + durationMs)
-        mainHandler.post {
-            removeView(appContext)
-            notifyChanged()
-        }
+        postRefresh(appContext)
         return true
     }
 
@@ -210,10 +238,7 @@ object UltraDimController {
         if (updated <= nowMillis()) return resumePause(context)
         val appContext = context.applicationContext
         armTimedPause(appContext, updated)
-        mainHandler.post {
-            removeView(appContext)
-            notifyChanged()
-        }
+        postRefresh(appContext)
         return true
     }
 
@@ -222,9 +247,7 @@ object UltraDimController {
         if (!timedPauseHidden) return false
         val appContext = context.applicationContext
         clearTimedPause(appContext)
-        mainHandler.post {
-            if (percent > 0 && !secureSurfaceHidden) applyShow(appContext) else notifyChanged()
-        }
+        postRefresh(appContext)
         return true
     }
 
@@ -235,19 +258,23 @@ object UltraDimController {
      */
     fun restorePersistedState(context: Context): Boolean {
         val prefs = prefs(context)
+        val appContext = context.applicationContext
+        // A process killed while brightness fallback was active must never
+        // leave the system brightness stuck low; restore before re-evaluating.
+        releaseBrightnessFallback(appContext)
         val storedPercent = prefs.getInt(KEY_PERCENT, 0).coerceIn(0, 100)
         if (storedPercent <= 0) return false
-        val appContext = context.applicationContext
         percent = storedPercent
         baselinePercent = prefs.getInt(KEY_BASELINE_PERCENT, storedPercent).coerceIn(0, 100)
-        secureSurfaceHidden = prefs.getBoolean(KEY_SECURE_SURFACE_HIDDEN, false)
+        // Without a foreground observer (Usage Access or the accessibility
+        // host), a persisted shield state can never be cleared automatically;
+        // fail open so the overlay cannot stay hidden forever after restart.
+        val canObserveForeground = hasUsageAccess(context) || hasTrustedHost
+        secureSurfaceHidden = prefs.getBoolean(KEY_SECURE_SURFACE_HIDDEN, false) && canObserveForeground
         val pauseEndsAt = prefs.getLong(KEY_PAUSE_ENDS_AT, 0L)
         if (pauseEndsAt > nowMillis()) {
             armTimedPause(appContext, pauseEndsAt)
-            mainHandler.post {
-                removeView(appContext)
-                notifyChanged()
-            }
+            postRefresh(appContext)
         } else {
             timedPauseGeneration++
             timedPauseHidden = false
@@ -267,17 +294,120 @@ object UltraDimController {
         secureSurfaceHidden = hidden
         val appContext = context.applicationContext
         persistState(appContext)
-        mainHandler.post {
-            if (hidden) {
-                removeView(appContext)
-                notifyChanged()
-            } else if (percent > 0 && !timedPauseHidden) {
-                applyShow(appContext)
-            } else {
-                notifyChanged()
-            }
+        postRefresh(appContext)
+    }
+
+    /** Package exceptions managed by the user from the Ultra Dim panel/notification. */
+    fun shieldPackages(context: Context): Set<String> =
+        prefs(context)
+            .getStringSet(KEY_SHIELD_APPS, emptySet())
+            .orEmpty()
+            .mapNotNull { it?.trim() }
+            .filter { it.isNotEmpty() }
+            .toSet()
+
+    fun isShieldedPackage(
+        context: Context,
+        packageName: String?,
+    ): Boolean = SecureSurfacePolicy.isShielded(packageName, shieldPackages(context))
+
+    fun addShieldPackage(
+        context: Context,
+        packageName: String,
+    ): Boolean {
+        val appContext = context.applicationContext
+        val pkg = packageName.trim()
+        if (pkg.isEmpty() || pkg == appContext.packageName) return false
+        // Built-in security surfaces are always shielded; no need to duplicate
+        // them in the user-managed exception list.
+        if (SecureSurfacePolicy.isSecureSurface(pkg)) return false
+        val current = shieldPackages(appContext).toMutableSet()
+        if (!current.add(pkg)) return false
+        prefs(appContext).edit().putStringSet(KEY_SHIELD_APPS, current).commit()
+        if (lastForegroundPackage == pkg) setSecureSurfaceHidden(appContext, true)
+        return true
+    }
+
+    fun removeShieldPackage(
+        context: Context,
+        packageName: String,
+    ): Boolean {
+        val appContext = context.applicationContext
+        val pkg = packageName.trim()
+        val current = shieldPackages(appContext).toMutableSet()
+        if (!current.remove(pkg)) return false
+        prefs(appContext).edit().putStringSet(KEY_SHIELD_APPS, current).commit()
+        if (lastForegroundPackage == pkg) {
+            setSecureSurfaceHidden(appContext, SecureSurfacePolicy.isShielded(pkg, current))
+        }
+        return true
+    }
+
+    /**
+     * Adds the last non-self foreground app to the shield list. Used by the
+     * notification action while the user is stuck in an overlay-blocking app.
+     */
+    fun shieldCurrentForegroundApp(context: Context): String? {
+        val appContext = context.applicationContext
+        val pkg = lastForegroundPackage ?: return null
+        addShieldPackage(appContext, pkg)
+        if (SecureSurfacePolicy.isShielded(pkg, shieldPackages(appContext))) {
+            setSecureSurfaceHidden(appContext, true)
+        }
+        return pkg
+    }
+
+    /**
+     * Central foreground-package hook for UsageStats and the accessibility
+     * host. Shielded packages hide the overlay regardless of whether the
+     * accessibility host is available, because apps can reject even trusted
+     * overlays via their own obscure-touch or hide-overlay flags.
+     */
+    fun onForegroundPackageChanged(
+        context: Context,
+        packageName: String?,
+    ) {
+        val appContext = context.applicationContext
+        val pkg = packageName?.trim().takeUnless { it.isNullOrEmpty() } ?: return
+        if (pkg in TRANSIENT_WINDOW_PACKAGES ||
+            pkg.contains("inputmethod", ignoreCase = true) ||
+            pkg.contains("keyboard", ignoreCase = true)
+        ) return
+        if (pkg == appContext.packageName) {
+            setSecureSurfaceHidden(appContext, false)
+            return
+        }
+        val changed = lastForegroundPackage != pkg
+        if (pkg != "com.android.systemui") {
+            lastForegroundPackage = pkg
+        }
+        setSecureSurfaceHidden(appContext, SecureSurfacePolicy.isShielded(pkg, shieldPackages(appContext)))
+        if (changed && pkg != "com.android.systemui") {
+            runCatching { onForegroundChangeCallback?.invoke(pkg) }
+                .onFailure { Log.w(TAG, "onForegroundChangeCallback failed", it) }
         }
     }
+
+    /** Optional brightness-only fallback while shielded apps block the overlay. */
+    fun brightnessFallbackEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_BRIGHTNESS_FALLBACK, true)
+
+    fun setBrightnessFallbackEnabled(
+        context: Context,
+        enabled: Boolean,
+    ) {
+        val appContext = context.applicationContext
+        prefs(appContext).edit().putBoolean(KEY_BRIGHTNESS_FALLBACK, enabled).commit()
+        postRefresh(appContext)
+    }
+
+    fun canWriteSystemBrightness(context: Context): Boolean = canWriteSystemSettings(context)
+
+    fun writeSettingsPermissionIntent(context: Context): Intent =
+        Intent(
+            Settings.ACTION_MANAGE_WRITE_SETTINGS,
+            Uri.parse("package:${context.packageName}"),
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     private fun clearTimedPause(context: Context? = null) {
         timedPauseGeneration++
@@ -313,7 +443,7 @@ object UltraDimController {
         timedPauseEndsAt = null
         persistState(context)
         notifyPauseDeadlineChanged(null)
-        if (percent > 0 && !secureSurfaceHidden) applyShow(context) else notifyChanged()
+        postRefresh(context)
     }
 
     private fun prefs(context: Context) =
@@ -343,7 +473,7 @@ object UltraDimController {
         this.percent = percent
         val appContext = context.applicationContext
         persistState(appContext)
-        mainHandler.post { applyShow(appContext) }
+        postRefresh(appContext)
         return true
     }
 
@@ -353,10 +483,7 @@ object UltraDimController {
         secureSurfaceHidden = false
         val appContext = context.applicationContext
         clearTimedPause(appContext)
-        mainHandler.post {
-            removeView(appContext)
-            notifyChanged()
-        }
+        postRefresh(appContext)
     }
 
     /** Called by [DimOverlayAccessibilityService] when it binds. */
@@ -365,7 +492,7 @@ object UltraDimController {
         mainHandler.post {
             trustedHost = Host(service, wm, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
             // Migrate a live fallback window onto the trusted host.
-            if (percent > 0) applyShow(service.applicationContext)
+            postRefresh(service.applicationContext)
         }
     }
 
@@ -374,19 +501,16 @@ object UltraDimController {
         mainHandler.post {
             if (trustedHost?.context !== service) return@post
             trustedHost = null
-            if (percent > 0) {
-                // The system already tore the accessibility window down; drop
-                // our refs and re-add through the fallback path when possible.
-                removeView(service.applicationContext)
-                if (canDrawOverlays(service)) {
-                    applyShow(service.applicationContext)
-                } else {
-                    percent = 0
-                    baselinePercent = 0
-                }
+            val appContext = service.applicationContext
+            if (percent > 0 && !canDrawOverlays(service)) {
+                percent = 0
+                baselinePercent = 0
+                secureSurfaceHidden = false
             }
-            persistState(service.applicationContext)
-            notifyChanged()
+            // The system already tore the accessibility window down; drop our
+            // refs and re-add through the fallback path when possible.
+            persistState(appContext)
+            postRefresh(appContext)
         }
     }
 
@@ -441,9 +565,112 @@ object UltraDimController {
         )
     }
 
+    /** Apply both dimming hosts from the current state; always safe on main. */
+    private fun postRefresh(context: Context) {
+        val appContext = context.applicationContext
+        mainHandler.post {
+            if (percent > 0 && !isInteractionPaused) {
+                applyShow(appContext)
+            } else {
+                removeView(appContext)
+            }
+            syncBrightnessFallback(appContext)
+            notifyChanged()
+        }
+    }
+
+    /** Lowers real system brightness while a shielded app hides the overlay. */
+    private fun syncBrightnessFallback(context: Context) {
+        val wanted =
+            percent > 0 &&
+                secureSurfaceHidden &&
+                !timedPauseHidden &&
+                brightnessFallbackEnabled(context) &&
+                canWriteSystemSettings(context)
+        if (wanted) {
+            engageBrightnessFallback(context, percent)
+        } else {
+            releaseBrightnessFallback(context)
+        }
+    }
+
+    private fun engageBrightnessFallback(
+        context: Context,
+        percent: Int,
+    ) {
+        val resolver = context.contentResolver
+        val prefs = prefs(context)
+        if (!brightnessFallbackActive) {
+            val originalBrightness =
+                runCatching {
+                    Settings.System.getInt(resolver, Settings.System.SCREEN_BRIGHTNESS)
+                }.getOrNull() ?: return
+            val originalMode =
+                runCatching {
+                    Settings.System.getInt(resolver, Settings.System.SCREEN_BRIGHTNESS_MODE)
+                }.getOrDefault(-1)
+            prefs
+                .edit()
+                .putInt(KEY_BRIGHTNESS_ORIGINAL, originalBrightness)
+                .putInt(KEY_BRIGHTNESS_MODE_ORIGINAL, originalMode)
+                .putBoolean(KEY_BRIGHTNESS_ACTIVE, true)
+                .commit()
+            brightnessFallbackActive = true
+        }
+        val originalBrightness = prefs.getInt(KEY_BRIGHTNESS_ORIGINAL, -1)
+        if (originalBrightness < 0) return
+        val originalMode = prefs.getInt(KEY_BRIGHTNESS_MODE_ORIGINAL, -1)
+        val clamped = percent.coerceIn(1, 100)
+        val target =
+            if (originalBrightness <= 1) {
+                originalBrightness.coerceAtLeast(0)
+            } else {
+                (originalBrightness * (100 - clamped) / 100).coerceAtLeast(1).coerceAtMost(255)
+            }
+        runCatching {
+            if (originalMode == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC) {
+                Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
+            }
+            Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS, target)
+            prefs.edit().putInt(KEY_BRIGHTNESS_APPLIED, target).commit()
+        }.onFailure { Log.w(TAG, "brightness fallback write failed", it) }
+    }
+
+    private fun releaseBrightnessFallback(context: Context) {
+        val prefs = prefs(context)
+        val persistedActive = prefs.getBoolean(KEY_BRIGHTNESS_ACTIVE, false)
+        if (!brightnessFallbackActive && !persistedActive) return
+        val originalBrightness = prefs.getInt(KEY_BRIGHTNESS_ORIGINAL, -1)
+        val originalMode = prefs.getInt(KEY_BRIGHTNESS_MODE_ORIGINAL, -1)
+        val appliedBrightness = prefs.getInt(KEY_BRIGHTNESS_APPLIED, -1)
+        brightnessFallbackActive = false
+        if (canWriteSystemSettings(context)) {
+            val resolver = context.contentResolver
+            runCatching {
+                if (originalBrightness >= 0) {
+                    val current = Settings.System.getInt(resolver, Settings.System.SCREEN_BRIGHTNESS)
+                    if (appliedBrightness < 0 || current == appliedBrightness) {
+                        Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS, originalBrightness)
+                    }
+                }
+                if (originalMode >= 0) {
+                    Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS_MODE, originalMode)
+                }
+            }.onFailure { Log.w(TAG, "brightness fallback restore failed", it) }
+        }
+        prefs
+            .edit()
+            .putBoolean(KEY_BRIGHTNESS_ACTIVE, false)
+            .remove(KEY_BRIGHTNESS_ORIGINAL)
+            .remove(KEY_BRIGHTNESS_MODE_ORIGINAL)
+            .remove(KEY_BRIGHTNESS_APPLIED)
+            .commit()
+    }
+
     private fun applyShow(context: Context) {
         // A newer hide() may have raced ahead — only draw when still wanted.
         if (percent <= 0 || isInteractionPaused) {
+            removeView(context)
             notifyChanged()
             return
         }
