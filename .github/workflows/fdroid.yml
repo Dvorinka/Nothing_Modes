@@ -136,3 +136,4 @@ jobs:
         with:
           name: fdroid-repo
           path: landing/fdroid/repo/**
+          retention-days: 2
