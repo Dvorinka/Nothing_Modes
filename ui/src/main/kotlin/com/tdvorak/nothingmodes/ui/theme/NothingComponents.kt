@@ -11,6 +11,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -72,6 +73,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
@@ -109,7 +111,7 @@ fun NothingCard(
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surface,
-        shape = NothingShapes.card,
+        shape = themeCardShape(),
         tonalElevation = nothingCardTonalElevation(),
         modifier = modifier.fillMaxWidth(),
     ) {
@@ -131,7 +133,7 @@ fun NothingCardLarge(
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surface,
-        shape = NothingShapes.cardLarge,
+        shape = themeCardShape(large = true),
         tonalElevation = nothingCardTonalElevation(),
         modifier = modifier.fillMaxWidth(),
     ) {
@@ -153,7 +155,7 @@ fun NothingConfigCard(
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surface,
-        shape = NothingShapes.cardLarge,
+        shape = themeCardShape(large = true),
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -498,12 +500,13 @@ fun NothingSegmentedControl(
     onSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val material = LocalThemeStyle.current == ThemeManager.ThemeStyle.MATERIAL
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
                 .clip(NothingShapes.pill)
-                .background(MaterialTheme.colorScheme.surface)
+                .background(if (material) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surface)
                 .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
@@ -514,9 +517,15 @@ fun NothingSegmentedControl(
                 modifier =
                     Modifier
                         .weight(1f)
-                        .height(38.dp)
+                        .height(if (material) 40.dp else 38.dp)
                         .clip(NothingShapes.pill)
-                        .background(if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
+                        .background(
+                            if (isSelected) {
+                                if (material) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.primary
+                            } else {
+                                Color.Transparent
+                            },
+                        )
                         .clickable { onSelected(index) },
             ) {
                 Text(
@@ -524,11 +533,11 @@ fun NothingSegmentedControl(
                     style = MaterialTheme.typography.labelSmall,
                     color =
                         if (isSelected) {
-                            MaterialTheme.colorScheme.onPrimary
+                            if (material) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onPrimary
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
                         },
-                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                     textAlign = TextAlign.Center,
                 )
             }
@@ -546,32 +555,34 @@ fun NothingPrimaryButton(
     enabled: Boolean = true,
     icon: ImageVector? = null,
 ) {
+    val material = LocalThemeStyle.current == ThemeManager.ThemeStyle.MATERIAL
     Surface(
         color = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
         shape = NothingShapes.pill,
+        tonalElevation = if (material) 1.dp else 0.dp,
         modifier =
             modifier
-                .height(36.dp)
+                .height(if (material) 40.dp else 36.dp)
                 .clickable(enabled = enabled, onClick = onClick),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.padding(horizontal = 14.dp),
+                modifier = Modifier.padding(horizontal = if (material) 18.dp else 14.dp),
             ) {
                 if (icon != null) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = if (enabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(14.dp),
+                        tint = if (enabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(if (material) 16.dp else 14.dp),
                     )
                 }
                 Text(
                     text = text,
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
-                    color = if (enabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = if (material) 13.sp else 12.sp, fontWeight = FontWeight.SemiBold),
+                    color = if (enabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     softWrap = false,
@@ -607,6 +618,7 @@ fun NothingCompactPillButton(
     horizontalPadding: Dp = 12.dp,
     icon: ImageVector? = null,
 ) {
+    val material = LocalThemeStyle.current == ThemeManager.ThemeStyle.MATERIAL
     val filled = active && enabled
     val content =
         when {
@@ -620,9 +632,9 @@ fun NothingCompactPillButton(
             when {
                 filled -> MaterialTheme.colorScheme.primary
                 danger -> NothingColors.accentSubtle
-                else -> MaterialTheme.colorScheme.surfaceVariant
+                else -> if (material) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceVariant
             },
-        shape = NothingShapes.pill,
+        shape = if (material) RoundedCornerShape(12.dp) else NothingShapes.pill,
         modifier =
             modifier
                 .clickable(enabled = enabled, onClick = onClick),
@@ -659,31 +671,32 @@ fun NothingSecondaryButton(
     enabled: Boolean = true,
     icon: ImageVector? = null,
 ) {
+    val material = LocalThemeStyle.current == ThemeManager.ThemeStyle.MATERIAL
     Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant,
+        color = if (material) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceVariant,
         shape = NothingShapes.pill,
         modifier =
             modifier
-                .height(36.dp)
+                .height(if (material) 40.dp else 36.dp)
                 .clickable(enabled = enabled, onClick = onClick),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.padding(horizontal = 14.dp),
+                modifier = Modifier.padding(horizontal = if (material) 18.dp else 14.dp),
             ) {
                 if (icon != null) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
                         tint = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
-                        modifier = Modifier.size(14.dp),
+                        modifier = Modifier.size(if (material) 16.dp else 14.dp),
                     )
                 }
                 Text(
                     text = text,
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = if (material) 13.sp else 12.sp, fontWeight = FontWeight.SemiBold),
                     color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
                     textAlign = TextAlign.Center,
                 )
@@ -746,15 +759,16 @@ fun NothingTag(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
 ) {
+    val material = LocalThemeStyle.current == ThemeManager.ThemeStyle.MATERIAL
     val clickable = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
     Surface(
         color =
             if (active) {
-                MaterialTheme.colorScheme.primary
+                if (material) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.primary
             } else {
-                MaterialTheme.colorScheme.surfaceVariant
+                if (material) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceVariant
             },
-        shape = NothingShapes.pill,
+        shape = if (material) RoundedCornerShape(12.dp) else NothingShapes.pill,
         modifier = modifier.then(clickable),
     ) {
         Text(
@@ -762,7 +776,7 @@ fun NothingTag(
             style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium),
             color =
                 if (active) {
-                    MaterialTheme.colorScheme.onPrimary
+                    if (material) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onPrimary
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant
                 },
@@ -899,6 +913,7 @@ fun NothingTopBar(
     centerTitle: Boolean = false,
     trailing: @Composable () -> Unit = {},
 ) {
+    val material = LocalThemeStyle.current == ThemeManager.ThemeStyle.MATERIAL
     Column(modifier.background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.statusBars)) {
         Box(Modifier.fillMaxWidth()) {
             Row(
@@ -925,8 +940,8 @@ fun NothingTopBar(
                     if (title.isNotEmpty() && !centerTitle) {
                         Text(
                             text = title,
-                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp),
-                            fontWeight = FontWeight.SemiBold,
+                            style = MaterialTheme.typography.titleMedium.copy(fontSize = if (material) 20.sp else 18.sp),
+                            fontWeight = if (material) FontWeight.Bold else FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -946,7 +961,9 @@ fun NothingTopBar(
                 )
             }
         }
-        HorizontalDivider(thickness = 1.dp, color = NothingColors.line)
+        if (!material) {
+            HorizontalDivider(thickness = 1.dp, color = NothingColors.line)
+        }
     }
 }
 
@@ -1018,15 +1035,16 @@ internal fun NothingPopover(
     onDismiss: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val material = LocalThemeStyle.current == ThemeManager.ThemeStyle.MATERIAL
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
         modifier = Modifier.widthIn(min = 212.dp, max = 268.dp),
         containerColor = NothingColors.popoverBg,
-        shape = NothingShapes.cardCompact,
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
-        border = BorderStroke(1.dp, NothingColors.lineStrong),
+        shape = if (material) RoundedCornerShape(16.dp) else NothingShapes.cardCompact,
+        tonalElevation = if (material) 2.dp else 0.dp,
+        shadowElevation = if (material) 6.dp else 0.dp,
+        border = if (material) null else BorderStroke(1.dp, NothingColors.lineStrong),
     ) {
         Column(
             Modifier.padding(horizontal = 8.dp),
@@ -1225,6 +1243,7 @@ fun NothingInput(
                 modifier = Modifier.padding(bottom = NothingSpacing.xs),
             )
         }
+        val material = LocalThemeStyle.current == ThemeManager.ThemeStyle.MATERIAL
         androidx.compose.material3.OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
@@ -1242,12 +1261,12 @@ fun NothingInput(
             colors =
                 OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                    focusedContainerColor = MaterialTheme.colorScheme.background,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.background,
+                    unfocusedBorderColor = if (material) Color.Transparent else MaterialTheme.colorScheme.outline,
+                    focusedContainerColor = if (material) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.background,
+                    unfocusedContainerColor = if (material) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.background,
                     cursorColor = MaterialTheme.colorScheme.primary,
                 ),
-            shape = NothingShapes.input,
+            shape = if (material) RoundedCornerShape(16.dp) else NothingShapes.input,
             modifier = Modifier.fillMaxWidth(),
         )
     }
@@ -1280,13 +1299,20 @@ fun NothingEnumSelector(
                 modifier = Modifier.padding(bottom = NothingSpacing.xs),
             )
         }
+        val material = LocalThemeStyle.current == ThemeManager.ThemeStyle.MATERIAL
         Surface(
-            color = MaterialTheme.colorScheme.background,
-            shape = NothingShapes.input,
+            color = if (material) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.background,
+            shape = if (material) RoundedCornerShape(16.dp) else NothingShapes.input,
             border =
                 BorderStroke(
                     1.dp,
-                    if (expanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                    if (expanded) {
+                        MaterialTheme.colorScheme.primary
+                    } else if (material) {
+                        Color.Transparent
+                    } else {
+                        MaterialTheme.colorScheme.outline
+                    },
                 ),
             modifier =
                 Modifier
@@ -2010,16 +2036,19 @@ fun NothingMicroTag(
     modifier: Modifier = Modifier,
     tone: NothingBadgeTone = NothingBadgeTone.NEUTRAL,
 ) {
+    val material = LocalThemeStyle.current == ThemeManager.ThemeStyle.MATERIAL
     val (bg, fg) =
         when (tone) {
-            NothingBadgeTone.NEUTRAL -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
+            NothingBadgeTone.NEUTRAL ->
+                (if (material) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceVariant) to
+                    MaterialTheme.colorScheme.onSurfaceVariant
             NothingBadgeTone.GREEN -> NothingColors.successSubtle to NothingColors.success
             NothingBadgeTone.AMBER -> NothingColors.warningSubtle to NothingColors.warning
             NothingBadgeTone.RED -> NothingColors.accentSubtle to NothingColors.accent
         }
     Surface(
         color = bg,
-        shape = NothingShapes.microTag,
+        shape = if (material) RoundedCornerShape(8.dp) else NothingShapes.microTag,
         modifier = modifier,
     ) {
         Text(
@@ -2073,10 +2102,11 @@ fun NothingSearchPill(
     placeholder: String,
     modifier: Modifier = Modifier,
 ) {
+    val material = LocalThemeStyle.current == ThemeManager.ThemeStyle.MATERIAL
     Surface(
-        color = MaterialTheme.colorScheme.surface,
-        shape = NothingShapes.pill,
-        modifier = modifier.fillMaxWidth().height(38.dp),
+        color = if (material) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surface,
+        shape = if (material) RoundedCornerShape(16.dp) else NothingShapes.pill,
+        modifier = modifier.fillMaxWidth().height(if (material) 44.dp else 38.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
@@ -2106,7 +2136,7 @@ fun NothingSearchPill(
                     textStyle =
                         MaterialTheme.typography.bodyMedium.copy(
                             color = MaterialTheme.colorScheme.onSurface,
-                            fontFamily = SpaceGrotesk,
+                            fontFamily = if (material) NothingFonts.sans() else SpaceGrotesk,
                         ),
                     cursorBrush = SolidColor(NothingColors.accent),
                     modifier = Modifier.fillMaxWidth(),
@@ -2230,7 +2260,7 @@ fun NothingCardCompact(
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surface,
-        shape = NothingShapes.cardCompact,
+        shape = themeCardShape(compact = true),
         tonalElevation = nothingCardTonalElevation(),
         modifier = modifier.fillMaxWidth(),
     ) {
@@ -2247,12 +2277,13 @@ fun NothingCardCompact(
 /** Vertical signal-rail item matching showcase .rail-item. */
 @Composable
 fun NothingSignalRailItem(
-    icon: ImageVector,
+    icon: ImageVector? = null,
     modifier: Modifier = Modifier,
     iconTone: NothingPodTone = NothingPodTone.DEFAULT,
     lineLit: Boolean = false,
     isLast: Boolean = false,
     onCardClick: (() -> Unit)? = null,
+    iconBitmap: ImageBitmap? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val lineColor = if (lineLit) NothingColors.success else NothingColors.lineStrong
@@ -2273,8 +2304,16 @@ fun NothingSignalRailItem(
         },
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        NothingIconCircle(size = 32f, tone = iconTone) {
-            Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(18.dp))
+        NothingIconCircle(size = 32f, tone = iconTone, backgroundColor = if (iconBitmap != null) MaterialTheme.colorScheme.surfaceVariant else null) {
+            if (iconBitmap != null) {
+                Image(
+                    bitmap = iconBitmap,
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp).clip(RoundedCornerShape(6.dp)),
+                )
+            } else if (icon != null) {
+                Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(18.dp))
+            }
         }
         Surface(
             color = MaterialTheme.colorScheme.surface,
@@ -2574,18 +2613,21 @@ fun NothingFilterChip(
     tone: NothingBadgeTone = NothingBadgeTone.NEUTRAL,
     compact: Boolean = false,
 ) {
+    val material = LocalThemeStyle.current == ThemeManager.ThemeStyle.MATERIAL
     val bg =
         when {
-            selected && tone == NothingBadgeTone.NEUTRAL -> MaterialTheme.colorScheme.primary
+            selected && tone == NothingBadgeTone.NEUTRAL ->
+                if (material) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.primary
             tone == NothingBadgeTone.GREEN -> NothingColors.successSubtle
             tone == NothingBadgeTone.AMBER -> NothingColors.warningSubtle
             tone == NothingBadgeTone.RED -> NothingColors.accentSubtle
-            onCard -> MaterialTheme.colorScheme.surfaceVariant
-            else -> MaterialTheme.colorScheme.surface
+            onCard -> if (material) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceVariant
+            else -> if (material) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surface
         }
     val fg =
         when {
-            selected && tone == NothingBadgeTone.NEUTRAL -> MaterialTheme.colorScheme.onPrimary
+            selected && tone == NothingBadgeTone.NEUTRAL ->
+                if (material) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onPrimary
             tone == NothingBadgeTone.GREEN -> NothingColors.success
             tone == NothingBadgeTone.AMBER -> NothingColors.warning
             tone == NothingBadgeTone.RED -> NothingColors.accent
@@ -2593,10 +2635,10 @@ fun NothingFilterChip(
         }
     Surface(
         color = bg,
-        shape = NothingShapes.pill,
+        shape = if (material) RoundedCornerShape(12.dp) else NothingShapes.pill,
         modifier =
             modifier
-                .defaultMinSize(minHeight = if (compact) 22.dp else 28.dp)
+                .defaultMinSize(minHeight = if (compact) 22.dp else if (material) 32.dp else 28.dp)
                 .selectable(selected, role = Role.Tab, onClick = onClick),
     ) {
         Box(

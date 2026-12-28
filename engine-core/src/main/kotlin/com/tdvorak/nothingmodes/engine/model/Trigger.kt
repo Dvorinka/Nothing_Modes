@@ -100,6 +100,18 @@ sealed interface Trigger {
         @EncodeDefault(EncodeDefault.Mode.NEVER) val days: List<DayOfWeek>? = null,
     ) : Trigger
 
+    @Serializable
+    @SerialName("interval")
+    data class Interval(val intervalMs: Long) : Trigger {
+        init {
+            require(intervalMs in RANGE_MS) { "Interval must be 500 ms to 24 h" }
+        }
+
+        companion object {
+            val RANGE_MS = 500L..86_400_000L
+        }
+    }
+
     /** Fire once at arm time. */
     @Serializable
     @SerialName("immediate")

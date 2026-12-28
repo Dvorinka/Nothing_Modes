@@ -4,6 +4,9 @@ import androidx.test.core.app.ApplicationProvider
 import com.tdvorak.nothingmodes.data.entities.AuditEntity
 import com.tdvorak.nothingmodes.data.entities.NotificationLogEntity
 import com.tdvorak.nothingmodes.data.entities.StateSnapshotEntity
+import com.tdvorak.nothingmodes.engine.model.AutomationId
+import com.tdvorak.nothingmodes.engine.runtime.AuditEvent
+import com.tdvorak.nothingmodes.engine.runtime.AuditKind
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -21,6 +24,25 @@ class DatabaseConcurrencyTest {
     @After
     fun deleteDatabase() {
         ApplicationProvider.getApplicationContext<android.content.Context>().deleteDatabase(TEST_DB)
+    }
+
+    @Test
+    fun intervalAuditSamplesDuplicatesButKeepsNewFailuresAndManualEvents() = runBlocking {
+        val db = NothingModesDatabase.inMemory(ApplicationProvider.getApplicationContext())
+        try {
+            val sink = RoomAuditSink(db.auditDao())
+            val start = System.currentTimeMillis()
+            val event = AuditEvent(AutomationId("interval"), AuditKind.FIRED, start, eventId = "interval:0")
+            sink.record(event)
+            sink.record(event.copy(atMillis = start + 500, eventId = "interval:500"))
+            sink.record(event.copy(atMillis = start + 60_000))
+            sink.record(event.copy(kind = AuditKind.ACTION_FAILED, detail = "missing permission"))
+            sink.record(event.copy(kind = AuditKind.ACTION_FAILED, detail = "missing package"))
+            sink.record(event.copy(eventId = "manual:0"))
+            assertEquals(5, db.auditDao().forAutomation("interval").size)
+        } finally {
+            db.close()
+        }
     }
 
     @Test

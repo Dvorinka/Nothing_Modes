@@ -1,16 +1,12 @@
 package com.tdvorak.nothingmodes.ui.theme
 
 import android.app.Activity
-import android.content.Context
 import android.content.ContextWrapper
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.ColorScheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -19,7 +15,9 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
@@ -112,6 +110,7 @@ private val NothingLight =
 
 val LocalNothingDark = compositionLocalOf { true }
 val LocalThemeStyle = compositionLocalOf { ThemeManager.ThemeStyle.NOTHING }
+val LocalMaterialPalette = compositionLocalOf { MaterialPalette.CRIMSON }
 
 /** Theme-aware semantic tokens for Nothing Modes 3.0 and the Material style. */
 object NothingColors {
@@ -130,7 +129,7 @@ object NothingColors {
         @ReadOnlyComposable
         get() =
             if (LocalThemeStyle.current == ThemeManager.ThemeStyle.MATERIAL) {
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                MaterialTheme.colorScheme.primaryContainer
             } else {
                 if (LocalNothingDark.current) Color(0x29D71921) else Color(0x1CD71921)
             }
@@ -271,34 +270,24 @@ object NothingColors {
         get() = accent
 }
 
-private fun materialColorScheme(
-    darkTheme: Boolean,
-    context: Context,
-): ColorScheme {
-    val base: ColorScheme =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        } else {
-            if (darkTheme) darkColorScheme() else lightColorScheme()
-        }
-    // Separate the canvas from cards so Material surfaces read as raised
-    // surfaces, the way One UI and Material 3 apps present them.
-    return base.copy(
-        background = if (darkTheme) base.background else base.surfaceContainerLow,
-        surface = if (darkTheme) base.surfaceContainerLow else base.surfaceContainerLowest,
-        surfaceVariant = base.surfaceContainerHigh,
-    )
-}
-
 @Composable
 fun NothingModesTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     themeStyle: ThemeManager.ThemeStyle = LocalThemeStyle.current,
+    materialPalette: MaterialPalette = LocalMaterialPalette.current,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
     val materialStyle = themeStyle == ThemeManager.ThemeStyle.MATERIAL
     val view = LocalView.current
+    val colorScheme =
+        remember(darkTheme, materialStyle, materialPalette, context) {
+            if (materialStyle) {
+                MaterialPalettes.scheme(context, materialPalette, darkTheme)
+            } else {
+                if (darkTheme) NothingDark else NothingLight
+            }
+        }
     if (!view.isInEditMode) {
         LaunchedEffect(view, darkTheme) {
             var ctx = view.context
@@ -316,14 +305,10 @@ fun NothingModesTheme(
     CompositionLocalProvider(
         LocalNothingDark provides darkTheme,
         LocalThemeStyle provides themeStyle,
+        LocalMaterialPalette provides materialPalette,
     ) {
         MaterialTheme(
-            colorScheme =
-                if (materialStyle) {
-                    materialColorScheme(darkTheme, context)
-                } else {
-                    if (darkTheme) NothingDark else NothingLight
-                },
+            colorScheme = colorScheme,
             typography = if (materialStyle) MaterialStandardTypography else NothingTypography.typography,
             shapes = if (materialStyle) Shapes() else NothingShapes.shapes,
             content = content,
@@ -335,13 +320,37 @@ fun NothingModesTheme(
 @Composable
 @ReadOnlyComposable
 fun nothingCardTonalElevation(): Dp =
-    if (LocalThemeStyle.current == ThemeManager.ThemeStyle.MATERIAL) 1.dp else 0.dp
+    if (LocalThemeStyle.current == ThemeManager.ThemeStyle.MATERIAL) 2.dp else 0.dp
+
+/** Cards trade the Nothing 24/28dp radii for tighter Material 3 Expressive shapes. */
+@Composable
+@ReadOnlyComposable
+fun themeCardShape(
+    large: Boolean = false,
+    compact: Boolean = false,
+): Shape =
+    if (LocalThemeStyle.current == ThemeManager.ThemeStyle.MATERIAL) {
+        RoundedCornerShape(
+            when {
+                large -> 24.dp
+                compact -> 16.dp
+                else -> 20.dp
+            },
+        )
+    } else {
+        when {
+            large -> NothingShapes.cardLarge
+            compact -> NothingShapes.cardCompact
+            else -> NothingShapes.card
+        }
+    }
 
 /** Reads persisted dark/light/system preference from [ThemeManager]. */
 @Composable
 fun NothingModesThemeDynamic(content: @Composable () -> Unit) {
     val mode by ThemeManager.instance.mode.collectAsState()
     val style by ThemeManager.instance.style.collectAsState()
+    val materialPalette by ThemeManager.instance.materialPalette.collectAsState()
     val isDark =
         when (mode) {
             ThemeManager.ThemeMode.SYSTEM -> isSystemInDarkTheme()
@@ -351,6 +360,7 @@ fun NothingModesThemeDynamic(content: @Composable () -> Unit) {
     NothingModesTheme(
         darkTheme = isDark,
         themeStyle = style,
+        materialPalette = materialPalette,
         content = content,
     )
 }

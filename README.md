@@ -8,7 +8,7 @@
 
 Open-source Android automation for Nothing phones - and every other Android device.
 
-Built in the **Pure Nothing 3.0** design language: OLED Dark and Warm Paper Light themes, rounded hardware modules, Space Grotesk / Space Mono / Doto typography, a single crimson signal accent, and theme-aware Glance home-screen widgets. An optional **Material You** style in Settings adds rounded surface cards, standard typography, subtle tonal elevation, and dynamic system accent colors for non-Nothing devices. The engine is pure Kotlin; the UI is Jetpack Compose. Shizuku and Nothing Glyph are supported, not required.
+Built in the **Pure Nothing 3.0** design language: OLED Dark and Warm Paper Light themes, rounded hardware modules, Space Grotesk / Space Mono / Doto typography, a single crimson signal accent, and theme-aware Glance home-screen widgets. An optional **Material You** style in Settings adds an expressive Material 3 layout with rounded tonal surfaces, confident typography and eight curated color systems: Crimson, Ocean, Forest, Amber, Violet, Rose, Graphite and a refined Wallpaper palette on Android 12+. The engine is pure Kotlin; the UI is Jetpack Compose. Shizuku and Nothing Glyph are supported, not required.
 
 The app interface is available in **English, Spanish, Hindi, Czech, German, and French** (language picker in Settings); `docs/TRANSLATING.md` explains how to add another language in three steps.
 
@@ -18,8 +18,8 @@ The app interface is available in **English, Spanish, Hindi, Czech, German, and 
 
 <p align="center">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01_modes_hero.png" width="24%" alt="Modes and Routines with automatic revert" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/02_visual_flow.png" width="24%" alt="Material You dark home with dynamic system accent colors" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/03_builder_logic.png" width="24%" alt="Material You light settings with theme style selector" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/02_visual_flow.png" width="24%" alt="Material You dark home with curated Crimson accents" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/03_builder_logic.png" width="24%" alt="Material You light settings with palette selector" />
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/04_quick_deck_ultradim.png" width="24%" alt="Wallpaper restore options on routine exit" />
 </p>
 <p align="center">
@@ -36,10 +36,10 @@ Pick one channel and stay on it:
 | Channel | How to install | Updates |
 |---|---|---|
 | **Google Play** | [Play Store](https://play.google.com/store/apps/details?id=com.tdvorak.nothingmodes) (production live) | automatic, via Play |
-| **GitHub APK** | [Releases](https://github.com/Dvorinka/Nothing_Modes/releases), or track the repo in [Obtainium](https://github.com/ImranR98/Obtainium) | manual / Obtainium |
+| **GitHub APK** | [Releases](https://github.com/Dvorinka/Nothing_Modes/releases) (arm64 `nothing-modes-vX.apk` plus a 32-bit `-armeabi-v7a` APK, both under 30 MB), or track the repo in [Obtainium](https://github.com/ImranR98/Obtainium) | manual / Obtainium |
 | **F-Droid** | add repo `https://nothing-modes-infos-team.tdvorak.dev/fdroid/` in the F-Droid client | automatic, via F-Droid |
 
-The GitHub APK and the F-Droid repo share one release signature, so those two channels can update each other freely. **The Play Store build cannot**: Google re-signs Play installs with its own Play App Signing key, and Android blocks in-place updates across signatures. Switching to or from the Play build means uninstalling first — export your modes as JSON beforehand, because uninstalling wipes local data. (An Obtainium "signing certificate mismatch" warning means the installed copy came from the Play Store.)
+The GitHub APK and the F-Droid repo share one release signature, so those two channels can update each other freely. **The Play Store build cannot**: Google re-signs Play installs with its own Play App Signing key, and Android blocks in-place updates across signatures. Switching to or from the Play build means uninstalling first. Export your modes as JSON beforehand, because uninstalling wipes local data. Settings, About, Switch install channel now walks through backup, uninstall, installing the selected channel and restoring interactively. (An Obtainium "signing certificate mismatch" warning means the installed copy came from the Play Store.)
 
 ## Beta testing (Google Play)
 
@@ -54,7 +54,7 @@ Use the same Google account for all three steps — the one on your phone. If th
 ## What it does
 
 - **Modes & Routines** - persistent modes (Sleep, Work, Gaming) snapshot and revert settings on exit; routines fire on discrete events. Wallpaper actions can restore the previous wallpaper, apply a chosen restore image, or keep the new one.
-- **WHEN / ONLY IF / THEN builder** - 32 triggers, 39 conditions (AND/OR/NOT + per-action branch gates), and 88 actions with step delays and error policies.
+- **WHEN / ONLY IF / THEN builder** - 33 triggers, 39 conditions (AND/OR/NOT + per-action branch gates), and 88 actions with step delays and error policies.
 - **Visual Flow simulator** - inspect live condition gates, test skipped branches, and preview restore loops before a mode fires.
 - **Quick Deck & Ultra Dim** - universal overlay with a 21-tick dot-matrix dimmer, shade auto-repost recovery, timed pauses, per-app shield exceptions for apps that block overlay touches, brightness-only fallback while shielded, and Quick Settings tiles.
 - **Studio Glyph & Light-Stripe Zones** - 3-frame matrix animator (13x13 & 25x25), Glyph Toy output, and interactive Zone A-E editor.
@@ -64,7 +64,8 @@ Use the same Google account for all three steps — the one on your phone. If th
 - **Bluetooth reconnect** - turns the radio on and keeps paging a paired device until it connects, plus a "Reconnect watch" template.
 - **Capability detection** - probes what the device and OS actually support instead of guessing.
 - **Priority + cooldown + conflict resolution** - deterministic ordering, overlap suppression, and fire cooldowns.
-- **Privacy-first diagnostics** - no analytics SDKs; crash reports are opt-in and ask explicitly before anything is sent.
+- **Privacy-first diagnostics** - no analytics SDKs; crash reports are opt-in and ask explicitly before anything is sent. If startup itself fails, a minimal Hilt-free recovery screen still shows the queued crash summary and the same Send report / Don't send choice. Feedback screenshots are recompressed locally with EXIF/GPS stripped and previewed before sending.
+- **Auto-saved creator profile & one license** - creator display name, handle, optional email and GitHub live only in the sharing flow, save automatically and reopen from My templates. All shared community items use GPL-3.0 and one canonical bundle format; private fields are listed as scrubbed before upload.
 
 ## Glyph support
 
@@ -153,15 +154,25 @@ The engine resolves each action through: Public Android API → Nothing API → 
 3. Create a mode from the builder, a template, or a shared JSON link.
 4. Automations fire on triggers, check conditions, then execute actions in order.
 
+## Repeat intervals and app targets
+
+Choose **Routine > When > Repeat interval**. Pick a preset or enter 500 to 86,400,000 milliseconds. The first run follows a full interval. Conditions, priority, pause and cooldown still apply. A mode stays active until it ends, so use a routine for repeated actions.
+
+The foreground monitor keeps time while Android lets it run. Sleep, battery restrictions and slow actions can delay a run. Missed ticks are skipped and restarting the monitor starts a fresh interval. Short intervals cost battery. Identical interval log entries are sampled once per minute. Disable or delete the rule to stop future ticks.
+
+Under **Then**, search for **App details**, **App notification settings** or **Force stop app**. Filter by Apps, System apps or All. Android limits the list to visible packages. **Enter package name** accepts a hidden package too. Only apps with a launch activity can be opened. When Nothing Modes is in the background, allow notifications and tap the shortcut to open the settings page.
+
 ## Templates and sharing
 
-Community templates live in [`templates/`](templates/) — browse them in-app via the grid icon on the Modes screen. To contribute one, see [`templates/README.md`](templates/README.md).
+Community templates live in [`templates/`](templates/). Open Templates from the create sheet to browse built-in starters, saved templates and the reviewed community library. To contribute one, see [`templates/README.md`](templates/README.md).
 
-Share any mode from the detail screen as a JSON bundle. Bundles carry `schemaVersion`, `appVersion`, and `requiredCapabilities`, so imports across users and app versions show compatibility warnings before anything is written.
+Share any mode from the detail screen as a JSON bundle or choose **Share with QR code** for a compact offline link; scan a QR image from **Home > menu > Scan QR code** or the empty-state shortcut. Every share path uses the same canonical bundle: `schemaVersion`, `appVersion`, `requiredCapabilities`, scrubbed private fields, setup requirements and sanitized creator attribution under GPL-3.0. Imports show compatibility warnings and numbered setup-field cards before anything is written, and installed modes that need values can open their editor directly.
+
+The community site also publishes verified HTTPS App Links (`https://nothing-modes-infos-team.tdvorak.dev/import?type=template&id=...`), backed by `.well-known/assetlinks.json` for both the release and Play signing certificates. If the app is not installed, `/import` falls back to the web library item.
 
 ## Shizuku
 
-Optional. Without it, every action still resolves — silent where the platform allows, a jump to the right settings panel where it doesn't. Shizuku turns the panel fallback into a silent toggle.
+Optional. Some actions open a settings panel without Shizuku. Force stop requires an authorized Shizuku connection and verifies the stopped state. Reopen the target app to resume it.
 
 Verified on Nothing Phone 3, Nothing OS 5.0 (`C5.0-260924-2115`), Android 16:
 
@@ -204,6 +215,20 @@ Get Shizuku from [GitHub](https://github.com/RikkaApps/Shizuku/releases) or the 
 - [DECISIONS.md](DECISIONS.md)
 - [CHANGELOG.md](CHANGELOG.md)
 - [Privacy Policy](PRIVACY_POLICY.md)
+
+## Built with homemade open-source tools
+
+Nothing Modes is built, tested, reviewed, deployed and secured with tools I maintain and self-host:
+
+| Tool | License | Role |
+|---|---|---|
+| [KERN](https://github.com/Dvorinka/kern) | MIT | Self-hosted CI/CD control plane; runs Android CI, release and F-Droid builds on my own runner fleet (including runners labelled `ubuntu-latest`). |
+| [Runway](https://github.com/Dvorinka/runway) | MIT | Self-hosted deployment platform; serves the branded second domain `nothing-modes-infos-team.tdvorak.dev` and the static F-Droid repository alongside Vercel. |
+| [DiffOtter](https://github.com/Dvorinka/DiffOtter) | Apache-2.0 | Self-hosted, evidence-linked code review for pull requests and diffs. |
+| [Parcelot](https://github.com/Dvorinka/parcelot) | MIT | Self-hosted dependency-intelligence and supply-chain security control plane; runs the dependency scan workflow at `parcelot.tdvorak.dev`. |
+| [T3 Code](https://github.com/pingdotgg/t3code) | MIT | Open-source control plane for coding agents used to coordinate app, landing and thesis work. Thank you to its creators. |
+
+Thank you to every GitHub contributor, the Google Play closed testing group, and the Reddit and X communities who tested Nothing Modes and sent feedback.
 
 ## License
 

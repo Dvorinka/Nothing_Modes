@@ -4,7 +4,8 @@ import { esc, nothingShell } from './lib/email';
 
 export const config = { runtime: 'edge' };
 
-const MAX_BODY = 24 * 1024;
+const MAX_BODY = 900 * 1024;
+const MAX_IMAGE_DATA_URL = 760 * 1024;
 const MAX_MESSAGE = 4000;
 const MAX_CONTACT = 200;
 const EMAIL_DEDUP_WINDOW = '1 hour';
@@ -22,6 +23,8 @@ interface Feedback {
   android_release?: string;
   sdk_int?: number;
   client_time?: number;
+  image_mime?: string;
+  image_data?: string;
 }
 
 /**
@@ -57,6 +60,16 @@ export default async function handler(req: Request): Promise<Response> {
   if (report?.app !== 'nothing-modes' || !message) {
     return new Response('invalid report', { status: 400 });
   }
+  const imageMime = String(report?.image_mime ?? '');
+  const imageData = String(report?.image_data ?? '');
+  const hasImage = imageMime.length > 0 || imageData.length > 0;
+  if (hasImage) {
+    const validMime = ['image/jpeg', 'image/png', 'image/webp'].includes(imageMime);
+    const validBase64 = /^[A-Za-z0-9+/]+={0,2}$/.test(imageData);
+    if (!validMime || !validBase64 || imageData.length > MAX_IMAGE_DATA_URL) {
+      return new Response('invalid image attachment', { status: 400 });
+    }
+  }
 
   const sql = getSql();
   if (!sql) return new Response('server misconfigured', { status: 500 });
@@ -74,23 +87,26 @@ export default async function handler(req: Request): Promise<Response> {
     LIMIT 1
   `;
 
+  const { image_data: _imageData, ...rawReport } = report;
   await sql`
     INSERT INTO feedback
       (category, message, contact, app_version, version_code, flavor,
-       device, android_release, sdk_int, client_time, raw)
+       device, android_release, sdk_int, client_time, image_mime, image_data, raw)
     VALUES (
       ${category}, ${message}, ${contact},
       ${String(report.app_version ?? '')}, ${Number(report.version_code ?? 0)},
       ${String(report.flavor ?? '')}, ${device},
       ${String(report.android_release ?? '')}, ${Number(report.sdk_int ?? 0)},
-      ${Number(report.client_time ?? 0)}, ${JSON.stringify(report)}
+      ${Number(report.client_time ?? 0)},
+      ${hasImage ? imageMime : ''}, ${hasImage ? imageData : ''},
+      ${JSON.stringify(rawReport)}
     )
   `;
 
   let email = 'deduped';
   if (seen.length === 0) {
     // Email is best-effort; a mail failure must not reject the feedback.
-    email = await notify({ ...report, category, message, contact, device }).catch(
+    email = await notify({ ...report, category, message, contact, device, image_mime: hasImage ? imageMime : '', image_data: hasImage ? imageData : '' }).catch(
       (e) => `error:${String(e).slice(0, 100)}`,
     );
   }
@@ -109,7 +125,8 @@ async function list(req: Request): Promise<Response> {
 
   const rows = await sql`
     SELECT id, created_at, category, message, contact, app_version,
-           version_code, flavor, device, android_release, sdk_int, client_time
+           version_code, flavor, device, android_release, sdk_int, client_time,
+           image_mime, image_data
     FROM feedback
     ORDER BY created_at DESC
     LIMIT 200
@@ -132,6 +149,7 @@ async function notify(report: Feedback): Promise<string> {
     `App:       ${report.app_version ?? '?'} (${report.version_code ?? '?'}) / ${report.flavor ?? '?'}`,
     `Device:    ${report.device ?? '?'} — Android ${report.android_release ?? '?'} (SDK ${report.sdk_int ?? '?'})`,
     `Time:      ${report.client_time ? new Date(report.client_time).toISOString() : '-'}`,
+    `Image:     ${report.image_data ? 'attached (EXIF stripped locally)' : 'none'}`,
     '',
     String(report.message),
   ].join('\n');
@@ -152,6 +170,7 @@ async function notify(report: Feedback): Promise<string> {
         ${meta('DEVICE', `${report.device ?? ''} — Android ${report.android_release ?? ''} (SDK ${report.sdk_int ?? ''})`)}
       </table>
       <div style="border:1px solid #262626;border-radius:6px;background:#111111;padding:16px;color:#fafaf8;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-word;">${esc(String(report.message))}</div>
+      ${report.image_data ? `<p style="margin:12px 0 0;color:#8a8a8a;font-size:11px;letter-spacing:1px;">SCREENSHOT ATTACHED · ${esc(String(report.image_mime))} · metadata stripped on device</p>` : ''}
       <p style="margin:16px 0 0;color:#8a8a8a;font-size:11px;letter-spacing:1px;">All feedback lives at nothing-modes-infos-team.tdvorak.dev/admin</p>
     </td></tr>`,
   );
@@ -168,6 +187,16 @@ async function notify(report: Feedback): Promise<string> {
       subject,
       text,
       html,
+      ...(report.image_data
+        ? {
+            attachments: [
+              {
+                filename: report.image_mime === 'image/png' ? 'feedback.png' : 'feedback.jpg',
+                content: report.image_data,
+              },
+            ],
+          }
+        : {}),
     }),
   });
   if (!res.ok) {

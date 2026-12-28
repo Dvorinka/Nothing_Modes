@@ -1,5 +1,39 @@
 # Changelog
 
+## [0.26.0]
+
+### Added
+- Material palette selector in Settings: Crimson, Ocean, Forest, Amber, Violet, Rose and Graphite curated color systems, plus Wallpaper seeded from the Android 12+ dynamic primary color.
+- Share flow creator profile auto-saves locally and stays editable from the publishing sheet and My templates, with one GPL-3.0 license note and a privacy cleanup card listing fields blanked before upload.
+- Template import preview cards for numbered setup fields and an Open editor to fill values action after installing a mode that still needs private values.
+- Interactive Switch install channel sheet in Settings > About with backup export, app-settings shortcut, Play/GitHub/F-Droid targets and backup import for migrating between differently signed builds.
+- Optional feedback screenshot/image picker: images are decoded locally, recompressed as JPEG under 420 KB and 1280 px with EXIF/GPS stripped, previewed before Send, stored in a new `/api/feedback` image column, shown in admin and attached to notification email.
+- Boot-safe crash recovery: a lightweight Hilt-free launcher router and standalone recovery activity show queued startup crash summaries with Send report, Try app again and Don't send.
+- Repeat interval for routines from 500 ms to 24 h. The foreground monitor skips missed ticks and keeps existing deadlines when another rule changes.
+- Search visible user and system apps or enter a package directly. App details and per-app notifications are available from the action catalog.
+
+### Changed
+- Material You style refreshed with expressive Material 3 typography, tighter card and control shapes, tonal surfaces, softer secondary-container selections, filled search and input fields, cleaner top bars, and a floating dock with shadow instead of a hard border. Color schemes are cached per palette and brightness to avoid recomputing during recomposition.
+- Settings now keeps creator attribution out of main settings, removes Quick Settings tile/cycle rows, shows About with one GPL-3.0 license row and the channel-switch entry.
+- All shared bundles (automation detail, saved templates, community publishing) use one canonical `ImportExportService.encodeShared` path with scrubbed fields, setup requirements, required capabilities and creator metadata pinned to GPL-3.0.
+- Settings backup export waits for the async payload before opening the document saver, fixing export picker races.
+- CI dependency scan workflow is now `parcelot-scan.yml`, running the pinned self-hosted Parcelot action on `[self-hosted, linux, x64]` KERN runners.
+- Privacy policy and landing docs updated for crash recovery, compressed feedback images and the Runway second-domain hosting note.
+
+### Added
+- QR code sharing for a scrubbed mode export and QR image scanning in the Home menu and empty state. Scanned links stage the same preview/import flow; community glyph QRs import directly into Studio.
+- Verified HTTPS App Links for `https://nothing-modes-infos-team.tdvorak.dev/import?type=...&id=...` and the Vercel host, served by `.well-known/assetlinks.json` with the release and Play signing certificates. The fallback `import.html` page opens the legacy scheme or the library item in a browser.
+- Focused Room migration coverage for `2 -> 3` (notification log plus preserved audit rows) and `3 -> 4` (active modes and default effective plan), in addition to the full `1 -> 4` path.
+
+### Fixed
+- Automation details now show real app names and icons for launch actions, the target automation name for Run mode actions, and explicit On/Off values with Restores labels for auto-rotate and other restore-capable settings.
+- `Run Automation` confirmation toasts and detail rows identify which automation is run instead of showing only its id.
+- Commute Tunes template and landing seed payloads now use the current `set_volume` map and `launch_app` package list, so Spotify and media volume survive import.
+- Startup crashes during Hilt/Application initialization no longer disappear into a crash loop: the early crash handler records the failure and the next launch reaches the recovery prompt even when the normal UI cannot start.
+- Feedback attachments no longer rely on gallery metadata or oversized uploads; only the locally recompressed preview is sent and the server rejects invalid image payloads.
+- Force stop confirms the target, rejects protected packages and checks the stopped state through Shizuku. Shared rules omit package targets for these controls.
+- GitHub and F-Droid releases now ship per-ABI APKs: `nothing-modes-vX.apk` for arm64-v8a (about 24 MB) and `nothing-modes-vX-armeabi-v7a.apk` (about 20 MB), both under the 30 MB IzzyOnDroid budget. The GitHub updater selects the matching ABI; Play keeps the universal AAB.
+
 ## [0.25.1]
 
 ### Fixed

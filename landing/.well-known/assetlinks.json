@@ -1,0 +1,13 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.tdvorak.nothingmodes",
+      "sha256_cert_fingerprints": [
+        "F1:8F:C9:C1:6E:DD:31:2E:EE:F7:19:E7:73:84:AC:E2:51:B0:D7:E7:50:FB:AD:E4:23:C1:BA:79:F7:C9:42:AC",
+        "BD:91:60:EA:46:5A:D2:3D:F7:0A:31:6C:46:B9:EF:E0:F4:19:04:71:74:6D:F0:0C:33:54:93:FF:27:37:49:A8"
+      ]
+    }
+  }
+]

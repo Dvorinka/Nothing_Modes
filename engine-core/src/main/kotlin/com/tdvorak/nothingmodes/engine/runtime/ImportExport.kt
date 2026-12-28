@@ -155,7 +155,7 @@ class ImportExportService(
      */
     suspend fun export(creator: CreatorProfile = CreatorProfile()): ExportResult {
         val automations = store.all()
-        return ExportResult(json = encode(automations, creator, sanitize = true), count = automations.size)
+        return ExportResult(json = encodeShared(automations, creator), count = automations.size)
     }
 
     /** Export specific automations by ID — private fields scrubbed. */
@@ -164,8 +164,50 @@ class ImportExportService(
         creator: CreatorProfile = CreatorProfile(),
     ): ExportResult {
         val automations = ids.mapNotNull { store.get(it) }
-        return ExportResult(json = encode(automations, creator, sanitize = true), count = automations.size)
+        return ExportResult(json = encodeShared(automations, creator), count = automations.size)
     }
+
+    /**
+     * One canonical bundle shape for every share/publish path (mode detail,
+     * saved templates, library submission): schema version, app version,
+     * scrubbed automations, setup requirements, required capabilities, empty
+     * variables and sanitized creator attribution. The single community
+     * license is pinned by [CreatorProfile.sanitized].
+     */
+    fun sharedBundle(
+        automations: List<Automation>,
+        creator: CreatorProfile = CreatorProfile(),
+    ): ExportBundle {
+        val scrubbed = automations.map(PrivacyScrubber::scrub)
+        val out =
+            scrubbed.map { (automation, _) ->
+                automation.copy(schemaVersion = maxOf(automation.schemaVersion, automation.minimumSchemaVersion))
+            }
+        return ExportBundle(
+            schemaVersion = out.maxOfOrNull { it.schemaVersion } ?: AutomationSchema.supportedVersions.min(),
+            exportedAt = now(),
+            automations = out,
+            appVersion = appVersion,
+            requiredCapabilities = capabilitiesOf(out).toList(),
+            creatorProfile = creator.sanitized(),
+            setupRequirements =
+                scrubbed
+                    .filter { it.second.isNotEmpty() }
+                    .associate { it.first.id.value to it.second },
+            variables = emptyMap(),
+        )
+    }
+
+    fun encodeShared(
+        automations: List<Automation>,
+        creator: CreatorProfile = CreatorProfile(),
+    ): String = EngineJson.json.encodeToString(sharedBundle(automations, creator))
+
+    /** Names of private fields that sharing a list of automations will blank. */
+    fun scrubbedFields(automations: List<Automation>): List<String> =
+        automations
+            .flatMap { PrivacyScrubber.scrub(it).second }
+            .distinct()
 
     /** Full-fidelity export for local backup — nothing is scrubbed. */
     suspend fun exportBackup(creator: CreatorProfile = CreatorProfile()): ExportResult {
@@ -187,20 +229,11 @@ class ImportExportService(
         creator: CreatorProfile,
         sanitize: Boolean,
     ): String {
-        val scrubbed =
-            if (sanitize) {
-                automations.map(PrivacyScrubber::scrub)
-            } else {
-                automations.map { it to emptyList() }
-            }
+        if (sanitize) return encodeShared(automations, creator)
         val out =
-            scrubbed.map { (automation, _) ->
+            automations.map { automation ->
                 automation.copy(schemaVersion = maxOf(automation.schemaVersion, automation.minimumSchemaVersion))
             }
-        val setupRequirements =
-            scrubbed
-                .filter { it.second.isNotEmpty() }
-                .associate { it.first.id.value to it.second }
         val bundle =
             ExportBundle(
                 schemaVersion = out.maxOfOrNull { it.schemaVersion } ?: AutomationSchema.supportedVersions.min(),
@@ -209,8 +242,8 @@ class ImportExportService(
                 appVersion = appVersion,
                 requiredCapabilities = capabilitiesOf(out).toList(),
                 creatorProfile = creator.sanitized(),
-                setupRequirements = setupRequirements,
-                variables = if (sanitize) emptyMap() else variableStore.all(),
+                setupRequirements = emptyMap(),
+                variables = variableStore.all(),
             )
         return EngineJson.json.encodeToString(bundle)
     }

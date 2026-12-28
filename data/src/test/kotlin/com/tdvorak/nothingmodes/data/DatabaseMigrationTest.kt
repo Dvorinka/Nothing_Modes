@@ -2,6 +2,9 @@ package com.tdvorak.nothingmodes.data
 
 import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
+import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.sqlite.db.SupportSQLiteOpenHelper
+import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
 import java.io.File
 import kotlinx.coroutines.runBlocking
@@ -47,6 +50,58 @@ class DatabaseMigrationTest {
                 room.close()
             }
         }
+
+    @Test
+    fun migrate2To3CreatesNotificationLogAndPreservesExistingAuditData() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        context.deleteDatabase(TEST_DB)
+        val configuration =
+            SupportSQLiteOpenHelper.Configuration
+                .builder(context)
+                .name(TEST_DB)
+                .callback(
+                    object : SupportSQLiteOpenHelper.Callback(2) {
+                        override fun onCreate(db: SupportSQLiteDatabase) {
+                            schemaSql(version = 2).forEach(db::execSQL)
+                        }
+
+                        override fun onUpgrade(
+                            db: SupportSQLiteDatabase,
+                            oldVersion: Int,
+                            newVersion: Int,
+                        ) = Unit
+                    },
+                ).build()
+        val helper = FrameworkSQLiteOpenHelperFactory().create(configuration)
+        try {
+            val db = helper.writableDatabase
+            db.execSQL(
+                "INSERT INTO audit_log(automationId, kind, atMillis, detail, eventIdHash, eventId, executionId, latencyMillis) " +
+                    "VALUES ('night', 'FIRED', 1000, '', 'hash-1', 'evt-1', 'exec-1', 42)",
+            )
+            assertEquals(false, tableExists(db, "notification_log"))
+
+            NothingModesDatabase.MIGRATION_2_3.migrate(db)
+
+            assertEquals(true, tableExists(db, "notification_log"))
+            db.execSQL(
+                "INSERT INTO notification_log(packageName, title, text, postTime) " +
+                    "VALUES ('com.example', 'Test', 'Body', 2000)",
+            )
+            db.query("SELECT eventId, executionId, latencyMillis FROM audit_log WHERE automationId = 'night'").use { cursor ->
+                assertEquals(true, cursor.moveToFirst())
+                assertEquals("evt-1", cursor.getString(0))
+                assertEquals("exec-1", cursor.getString(1))
+                assertEquals(42L, cursor.getLong(2))
+            }
+            db.query("SELECT COUNT(*) FROM notification_log WHERE packageName = 'com.example'").use { cursor ->
+                assertEquals(true, cursor.moveToFirst())
+                assertEquals(1L, cursor.getLong(0))
+            }
+        } finally {
+            helper.close()
+        }
+    }
 
     @Test
     fun migrate1To4PreservesAuditRowsAndAddsNewTablesAndColumns() =
@@ -103,6 +158,10 @@ class DatabaseMigrationTest {
         db: SQLiteDatabase,
         version: Int,
     ) {
+        schemaSql(version).forEach(db::execSQL)
+    }
+
+    private fun schemaSql(version: Int): List<String> {
         val root =
             generateSequence(File(System.getProperty("user.dir") ?: ".").absoluteFile) { it.parentFile }
                 .first { File(it, "data/schemas").exists() }
@@ -111,16 +170,26 @@ class DatabaseMigrationTest {
                 File(root, "data/schemas/com.tdvorak.nothingmodes.data.NothingModesDatabase/$version.json").readText(),
             )
         val entities = schema.getJSONObject("database").getJSONArray("entities")
-        for (index in 0 until entities.length()) {
-            val entity = entities.getJSONObject(index)
-            val sql =
-                entity.getString("createSql").replace(
-                    "`\${TABLE_NAME}`",
-                    "`${entity.getString("tableName")}`",
+        return buildList {
+            for (index in 0 until entities.length()) {
+                val entity = entities.getJSONObject(index)
+                add(
+                    entity.getString("createSql").replace(
+                        "`\${TABLE_NAME}`",
+                        "`${entity.getString("tableName")}`",
+                    ),
                 )
-            db.execSQL(sql)
+            }
         }
     }
+
+    private fun tableExists(
+        db: SupportSQLiteDatabase,
+        table: String,
+    ): Boolean =
+        db.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?", arrayOf(table)).use { cursor ->
+            cursor.moveToFirst()
+        }
 
     private companion object {
         const val TEST_DB = "migration-test"

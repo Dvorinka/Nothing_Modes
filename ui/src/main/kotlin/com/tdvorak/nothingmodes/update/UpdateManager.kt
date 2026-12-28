@@ -73,7 +73,7 @@ class UpdateManager
                 }
 
                 val apkAsset =
-                    latest.assets.find { it.name.endsWith(".apk", ignoreCase = true) }
+                    selectReleaseApk(latest.assets, latest.tagName, Build.SUPPORTED_ABIS.toList())
                         ?: return@withContext null
 
                 return@withContext UpdateInfo(
@@ -249,3 +249,26 @@ class UpdateManager
             return false
         }
     }
+
+/**
+ * Picks the release APK that matches the device ABI. GitHub releases 0.26.0+
+ * publish per-ABI APKs under 30 MB: the canonical no-suffix asset is arm64-v8a
+ * and the 32-bit build carries -armeabi-v7a. Older release builds stay compatible.
+ */
+internal fun selectReleaseApk(
+    assets: List<GitHubAsset>,
+    tagName: String,
+    supportedAbis: List<String>,
+): GitHubAsset? {
+    val apkAssets = assets.filter { it.name.endsWith(".apk", ignoreCase = true) }
+    if (apkAssets.isEmpty()) return null
+    val canonical = "nothing-modes-${tagName.removePrefix("v")}.apk"
+    val legacyCanonical = "nothing-modes-${tagName}.apk"
+    val is64Bit = supportedAbis.any { it.contains("arm64") || it == "x86_64" }
+    if (is64Bit) {
+        return apkAssets.firstOrNull { it.name == legacyCanonical || it.name == canonical || it.name.contains("arm64-v8a", ignoreCase = true) }
+            ?: apkAssets.firstOrNull { it.name == "nothing-modes-${tagName.removePrefix("v")}.apk" }
+            ?: apkAssets.first()
+    }
+    return apkAssets.firstOrNull { it.name.contains("armeabi-v7a", ignoreCase = true) } ?: apkAssets.first()
+}

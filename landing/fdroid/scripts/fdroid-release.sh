@@ -22,8 +22,13 @@ fi
 
 mkdir -p "unsigned"
 
-echo "Downloading release APK..."
+echo "Downloading release APK (arm64-v8a canonical asset)..."
 curl -L --fail -o "unsigned/${APK_NAME}" "$APK_URL"
+SIZE=$(stat -c%s "unsigned/${APK_NAME}" 2>/dev/null || stat -f%z "unsigned/${APK_NAME}")
+if [ "$SIZE" -ge 30000000 ]; then
+  echo "Release APK is ${SIZE} bytes, above the 30 MB budget" >&2
+  exit 1
+fi
 
 # The APK is already release-signed. Place it where fdroid update will find it.
 mkdir -p "repo"

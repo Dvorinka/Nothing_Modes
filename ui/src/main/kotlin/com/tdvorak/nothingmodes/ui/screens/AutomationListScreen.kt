@@ -52,6 +52,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -61,6 +62,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -105,8 +107,13 @@ import com.tdvorak.nothingmodes.engine.model.CapabilityLabels
 import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.runtime.AutomationStore
 import com.tdvorak.nothingmodes.engine.runtime.ImportExportService
+import com.tdvorak.nothingmodes.engine.runtime.ImportPreview
 import com.tdvorak.nothingmodes.engine.runtime.ImportResult
 import com.tdvorak.nothingmodes.engine.runtime.ModeActivationProvider
+import com.tdvorak.nothingmodes.data.community.CommunityApi
+import com.tdvorak.nothingmodes.nothing.CustomGlyphStore
+import com.tdvorak.nothingmodes.strings.ImportLink
+import com.tdvorak.nothingmodes.strings.ImportLinks
 import com.tdvorak.nothingmodes.strings.R as StringsR
 import com.tdvorak.nothingmodes.ui.R
 import com.tdvorak.nothingmodes.ui.components.ModePictureBackdrop
@@ -147,6 +154,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.tdvorak.nothingmodes.ui.util.decodeQrFromUri
+import android.widget.Toast
 
 @HiltViewModel
 class AutomationListViewModel
@@ -181,6 +190,9 @@ class AutomationListViewModel
 
         private val _importWarnings = MutableStateFlow<List<String>>(emptyList())
         val importWarnings: StateFlow<List<String>> = _importWarnings.asStateFlow()
+
+        private val _qrImport = MutableStateFlow<QrImportRequest?>(null)
+        val qrImport: StateFlow<QrImportRequest?> = _qrImport.asStateFlow()
 
         val recentLatency = db.auditDao().observeRecent(500).map { entries ->
             entries.asSequence().filter { it.latencyMillis > 0 }
@@ -468,7 +480,77 @@ class AutomationListViewModel
             _importResult.value = null
             _importWarnings.value = emptyList()
         }
+
+        /** Scans a QR from a picked image into the same review/import flow as other imports. */
+        fun scanQrImage(uri: android.net.Uri) {
+            viewModelScope.launch {
+                val raw = withContext(Dispatchers.IO) { decodeQrFromUri(context, uri) }
+                val link = raw?.let { ImportLinks.parseLink(it) ?: ImportLinks.findInText(it) }
+                if (link == null) {
+                    Toast.makeText(context, context.getString(StringsR.string.list_scan_qr_failed), Toast.LENGTH_SHORT).show()
+                    return@launch
+                }
+                when (link) {
+                    is ImportLink.Bundle -> stageQrImport(link.json)
+                    is ImportLink.Community ->
+                        when (link.type) {
+                            "glyph" -> {
+                                val payload =
+                                    withContext(Dispatchers.IO) {
+                                        runCatching { CommunityApi.fetchItem(link.id).toString() }.getOrNull()
+                                    }
+                                val name =
+                                    payload?.let { runCatching { CustomGlyphStore(context).import(it, link.id) }.getOrNull() }
+                                Toast.makeText(
+                                    context,
+                                    if (name != null) {
+                                        context.getString(StringsR.string.import_glyph_named, name)
+                                    } else {
+                                        context.getString(StringsR.string.import_glyph_invalid)
+                                    },
+                                    Toast.LENGTH_LONG,
+                                ).show()
+                            }
+                            else -> {
+                                val payload =
+                                    withContext(Dispatchers.IO) {
+                                        runCatching { CommunityApi.fetchItem(link.id).toString() }.getOrNull()
+                                    }
+                                if (payload == null) {
+                                    Toast.makeText(context, context.getString(StringsR.string.import_fetch_failed), Toast.LENGTH_LONG).show()
+                                } else {
+                                    stageQrImport(payload)
+                                }
+                            }
+                        }
+                }
+            }
+        }
+
+        private fun stageQrImport(json: String) {
+            val preview = importExportService.preview(json)
+            if (!preview.isSupported || preview.automations.isEmpty()) {
+                Toast.makeText(context, context.getString(StringsR.string.qr_invalid), Toast.LENGTH_LONG).show()
+            } else {
+                _qrImport.value = QrImportRequest(json, preview)
+            }
+        }
+
+        fun dismissQrImport() {
+            _qrImport.value = null
+        }
+
+        fun confirmQrImport() {
+            val request = _qrImport.value ?: return
+            _qrImport.value = null
+            import(request.json)
+        }
     }
+
+data class QrImportRequest(
+    val json: String,
+    val preview: ImportPreview,
+)
 
 private enum class HomeSort(val labelRes: Int) {
     ACTIVE(StringsR.string.list_sort_active),
@@ -526,6 +608,7 @@ fun AutomationListScreen(
     val loading by viewModel.loading.collectAsState()
     val importResult by viewModel.importResult.collectAsState()
     val importWarnings by viewModel.importWarnings.collectAsState()
+    val qrImport by viewModel.qrImport.collectAsState()
     val healthAlerts by viewModel.healthAlerts.collectAsState()
     val healthSummary by viewModel.healthSummary.collectAsState()
     val latencies by viewModel.recentLatency.collectAsState()
@@ -553,6 +636,8 @@ fun AutomationListScreen(
     var showQuickDeck by remember { mutableStateOf(false) }
     var pinnedIds by remember { mutableStateOf(QuickDeckPrefs.getPinned(context)) }
     val nowMs = System.currentTimeMillis()
+    val automationNames = remember(items) { items.associate { it.id.value to it.name } }
+    val automationLabel: (String) -> String? = { id -> automationNames[id]?.takeIf { it.isNotBlank() } }
     val userTags = remember(items) { items.flatMap { it.tags }.distinct().sorted() }
     val filterOptions =
         remember(userTags) {
@@ -619,6 +704,12 @@ fun AutomationListScreen(
             ActivityResultContracts.CreateDocument("application/json"),
         ) { uri: Uri? ->
             if (uri != null) viewModel.writeExportToFile(uri) else viewModel.clearExportReady()
+        }
+    val qrLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.GetContent(),
+        ) { uri: Uri? ->
+            uri?.let { viewModel.scanQrImage(it) }
         }
     val lifecycleOwner = LocalLifecycleOwner.current
 
@@ -720,6 +811,30 @@ fun AutomationListScreen(
         )
     }
 
+    qrImport?.let { request ->
+        AlertDialog(
+            onDismissRequest = { viewModel.dismissQrImport() },
+            title = { Text(stringResource(StringsR.string.qr_import_title)) },
+            text = {
+                val names = request.preview.automations.joinToString(", ") { it.name }.take(160)
+                Text(
+                    stringResource(StringsR.string.qr_import_body, request.preview.automations.size, names) +
+                        if (request.preview.requiresSetup) "\n\n" + stringResource(StringsR.string.qr_import_needs_setup) else "",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { viewModel.confirmQrImport() }) {
+                    Text(stringResource(StringsR.string.qr_import_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.dismissQrImport() }) {
+                    Text(stringResource(StringsR.string.action_cancel))
+                }
+            },
+        )
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
@@ -788,6 +903,7 @@ fun AutomationListScreen(
                             onActive = { showActiveOverrides = true },
                             onTemplates = onTemplatesClick,
                             onImport = { importLauncher.launch(arrayOf("application/json")) },
+                            onScanQr = { qrLauncher.launch("image/*") },
                         )
                     }
                 },
@@ -850,6 +966,7 @@ fun AutomationListScreen(
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     NothingCompactPillButton(stringResource(StringsR.string.screen_templates), onTemplatesClick)
                                     NothingCompactPillButton(stringResource(StringsR.string.list_import), { importLauncher.launch(arrayOf("application/json")) })
+                                    NothingCompactPillButton(stringResource(StringsR.string.list_scan_qr), { qrLauncher.launch("image/*") })
                                 }
                                 NothingGhostButton(
                                     text = stringResource(StringsR.string.list_how_it_works),
@@ -935,6 +1052,7 @@ fun AutomationListScreen(
                                     onPause = { mins -> viewModel.pause(automation, mins) },
                                     onResume = { viewModel.resume(automation) },
                                     onFlow = { onGraphClick(automation.id.value) },
+                                    automationLabel = automationLabel,
                                     modifier = Modifier.padding(bottom = 6.dp),
                                 )
                             }
@@ -1044,6 +1162,7 @@ fun AutomationListScreen(
                                     QuickDeckPrefs.togglePin(context, automation.id.value)
                                     pinnedIds = QuickDeckPrefs.getPinned(context)
                                 },
+                                automationLabel = automationLabel,
                             )
                         }
                     }
@@ -1139,6 +1258,7 @@ private fun HomeOrganizeMenu(
     onActive: () -> Unit,
     onTemplates: () -> Unit,
     onImport: () -> Unit,
+    onScanQr: () -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
 
@@ -1203,6 +1323,7 @@ private fun HomeOrganizeMenu(
                 ImageVector.vectorResource(R.drawable.showcase_shield),
             )
             NothingPopoverItem(stringResource(StringsR.string.list_import_json), { select(onImport) }, ImageVector.vectorResource(R.drawable.showcase_archive))
+            NothingPopoverItem(stringResource(StringsR.string.list_scan_qr), { select(onScanQr) }, Icons.Outlined.QrCodeScanner)
             NothingPopoverItem(stringResource(StringsR.string.list_active_automations), { select(onActive) })
             NothingPopoverItem(stringResource(StringsR.string.screen_templates), { select(onTemplates) })
         }
@@ -1588,7 +1709,7 @@ private fun ModeTile(
 private const val FIRING_SOON_THRESHOLD_MS = 30 * 60 * 1000L
 
 internal fun isScheduledTrigger(trigger: Trigger): Boolean =
-    trigger is Trigger.Time || trigger is Trigger.TimeWindow || trigger is Trigger.Solar || trigger is Trigger.CalendarEvent
+    trigger is Trigger.Interval || trigger is Trigger.Time || trigger is Trigger.TimeWindow || trigger is Trigger.Solar || trigger is Trigger.CalendarEvent
 
 private fun isHardwareTrigger(trigger: Trigger): Boolean =
     trigger is Trigger.BluetoothDevice || trigger is Trigger.ChargerConnected ||

@@ -23,10 +23,12 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowTextToSpeech
 
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
 class RealActionExecutorGlyphTest {
     private val ctx: Context = ApplicationProvider.getApplicationContext()
     private val fireContext =

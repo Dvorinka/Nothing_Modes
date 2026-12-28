@@ -35,5 +35,25 @@ class ThemeManagerMigrationTest {
         val reloaded = ctor.newInstance(context)
         assertEquals(ThemeManager.ThemeStyle.MATERIAL, reloaded.style.value)
         assertEquals(ThemeManager.ThemeMode.LIGHT, reloaded.mode.value)
+        assertEquals(MaterialPalette.CRIMSON, reloaded.materialPalette.value)
+    }
+
+    @Test
+    fun `persists curated material palette and falls back on invalid value`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = context.getSharedPreferences("nothing_modes_prefs", Context.MODE_PRIVATE)
+        prefs.edit().clear().commit()
+        val ctor = ThemeManager::class.java.getDeclaredConstructor(Context::class.java)
+        ctor.isAccessible = true
+
+        val manager = ctor.newInstance(context)
+        assertEquals(MaterialPalette.CRIMSON, manager.materialPalette.value)
+        manager.setMaterialPalette(MaterialPalette.OCEAN)
+        val reloaded = ctor.newInstance(context)
+        assertEquals(MaterialPalette.OCEAN, reloaded.materialPalette.value)
+
+        prefs.edit().putString("theme_material_palette", "NOT_A_PALETTE").commit()
+        val invalid = ctor.newInstance(context)
+        assertEquals(MaterialPalette.CRIMSON, invalid.materialPalette.value)
     }
 }

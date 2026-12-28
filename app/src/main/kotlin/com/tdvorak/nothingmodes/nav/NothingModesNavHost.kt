@@ -588,7 +588,6 @@ fun NothingModesNavHost(navController: NavHostController = rememberNavController
                 onGuide = { navController.navigate(Routes.GUIDE) },
                 onGlyphPreview = { navController.navigate(Routes.GLYPH_PREVIEW) },
                 onNotificationLog = { navController.navigate(Routes.NOTIFICATION_LOG) },
-                onQuickSettings = { navController.navigate(Routes.QUICK_SETTINGS) },
                 onPermissionHealth = { navController.navigate(Routes.PERMISSION_HEALTH) },
             )
         }
@@ -606,7 +605,10 @@ fun NothingModesNavHost(navController: NavHostController = rememberNavController
         }
 
         composable(Routes.TEMPLATES) {
-            TemplateCatalogScreen(onBack = { navController.popBackStackOr(Routes.AUTOMATION_LIST) })
+            TemplateCatalogScreen(
+                onBack = { navController.popBackStackOr(Routes.AUTOMATION_LIST) },
+                onOpenAutomation = { id -> navController.navigate(Routes.editAutomation(id)) },
+            )
         }
     }
 }

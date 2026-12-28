@@ -30,6 +30,7 @@ object ModeExplainer {
                 }
             }
             Trigger.Immediate -> "the mode is armed"
+            is Trigger.Interval -> "every ${trigger.intervalMs} ms"
             is Trigger.Solar -> {
                 buildString {
                     append(trigger.event.name.lowercase())

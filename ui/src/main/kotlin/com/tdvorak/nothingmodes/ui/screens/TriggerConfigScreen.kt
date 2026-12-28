@@ -59,6 +59,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -311,6 +312,7 @@ private fun triggerTypes(context: android.content.Context): List<TriggerType> {
     return listOf(
         // Time / Day covers one-shot times AND windowed modes — toggle inside.
         TriggerType(label(StringsR.string.trig_pick_time_day), catSchedule, Icons.Outlined.Schedule, Trigger.Time(cron = "0 12 * * *", tz = defaultTimeZone())),
+        TriggerType(label(StringsR.string.interval_title), catSchedule, Icons.Outlined.Timer, Trigger.Interval(60_000)),
         TriggerType(label(StringsR.string.trig_pick_sunrise_sunset), catSchedule, Icons.Outlined.WbTwilight, Trigger.Solar(SolarEvent.SUNRISE)),
         TriggerType(label(StringsR.string.trig_pick_calendar), catSchedule, Icons.Outlined.CalendarMonth, Trigger.CalendarEvent()),
         TriggerType(label(StringsR.string.trig_pick_manual), catManual, Icons.Outlined.TouchApp, Trigger.Manual),
@@ -385,6 +387,7 @@ fun TriggerConfigScreen(
                 ?: Trigger.Manual
         }
     var trigger by remember { mutableStateOf(initial) }
+    var intervalValid by remember { mutableStateOf(true) }
     var showTypePicker by remember { mutableStateOf(false) }
     var caps by remember { mutableStateOf(CapabilitiesCache.peek() ?: DeviceCapabilities()) }
     val units = rememberUnits()
@@ -481,6 +484,7 @@ fun TriggerConfigScreen(
                     TriggerConfigContent(
                         trigger = trigger,
                         onUpdate = { updateTrigger(it) },
+                        onIntervalValid = { intervalValid = it },
                         caps = caps,
                     )
                 }
@@ -488,6 +492,7 @@ fun TriggerConfigScreen(
                 Spacer(modifier = Modifier.height(NothingSpacing.md))
                 NothingPillButton(
                     text = stringResource(StringsR.string.action_done),
+                    enabled = trigger !is Trigger.Interval || intervalValid,
                     onClick = {
                         navController.previousBackStackEntry
                             ?.savedStateHandle
@@ -534,7 +539,7 @@ internal fun TriggerTypePickerSheet(
     var pendingType by remember { mutableStateOf<TriggerType?>(null) }
 
     val catalogEntries =
-        remember(types, caps, context) {
+        remember(types, caps, resources) {
             types.mapNotNull { type ->
                 val required = CapabilityRequirements.derive(type.trigger, emptyList())
                 val resolution = resolver.resolve(type.label, required)
@@ -545,7 +550,9 @@ internal fun TriggerTypePickerSheet(
                     category = type.category,
                     icon = type.icon,
                     description =
-                        if (resolution.canRun) {
+                        if (type.trigger is Trigger.Interval) {
+                            resources.getString(StringsR.string.interval_hint)
+                        } else if (resolution.canRun) {
                             type.description ?: localizedTriggerTypeDescription(context, type.trigger)
                         } else {
                             missingCapabilityHint(
@@ -555,6 +562,7 @@ internal fun TriggerTypePickerSheet(
                             )
                         },
                     badges = badges,
+                    searchAliases = if (type.trigger is Trigger.Interval) "interval repeat timer periodic ms seconds 500ms" else "",
                     ready = resolution.canRun,
                 )
             }
@@ -631,6 +639,7 @@ internal fun TriggerTypePickerSheet(
 @Composable
 private fun TriggerConfigContent(
     trigger: Trigger,
+    onIntervalValid: (Boolean) -> Unit,
     onUpdate: (Trigger) -> Unit,
     caps: DeviceCapabilities,
 ) {
@@ -653,6 +662,8 @@ private fun TriggerConfigContent(
                     onUpdate = onUpdate,
                 )
             }
+
+        is Trigger.Interval -> IntervalContent(t, onUpdate, onIntervalValid)
 
         is Trigger.Solar ->
             SolarContent(
@@ -2178,5 +2189,51 @@ private fun ExactAlarmWarning(caps: DeviceCapabilities) {
             },
             onDismiss = { showDisclosure = false },
         )
+    }
+}
+
+@Composable
+private fun IntervalContent(
+    trigger: Trigger.Interval,
+    onUpdate: (Trigger) -> Unit,
+    onValid: (Boolean) -> Unit,
+) {
+    var input by remember { mutableStateOf(trigger.intervalMs.toString()) }
+    val valid = input.toLongOrNull()?.let { it in Trigger.Interval.RANGE_MS } == true
+    LaunchedEffect(valid) { onValid(valid) }
+    Column(verticalArrangement = Arrangement.spacedBy(NothingSpacing.sm)) {
+        NothingTypedSelector(
+            label = stringResource(StringsR.string.interval_title),
+            selected = trigger.intervalMs,
+            options = listOf(500L, 1_000L, 5_000L, 15_000L, 30_000L, 60_000L, 300_000L, 3_600_000L),
+            optionLabel = { intervalLabel(it) },
+            onSelect = {
+                input = it.toString()
+                onUpdate(Trigger.Interval(it))
+            },
+        )
+        NothingInput(
+            value = input,
+            onValueChange = { value ->
+                input = value
+                value.toLongOrNull()?.takeIf { it in Trigger.Interval.RANGE_MS }?.let { onUpdate(Trigger.Interval(it)) }
+            },
+            label = stringResource(StringsR.string.interval_hint),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        )
+        if (!valid) {
+            Text(
+                stringResource(StringsR.string.interval_invalid, intervalLabel(trigger.intervalMs)),
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+        HelpText(stringResource(StringsR.string.interval_monitor))
+        if (trigger.intervalMs < 60_000) {
+            Text(
+                stringResource(StringsR.string.interval_battery),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
     }
 }

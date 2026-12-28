@@ -4,6 +4,12 @@
 
 Shizuku is an optional privilege elevation framework. It allows apps to perform operations that normally require ADB or root, without actually having root. Nothing Modes uses Shizuku as a fallback when public Android APIs are insufficient.
 
+## Force stop app
+
+Start Shizuku and authorize Nothing Modes. Connecting ADB alone does not grant access. Confirm the target in the picker. Force stop can discard unsaved work and suppress alerts until you reopen the app.
+
+Execution checks the exact package and profile, excludes core UIDs, protected packages and the current home, keyboard and phone apps, then requests a stop for that user. A missing grant, missing package or unconfirmed stopped state is reported in Activity. Use App details or App notification settings to review a target without Shizuku.
+
 ## Repository
 
 - [RikkaApps/Shizuku](https://github.com/RikkaApps/Shizuku) — Apache 2.0

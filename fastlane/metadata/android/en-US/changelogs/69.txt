@@ -1,0 +1,1 @@
+Adds QR sharing and image QR scanning for modes, verified HTTPS App Links, clearer app and automation labels with icons, fixed Spotify/media volume templates, focused 2->3 and 3->4 database migration tests, and sub-30 MB per-ABI APK releases for GitHub and F-Droid. - v0.26.0

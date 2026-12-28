@@ -202,6 +202,8 @@ fun CustomAutomationBuilderScreen(
     val dryRunDiagnostics by viewModel.dryRunDiagnostics.collectAsState()
     val dryRunTriggerPass by viewModel.dryRunTriggerPass.collectAsState()
     val allAutomations by viewModel.allAutomations.collectAsState()
+    val automationNames = remember(allAutomations) { allAutomations.associate { it.id.value to it.name } }
+    val automationLabel: (String) -> String? = { id -> automationNames[id]?.takeIf { it.isNotBlank() } }
     val context = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
@@ -728,6 +730,7 @@ fun CustomAutomationBuilderScreen(
                                     },
                                     onUngroup = { viewModel.ungroup(index) },
                                     onToggleCollapsed = { viewModel.toggleGroupCollapsed(index) },
+                                    automationLabel = automationLabel,
                                 )
                             }
                         }
@@ -798,12 +801,12 @@ fun CustomAutomationBuilderScreen(
                                     }
                                 Column {
                                     NothingListRow(
-                                        title = localizedActionDescription(context, action),
+                                        title = localizedActionDescription(context, action, automationLabel),
                                         subtitle =
                                             when (endChoice) {
                                                 EndChoice.REVERT -> stringResource(StringsR.string.builder_end_revert_sub)
                                                 EndChoice.KEEP -> stringResource(StringsR.string.builder_end_keep_sub)
-                                                EndChoice.SET -> stringResource(StringsR.string.builder_end_set_sub, localizedActionDescription(context, endAction!!))
+                                                EndChoice.SET -> stringResource(StringsR.string.builder_end_set_sub, localizedActionDescription(context, endAction!!, automationLabel))
                                             },
                                         onClick = {
                                             editingActionIndex = index
@@ -901,7 +904,7 @@ fun CustomAutomationBuilderScreen(
                                 }
                             orphanEndActions.forEach { (endIndex, endAction) ->
                                 NothingListRow(
-                                    title = localizedActionDescriptionWithGate(context, endAction, units),
+                                    title = localizedActionDescriptionWithGate(context, endAction, units, automationLabel),
                                     subtitle = stringResource(StringsR.string.builder_also_runs_end),
                                     onClick = {
                                         editingEndActionIndex = endIndex
@@ -1367,7 +1370,10 @@ fun CustomAutomationBuilderScreen(
         if (showTriggerPicker) {
             TriggerTypePickerSheet(
                 selected = state.trigger,
-                onSelect = viewModel::updateTrigger,
+                onSelect = { trigger ->
+                    viewModel.updateTrigger(trigger)
+                    if (trigger is Trigger.Interval) onConfigureTrigger?.invoke(Json.encodeToString<Trigger>(trigger))
+                },
                 onDismiss = { showTriggerPicker = false },
                 caps = caps,
             )
@@ -1649,6 +1655,7 @@ private fun ReorderableListItemScope.ActionRow(
     onGroupWithNext: () -> Unit,
     onUngroup: () -> Unit,
     onToggleCollapsed: () -> Unit,
+    automationLabel: (String) -> String? = { null },
 ) {
     val context = LocalContext.current
     val units = rememberUnits()
@@ -1674,7 +1681,7 @@ private fun ReorderableListItemScope.ActionRow(
                 Modifier.weight(1f).clickable { onConfigure(action) },
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                val label = localizedActionDescription(context, unwrapped)
+                val label = localizedActionDescription(context, unwrapped, automationLabel)
                 Text(
                     text = actionRailTitle(unwrapped, units, context),
                     style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp),

@@ -106,6 +106,7 @@ class DeviceToolsTest {
             tools.setTimer(90, label = "Pasta", skipUi = true, EXECUTION_ID, PRIORITY)
             tools.openSettingsScreen(SettingsScreen.WIFI, pkg = null, EXECUTION_ID, PRIORITY)
             tools.openSettingsScreen(SettingsScreen.APP_DETAILS, pkg = "com.example.app", EXECUTION_ID, PRIORITY)
+            tools.openSettingsScreen(SettingsScreen.APP_NOTIFICATIONS, pkg = "com.example.app", EXECUTION_ID, PRIORITY)
 
             assertEquals(
                 listOf(
@@ -194,6 +195,17 @@ class DeviceToolsTest {
                         "android.settings.APPLICATION_DETAILS_SETTINGS",
                         "-d",
                         "package:com.example.app",
+                    ),
+                    listOf(
+                        "/system/bin/am",
+                        "start",
+                        "--user",
+                        "current",
+                        "-a",
+                        "android.settings.APP_NOTIFICATION_SETTINGS",
+                        "--es",
+                        "android.provider.extra.APP_PACKAGE",
+                        "com.example.app",
                     ),
                 ),
                 shell.calls.map { it.command },

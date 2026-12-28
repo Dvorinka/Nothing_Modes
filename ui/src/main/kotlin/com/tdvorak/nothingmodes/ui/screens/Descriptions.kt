@@ -187,6 +187,7 @@ fun triggerTypeDescription(trigger: Trigger): String =
     when (trigger) {
         is Trigger.Time -> "Runs at a set time or interval"
         is Trigger.TimeWindow -> "Active between two times of day"
+        is Trigger.Interval -> "Repeats every 500 ms to 24 h"
         is Trigger.Solar -> "Runs around sunrise or sunset"
         is Trigger.Immediate -> "Runs when you tap Run"
         is Trigger.Notification -> "When a matching notification arrives"
@@ -219,6 +220,14 @@ fun triggerTypeDescription(trigger: Trigger): String =
         is Trigger.DeviceState -> "While ${deviceStateLabel(trigger.key).lowercase()} matches a state"
     }
 
+internal fun intervalLabel(ms: Long): String =
+    when {
+        ms % 3_600_000 == 0L -> "${ms / 3_600_000} h"
+        ms % 60_000 == 0L -> "${ms / 60_000} min"
+        ms % 1_000 == 0L -> "${ms / 1_000} s"
+        else -> "$ms ms"
+    }
+
 fun triggerDescription(
     trigger: Trigger,
     units: DisplayUnits,
@@ -234,6 +243,7 @@ fun triggerDescription(
             }
             is Trigger.TimeWindow ->
                 "${units.formatLocalTime(trigger.startLocal)}-${units.formatLocalTime(trigger.endLocal)}"
+            is Trigger.Interval -> "Every ${intervalLabel(trigger.intervalMs)}"
             is Trigger.Solar -> {
                 val base = if (trigger.event == com.tdvorak.nothingmodes.engine.model.SolarEvent.SUNRISE) "Sunrise" else "Sunset"
                 val offset =

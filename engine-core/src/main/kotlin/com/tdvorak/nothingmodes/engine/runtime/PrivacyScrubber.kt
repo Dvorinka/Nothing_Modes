@@ -192,6 +192,10 @@ object PrivacyScrubber {
                 if (action.automationId.isNotBlank()) missing += "mode to toggle"
                 action.copy(automationId = "")
             }
+            is Action.OpenSettingsScreen -> {
+                if (!action.pkg.isNullOrBlank()) missing += "app settings target"
+                action.copy(pkg = null)
+            }
             is Action.ForceStopApp -> {
                 if (action.packageName.isNotBlank()) missing += "app to force-stop"
                 action.copy(packageName = "")

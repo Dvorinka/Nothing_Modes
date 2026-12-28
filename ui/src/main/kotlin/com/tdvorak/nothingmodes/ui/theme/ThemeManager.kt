@@ -6,9 +6,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Manages persisted theme preferences: brightness mode (SYSTEM / DARK / LIGHT)
- * and visual style (NOTHING / MATERIAL). Singleton - call [ThemeManager.init]
- * once at app startup, then use [instance].
+ * Manages persisted theme preferences: brightness mode (SYSTEM / DARK / LIGHT),
+ * visual style (NOTHING / MATERIAL) and the Material color palette. Singleton -
+ * call [ThemeManager.init] once at app startup, then use [instance].
  */
 class ThemeManager private constructor(
     context: Context,
@@ -25,9 +25,29 @@ class ThemeManager private constructor(
     private val _style = MutableStateFlow(loadStyle())
     val style: StateFlow<ThemeStyle> = _style.asStateFlow()
 
+    private val _materialPalette = MutableStateFlow(loadMaterialPalette())
+    val materialPalette: StateFlow<MaterialPalette> = _materialPalette.asStateFlow()
+
     fun setStyle(style: ThemeStyle) {
         prefs.edit().putString(KEY_THEME_STYLE, style.name).apply()
         _style.value = style
+    }
+
+    fun setMaterialPalette(palette: MaterialPalette) {
+        prefs.edit().putString(KEY_MATERIAL_PALETTE, palette.name).apply()
+        _materialPalette.value = palette
+    }
+
+    private fun loadMaterialPalette(): MaterialPalette {
+        val loaded =
+            runCatching {
+                MaterialPalette.valueOf(prefs.getString(KEY_MATERIAL_PALETTE, MaterialPalette.CRIMSON.name)!!)
+            }.getOrDefault(MaterialPalette.CRIMSON)
+        return if (loaded == MaterialPalette.WALLPAPER && !MaterialPalettes.wallpaperAvailable()) {
+            MaterialPalette.CRIMSON
+        } else {
+            loaded
+        }
     }
 
     private fun loadStyle(): ThemeStyle =
@@ -49,6 +69,7 @@ class ThemeManager private constructor(
         private const val PREFS_NAME = "nothing_modes_prefs"
         private const val KEY_THEME = "theme_mode"
         private const val KEY_THEME_STYLE = "theme_style"
+        private const val KEY_MATERIAL_PALETTE = "theme_material_palette"
 
         @Volatile
         private var _instance: ThemeManager? = null

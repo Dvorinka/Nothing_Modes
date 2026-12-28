@@ -1,6 +1,7 @@
 package com.tdvorak.nothingmodes.device
 
 import android.content.Context
+import com.tdvorak.nothingmodes.engine.model.targetsApp
 import com.tdvorak.nothingmodes.engine.model.DndMode
 import com.tdvorak.nothingmodes.engine.model.NightMode
 import com.tdvorak.nothingmodes.engine.model.SettingNamespace
@@ -335,9 +336,13 @@ class DeviceTools(
         val command =
             buildList {
                 addAll(listOf(AM, "start", "--user", "current", "-a", settingsAction(screen)))
-                if (screen == SettingsScreen.APP_DETAILS) {
+                if (screen.targetsApp) {
                     require(PACKAGE_NAME.matches(pkg.orEmpty())) { "Package non valido" }
-                    addAll(listOf("-d", "package:$pkg"))
+                    if (screen == SettingsScreen.APP_DETAILS) {
+                        addAll(listOf("-d", "package:$pkg"))
+                    } else {
+                        addAll(listOf("--es", "android.provider.extra.APP_PACKAGE", pkg.orEmpty()))
+                    }
                 }
             }
         runChecked("open_settings", command, executionId, priority)
@@ -363,6 +368,7 @@ class DeviceTools(
             SettingsScreen.LOCATION -> "android.settings.LOCATION_SOURCE_SETTINGS"
             SettingsScreen.BATTERY -> "android.intent.action.POWER_USAGE_SUMMARY"
             SettingsScreen.DATE -> "android.settings.DATE_SETTINGS"
+            SettingsScreen.APP_NOTIFICATIONS -> "android.settings.APP_NOTIFICATION_SETTINGS"
             SettingsScreen.APP_DETAILS -> "android.settings.APPLICATION_DETAILS_SETTINGS"
             SettingsScreen.STORAGE -> "android.settings.INTERNAL_STORAGE_SETTINGS"
             SettingsScreen.SECURITY -> "android.settings.SECURITY_SETTINGS"

@@ -1,5 +1,7 @@
 package com.tdvorak.nothingmodes
 import com.tdvorak.nothingmodes.strings.AppLinks
+import com.tdvorak.nothingmodes.strings.ImportLink
+import com.tdvorak.nothingmodes.strings.ImportLinks
 
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -31,6 +33,7 @@ import com.tdvorak.nothingmodes.data.community.CommunityApi
 import com.tdvorak.nothingmodes.data.crash.CrashReporting
 import com.tdvorak.nothingmodes.engine.runtime.AutomationStore
 import com.tdvorak.nothingmodes.engine.runtime.ImportExportService
+import com.tdvorak.nothingmodes.engine.runtime.ImportPreview
 import com.tdvorak.nothingmodes.nav.NothingModesNavHost
 import com.tdvorak.nothingmodes.nav.Routes
 import com.tdvorak.nothingmodes.nothing.CustomGlyphStore
@@ -41,7 +44,9 @@ import com.tdvorak.nothingmodes.update.PlatformInAppUpdate
 import com.tdvorak.nothingmodes.update.UpdateStatus
 import com.tdvorak.nothingmodes.update.UpdateViewModel
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -56,6 +61,8 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var automationStore: AutomationStore
+
+    private var pendingQrImport by mutableStateOf<Pair<String, ImportPreview>?>(null)
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLocales.wrapContext(newBase))
@@ -171,6 +178,50 @@ class MainActivity : ComponentActivity() {
                         },
                     )
                 }
+
+                pendingQrImport?.let { (json, preview) ->
+                    AlertDialog(
+                        onDismissRequest = { pendingQrImport = null },
+                        title = { Text(stringResource(StringsR.string.qr_import_title)) },
+                        text = {
+                            val names = preview.automations.joinToString(", ") { it.name }.take(160)
+                            Text(
+                                stringResource(StringsR.string.qr_import_body, preview.automations.size, names) +
+                                    if (preview.requiresSetup) "\n\n" + stringResource(StringsR.string.qr_import_needs_setup) else "",
+                            )
+                        },
+                        confirmButton = {
+                            TextButton(
+                                onClick = {
+                                    pendingQrImport = null
+                                    lifecycleScope.launch {
+                                        val version =
+                                            runCatching {
+                                                packageManager.getPackageInfo(packageName, 0).versionName
+                                            }.getOrNull().orEmpty()
+                                        val result = withContext(Dispatchers.IO) {
+                                            ImportExportService(automationStore, version).import(json)
+                                        }
+                                        val message =
+                                            if (result.imported > 0) {
+                                                resources.getQuantityString(StringsR.plurals.import_modes_count, result.imported, result.imported)
+                                            } else {
+                                                getString(StringsR.string.import_failed_reason, result.errors.firstOrNull() ?: getString(StringsR.string.import_unknown))
+                                            }
+                                        Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
+                                    }
+                                },
+                            ) {
+                                Text(stringResource(StringsR.string.qr_import_confirm))
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { pendingQrImport = null }) {
+                                Text(stringResource(StringsR.string.action_cancel))
+                            }
+                        },
+                    )
+                }
             }
         }
     }
@@ -184,6 +235,8 @@ class MainActivity : ComponentActivity() {
         // Application.onCreate is not a foreground-service-start exemption,
         // even when the process is about to show this activity. onResume is.
         startForegroundServiceSafely(Intent(this, PersistentMonitorService::class.java))
+        // The UI reached the foreground; clear the startup-crash watchdog flag.
+        CrashReporting.markLaunchComplete()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -206,10 +259,8 @@ class MainActivity : ComponentActivity() {
         val uri: Uri? = if (intent?.action == Intent.ACTION_VIEW) intent.data else null
         uri ?: return
 
-        if (uri.scheme == AppLinks.IMPORT_SCHEME && uri.host == AppLinks.IMPORT_HOST) {
-            val type = uri.getQueryParameter("type") ?: "template"
-            val id = uri.getQueryParameter("id") ?: return
-            importCommunityItem(type, id)
+        ImportLinks.parseLink(uri.toString())?.let { link ->
+            handleImportLink(link)
             return
         }
 
@@ -254,17 +305,11 @@ class MainActivity : ComponentActivity() {
 
         val text = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return
 
-        // A shared nothingmodes://import link behaves exactly like tapping it.
-        Regex("""nothingmodes://import\?[^\s"'<>]+""")
-            .find(text)
-            ?.let { Uri.parse(it.value) }
-            ?.let { uri ->
-                val type = uri.getQueryParameter("type") ?: "template"
-                uri.getQueryParameter("id")?.let { id ->
-                    importCommunityItem(type, id)
-                    return
-                }
-            }
+        // Shared HTTPS App Links, nothingmodes:// links and QR bundles behave like tapping a link.
+        ImportLinks.findInText(text)?.let { link ->
+            handleImportLink(link)
+            return
+        }
 
         GlyphMuseumApi.postIdFromText(text)?.let { postId ->
             importMuseumPost(postId)
@@ -287,6 +332,28 @@ class MainActivity : ComponentActivity() {
                     },
                     Toast.LENGTH_LONG,
                 ).show()
+        }
+    }
+
+    private fun handleImportLink(link: ImportLink) {
+        when (link) {
+            is ImportLink.Community -> importCommunityItem(link.type, link.id)
+            is ImportLink.Bundle ->
+                lifecycleScope.launch {
+                    val version =
+                        runCatching {
+                            packageManager.getPackageInfo(packageName, 0).versionName
+                        }.getOrNull().orEmpty()
+                    val preview =
+                        withContext(Dispatchers.IO) {
+                            ImportExportService(automationStore, version).preview(link.json)
+                        }
+                    if (!preview.isSupported || preview.automations.isEmpty()) {
+                        Toast.makeText(this@MainActivity, getString(StringsR.string.qr_invalid), Toast.LENGTH_LONG).show()
+                    } else {
+                        pendingQrImport = link.json to preview
+                    }
+                }
         }
     }
 
