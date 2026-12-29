@@ -2,7 +2,7 @@
 
 A small, reversible slice for leaving the phone face-up by a laptop while the
 physical panel is dark enough to sleep. It composes existing Nothing Modes
-building blocks; it does not replace Ultra Dim or change its active PR/release.
+building blocks; it does not change Ultra Dim behavior.
 
 ## What it does
 
@@ -221,7 +221,7 @@ Structured codes:
   existing lifecycle cleanup calls `endAutomation`, restoring snapshots. To
   roll back the feature code, revert this change set; `QuickControlReceiver`,
   `tools/quick-controls.py`, and the template entry are isolated, and the
-  debug receiver permission tightening is independent of Ultra Dim PR #120.
+  debug receiver permission tightening is independent of Ultra Dim.
 
 ## Test coverage in this tree
 
