@@ -29,6 +29,7 @@ import androidx.navigation.compose.rememberNavController
 import com.tdvorak.nothingmodes.automation.lifecycle.PersistentMonitorService
 import com.tdvorak.nothingmodes.automation.lifecycle.startForegroundServiceSafely
 import com.tdvorak.nothingmodes.automation.scheduler.ExactAlarmSync
+import com.tdvorak.nothingmodes.automation.widget.WidgetRefreshHelper
 import com.tdvorak.nothingmodes.data.community.CommunityApi
 import com.tdvorak.nothingmodes.data.crash.CrashReporting
 import com.tdvorak.nothingmodes.engine.runtime.AutomationStore
@@ -38,6 +39,7 @@ import com.tdvorak.nothingmodes.nav.NothingModesNavHost
 import com.tdvorak.nothingmodes.nav.Routes
 import com.tdvorak.nothingmodes.nothing.CustomGlyphStore
 import com.tdvorak.nothingmodes.nothing.GlyphMuseumApi
+import com.tdvorak.nothingmodes.ui.screens.AutomationListViewModel
 import com.tdvorak.nothingmodes.ui.theme.NothingModesThemeDynamic
 import com.tdvorak.nothingmodes.ui.util.setupEdgeToEdge
 import com.tdvorak.nothingmodes.update.PlatformInAppUpdate
@@ -202,6 +204,7 @@ class MainActivity : ComponentActivity() {
                                         val result = withContext(Dispatchers.IO) {
                                             ImportExportService(automationStore, version).import(json)
                                         }
+                                        if (result.imported > 0) refreshAfterImport()
                                         val message =
                                             if (result.imported > 0) {
                                                 resources.getQuantityString(StringsR.plurals.import_modes_count, result.imported, result.imported)
@@ -357,6 +360,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun refreshAfterImport() {
+        WidgetRefreshHelper.refresh(this)
+        AutomationListViewModel.notifyDataChanged()
+    }
+
     private fun importCommunityItem(
         type: String,
         id: String,
@@ -379,6 +387,7 @@ class MainActivity : ComponentActivity() {
                             val service = ImportExportService(automationStore, version)
                             val importResult = service.import(payload.toString(), overwrite = true)
                             if (importResult.imported > 0) {
+                                refreshAfterImport()
                                 resources.getQuantityString(StringsR.plurals.import_modes_count, importResult.imported, importResult.imported)
                             } else {
                                 getString(StringsR.string.import_failed_reason, importResult.errors.firstOrNull() ?: getString(StringsR.string.import_unknown))

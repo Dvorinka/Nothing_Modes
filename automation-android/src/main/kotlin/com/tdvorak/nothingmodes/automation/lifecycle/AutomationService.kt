@@ -1185,7 +1185,7 @@ class AutomationService : Service() {
         internal val engineMutex = Mutex()
 
         internal fun reportOutcomes(
-            context: Service,
+            context: android.content.Context,
             event: TriggerEvent,
             outcomes: List<FireOutcome>,
         ) {
@@ -1206,15 +1206,23 @@ class AutomationService : Service() {
                     // Manual runs always confirm — the user tapped
                     // Run and expects to see what happened.
                     else -> {
-                        helper.postOnTrigger(
-                            outcome.automation,
-                            outcome.results,
-                            force = event is TriggerEvent.ManualFired,
-                        )
+                        if (!outcome.isNestedRun) {
+                            helper.postOnTrigger(
+                                outcome.automation,
+                                outcome.results,
+                                force = event is TriggerEvent.ManualFired,
+                            )
+                        }
                         // Quick-controls surface for automations that
                         // opted in — ongoing while a mode is active,
-                        // a dismissible card after a routine fire.
-                        if (helper.effectiveRules(outcome.automation).contains(com.tdvorak.nothingmodes.engine.model.NotifyRule.Controls)) {
+                        // a dismissible card after a routine fire. A nested
+                        // routine is just the caller's steps; the caller
+                        // already owns the single control notification.
+                        val suppressControls =
+                            outcome.isNestedRun && !outcome.automation.isLifecycle
+                        if (!suppressControls &&
+                            helper.effectiveRules(outcome.automation).contains(com.tdvorak.nothingmodes.engine.model.NotifyRule.Controls)
+                        ) {
                             val ran =
                                 outcome.results.any {
                                     it is ActionResult.Success ||

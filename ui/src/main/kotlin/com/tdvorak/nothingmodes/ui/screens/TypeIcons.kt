@@ -328,5 +328,6 @@ internal fun appPackageOf(item: Any): String? =
         is Action.OpenUrl -> item.packageName
         is Action.OpenSettingsScreen -> item.pkg
         is Action.Conditional -> appPackageOf(item.action)
+        is Action.WithPolicy -> appPackageOf(item.action)
         else -> null
     }

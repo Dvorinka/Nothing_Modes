@@ -24,11 +24,13 @@ private const val MAX_SCAN_EDGE_PX = 1600
 fun encodeQrBitmap(content: String, sizePx: Int = QR_SIZE_PX): Bitmap? =
     runCatching {
         val hints =
-            mapOf(
-                EncodeHintType.MARGIN to 1,
-                EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.L,
-                EncodeHintType.CHARACTER_SET to "UTF-8",
-            )
+            buildMap<EncodeHintType, Any> {
+                put(EncodeHintType.MARGIN, 1)
+                put(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.L)
+                // ASCII import links need no ECI header; declaring UTF-8 anyway makes ZXing emit one,
+                // which its detector then fails on for some larger payloads.
+                if (content.any { it.code > 0x7F }) put(EncodeHintType.CHARACTER_SET, "UTF-8")
+            }
         val matrix = QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, sizePx, sizePx, hints)
         val pixels = IntArray(matrix.width * matrix.height)
         for (y in 0 until matrix.height) {
@@ -64,13 +66,19 @@ fun decodeQrFromUri(context: Context, uri: Uri): String? =
 fun decodeQrFromBitmap(bitmap: Bitmap): String? {
     val pixels = IntArray(bitmap.width * bitmap.height)
     bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-    val source = RGBLuminanceSource(bitmap.width, bitmap.height, pixels)
-    val binary = BinaryBitmap(HybridBinarizer(source))
-    val hints =
-        mapOf(
-            DecodeHintType.TRY_HARDER to true,
-            DecodeHintType.CHARACTER_SET to "UTF-8",
-            DecodeHintType.POSSIBLE_FORMATS to listOf(BarcodeFormat.QR_CODE),
-        )
-    return runCatching { MultiFormatReader().decode(binary, hints).text }.getOrNull()
+    fun attempt(pure: Boolean): String? {
+        val source = RGBLuminanceSource(bitmap.width, bitmap.height, pixels)
+        val binary = BinaryBitmap(HybridBinarizer(source))
+        val hints =
+            buildMap<DecodeHintType, Any> {
+                put(DecodeHintType.TRY_HARDER, true)
+                put(DecodeHintType.CHARACTER_SET, "UTF-8")
+                put(DecodeHintType.POSSIBLE_FORMATS, listOf(BarcodeFormat.QR_CODE))
+                if (pure) put(DecodeHintType.PURE_BARCODE, true)
+            }
+        return runCatching { MultiFormatReader().decode(binary, hints).text }.getOrNull()
+    }
+    // The full finder-pattern detector can reject clean high-version QRs at some scales;
+    // fall back to pure-barcode mode, which reads the module grid directly.
+    return attempt(pure = false) ?: attempt(pure = true)
 }

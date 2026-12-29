@@ -16,6 +16,8 @@ import com.tdvorak.nothingmodes.engine.runtime.TriggerEnvelope
 import com.tdvorak.nothingmodes.engine.runtime.TriggerEvent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /** The user-pause gate: automatic fires are suppressed while
@@ -95,6 +97,7 @@ class PauseGateTest {
                 )
 
             assertEquals(1, outcomes.size)
+            assertFalse(outcomes.single().isNestedRun)
         }
 
     @Test
@@ -125,6 +128,7 @@ class PauseGateTest {
 
             assertEquals(1, outcomes.size)
             assertEquals(3, seenDepth)
+            assertTrue(outcomes.single().isNestedRun)
         }
 
     @Test

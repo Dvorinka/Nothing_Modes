@@ -118,6 +118,7 @@ class DimAdjustActivity : ComponentActivity() {
         }
 
         val paused = UltraDimController.isTimedPauseActive
+        val pausedIndefinitely = UltraDimController.isPausedIndefinitely
         val active = UltraDimController.isActive
         val secureHidden = UltraDimController.isInteractionPaused && !paused
         val pauseRemaining = UltraDimController.pauseRemainingMillis(nowMillis)
@@ -183,28 +184,35 @@ class DimAdjustActivity : ComponentActivity() {
                         paused -> {
                             Spacer(modifier = Modifier.height(NothingSpacing.sm))
                             Text(
-                                text = stringResource(StringsR.string.dim_paused_left, formatRemaining(pauseRemaining)),
+                                text =
+                                    if (pausedIndefinitely) {
+                                        stringResource(StringsR.string.dim_paused_until_on)
+                                    } else {
+                                        stringResource(StringsR.string.dim_paused_left, formatRemaining(pauseRemaining))
+                                    },
                                 style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.primary,
                                 fontFamily = NothingFonts.mono(),
                             )
-                            pauseEndsAt?.let {
-                                Text(
-                                    text = stringResource(StringsR.string.dim_back_at, formatClock(it), percent),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(NothingSpacing.sm))
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(NothingSpacing.xs),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                PauseAdjustButton(stringResource(StringsR.string.dim_minus_5m), -5, ::refresh, Modifier.weight(1f))
-                                PauseAdjustButton(stringResource(StringsR.string.dim_minus_1m), -1, ::refresh, Modifier.weight(1f))
-                                PauseAdjustButton(stringResource(StringsR.string.dim_plus_1m), 1, ::refresh, Modifier.weight(1f))
-                                PauseAdjustButton(stringResource(StringsR.string.dim_plus_5m), 5, ::refresh, Modifier.weight(1f))
+                            if (!pausedIndefinitely) {
+                                pauseEndsAt?.let {
+                                    Text(
+                                        text = stringResource(StringsR.string.dim_back_at, formatClock(it), percent),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(NothingSpacing.xs),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    PauseAdjustButton(stringResource(StringsR.string.dim_minus_5m), -5, ::refresh, Modifier.weight(1f))
+                                    PauseAdjustButton(stringResource(StringsR.string.dim_minus_1m), -1, ::refresh, Modifier.weight(1f))
+                                    PauseAdjustButton(stringResource(StringsR.string.dim_plus_1m), 1, ::refresh, Modifier.weight(1f))
+                                    PauseAdjustButton(stringResource(StringsR.string.dim_plus_5m), 5, ::refresh, Modifier.weight(1f))
+                                }
                             }
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -254,6 +262,7 @@ class DimAdjustActivity : ComponentActivity() {
                                 PauseButton(stringResource(StringsR.string.cfg_n_min, 1), 1, ::refresh)
                                 PauseButton(stringResource(StringsR.string.cfg_n_min, 5), 5, ::refresh)
                                 PauseButton(stringResource(StringsR.string.cfg_n_min, 15), 15, ::refresh)
+                                PauseIndefiniteButton(stringResource(StringsR.string.dim_pause_until_on), ::refresh)
                             }
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -460,6 +469,21 @@ class DimAdjustActivity : ComponentActivity() {
         TextButton(
             onClick = {
                 UltraDimController.pauseFor(this@DimAdjustActivity, minutes * 60_000L)
+                refresh()
+            },
+        ) {
+            Text(label)
+        }
+    }
+
+    @Composable
+    private fun PauseIndefiniteButton(
+        label: String,
+        refresh: () -> Unit,
+    ) {
+        TextButton(
+            onClick = {
+                UltraDimController.pauseIndefinitely(this@DimAdjustActivity)
                 refresh()
             },
         ) {

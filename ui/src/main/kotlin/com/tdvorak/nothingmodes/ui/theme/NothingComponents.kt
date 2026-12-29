@@ -2341,6 +2341,7 @@ fun UltraDimRulerCard(
     onDimChange: (Int) -> Unit,
     onPause5m: () -> Unit,
     onPause15m: () -> Unit,
+    onPauseIndefinite: () -> Unit,
     onResume: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -2466,6 +2467,19 @@ fun UltraDimRulerCard(
                     ) {
                         Text(
                             text = "+15m",
+                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = SpaceGrotesk, fontSize = 11.sp),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                        )
+                    }
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        shape = NothingShapes.pill,
+                        modifier = Modifier.clickable(onClick = onPauseIndefinite),
+                    ) {
+                        Text(
+                            text = stringResource(StringsR.string.dim_pause_until_on),
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = SpaceGrotesk, fontSize = 11.sp),
                             color = MaterialTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.SemiBold,

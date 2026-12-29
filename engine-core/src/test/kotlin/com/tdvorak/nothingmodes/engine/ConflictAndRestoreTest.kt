@@ -216,6 +216,99 @@ class ConflictAndRestoreTest {
         }
 
     @Test
+    fun `run mode step carries nested settings into mode snapshot and restore`() =
+        runTest {
+            val store = InMemoryAutomationStore()
+            val routine =
+                Automation(
+                    id = AutomationId("routine-steps"),
+                    name = "Mode steps",
+                    type = AutomationType.ROUTINE,
+                    createdBy = CreatedBy.USER,
+                    status = AutomationStatus.ARMED,
+                    trigger = Trigger.Manual,
+                    actions = listOf(Action.SetUltraDim(percent = 70, restore = true)),
+                )
+            val mode =
+                makeMode(
+                    "mode-split",
+                    "Split",
+                    priority = 5,
+                    trigger = Trigger.Manual,
+                    actions = listOf(Action.RunMode(routine.id.value)),
+                )
+            store.save(routine)
+            store.save(mode)
+
+            val snapshots = mutableListOf<StateSnapshot>()
+            val snapshotStore =
+                object : StateSnapshotStore {
+                    override suspend fun save(snapshot: StateSnapshot) {
+                        snapshots.add(snapshot)
+                    }
+
+                    override suspend fun forAutomation(id: AutomationId): List<StateSnapshot> = snapshots.filter { it.automationId == id }
+
+                    override suspend fun deleteForAutomation(id: AutomationId) {
+                        snapshots.removeAll { it.automationId == id }
+                    }
+                }
+            val activated = mutableListOf<Pair<String, List<Action>>>()
+            val active = mutableSetOf<String>()
+            val sink =
+                object : ModeActivationSink {
+                    override suspend fun activate(
+                        automationId: AutomationId,
+                        atMillis: Long,
+                    ) = Unit
+
+                    override suspend fun activateWithActions(
+                        automationId: AutomationId,
+                        atMillis: Long,
+                        effectiveActions: List<Action>,
+                    ) {
+                        active.add(automationId.value)
+                        activated.add(automationId.value to effectiveActions)
+                    }
+
+                    override suspend fun deactivate(
+                        automationId: AutomationId,
+                        atMillis: Long,
+                    ) {
+                        active.remove(automationId.value)
+                    }
+                }
+            val executed = mutableListOf<Action>()
+            val engine =
+                Engine(
+                    store = store,
+                    executor =
+                        ActionExecutor { action, _ ->
+                            executed.add(action)
+                            ActionResult.Success
+                        },
+                    snapshotStore = snapshotStore,
+                    settingReader = SettingReader { key -> if (key == "ultra_dim") "0" else null },
+                    modeActivationSink = sink,
+                    modeActivationProvider = ModeActivationProvider { active.toList() },
+                )
+
+            engine.onTrigger(envelope("split-on", TriggerEvent.ManualFired("split-on", mode.id)))
+
+            assertEquals(1, activated.size)
+            assertTrue(activated.single().second.any { it is Action.SetUltraDim && it.percent == 70 })
+            assertTrue(snapshots.any { it.automationId == mode.id && it.settingKey == "ultra_dim" && it.previousValue == "0" })
+
+            val diagnostics = engine.evaluateDiagnostics(mode, DeviceState(now = 1000L), listOf(mode, routine))
+            assertTrue("ultra_dim" in diagnostics.restoredKeys)
+
+            engine.endAutomation(mode)
+
+            assertTrue(executed.any { it is Action.SetUltraDim && it.percent == 0 })
+            assertTrue(snapshots.none { it.automationId == mode.id })
+        }
+
+    @Test
     fun `mode window end restores previous settings via WriteSetting`() =
         runTest {
             val store = InMemoryAutomationStore()

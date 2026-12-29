@@ -56,6 +56,7 @@ object UltraDimController {
     private const val KEY_PERCENT = "percent"
     private const val KEY_BASELINE_PERCENT = "baseline_percent"
     private const val KEY_PAUSE_ENDS_AT = "pause_ends_at"
+    private const val KEY_PAUSE_INDEFINITE = "pause_indefinite"
     private const val KEY_SECURE_SURFACE_HIDDEN = "secure_surface_hidden"
     private const val KEY_SHIELD_APPS = "shield_apps"
     private const val KEY_BRIGHTNESS_FALLBACK = "brightness_fallback"
@@ -95,17 +96,23 @@ object UltraDimController {
     val isInteractionPaused: Boolean
         get() = secureSurfaceHidden || timedPauseHidden
 
-    /** True while a user-requested timed pause is active. */
+    /** True while a user-requested pause (timed or indefinite) is active. */
     val isTimedPauseActive: Boolean
-        get() = timedPauseHidden && (timedPauseEndsAt ?: 0L) > nowMillis()
+        get() = timedPauseHidden && (pauseIndefinite || (timedPauseEndsAt ?: 0L) > nowMillis())
 
-    /** Wall-clock end of the active timed pause, or null when unpaused. */
+    /** True while the dimmer stays paused until the user resumes it. */
+    val isPausedIndefinitely: Boolean
+        get() = timedPauseHidden && pauseIndefinite
+
+    /** Wall-clock end of the active timed pause, or null when unpaused or indefinite. */
     val timedPauseEndsAtMillis: Long?
-        get() = timedPauseEndsAt?.takeIf { timedPauseHidden }
+        get() = timedPauseEndsAt?.takeIf { timedPauseHidden && !pauseIndefinite }
 
     /** Remaining pause time in milliseconds, clamped at zero. */
-    fun pauseRemainingMillis(now: Long = nowMillis()): Long =
-        ((timedPauseEndsAt ?: 0L) - now).coerceAtLeast(0L)
+    fun pauseRemainingMillis(now: Long = nowMillis()): Long {
+        if (pauseIndefinite) return 0L
+        return ((timedPauseEndsAt ?: 0L) - now).coerceAtLeast(0L)
+    }
 
     /** Fired when the pause deadline changes; null means the pause ended/cleared. */
     @Volatile
@@ -223,6 +230,23 @@ object UltraDimController {
     }
 
     /**
+     * Hide the dimmer without a deadline until the user resumes it or turns
+     * it off. Already-active timed pauses can be promoted to indefinite.
+     */
+    fun pauseIndefinitely(context: Context): Boolean {
+        if (!isActive) return false
+        val appContext = context.applicationContext
+        timedPauseGeneration++
+        timedPauseHidden = true
+        pauseIndefinite = true
+        timedPauseEndsAt = null
+        persistState(appContext)
+        notifyPauseDeadlineChanged(null)
+        postRefresh(appContext)
+        return true
+    }
+
+    /**
      * Move the active pause deadline. Negative deltas shorten it; crossing
      * the present resumes immediately. Positive deltas work from an unpaused
      * state too, so one code path backs every "+N minutes" control.
@@ -232,7 +256,7 @@ object UltraDimController {
         deltaMs: Long,
     ): Boolean {
         if (!isActive || deltaMs == 0L) return false
-        if (!timedPauseHidden) return deltaMs > 0 && pauseFor(context, deltaMs)
+        if (!timedPauseHidden || pauseIndefinite) return deltaMs > 0 && pauseFor(context, deltaMs)
         val current = timedPauseEndsAt ?: return false
         val updated = current + deltaMs
         if (updated <= nowMillis()) return resumePause(context)
@@ -272,12 +296,21 @@ object UltraDimController {
         val canObserveForeground = hasUsageAccess(context) || hasTrustedHost
         secureSurfaceHidden = prefs.getBoolean(KEY_SECURE_SURFACE_HIDDEN, false) && canObserveForeground
         val pauseEndsAt = prefs.getLong(KEY_PAUSE_ENDS_AT, 0L)
-        if (pauseEndsAt > nowMillis()) {
+        val pauseIndefiniteStored = prefs.getBoolean(KEY_PAUSE_INDEFINITE, false)
+        if (pauseIndefiniteStored) {
+            timedPauseGeneration++
+            timedPauseHidden = true
+            pauseIndefinite = true
+            timedPauseEndsAt = null
+            notifyPauseDeadlineChanged(null)
+            postRefresh(appContext)
+        } else if (pauseEndsAt > nowMillis()) {
             armTimedPause(appContext, pauseEndsAt)
             postRefresh(appContext)
         } else {
             timedPauseGeneration++
             timedPauseHidden = false
+            pauseIndefinite = false
             timedPauseEndsAt = null
             notifyPauseDeadlineChanged(null)
             apply(appContext, storedPercent)
@@ -412,6 +445,7 @@ object UltraDimController {
     private fun clearTimedPause(context: Context? = null) {
         timedPauseGeneration++
         timedPauseHidden = false
+        pauseIndefinite = false
         timedPauseEndsAt = null
         context?.let {
             persistState(it)
@@ -424,6 +458,7 @@ object UltraDimController {
         untilMillis: Long,
     ) {
         timedPauseHidden = true
+        pauseIndefinite = false
         timedPauseEndsAt = untilMillis
         val generation = ++timedPauseGeneration
         val delay = (untilMillis - nowMillis()).coerceAtLeast(0L)
@@ -455,6 +490,7 @@ object UltraDimController {
             .putInt(KEY_PERCENT, percent)
             .putInt(KEY_BASELINE_PERCENT, baselinePercent)
             .putLong(KEY_PAUSE_ENDS_AT, timedPauseEndsAt ?: 0L)
+            .putBoolean(KEY_PAUSE_INDEFINITE, pauseIndefinite)
             .putBoolean(KEY_SECURE_SURFACE_HIDDEN, secureSurfaceHidden)
             // Durability beats async-write convenience here: Android often
             // reclaims the process precisely while the dimmer is paused.
@@ -543,6 +579,9 @@ object UltraDimController {
 
     @Volatile
     private var timedPauseHidden = false
+
+    @Volatile
+    private var pauseIndefinite = false
 
     @Volatile
     private var timedPauseEndsAt: Long? = null
@@ -757,19 +796,23 @@ object UltraDimController {
         displayManager = null
     }
 
-    private fun displayBounds(host: Host): Rect =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+    private fun displayBounds(host: Host): Rect {
+        // Read the logical display directly: currentWindowMetrics derives from
+        // the host context's configuration, which still reflects the previous
+        // orientation when DisplayListener fires, leaving the overlay at
+        // portrait size after rotating to landscape.
+        val point = Point()
+        host.context
+            .getSystemService(DisplayManager::class.java)
+            ?.getDisplay(Display.DEFAULT_DISPLAY)
+            ?.getRealSize(point)
+        if (point.x > 0 && point.y > 0) return Rect(0, 0, point.x, point.y)
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             host.windowManager.currentWindowMetrics.bounds
         } else {
-            // API 28-29: real size includes status/nav bars — MATCH_PARENT did not.
-            val point = Point()
-            @Suppress("DEPRECATION")
-            host.context
-                .getSystemService(DisplayManager::class.java)
-                ?.getDisplay(Display.DEFAULT_DISPLAY)
-                ?.getRealSize(point)
-            Rect(0, 0, point.x, point.y)
+            Rect()
         }
+    }
 
     private fun layoutParams(host: Host): WindowManager.LayoutParams {
         val bounds = displayBounds(host)

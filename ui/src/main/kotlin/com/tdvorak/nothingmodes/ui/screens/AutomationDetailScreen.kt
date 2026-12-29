@@ -1611,6 +1611,7 @@ private fun actionDiffLabel(
 ): String? =
     when (action) {
         is com.tdvorak.nothingmodes.engine.model.Action.Conditional -> actionDiffLabel(context, action.action, automationLabel, appLabel)
+        is com.tdvorak.nothingmodes.engine.model.Action.WithPolicy -> actionDiffLabel(context, action.action, automationLabel, appLabel)
         is com.tdvorak.nothingmodes.engine.model.Action.RunMode ->
             automationLabel(action.automationId)?.let { context.getString(StringsR.string.common_current_arrow, it) }
         is com.tdvorak.nothingmodes.engine.model.Action.SetModeEnabled ->

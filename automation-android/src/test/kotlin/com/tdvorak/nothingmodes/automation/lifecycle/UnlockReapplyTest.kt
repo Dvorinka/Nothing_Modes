@@ -1,6 +1,7 @@
 package com.tdvorak.nothingmodes.automation.lifecycle
 
 import android.content.Context
+import android.os.Build
 import androidx.test.core.app.ApplicationProvider
 import com.tdvorak.nothingmodes.capabilities.PendingUnlockStore
 import com.tdvorak.nothingmodes.engine.model.Action
@@ -23,10 +24,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /** Pins unlock replay scope: manual setting changes stay untouched unless a
  *  queued write had to win the keyguard race. */
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Build.VERSION_CODES.UPSIDE_DOWN_CAKE])
 class UnlockReapplyTest {
     private class Harness(
         private val result: (Action) -> ActionResult = { ActionResult.Success },

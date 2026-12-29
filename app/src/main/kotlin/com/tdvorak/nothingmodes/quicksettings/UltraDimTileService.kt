@@ -100,7 +100,11 @@ class UltraDimTileService : TileService() {
                     when {
                         !UltraDimController.canDim(this) -> getString(StringsR.string.ud_tile_needs_overlay)
                         UltraDimController.isTimedPauseActive ->
-                            getString(StringsR.string.ud_tile_paused, formatPauseMinutes(UltraDimController.pauseRemainingMillis()))
+                            if (UltraDimController.isPausedIndefinitely) {
+                                getString(StringsR.string.ud_tile_paused_until_on)
+                            } else {
+                                getString(StringsR.string.ud_tile_paused, formatPauseMinutes(UltraDimController.pauseRemainingMillis()))
+                            }
                         UltraDimController.isActive -> getString(StringsR.string.cfg_n_percent, UltraDimController.percent)
                         else -> getString(StringsR.string.state_off)
                     }

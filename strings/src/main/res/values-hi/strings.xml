@@ -3221,6 +3221,8 @@
     <string name="dim_turn_off">बंद करें</string>
     <string name="dim_secure_hidden">सुरक्षित ऐप सामने होने पर छिपा हुआ।</string>
     <string name="dim_pause_stack">रोकें - बार-बार टैप जुड़ते हैं</string>
+    <string name="dim_pause_until_on">चालू करने तक</string>
+    <string name="dim_paused_until_on">रुका हुआ · जब तक आप इसे फिर चालू न करें</string>
     <string name="dim_reset_to">%1$d%% पर रीसेट करें</string>
     <string name="dim_turn_on">चालू करें · %1$d%%</string>
     <string name="dim_app_shield_title">ऐप शील्ड</string>
@@ -3244,6 +3246,7 @@
     <string name="ud_action_minus10" formatted="false">-10%</string>
     <string name="ud_title_paused">अल्ट्रा डिम · रुका हुआ</string>
     <string name="ud_text_paused">%1$s पर वापस · %2$d%% पर लौटेगा। +5 मिनट जुड़ते हैं।</string>
+    <string name="ud_text_paused_until_on">जब तक आप इसे फिर चालू न करें तब तक रुका हुआ · %1$d%% पर लौटेगा।</string>
     <string name="ud_action_plus5">+5 मिनट</string>
     <string name="ud_action_minus5">-5 मिनट</string>
     <string name="ud_title_off">अल्ट्रा डिम · बंद</string>
@@ -3251,6 +3254,7 @@
     <string name="ud_channel_desc">अल्ट्रा-डिम ओवरले के लिए लाइव तीव्रता नियंत्रण</string>
     <string name="ud_tile_needs_overlay">ओवरले अनुमति चाहिए</string>
     <string name="ud_tile_paused">रोका गया · %1$s शेष</string>
+    <string name="ud_tile_paused_until_on">रुका हुआ · फिर शुरू करने के लिए टैप करें</string>
     <string name="cycle_dnd">डीएनडी</string>
     <string name="cycle_scene">दृश्य</string>
     <string name="cycle_hint_timeout">15s, 30s, 1m, 5m जैसे मान, कभी नहीं</string>
@@ -3343,6 +3347,7 @@
     <string name="widget_none_armed">कोई सक्रिय नहीं</string>
     <string name="widget_tap_to_run">चलाने के लिए टैप करें</string>
     <string name="widget_paused_mins">रोका गया - %1$dm शेष</string>
+    <string name="widget_paused_until_on">रुका हुआ - फिर शुरू करने के लिए टैप करें</string>
     <string name="widget_next">अगला: %1$s</string>
     <string name="widget_cycle_title">साइकिल विजेट</string>
     <string name="widget_no_automations">अभी कोई ऑटोमेशन नहीं। खोलने के लिए टैप करें।</string>

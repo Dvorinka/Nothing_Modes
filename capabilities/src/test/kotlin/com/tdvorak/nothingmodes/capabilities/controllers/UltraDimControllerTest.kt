@@ -15,6 +15,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDisplay
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -63,6 +64,24 @@ class UltraDimControllerTest {
     }
 
     @Test
+    fun `layout params cover the full display in portrait and landscape`() {
+        val display = ShadowDisplay.getDefaultDisplay()
+        val shadow = shadowOf(display)
+        shadow.setRealWidth(1080)
+        shadow.setRealHeight(2400)
+
+        val portrait = layoutParams(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
+        assertEquals(1080, portrait.width)
+        assertEquals(2400, portrait.height)
+
+        shadow.setRealWidth(2400)
+        shadow.setRealHeight(1080)
+        val landscape = layoutParams(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
+        assertEquals(2400, landscape.width)
+        assertEquals(1080, landscape.height)
+    }
+
+    @Test
     fun `secure surface pause preserves active percent and hide clears it`() {
         setPercent(70)
 
@@ -86,6 +105,58 @@ class UltraDimControllerTest {
         assertTrue(paused)
         assertTrue(UltraDimController.isInteractionPaused)
         assertEquals(60, UltraDimController.percent)
+    }
+
+    @Test
+    fun `indefinite pause hides until resumed and ignores elapsed time`() {
+        var now = 1_000_000L
+        UltraDimController.nowMillis = { now }
+        setPercent(60)
+
+        assertTrue(UltraDimController.pauseIndefinitely(context))
+
+        assertTrue(UltraDimController.isTimedPauseActive)
+        assertTrue(UltraDimController.isPausedIndefinitely)
+        assertTrue(UltraDimController.isInteractionPaused)
+        assertNull(UltraDimController.timedPauseEndsAtMillis)
+        assertEquals(60, UltraDimController.percent)
+
+        now += 24 * 60 * 60_000L
+        assertTrue(UltraDimController.isTimedPauseActive)
+        assertTrue(UltraDimController.isPausedIndefinitely)
+
+        assertTrue(UltraDimController.resumePause(context))
+        assertFalse(UltraDimController.isTimedPauseActive)
+        assertFalse(UltraDimController.isPausedIndefinitely)
+        assertFalse(UltraDimController.isInteractionPaused)
+        assertEquals(60, UltraDimController.percent)
+    }
+
+    @Test
+    fun `indefinite pause survives process death`() {
+        setPercent(55)
+        UltraDimController.pauseIndefinitely(context)
+        resetRuntimeState()
+
+        assertTrue(UltraDimController.restorePersistedState(context))
+
+        assertTrue(UltraDimController.isActive)
+        assertTrue(UltraDimController.isTimedPauseActive)
+        assertTrue(UltraDimController.isPausedIndefinitely)
+        assertNull(UltraDimController.timedPauseEndsAtMillis)
+    }
+
+    @Test
+    fun `positive time adjust converts an indefinite pause to a timed pause`() {
+        var now = 1_000_000L
+        UltraDimController.nowMillis = { now }
+        setPercent(60)
+        UltraDimController.pauseIndefinitely(context)
+
+        assertTrue(UltraDimController.adjustPauseBy(context, 5 * 60_000L))
+
+        assertFalse(UltraDimController.isPausedIndefinitely)
+        assertEquals(now + 5 * 60_000L, UltraDimController.timedPauseEndsAtMillis)
     }
 
     @Test
@@ -309,6 +380,7 @@ class UltraDimControllerTest {
         setField("baselinePercent", 0)
         setField("secureSurfaceHidden", false)
         setField("timedPauseHidden", false)
+        setField("pauseIndefinite", false)
         setField("timedPauseEndsAt", null)
         setField("lastForegroundPackage", null)
         setField("brightnessFallbackActive", false)

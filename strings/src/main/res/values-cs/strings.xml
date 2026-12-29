@@ -3277,6 +3277,8 @@
     <string name="dim_turn_off">Vypnout</string>
     <string name="dim_secure_hidden">Skryto, když je v popředí zabezpečená aplikace.</string>
     <string name="dim_pause_stack">PAUZA - opakovaná klepnutí se sčítají</string>
+    <string name="dim_pause_until_on">Do zapnutí</string>
+    <string name="dim_paused_until_on">POZASTAVENO · dokud to znovu nezapnete</string>
     <string name="dim_reset_to">Obnovit na %1$d%%</string>
     <string name="dim_turn_on">Zapnout · %1$d%%</string>
     <string name="dim_app_shield_title">ŠTÍT APLIKACÍ</string>
@@ -3300,6 +3302,7 @@
     <string name="ud_action_minus10" formatted="false">-10 %</string>
     <string name="ud_title_paused">Ultra ztlumení · Pozastaveno</string>
     <string name="ud_text_paused">Zpět v %1$s · vrátí se na %2$d%%. +5 min se sčítá.</string>
+    <string name="ud_text_paused_until_on">Pozastaveno, dokud to znovu nezapnete · vrátí se na %1$d%%.</string>
     <string name="ud_action_plus5">+5 min</string>
     <string name="ud_action_minus5">-5 min</string>
     <string name="ud_title_off">Ultra ztlumení · Vypnuto</string>
@@ -3307,6 +3310,7 @@
     <string name="ud_channel_desc">Živé ovládání intenzity pro ultra-tmavé překrytí</string>
     <string name="ud_tile_needs_overlay">Vyžaduje oprávnění k překrytí</string>
     <string name="ud_tile_paused">Pozastaveno · Zbývá %1$s</string>
+    <string name="ud_tile_paused_until_on">Pozastaveno · klepnutím obnovíte</string>
     <string name="cycle_dnd">DND</string>
     <string name="cycle_scene">Scéna</string>
     <string name="cycle_hint_timeout">Hodnoty jako 15s, 30s, 1m, 5m, nikdy</string>
@@ -3399,6 +3403,7 @@
     <string name="widget_none_armed">Žádný aktivovaný</string>
     <string name="widget_tap_to_run">klepnutím spustíte</string>
     <string name="widget_paused_mins">pozastaveno - zbývá %1$dm</string>
+    <string name="widget_paused_until_on">pozastaveno - klepnutím obnovíte</string>
     <string name="widget_next">další: %1$s</string>
     <string name="widget_cycle_title">Widget cyklu</string>
     <string name="widget_no_automations">Zatím žádné automatizace. Klepnutím otevřete.</string>

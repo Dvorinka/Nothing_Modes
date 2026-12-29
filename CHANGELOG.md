@@ -5,6 +5,15 @@
 ### Added
 - Per-action ONLY IF gates now support Skip if mode (NONE) and per-condition NOT inversion, so a mode or routine still runs while individual actions can be skipped, for example keeping DND and volume in a sleep mode but skipping Ultra Dim while a car Bluetooth device is connected. Gate summaries now render nested NOT/AND/OR conditions clearly.
 
+### Fixed
+- Ultra Dim now resizes the overlay from the live display bounds when rotating into landscape, so it covers the whole screen instead of only the portrait-width strip.
+- Ultra Dim pause now includes an Until on option with no deadline: the paused notice, tile, widget, and panel keep showing the paused state until you resume, and it survives process restarts.
+- The active Ultra Dim notification now keeps Turn off among its three visible actions instead of hiding it behind a fourth action; the indefinite paused notice also offers Turn off.
+- Routines invoked from a Run routine step no longer post duplicate quick-controls or run-confirm notifications; the calling mode keeps the single control notification.
+- Modes that call a routine through Run routine now snapshot and restore the nested routine's settings on mode end, and active-mode metadata, notification suppression, app limits, Ultra Dim off-state handle, and detail restore diagnostics see the nested steps.
+- QR import links now parse case-insensitive schemes and strip trailing `!`/`?`; dense offline QR codes fall back to pure-barcode decoding when the finder-pattern detector fails; Home refreshes widgets and lists after MainActivity imports; wrapped actions show their labels/icons correctly.
+- GitHub updates no longer offer ARM APKs to x86_64-only devices, and the updater still falls back correctly when only the arm64 or armeabi-v7a asset is available.
+
 ## [0.26.0]
 
 ### Added

@@ -32,4 +32,27 @@ class ReleaseAssetSelectionTest {
     fun `no apk assets yields null`() {
         assertNull(selectReleaseApk(assets.filter { !it.name.endsWith(".apk") }, "v0.26.0", listOf("arm64-v8a")))
     }
+
+    @Test
+    fun `unsupported x86_64 device does not receive an arm apk`() {
+        assertNull(selectReleaseApk(assets, "v0.26.0", listOf("x86_64", "x86")))
+    }
+
+    @Test
+    fun `legacy single universal apk is still offered on x86_64`() {
+        val legacy = listOf(GitHubAsset("nothing-modes-v0.25.1.apk", "https://example/universal.apk", 60_000_000))
+        assertEquals(
+            "nothing-modes-v0.25.1.apk",
+            selectReleaseApk(legacy, "v0.25.1", listOf("x86_64", "x86"))?.name,
+        )
+    }
+
+    @Test
+    fun `arm64 device falls back to armv7 when arm64 asset is absent`() {
+        val onlyV7 = assets.filter { it.name.contains("armeabi-v7a") }
+        assertEquals(
+            "nothing-modes-v0.26.0-armeabi-v7a.apk",
+            selectReleaseApk(onlyV7, "v0.26.0", listOf("arm64-v8a", "armeabi-v7a"))?.name,
+        )
+    }
 }
