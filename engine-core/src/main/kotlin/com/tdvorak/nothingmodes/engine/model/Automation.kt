@@ -130,6 +130,11 @@ data class Automation(
 val Automation.isLifecycle: Boolean
     get() = type == AutomationType.MODE || trigger.hasStateLifecycle
 
+val Automation.isUsbDeskMode: Boolean
+    get() = type == AutomationType.MODE &&
+        trigger is Trigger.ChargerConnected &&
+        trigger.connected && trigger.source == ChargerSource.USB && trigger.pauseUntilUnplugged
+
 @Serializable
 data class AutomationDraft(
     val name: String,

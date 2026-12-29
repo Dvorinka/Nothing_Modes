@@ -274,6 +274,8 @@ sealed interface Trigger {
     data class ChargerConnected(
         val connected: Boolean = true,
         val source: ChargerSource? = null,
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val pauseUntilUnplugged: Boolean = false,
     ) : Trigger
 
     /** Device unlocked (ACTION_USER_PRESENT). */

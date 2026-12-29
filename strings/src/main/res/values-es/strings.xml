@@ -1282,6 +1282,12 @@
     </plurals>
 
     <!-- Starter modes -->
+    <string name="usb_desk_name">Modo de escritorio USB</string>
+    <string name="usb_desk_description">Atenúa la pantalla cuando Android detecta alimentación USB. Un cargador también puede aparecer como fuente USB. Esto no identifica tu ordenador. Restaurar pantalla pausa el modo hasta que desconectes el cable.</string>
+    <string name="usb_desk_hint_brightness">Brillo 26, brillo adaptativo desactivado</string>
+    <string name="usb_desk_hint_extra_dim">Extra Dim activado, se restaura el valor anterior</string>
+    <string name="usb_desk_hint_ultra_dim" formatted="false">Superposición al 50 %, se restaura el nivel anterior</string>
+    <string name="usb_desk_restore">Restaurar pantalla</string>
     <string name="starter_try_it_name">Pruébalo ahora</string>
     <string name="starter_try_it_sub">Sin permisos adicionales. Abre el modo y toca Ejecutar. Verás un mensaje y el teléfono vibrará brevemente.</string>
     <string name="starter_try_it_toast">Nothing Modes se está ejecutando</string>

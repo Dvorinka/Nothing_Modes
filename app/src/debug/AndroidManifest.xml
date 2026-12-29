@@ -4,7 +4,8 @@
     <application>
         <receiver
             android:name=".DebugActionReceiver"
-            android:exported="true">
+            android:exported="true"
+            android:permission="android.permission.DUMP">
             <intent-filter>
                 <action android:name="com.tdvorak.nothingmodes.debug.TEST_ACTION" />
             </intent-filter>
@@ -12,9 +13,20 @@
 
         <receiver
             android:name=".agent.ModeControlReceiver"
-            android:exported="true">
+            android:exported="true"
+            android:permission="android.permission.DUMP">
             <intent-filter>
                 <action android:name="com.tdvorak.nothingmodes.MCP_CONTROL" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Narrow quick controls for approved USB desk modes. -->
+        <receiver
+            android:name=".agent.QuickControlReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="com.tdvorak.nothingmodes.QUICK_CONTROL" />
             </intent-filter>
         </receiver>
     </application>

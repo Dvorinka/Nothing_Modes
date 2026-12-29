@@ -7,8 +7,10 @@ import com.tdvorak.nothingmodes.engine.model.Automation
 import com.tdvorak.nothingmodes.engine.model.AutomationId
 import com.tdvorak.nothingmodes.engine.model.AutomationStatus
 import com.tdvorak.nothingmodes.engine.model.AutomationType
+import com.tdvorak.nothingmodes.engine.model.ChargerSource
 import com.tdvorak.nothingmodes.engine.model.CreatedBy
 import com.tdvorak.nothingmodes.engine.model.DndMode
+import com.tdvorak.nothingmodes.engine.model.NotifyRule
 import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.model.VolumeStream
 
@@ -17,6 +19,28 @@ data class StarterMode(
     val subtitle: String,
     val automation: Automation,
 )
+
+enum class UsbDeskDisplayPreset(val label: Int, val hint: Int, val actions: List<Action>) {
+    BRIGHTNESS(
+        StringsR.string.act_label_brightness,
+        StringsR.string.usb_desk_hint_brightness,
+        listOf(Action.SetAutoBrightness(false), Action.SetBrightness(26, restore = true)),
+    ),
+    EXTRA_DIM(
+        StringsR.string.act_label_extra_dim,
+        StringsR.string.usb_desk_hint_extra_dim,
+        listOf(Action.SetExtraDim(true, restore = true)),
+    ),
+    ULTRA_DIM(
+        StringsR.string.act_label_ultra_dim,
+        StringsR.string.usb_desk_hint_ultra_dim,
+        listOf(Action.SetUltraDim(50)),
+    ),
+}
+
+/** Prefer the first preset the device can run; keep the default visible when none can. */
+fun defaultUsbDeskPreset(available: Map<UsbDeskDisplayPreset, Boolean>): UsbDeskDisplayPreset =
+    UsbDeskDisplayPreset.entries.firstOrNull { available[it] == true } ?: UsbDeskDisplayPreset.BRIGHTNESS
 
 fun starterModes(
     tz: String,
@@ -95,6 +119,22 @@ fun starterModes(
                     actions = listOf(Action.SetDnd(DndMode.PRIORITY)),
                     enabled = false,
                     icon = "work",
+                ),
+        ),
+        StarterMode(
+            subtitle = s(StringsR.string.usb_desk_description, "Dims the display when Android reports USB power. A charger can also report USB power. This cannot identify your computer. Restore display pauses the mode until you unplug."),
+            automation =
+                Automation(
+                    id = AutomationId("starter-usb-desk"),
+                    name = s(StringsR.string.usb_desk_name, "USB desk mode"),
+                    type = AutomationType.MODE,
+                    createdBy = CreatedBy.IMPORT,
+                    status = AutomationStatus.ARMED,
+                    trigger = Trigger.ChargerConnected(source = ChargerSource.USB, pauseUntilUnplugged = true),
+                    actions = UsbDeskDisplayPreset.BRIGHTNESS.actions,
+                    enabled = false,
+                    notifyRules = listOf(NotifyRule.Controls),
+                    icon = "bolt",
                 ),
         ),
         StarterMode(

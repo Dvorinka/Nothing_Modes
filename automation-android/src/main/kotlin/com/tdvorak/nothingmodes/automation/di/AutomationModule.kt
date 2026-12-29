@@ -237,6 +237,20 @@ object AutomationModule {
             modeActivationProvider = modeActivationProvider,
             executionIds = StableExecutionIdFactory,
             geofenceGate = geofenceGate,
+            usbDeskPause = object : com.tdvorak.nothingmodes.engine.runtime.UsbDeskPause {
+                private val prefs =
+                    context.getSharedPreferences(
+                        com.tdvorak.nothingmodes.engine.runtime.UsbDeskPause.PREFS,
+                        Context.MODE_PRIVATE,
+                    )
+                override var paused: Boolean
+                    get() = prefs.getBoolean(com.tdvorak.nothingmodes.engine.runtime.UsbDeskPause.KEY_PAUSED, false)
+                    set(value) {
+                        if (!prefs.edit().putBoolean(com.tdvorak.nothingmodes.engine.runtime.UsbDeskPause.KEY_PAUSED, value).commit()) {
+                            android.util.Log.w("UsbDeskMode", "Could not persist the connection override")
+                        }
+                    }
+            },
             restoreIssues = { automation, keys ->
                 com.tdvorak.nothingmodes.automation.notification
                     .ModeNotificationHelper(context)

@@ -23,6 +23,7 @@ import com.tdvorak.nothingmodes.engine.model.GateDirection
 import com.tdvorak.nothingmodes.engine.model.NotifyRule
 import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.model.actionDescription
+import com.tdvorak.nothingmodes.engine.model.isUsbDeskMode
 import com.tdvorak.nothingmodes.engine.runtime.ActionResult
 import com.tdvorak.nothingmodes.engine.runtime.failureLabel
 
@@ -225,7 +226,17 @@ class ModeNotificationHelper(
                 .setAutoCancel(true)
                 .setContentIntent(settingsIntent(targets.first().second, 0))
         // One button per setting when there is more than one to fix.
-        if (targets.size > 1) {
+        if (automation.isUsbDeskMode) {
+            builder.addAction(
+                0,
+                context.getString(StringsR.string.usb_desk_restore),
+                controlActionIntent(
+                    automation,
+                    com.tdvorak.nothingmodes.automation.lifecycle.ModeControlsReceiver.ACTION_END_NOW,
+                    restoreRequestCode(automation.id),
+                ),
+            )
+        } else if (targets.size > 1) {
             targets.take(3).forEachIndexed { i, (name, action) ->
                 builder.addAction(0, name, settingsIntent(action, i + 1))
             }
@@ -233,9 +244,17 @@ class ModeNotificationHelper(
         notificationManager.notify(restoreNotificationId(automation.id), builder.build())
     }
 
+    fun cancelRestoreNeeded(id: AutomationId) {
+        notificationManager.cancel(restoreNotificationId(id))
+    }
+
     /** Human name and settings screen for a snapshotted setting key. */
     private fun restoreTarget(key: String): Pair<String, String> =
         when (key) {
+            "screen_brightness" -> context.getString(StringsR.string.act_label_brightness) to android.provider.Settings.ACTION_DISPLAY_SETTINGS
+            "screen_brightness_mode" -> context.getString(StringsR.string.act_label_auto_brightness) to android.provider.Settings.ACTION_DISPLAY_SETTINGS
+            "reduce_bright_colors_activated" -> context.getString(StringsR.string.act_label_extra_dim) to android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS
+            "ultra_dim" -> context.getString(StringsR.string.act_label_ultra_dim) to android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS
             "location_mode" -> context.getString(StringsR.string.notif_restore_location) to android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS
             "bluetooth_enabled" -> context.getString(StringsR.string.notif_restore_bluetooth) to android.provider.Settings.ACTION_BLUETOOTH_SETTINGS
             "wifi_enabled" -> context.getString(StringsR.string.notif_restore_wifi) to android.provider.Settings.ACTION_WIFI_SETTINGS
@@ -386,7 +405,6 @@ class ModeNotificationHelper(
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .setCategory(NotificationCompat.CATEGORY_STATUS)
                 .setContentIntent(contentIntent)
-                .addAction(pauseAction)
                 .addAction(
                     0,
                     context.getString(StringsR.string.cfg_policy_stop),
@@ -396,6 +414,16 @@ class ModeNotificationHelper(
                     ),
                 )
 
+        if (automation.isUsbDeskMode) {
+            builder.addAction(
+                0,
+                context.getString(StringsR.string.usb_desk_restore),
+                actionIntent(com.tdvorak.nothingmodes.automation.lifecycle.ModeControlsReceiver.ACTION_END_NOW, 0),
+            )
+        } else {
+            builder.addAction(pauseAction)
+        }
+
         if (ongoing) {
             // Chronometer counts up from activation — "how long has this been on".
             builder
@@ -403,7 +431,7 @@ class ModeNotificationHelper(
                 .setOngoing(true)
                 .setWhen(System.currentTimeMillis())
                 .setUsesChronometer(true)
-                .addAction(
+            if (!automation.isUsbDeskMode) builder.addAction(
                     0,
                     context.getString(StringsR.string.notif_action_end_now),
                     actionIntent(

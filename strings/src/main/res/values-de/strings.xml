@@ -1282,6 +1282,12 @@
     </plurals>
 
     <!-- Starter modes -->
+    <string name="usb_desk_name">USB-Schreibtischmodus</string>
+    <string name="usb_desk_description">Dimmt das Display, wenn Android USB-Strom meldet. Auch ein Ladegerät kann als USB-Stromquelle erkannt werden. Der Computer lässt sich so nicht identifizieren. Display wiederherstellen pausiert den Modus bis zum Abziehen des Kabels.</string>
+    <string name="usb_desk_hint_brightness">Helligkeit 26, adaptive Helligkeit aus</string>
+    <string name="usb_desk_hint_extra_dim">Extra Dim an, vorheriger Wert wird wiederhergestellt</string>
+    <string name="usb_desk_hint_ultra_dim" formatted="false">50 % Overlay, vorherige Stufe wird wiederhergestellt</string>
+    <string name="usb_desk_restore">Display wiederherstellen</string>
     <string name="starter_try_it_name">Probieren Sie es jetzt aus</string>
     <string name="starter_try_it_sub">Keine weiteren Berechtigungen nötig. Öffnen Sie den Modus und tippen Sie auf Ausführen. Ein Hinweis erscheint und das Gerät vibriert kurz.</string>
     <string name="starter_try_it_toast">Nothing Modes läuft</string>

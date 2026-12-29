@@ -6,6 +6,7 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Handler
@@ -23,6 +24,7 @@ import com.tdvorak.nothingmodes.engine.model.Automation
 import com.tdvorak.nothingmodes.engine.model.AutomationId
 import com.tdvorak.nothingmodes.engine.model.AutomationStatus
 import com.tdvorak.nothingmodes.engine.model.ChargerSource
+import com.tdvorak.nothingmodes.engine.model.isUsbDeskMode
 import com.tdvorak.nothingmodes.engine.model.ConnMedium
 import com.tdvorak.nothingmodes.engine.model.ConnState
 import com.tdvorak.nothingmodes.engine.model.PhoneEvent
@@ -413,9 +415,10 @@ class AutomationService : Service() {
             }
         dispatchEvent(
             TriggerEvent.ChargerConnectedChanged(
-                eventId = "charger:${System.currentTimeMillis()}",
+                eventId = "charger:${android.os.SystemClock.elapsedRealtimeNanos()}",
                 connected = connected,
                 source = if (connected) source else null,
+                initialObservation = intent.getBooleanExtra(PersistentMonitorService.EXTRA_CHARGER_INITIAL, false),
             ),
         )
     }
@@ -671,16 +674,23 @@ class AutomationService : Service() {
         val automationId =
             intent.getStringExtra(EXTRA_MANUAL_ID)?.let(::AutomationId) ?: return
         trackJob(
-            scope.launch {
-                store.get(automationId)?.let { automation ->
-                    engineMutex.withLock { engine.endAutomation(automation) }
-                }
-                ModeNotificationHelper(this@AutomationService).apply {
-                    cancelControls(automationId)
-                    cancelPaused(automationId)
-                }
+            scope.launch(Dispatchers.Main.immediate) {
+                endModeManually(automationId)
             },
         )
+    }
+
+    private suspend fun endModeManually(automationId: AutomationId) {
+        val restored = engineMutex.withLock {
+            kotlinx.coroutines.withContext(Dispatchers.IO) {
+                store.get(automationId)?.let { engine.endAutomationManually(it) } ?: true
+            }
+        }
+        ModeNotificationHelper(this@AutomationService).apply {
+            cancelControls(automationId)
+            cancelPaused(automationId)
+            if (restored) cancelRestoreNeeded(automationId)
+        }
     }
 
     /** "Pause" — suppress automatic fires without tearing down a live run.
@@ -692,6 +702,14 @@ class AutomationService : Service() {
         val inputMinutes = ModeControlMath.parsePauseMinutes(intent.getStringExtra(EXTRA_PAUSE_INPUT))
         trackJob(
             scope.launch {
+                val existing = store.get(automationId)
+                // A USB desk mode pauses for the whole connection, not a clock
+                // deadline: the same button restores the display and arms the
+                // override until unplug/replug.
+                if (existing?.isUsbDeskMode == true) {
+                    endModeManually(automationId)
+                    return@launch
+                }
                 val now = System.currentTimeMillis()
                 val result =
                     engineMutex.withLock {
@@ -1081,8 +1099,10 @@ class AutomationService : Service() {
     }
 
     private fun dispatchEvent(event: TriggerEvent) {
+        // Queue charger edges in service delivery order before switching to IO.
+        val dispatcher = if (event is TriggerEvent.ChargerConnectedChanged) Dispatchers.Main.immediate else Dispatchers.IO
         val job =
-            scope.launch {
+            scope.launch(dispatcher) {
                 val progress = scheduleProgressNotification()
                 try {
                     val envelope =
@@ -1091,7 +1111,9 @@ class AutomationService : Service() {
                             event = event,
                             receivedAtMillis = System.currentTimeMillis(),
                         )
-                    val outcomes = engineMutex.withLock { engine.onTrigger(envelope) }
+                    val outcomes = engineMutex.withLock {
+                        kotlinx.coroutines.withContext(Dispatchers.IO) { engine.onTrigger(envelope) }
+                    }
                     reportOutcomes(this@AutomationService, event, outcomes)
                 } finally {
                     cancelProgressNotification(progress)
@@ -1181,11 +1203,12 @@ class AutomationService : Service() {
     }
 
     companion object {
-        // Both foreground services share the singleton engine and its lifecycle snapshots.
-        internal val engineMutex = Mutex()
+        // Foreground services and the debug quick-control receiver share the
+        // singleton engine and its lifecycle snapshots.
+        val engineMutex = Mutex()
 
-        internal fun reportOutcomes(
-            context: android.content.Context,
+        fun reportOutcomes(
+            context: Context,
             event: TriggerEvent,
             outcomes: List<FireOutcome>,
         ) {
@@ -1230,7 +1253,10 @@ class AutomationService : Service() {
                                         it is ActionResult.DeferredUntilUnlock ||
                                         (outcome.automation.isLifecycle && it is ActionResult.Skipped)
                                 }
-                            if (ran) {
+                            if (ran && (!outcome.automation.isUsbDeskMode || outcome.results.all {
+                                    it == ActionResult.Success || it == ActionResult.Skipped
+                                })
+                            ) {
                                 helper.postControls(
                                     outcome.automation,
                                     ongoing = outcome.automation.isLifecycle,

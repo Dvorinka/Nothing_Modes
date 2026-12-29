@@ -28,10 +28,12 @@ import javax.inject.Inject
 /**
  * USB/MCP control surface for Nothing Modes.
  *
- * This receiver is intentionally **debug-only**: it is not exported, and the
- * only practical way to reach it is via `adb shell am broadcast -n` while USB
- * debugging is enabled. It lets an AI agent on the host read, write, run and
- * delete modes over USB.
+ * This receiver is intentionally **debug-only**: its manifest entry lives in
+ * `app/src/debug/`, and it is protected by `android.permission.DUMP` (held by
+ * adb shell/system, not ordinary apps). The practical way to reach it is via
+ * `adb shell am broadcast -n` while USB debugging is enabled. It lets an AI
+ * agent on the host read, write, run and delete modes over USB. For narrow
+ * USB-desk controls use [QuickControlReceiver] instead.
  *
  * Commands are sent as broadcast extras:
  *   --es "command" "list|get|save|run|delete|validate|explain|guide"

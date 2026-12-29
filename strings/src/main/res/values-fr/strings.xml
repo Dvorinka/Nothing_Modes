@@ -1282,6 +1282,12 @@
     </plurals>
 
     <!-- Starter modes -->
+    <string name="usb_desk_name">Mode bureau USB</string>
+    <string name="usb_desk_description">Assombrit l’écran quand Android détecte une alimentation USB. Un chargeur peut aussi être détecté comme source USB. Cela ne permet pas de reconnaître votre ordinateur. Restaurer l’écran met le mode en pause jusqu’au débranchement.</string>
+    <string name="usb_desk_hint_brightness">Luminosité 26, luminosité adaptative désactivée</string>
+    <string name="usb_desk_hint_extra_dim">Extra Dim activé, valeur précédente restaurée</string>
+    <string name="usb_desk_hint_ultra_dim" formatted="false">Superposition à 50 %, niveau précédent restauré</string>
+    <string name="usb_desk_restore">Restaurer l’écran</string>
     <string name="starter_try_it_name">Essayez-le maintenant</string>
     <string name="starter_try_it_sub">Aucune autorisation supplémentaire. Ouvrez le mode et appuyez sur Exécuter. Un message apparaît et le téléphone vibre brièvement.</string>
     <string name="starter_try_it_toast">Nothing Modes est en cours d\'exécution</string>
