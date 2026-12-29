@@ -1304,6 +1304,12 @@
     </plurals>
 
     <!-- Starter modes -->
+    <string name="usb_desk_name">USB režim u stolu</string>
+    <string name="usb_desk_description">Ztlumí displej, když Android rozpozná napájení přes USB. Stejně se může hlásit i nabíječka. Konkrétní počítač tak nelze rozpoznat. Obnovení displeje pozastaví režim do odpojení kabelu.</string>
+    <string name="usb_desk_hint_brightness">Jas 26, automatický jas vypnutý</string>
+    <string name="usb_desk_hint_extra_dim">Extra Dim zapnuto, předchozí hodnota se obnoví</string>
+    <string name="usb_desk_hint_ultra_dim" formatted="false">Překryv 50 %, předchozí úroveň se obnoví</string>
+    <string name="usb_desk_restore">Obnovit displej</string>
     <string name="starter_try_it_name">Zkuste to teď</string>
     <string name="starter_try_it_sub">Bez dalších oprávnění. Otevřete režim a klepněte na Spustit. Zobrazí se zpráva a telefon krátce zavibruje.</string>
     <string name="starter_try_it_toast">Nothing Modes běží</string>

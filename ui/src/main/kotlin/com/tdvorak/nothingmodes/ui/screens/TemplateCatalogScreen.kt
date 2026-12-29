@@ -18,12 +18,15 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -37,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -47,6 +51,7 @@ import androidx.compose.ui.res.stringResource
 import com.tdvorak.nothingmodes.capabilities.CapabilitiesCache
 import com.tdvorak.nothingmodes.capabilities.CapabilityResolver
 import com.tdvorak.nothingmodes.capabilities.DeviceCapabilities
+import com.tdvorak.nothingmodes.capabilities.controllers.UltraDimController
 import com.tdvorak.nothingmodes.strings.R as StringsR
 import com.tdvorak.nothingmodes.data.community.CommunityApi
 import com.tdvorak.nothingmodes.engine.canonicalJson
@@ -61,6 +66,7 @@ import com.tdvorak.nothingmodes.engine.model.EngineJson
 import com.tdvorak.nothingmodes.engine.model.TemplateSummary
 import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.model.ungatedSelf
+import com.tdvorak.nothingmodes.engine.model.isUsbDeskMode
 import com.tdvorak.nothingmodes.engine.runtime.AutomationStore
 import com.tdvorak.nothingmodes.engine.runtime.ExportBundle
 import com.tdvorak.nothingmodes.engine.runtime.ImportExportService
@@ -109,6 +115,14 @@ data class PendingTemplateInstall(
     val setupRequirements: Map<String, List<String>> = emptyMap(),
     /** Built-in starters keep deterministic ids so reinstalling skips rather than duplicates. */
     val preserveIds: Boolean = false,
+    val usbDeskOptions: Map<UsbDeskDisplayPreset, UsbDeskOption> = emptyMap(),
+)
+
+data class UsbDeskOption(
+    val available: Boolean,
+    val missing: List<String>,
+    val warnings: List<String>,
+    val satisfied: List<String>,
 )
 
 data class InstalledTemplateResult(
@@ -322,8 +336,40 @@ class TemplateCatalogViewModel
                         automation.endActions,
                         automation.endTrigger,
                     )
-                val caps = CapabilitiesCache.peek() ?: CapabilitiesCache.refresh(context)
-                val resolution = CapabilityResolver(caps, context).resolve(automation.id.value, required)
+                val caps =
+                    if (automation.isUsbDeskMode) CapabilitiesCache.refresh(context)
+                    else CapabilitiesCache.peek() ?: CapabilitiesCache.refresh(context)
+                val resolver = CapabilityResolver(caps, context)
+                val resolution = resolver.resolve(automation.id.value, required)
+                val usbDeskOptions =
+                    if (automation.isUsbDeskMode) {
+                        UsbDeskDisplayPreset.entries.associateWith { preset ->
+                            val requirements = CapabilityRequirements.derive(automation.trigger, preset.actions, null)
+                            val presetResolution = resolver.resolve(automation.id.value, requirements)
+                            // GitHub's accessibility host can dim without the overlay
+                            // permission; the Play manifest strips that service.
+                            val dimmerAvailable = preset == UsbDeskDisplayPreset.ULTRA_DIM && UltraDimController.canDim(context)
+                            val missing = if (dimmerAvailable) emptySet() else presetResolution.missing
+                            val satisfied = if (dimmerAvailable) requirements else presetResolution.satisfied
+                            UsbDeskOption(
+                                available = missing.isEmpty(),
+                                missing = missing.map { capabilityName(context, it) }.distinct(),
+                                warnings = missing.map { capabilityName(context, it) }.distinct(),
+                                satisfied = satisfied.map { capabilityName(context, it) }.distinct(),
+                            )
+                        }
+                    } else {
+                        emptyMap()
+                    }
+                val selectedPreset =
+                    if (automation.isUsbDeskMode) {
+                        defaultUsbDeskPreset(usbDeskOptions.mapValues { it.value.available })
+                    } else {
+                        null
+                    }
+                val selectedAutomation =
+                    selectedPreset?.let { automation.copy(actions = it.actions) } ?: automation
+                val selectedOption = selectedPreset?.let { usbDeskOptions.getValue(it) }
                 _pending.value =
                     PendingTemplateInstall(
                         summary =
@@ -334,19 +380,33 @@ class TemplateCatalogViewModel
                                 file = "",
                                 icon = automation.icon,
                             ),
-                        automations = listOf(automation),
+                        automations = listOf(selectedAutomation),
                         warnings =
-                            resolution.missing
-                                .mapNotNull { CapabilityLabels.describe(it).ifBlank { null } }
-                                .distinct(),
+                            selectedOption?.warnings
+                                ?: resolution.missing
+                                    .map { capabilityName(context, it) }
+                                    .distinct(),
                         satisfied =
-                            (required - resolution.missing)
-                                .mapNotNull { CapabilityLabels.describe(it).ifBlank { null } }
-                                .distinct(),
+                            selectedOption?.satisfied
+                                ?: (required - resolution.missing)
+                                    .map { capabilityName(context, it) }
+                                    .distinct(),
                         errors = emptyList(),
                         preserveIds = true,
+                        usbDeskOptions = usbDeskOptions,
                     )
             }
+        }
+
+        fun selectUsbDeskPreset(preset: UsbDeskDisplayPreset) {
+            val pending = _pending.value ?: return
+            val option = pending.usbDeskOptions[preset] ?: return
+            if (!option.available) return
+            _pending.value = pending.copy(
+                automations = pending.automations.map { it.copy(actions = preset.actions) },
+                warnings = option.warnings,
+                satisfied = option.satisfied,
+            )
         }
 
         /** Stage a locally saved template - same review sheet as remote ones. */
@@ -749,6 +809,7 @@ fun TemplateCatalogScreen(
                 install = install,
                 installing = installing,
                 onConfirm = { viewModel.confirmInstall() },
+                onSelectUsbDeskPreset = viewModel::selectUsbDeskPreset,
             )
         }
     }
@@ -955,11 +1016,13 @@ private fun TemplateInstallSheet(
     install: PendingTemplateInstall,
     installing: Boolean,
     onConfirm: () -> Unit,
+    onSelectUsbDeskPreset: (UsbDeskDisplayPreset) -> Unit,
 ) {
     Column(
         modifier =
             Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(NothingSpacing.lg)
                 .navigationBarsPadding(),
     ) {
@@ -1001,6 +1064,41 @@ private fun TemplateInstallSheet(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+
+        if (install.usbDeskOptions.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(NothingSpacing.md))
+            install.usbDeskOptions.forEach { (preset, option) ->
+                val selected = install.automations.single().actions == preset.actions
+                val enabled = !installing && option.available
+                Row(
+                    modifier = Modifier.fillMaxWidth().selectable(
+                        selected = selected,
+                        enabled = enabled,
+                        role = Role.RadioButton,
+                        onClick = { onSelectUsbDeskPreset(preset) },
+                    ).padding(vertical = NothingSpacing.xs),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
+                ) {
+                    RadioButton(selected = selected, onClick = null, enabled = enabled)
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(stringResource(preset.label))
+                        Text(
+                            stringResource(preset.hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        if (option.missing.isNotEmpty()) {
+                            Text(
+                                stringResource(StringsR.string.tpl_requires_item, option.missing.joinToString(", ")),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = NothingColors.accent,
+                            )
+                        }
+                    }
+                }
+            }
         }
 
         if (install.automations.isNotEmpty()) {
@@ -1148,6 +1246,11 @@ private fun TemplateInstallSheet(
     }
 }
 
+private fun capabilityName(
+    context: android.content.Context,
+    id: String,
+): String = CapabilityLabels.describe(id).ifBlank { friendlyCapabilityName(context, id) }
+
 /** Human-readable name for a satisfied capability ID in the install sheet. */
 private fun friendlyCapabilityName(
     context: android.content.Context,
@@ -1166,5 +1269,9 @@ private fun friendlyCapabilityName(
         id.contains("calendar") -> context.getString(StringsR.string.tpl_cap_calendar)
         id.contains("phone") || id.contains("sms") -> context.getString(StringsR.string.tpl_cap_phone)
         id.contains("shizuku") || id.startsWith("state_reader") -> "Shizuku"
+        id.contains("auto_brightness") -> "Adaptive brightness"
+        id.contains("extra_dim") -> "Extra Dim"
+        id.contains("ultra_dim") -> "Ultra Dim"
+        id.contains("brightness") -> "Brightness"
         else -> id.substringAfterLast('_').replaceFirstChar { it.uppercase() }
     }

@@ -1282,6 +1282,12 @@
     </plurals>
 
     <!-- Starter modes -->
+    <string name="usb_desk_name">USB डेस्क मोड</string>
+    <string name="usb_desk_description">Android को USB से बिजली मिलने पर स्क्रीन की रोशनी कम होती है। चार्जर भी USB बिजली स्रोत के रूप में दिख सकता है। इससे आपके कंप्यूटर की पहचान नहीं होती। स्क्रीन बहाल करने पर केबल निकालने तक मोड रुका रहता है।</string>
+    <string name="usb_desk_hint_brightness">चमक 26, अनुकूली चमक बंद</string>
+    <string name="usb_desk_hint_extra_dim">Extra Dim चालू, पिछला मान बहाल होगा</string>
+    <string name="usb_desk_hint_ultra_dim" formatted="false">50% ओवरले, पिछला स्तर बहाल होगा</string>
+    <string name="usb_desk_restore">स्क्रीन बहाल करें</string>
     <string name="starter_try_it_name">अब इसे आजमाओ</string>
     <string name="starter_try_it_sub">अतिरिक्त अनुमति की ज़रूरत नहीं है। मोड खोलकर चलाएँ पर टैप करें। एक संदेश दिखेगा और फ़ोन थोड़ी देर के लिए वाइब्रेट करेगा।</string>
     <string name="starter_try_it_toast">Nothing Modes चल रहा है</string>

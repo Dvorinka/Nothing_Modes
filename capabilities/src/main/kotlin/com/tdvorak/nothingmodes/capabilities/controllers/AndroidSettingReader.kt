@@ -46,7 +46,7 @@ class AndroidSettingReader(
             in setOf("airplane_mode_on", "low_power") ->
                 readGlobalSettingAsString(key)
             "reduce_bright_colors_activated" ->
-                readSecureSettingAsString(key)
+                runCatching { Settings.Secure.getInt(context.contentResolver, key, 0).toString() }.getOrNull()
             "ultra_dim" -> UltraDimController.percent.toString()
             "wallpaper_home" -> readWallpaperSnapshot("home")
             "wallpaper_lock" -> readWallpaperSnapshot("lock")

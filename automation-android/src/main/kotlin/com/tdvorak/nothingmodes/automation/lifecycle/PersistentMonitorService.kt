@@ -258,7 +258,7 @@ class PersistentMonitorService : Service() {
                             val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
                             val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
                             val percent = if (level >= 0 && scale > 0) (level * 100) / scale else -1
-                            val plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0)
+                            val plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, -1)
                             val source =
                                 when (plugged) {
                                     BatteryManager.BATTERY_PLUGGED_AC -> "ac"
@@ -469,20 +469,17 @@ class PersistentMonitorService : Service() {
         plugged: Int,
         source: String,
     ) {
+        if (plugged < 0) return
         val previous = lastPlugged
-        lastPlugged = plugged
-        if (previous == -1) return
-        val wasConnected = previous != 0
-        val isConnected = plugged != 0
-        // Fire on connect/disconnect edges and on source changes while plugged.
-        if (wasConnected == isConnected && previous == plugged) return
+        if (previous == plugged) return
         val serviceIntent =
             Intent(context, AutomationService::class.java).apply {
                 action = AutomationService.ACTION_CHARGER
-                putExtra(EXTRA_CHARGER_CONNECTED, isConnected)
+                putExtra(EXTRA_CHARGER_CONNECTED, plugged != 0)
                 putExtra(EXTRA_CHARGER_SOURCE, source)
+                putExtra(EXTRA_CHARGER_INITIAL, previous == -1)
             }
-        context.startForegroundServiceSafely(serviceIntent)
+        if (context.startForegroundServiceSafely(serviceIntent)) lastPlugged = plugged
     }
 
     private fun unregisterReceivers() {
@@ -794,6 +791,7 @@ class PersistentMonitorService : Service() {
         const val EXTRA_BATTERY_TEMP = "battery_temp"
         const val EXTRA_CHARGER_CONNECTED = "charger_connected"
         const val EXTRA_CHARGER_SOURCE = "charger_source"
+        const val EXTRA_CHARGER_INITIAL = "charger_initial"
         const val EXTRA_CAL_DIRECTION = "cal_direction"
         const val EXTRA_CAL_TITLE = "cal_title"
         const val EXTRA_CAL_ID = "cal_id"

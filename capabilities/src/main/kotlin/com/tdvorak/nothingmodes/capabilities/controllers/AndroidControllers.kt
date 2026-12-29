@@ -25,12 +25,12 @@ class AndroidBrightnessController(
         if (level !in 0..255) return ControllerResult.Failure("Brightness must be 0..255")
         return try {
             if (!Settings.System.canWrite(context)) return ControllerResult.PermissionRequired
-            Settings.System.putInt(
+            val written = Settings.System.putInt(
                 context.contentResolver,
                 Settings.System.SCREEN_BRIGHTNESS,
                 level,
             )
-            ControllerResult.Success
+            if (written) ControllerResult.Success else ControllerResult.Failure("brightness write rejected")
         } catch (e: Exception) {
             ControllerResult.Failure(e.message ?: "setBrightness failed")
         }
@@ -39,7 +39,7 @@ class AndroidBrightnessController(
     override suspend fun setAutoBrightness(on: Boolean): ControllerResult {
         return try {
             if (!Settings.System.canWrite(context)) return ControllerResult.PermissionRequired
-            Settings.System.putInt(
+            val written = Settings.System.putInt(
                 context.contentResolver,
                 Settings.System.SCREEN_BRIGHTNESS_MODE,
                 if (on) {
@@ -48,7 +48,7 @@ class AndroidBrightnessController(
                     Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL
                 },
             )
-            ControllerResult.Success
+            if (written) ControllerResult.Success else ControllerResult.Failure("adaptive brightness write rejected")
         } catch (e: Exception) {
             ControllerResult.Failure(e.message ?: "setAutoBrightness failed")
         }
@@ -83,12 +83,12 @@ class AndroidExtraDimController(
             // reduce_bright_colors_activated lives in Settings.Secure.
             // WRITE_SECURE_SETTINGS is a system-grant permission (via adb or Shizuku).
             // Attempt the write directly; SecurityException → PermissionRequired.
-            Settings.Secure.putInt(
+            val written = Settings.Secure.putInt(
                 context.contentResolver,
                 "reduce_bright_colors_activated",
                 if (on) 1 else 0,
             )
-            ControllerResult.Success
+            if (written) ControllerResult.Success else ControllerResult.Failure("Extra Dim write rejected")
         } catch (_: SecurityException) {
             ControllerResult.PermissionRequired
         } catch (e: Exception) {

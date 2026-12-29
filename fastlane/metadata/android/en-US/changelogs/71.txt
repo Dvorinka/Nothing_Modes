@@ -1,0 +1,1 @@
+Adds USB desk mode: dims the display when USB power is connected using reversible Brightness, Extra Dim or Ultra Dim, with one-tap Restore display, connection-scoped pause, and a clear USB charging vs trusted-computer explanation. Includes narrow debug quick controls with structured state and errors. - v0.28.0

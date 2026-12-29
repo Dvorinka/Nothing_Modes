@@ -1,5 +1,9 @@
 # Nothing Modes — Model Context Protocol (MCP) / USB Agent Surface
 
+> This is the broad debug-only developer bridge. For the narrow, allowlisted
+> USB desk quick controls, see [USB_DESK_MODE.md](USB_DESK_MODE.md). Both debug
+> receivers are protected by `android.permission.DUMP` in the debug manifest.
+
 ## What it is
 
 MCP is a debug-only control surface that lets an AI agent on a host computer create, validate, inspect, and run Nothing Modes over `adb`. It is useful for:
@@ -173,3 +177,13 @@ The receiver class and manifest entry can be moved from `app/src/debug/` to `app
 4. Keep `mcp-usb.py` in `tools/`.
 
 Keep it debug-only until you are ready to review the security surface.
+
+
+## Narrow quick controls
+
+The broad bridge above can author and delete modes and therefore is not the
+agent quick-control interface. `tools/quick-controls.py` +
+`QuickControlReceiver` expose only approved USB desk modes with capability
+status, current state, confirmed start/end, and restore display with structured
+errors. See [USB_DESK_MODE.md](USB_DESK_MODE.md) for the contract, security
+model, and audit of widgets/tiles/quick actions.

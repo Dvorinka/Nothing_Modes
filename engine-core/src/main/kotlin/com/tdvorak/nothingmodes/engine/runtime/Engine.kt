@@ -6,6 +6,7 @@ import com.tdvorak.nothingmodes.engine.model.AodMode
 import com.tdvorak.nothingmodes.engine.model.Automation
 import com.tdvorak.nothingmodes.engine.model.AutomationId
 import com.tdvorak.nothingmodes.engine.model.AutomationStatus
+import com.tdvorak.nothingmodes.engine.model.ChargerSource
 import com.tdvorak.nothingmodes.engine.model.GateDirection
 import com.tdvorak.nothingmodes.engine.model.GeofenceEndMode
 import com.tdvorak.nothingmodes.engine.model.Transition
@@ -19,6 +20,7 @@ import com.tdvorak.nothingmodes.engine.model.hasConditionGates
 import com.tdvorak.nothingmodes.engine.model.isGlyphAction
 import com.tdvorak.nothingmodes.engine.model.isLifecycle
 import com.tdvorak.nothingmodes.engine.model.isOneShot
+import com.tdvorak.nothingmodes.engine.model.isUsbDeskMode
 import com.tdvorak.nothingmodes.engine.model.supportsRestore
 import kotlinx.coroutines.CancellationException
 import java.time.Instant
@@ -44,6 +46,9 @@ class Engine(
     private val geofenceGate: GeofenceGate = NoopGeofenceGate,
     private val restoreIssues: RestoreIssueSink = NoopRestoreIssueSink,
     private val now: () -> Long = System::currentTimeMillis,
+    private val usbDeskPause: UsbDeskPause = object : UsbDeskPause {
+        override var paused = false
+    },
 ) {
     suspend fun onTrigger(envelope: TriggerEnvelope): List<FireOutcome> {
         val event = envelope.event
@@ -75,6 +80,15 @@ class Engine(
                 ),
             )
         }
+        val charger = event as? TriggerEvent.ChargerConnectedChanged
+        // The override belongs to one USB-power connection. Disconnect or
+        // moving to another power source rearms it on the next USB connection.
+        if (charger != null &&
+            (!charger.connected || charger.source != ChargerSource.USB) &&
+            usbDeskPause.paused
+        ) {
+            usbDeskPause.paused = false
+        }
         val candidates =
             when (event) {
                 is TriggerEvent.Registered -> listOfNotNull(store.get(event.automationId))
@@ -90,8 +104,17 @@ class Engine(
                         ?: store.armed()
                 // A snooze re-check targets the automation that deferred its end.
                 is TriggerEvent.GeofenceRecheck -> listOfNotNull(store.get(event.automationId))
+                is TriggerEvent.ChargerConnectedChanged ->
+                    if (event.initialObservation || !event.connected || event.source != ChargerSource.USB) {
+                        store.all().filter { it.isUsbDeskMode || !event.initialObservation }
+                    } else {
+                        store.armed()
+                    }
                 else -> store.armed()
-            }.filter { it.status == AutomationStatus.ARMED && it.enabled }
+            }.filter {
+                (it.status == AutomationStatus.ARMED && it.enabled) ||
+                    (charger != null && it.isUsbDeskMode)
+            }
                 .sortedWith(compareByDescending<Automation> { it.priority }.thenBy { it.id.value })
 
         val batchNow = now()
@@ -130,6 +153,34 @@ class Engine(
                 // the user ends it. The type otherwise only picks the tab.
                 val isWindowed = automation.trigger is Trigger.TimeWindow
                 val modeLike = automation.isLifecycle
+                val usbDeskMode = automation.isUsbDeskMode
+
+                if (usbDeskMode && charger != null) {
+                    val hasUsbPower = charger.connected && charger.source == ChargerSource.USB
+                    val ready = automation.status == AutomationStatus.ARMED && automation.enabled
+                    if (!hasUsbPower) {
+                        if (isLifecycleActive(automation)) {
+                            outcomes += endLifecycleMode(automation, envelope.id, executionId, batchNow)
+                        }
+                        continue
+                    }
+                    if (charger.initialObservation) {
+                        // A monitor restart while still attached cannot prove the
+                        // overlay or settings survived process death. Restore the
+                        // display and hold the override until re-plug.
+                        if (isLifecycleActive(automation)) {
+                            usbDeskPause.paused = true
+                            outcomes += endLifecycleMode(automation, envelope.id, executionId, batchNow)
+                            continue
+                        }
+                        if (!ready || usbDeskPause.paused) continue
+                    } else if (!ready || usbDeskPause.paused) {
+                        continue
+                    }
+                }
+                if (usbDeskMode && (usbDeskPause.paused ||
+                        (forcedRun && deviceState().values["charging_source"] != "usb"))
+                ) continue
 
                 // A snooze alarm re-evaluates a deferred gated geofence end.
                 // Only GATED triggers qualify — a mode re-armed as MANUAL must
@@ -323,14 +374,29 @@ class Engine(
                 // Snapshot affected settings before executing any mode-like
                 // automation — windowed modes on start, edge modes on their
                 // activation edge.
-                if (modeLike && event !is TriggerEvent.ModeWindowEnd) {
-                    snapshotSettings(automation, resolvedActions, batchNow)
-                }
+                val captured =
+                    if (modeLike && event !is TriggerEvent.ModeWindowEnd) {
+                        snapshotSettings(automation, resolvedActions, batchNow)
+                    } else {
+                        emptySet()
+                    }
 
                 var stoppedEarly = false
                 if (event !is TriggerEvent.ModeWindowEnd) {
                     for ((index, planned) in plannedActions.withIndex()) {
                         val action = planned.effective
+                        if (usbDeskMode && action != null && !captured.containsAll(action.affectedSettings intersect USB_DESK_DISPLAY_KEYS)) {
+                            actionResults += ActionResult.Failure("could not save the previous display setting")
+                            stoppedEarly = true
+                            break
+                        }
+                        if (usbDeskMode && action != null && "ultra_dim" in action.affectedSettings &&
+                            (affected.any { it.startsWith("screen_brightness") } || settingReader.read("ultra_dim") != "0")
+                        ) {
+                            actionResults += ActionResult.Failure("use Ultra Dim on its own and turn off any existing Ultra Dim session first")
+                            stoppedEarly = true
+                            break
+                        }
                         val context =
                             FireContext(
                                 eventId = envelope.id,
@@ -375,7 +441,7 @@ class Engine(
                                 }
                             }
                         actionResults += result
-                        if ((action as? Action.WithPolicy)?.onError == ActionErrorPolicy.STOP && result.isFailure()) {
+                        if ((usbDeskMode || (action as? Action.WithPolicy)?.onError == ActionErrorPolicy.STOP) && result.isFailure()) {
                             stoppedEarly = true
                             break
                         }
@@ -406,7 +472,13 @@ class Engine(
                     }
                 }
 
-                claimedSettings += affected
+                val usbDeskApplyFailed = usbDeskMode && stoppedEarly
+                if (usbDeskApplyFailed) {
+                    usbDeskPause.paused = true
+                    restoreSnapshots(automation, batchNow, emptySet())
+                } else {
+                    claimedSettings += affected
+                }
 
                 val completedAt = now()
                 val latencyMillis = (System.nanoTime() - startedAtNano) / 1_000_000
@@ -432,7 +504,7 @@ class Engine(
                     ),
                 )
 
-                val isModeActivation = modeLike && event !is TriggerEvent.ModeWindowEnd
+                val isModeActivation = modeLike && !usbDeskApplyFailed && event !is TriggerEvent.ModeWindowEnd
                 val isModeDeactivation = event is TriggerEvent.ModeWindowEnd && modeLike
 
                 if (isModeActivation) {
@@ -453,7 +525,7 @@ class Engine(
                         kind =
                             if (isModeDeactivation) {
                                 AuditKind.MODE_DEACTIVATED
-                            } else if (modeLike) {
+                            } else if (isModeActivation) {
                                 AuditKind.MODE_ACTIVATED
                             } else {
                                 AuditKind.FIRED
@@ -597,7 +669,7 @@ class Engine(
         automation: Automation,
         actions: List<Action>,
         batchNow: Long,
-    ) {
+    ): Set<String> {
         // Don't overwrite existing keys — if the mode is already active,
         // re-capturing them would store the mode's own values and break restore.
         // Keys newly introduced by a later conditional run are still captured.
@@ -632,6 +704,7 @@ class Engine(
                 ),
             )
         }
+        return existingKeys
     }
 
     /**
@@ -879,6 +952,7 @@ class Engine(
     ): FireOutcome {
         val restoredKeys = endModeSideEffects(automation, batchNow)
         modeActivationSink.deactivate(automation.id, batchNow)
+        if (automation.isUsbDeskMode) refreshNotificationSuppression()
         journal.finish(
             ExecutionCompletion(
                 executionId = executionId,
@@ -977,6 +1051,20 @@ class Engine(
         )
     }
 
+    suspend fun endAutomationManually(automation: Automation): Boolean {
+        if (!isLifecycleActive(automation)) return true
+        if (automation.isUsbDeskMode) {
+            // Fail safe: if power state cannot be read, keep the override until
+            // the next unplug/replug instead of risking a restart on USB power.
+            val source = runCatching { stateProvider.read().values["charging_source"] }.getOrNull()
+            if (source == null || source == "usb") usbDeskPause.paused = true
+        }
+        endAutomation(automation)
+        if (!automation.isUsbDeskMode) return true
+        refreshNotificationSuppression()
+        return snapshotStore.forAutomation(automation.id).isEmpty()
+    }
+
     /** Restores snapshots; returns the setting keys actually written. */
     private suspend fun restoreSnapshots(
         automation: Automation,
@@ -989,9 +1077,33 @@ class Engine(
         val latestByKey = snapshots.associateBy { it.settingKey }
         val failures = mutableListOf<String>()
         val restoredKeys = mutableSetOf<String>()
-        for (snapshot in latestByKey.values) {
-            val restoreAction = restoreActionFor(snapshot) ?: continue
-            restoredKeys += snapshot.settingKey
+        val deskFailures = mutableSetOf<String>()
+        val usbDeskMode = automation.isUsbDeskMode
+        val ordered = if (usbDeskMode) {
+            // Restore the overlay before brightness and adaptive brightness last.
+            latestByKey.values.sortedBy { USB_DESK_DISPLAY_KEYS.indexOf(it.settingKey) }
+        } else {
+            latestByKey.values
+        }
+        for (snapshot in ordered) {
+            val key = snapshot.settingKey
+            val deskDisplay = usbDeskMode && key in USB_DESK_DISPLAY_KEYS
+            if (deskDisplay && settingReader.read(key) == snapshot.previousValue) continue
+            val restoreAction =
+                if (deskDisplay) {
+                    when (key) {
+                        "screen_brightness" -> snapshot.previousValue.toIntOrNull()?.let { Action.SetBrightness(it) }
+                        "screen_brightness_mode" -> Action.SetAutoBrightness(snapshot.previousValue == "1", restore = false)
+                        "reduce_bright_colors_activated" -> Action.SetExtraDim(snapshot.previousValue == "1")
+                        else -> restoreActionFor(snapshot)
+                    }
+                } else {
+                    restoreActionFor(snapshot)
+                }
+            if (restoreAction == null) {
+                if (deskDisplay) deskFailures += key
+                continue
+            }
             val context =
                 FireContext(
                     eventId = "restore:${id.value}",
@@ -1002,8 +1114,13 @@ class Engine(
                 )
             val result = runSideEffect(restoreAction, context)
             result.failureLabel(restoreAction)?.let(failures::add)
+            if (deskDisplay && (result != ActionResult.Success || settingReader.read(key) != snapshot.previousValue)) {
+                deskFailures += key
+            } else {
+                restoredKeys += key
+            }
         }
-        snapshotStore.deleteForAutomation(id)
+        if (deskFailures.isEmpty()) snapshotStore.deleteForAutomation(id)
         if (failures.isNotEmpty()) {
             audit.record(
                 AuditEvent(
@@ -1023,7 +1140,7 @@ class Engine(
             latestByKey.values
                 .filter { it.settingKey in VERIFIED_RESTORE_KEYS && it.settingKey in restoredKeys && it.settingKey !in endKeys }
                 .associate { it.settingKey to it.previousValue }
-        val unrestored = unrestoredAfterReadBack(expected)
+        val unrestored = unrestoredAfterReadBack(expected) + deskFailures
         if (unrestored.isNotEmpty()) {
             audit.record(
                 AuditEvent(
@@ -1321,6 +1438,8 @@ class Engine(
 private const val READ_BACK_ATTEMPTS = 5
 private const val READ_BACK_INTERVAL_MS = 600L
 private const val MAX_RUN_MODE_DEPTH = 8
+private val USB_DESK_DISPLAY_KEYS =
+    listOf("ultra_dim", "reduce_bright_colors_activated", "screen_brightness", "screen_brightness_mode")
 
 /** Settings a normal app can be silently blocked from writing back. */
 private val VERIFIED_RESTORE_KEYS =

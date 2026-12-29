@@ -158,6 +158,7 @@ sealed interface TriggerEvent {
         override val eventId: String,
         val connected: Boolean,
         val source: com.tdvorak.nothingmodes.engine.model.ChargerSource?,
+        val initialObservation: Boolean = false,
     ) : TriggerEvent
 
     data class DeviceUnlockedEvent(

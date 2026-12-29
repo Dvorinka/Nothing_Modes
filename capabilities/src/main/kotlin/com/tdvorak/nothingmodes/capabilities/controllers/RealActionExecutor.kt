@@ -1037,7 +1037,7 @@ class RealActionExecutor(
     }
 
     private fun setUltraDim(percent: Int): ActionResult {
-        if (!UltraDimController.canDim(context)) {
+        if (percent > 0 && !UltraDimController.canDim(context)) {
             return ActionResult.Failure("overlay: grant 'Display over other apps' or enable the dim accessibility service in system settings")
         }
         return runCatching {

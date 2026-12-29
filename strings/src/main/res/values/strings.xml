@@ -1283,6 +1283,12 @@
     </plurals>
 
     <!-- Starter modes -->
+    <string name="usb_desk_name">USB desk mode</string>
+    <string name="usb_desk_description">Dims the display when Android reports USB power. A charger can also report USB power. This cannot identify your computer. Restore display pauses the mode until you unplug.</string>
+    <string name="usb_desk_hint_brightness">Brightness 26, adaptive brightness off</string>
+    <string name="usb_desk_hint_extra_dim">Extra Dim on, previous value restored</string>
+    <string name="usb_desk_hint_ultra_dim" formatted="false">50% overlay, previous overlay level restored</string>
+    <string name="usb_desk_restore">Restore display</string>
     <string name="starter_try_it_name">Try it now</string>
     <string name="starter_try_it_sub">No extra permissions. Open the mode and tap Run. Shows a toast and a short vibration.</string>
     <string name="starter_try_it_toast">Nothing Modes is running</string>

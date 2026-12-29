@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.28.0]
+
+### Added
+- USB desk mode starter: USB-power trigger, capability-gated reversible Brightness, Extra Dim and Ultra Dim options, one-tap Restore display from the active/restore-needed notification, connection-scoped pause that re-arms only after unplug, process-death restore and a clear USB charging vs trusted-computer explanation.
+- Debug-only narrow quick-control bridge and `tools/quick-controls.py` for discovering approved USB desk modes, reading state/capability status and confirming start/end/restore with structured errors.
+
+### Changed
+- Debug USB/MCP receivers now require `android.permission.DUMP`. USB desk notifications and Quick Deck pause/end route through the same manual restore path and hold the pause for the current connection.
+
+### Fixed
+- Display setting writes report rejection instead of false success, and a failed USB desk apply rolls back captured settings and pauses the connection safely.
+
 ## [0.27.0]
 
 ### Added
