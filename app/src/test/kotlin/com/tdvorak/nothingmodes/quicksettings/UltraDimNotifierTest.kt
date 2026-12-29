@@ -40,6 +40,11 @@ class UltraDimNotifierTest {
         assertTrue(
             posted.actions.any { it.title?.toString() == context.getString(StringsR.string.ud_action_shield) },
         )
+        assertEquals(
+            context.getString(StringsR.string.dim_turn_off),
+            posted.actions[2].title.toString(),
+        )
+        assertEquals(3, posted.actions.size)
         assertNotNull(posted.deleteIntent)
         val deleteIntent = shadowOf(posted.deleteIntent)
         assertTrue(deleteIntent.isBroadcast)
@@ -61,6 +66,31 @@ class UltraDimNotifierTest {
         } finally {
             context.unregisterReceiver(receiver)
         }
+    }
+
+    @Test
+    fun `timed and indefinite paused notifications keep turn off visible`() {
+        setPercent(60)
+        UltraDimController.pauseFor(context, 5 * 60_000L)
+        UltraDimNotifier.sync(context)
+        val timed = shadowOf(notificationManager).getNotification(ULTRA_DIM_NOTIFICATION_ID)
+        assertNotNull(timed)
+        val timedActions = timed.actions ?: emptyArray()
+        assertEquals(3, timedActions.size)
+        assertEquals(context.getString(StringsR.string.dim_turn_off), timedActions[2].title.toString())
+
+        UltraDimController.pauseIndefinitely(context)
+        UltraDimNotifier.sync(context)
+        val indefinite = shadowOf(notificationManager).getNotification(ULTRA_DIM_NOTIFICATION_ID)
+        assertNotNull(indefinite)
+        assertEquals(
+            context.getString(StringsR.string.ud_text_paused_until_on, 60),
+            indefinite.extras.getCharSequence(android.app.Notification.EXTRA_TEXT)?.toString(),
+        )
+        val actions = indefinite.actions ?: emptyArray()
+        assertEquals(2, actions.size)
+        assertEquals(context.getString(StringsR.string.ui_resume), actions[0].title.toString())
+        assertEquals(context.getString(StringsR.string.dim_turn_off), actions[1].title.toString())
     }
 
     private fun setPercent(value: Int) {

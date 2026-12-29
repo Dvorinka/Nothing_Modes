@@ -79,8 +79,12 @@ class CycleWidget : GlanceAppWidget() {
                         main = current?.let { resolvedAction.describe(context, it) }
                         hint =
                             if (resolvedAction == CycleActions.ultraDim && UltraDimController.isTimedPauseActive) {
-                                val minutes = ((UltraDimController.pauseRemainingMillis() + 59_999L) / 60_000L).coerceAtLeast(1L)
-                                context.getString(StringsR.string.widget_paused_mins, minutes.toInt())
+                                if (UltraDimController.isPausedIndefinitely) {
+                                    context.getString(StringsR.string.widget_paused_until_on)
+                                } else {
+                                    val minutes = ((UltraDimController.pauseRemainingMillis() + 59_999L) / 60_000L).coerceAtLeast(1L)
+                                    context.getString(StringsR.string.widget_paused_mins, minutes.toInt())
+                                }
                             } else {
                                 next?.let { context.getString(StringsR.string.widget_next, resolvedAction.describe(context, it)) }
                             }

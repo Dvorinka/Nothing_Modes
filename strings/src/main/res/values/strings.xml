@@ -3222,6 +3222,8 @@
     <string name="dim_turn_off">Turn off</string>
     <string name="dim_secure_hidden">Hidden while a secure app is in front.</string>
     <string name="dim_pause_stack">PAUSE - repeated taps stack</string>
+    <string name="dim_pause_until_on">Until on</string>
+    <string name="dim_paused_until_on">PAUSED · until you turn it back on</string>
     <string name="dim_reset_to">Reset to %1$d%%</string>
     <string name="dim_turn_on">Turn on · %1$d%%</string>
     <string name="dim_app_shield_title">APP SHIELD</string>
@@ -3245,6 +3247,7 @@
     <string name="ud_action_minus10" formatted="false">-10%</string>
     <string name="ud_title_paused">Ultra dim · Paused</string>
     <string name="ud_text_paused">Back at %1$s · returns to %2$d%%. +5 min stacks.</string>
+    <string name="ud_text_paused_until_on">Paused until you turn it back on · returns to %1$d%%.</string>
     <string name="ud_action_plus5">+5 min</string>
     <string name="ud_action_minus5">-5 min</string>
     <string name="ud_title_off">Ultra dim · Off</string>
@@ -3252,6 +3255,7 @@
     <string name="ud_channel_desc">Live intensity control for the ultra-dim overlay</string>
     <string name="ud_tile_needs_overlay">Needs overlay permission</string>
     <string name="ud_tile_paused">Paused · %1$s left</string>
+    <string name="ud_tile_paused_until_on">Paused · tap to resume</string>
     <string name="cycle_dnd">DND</string>
     <string name="cycle_scene">Scene</string>
     <string name="cycle_hint_timeout">Values like 15s, 30s, 1m, 5m, never</string>
@@ -3344,6 +3348,7 @@
     <string name="widget_none_armed">None armed</string>
     <string name="widget_tap_to_run">tap to run</string>
     <string name="widget_paused_mins">paused - %1$dm left</string>
+    <string name="widget_paused_until_on">paused - tap to resume</string>
     <string name="widget_next">next: %1$s</string>
     <string name="widget_cycle_title">Cycle widget</string>
     <string name="widget_no_automations">No automations yet. Tap to open.</string>

@@ -149,6 +149,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -216,6 +217,7 @@ class AutomationListViewModel
 
         init {
             load()
+            viewModelScope.launch { dataChanges.collect { load() } }
         }
 
         fun load() {
@@ -544,6 +546,15 @@ class AutomationListViewModel
             val request = _qrImport.value ?: return
             _qrImport.value = null
             import(request.json)
+        }
+
+        companion object {
+            private val dataChanges = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+            /** Refresh an already-composed Home list after an import handled by MainActivity. */
+            fun notifyDataChanged() {
+                dataChanges.tryEmit(Unit)
+            }
         }
     }
 

@@ -3221,6 +3221,8 @@
     <string name="dim_turn_off">Éteindre</string>
     <string name="dim_secure_hidden">Masqué lorsqu\'une application sécurisée est au premier plan.</string>
     <string name="dim_pause_stack">PAUSE - les appuis répétés s’ajoutent</string>
+    <string name="dim_pause_until_on">Jusqu\'à activer</string>
+    <string name="dim_paused_until_on">EN PAUSE · jusqu\'à ce que vous le rallumiez</string>
     <string name="dim_reset_to">Réinitialiser à %1$d%%</string>
     <string name="dim_turn_on">Activer · %1$d%%</string>
     <string name="dim_app_shield_title">BOUCLIER D\'APPS</string>
@@ -3244,6 +3246,7 @@
     <string name="ud_action_minus10" formatted="false">-10%</string>
     <string name="ud_title_paused">Ultra faible · En pause</string>
     <string name="ud_text_paused">Retour à %1$s · revient à %2$d%%. +5 min s’ajoutent.</string>
+    <string name="ud_text_paused_until_on">En pause jusqu\'à ce que vous le rallumiez · revient à %1$d%%.</string>
     <string name="ud_action_plus5">+5 min</string>
     <string name="ud_action_minus5">-5 min</string>
     <string name="ud_title_off">Ultra faible · Désactivé</string>
@@ -3251,6 +3254,7 @@
     <string name="ud_channel_desc">Contrôle de l\'intensité en direct pour la superposition ultra-dim</string>
     <string name="ud_tile_needs_overlay">Nécessite l\'autorisation de superposition</string>
     <string name="ud_tile_paused">En pause · %1$s restant</string>
+    <string name="ud_tile_paused_until_on">En pause · touchez pour reprendre</string>
     <string name="cycle_dnd">Ne pas déranger</string>
     <string name="cycle_scene">Scène</string>
     <string name="cycle_hint_timeout">Des valeurs comme 15 s, 30 s, 1 m, 5 m, jamais</string>
@@ -3343,6 +3347,7 @@
     <string name="widget_none_armed">Aucun activé</string>
     <string name="widget_tap_to_run">touchez pour exécuter</string>
     <string name="widget_paused_mins">en pause - il reste %1$d min</string>
+    <string name="widget_paused_until_on">en pause - touchez pour reprendre</string>
     <string name="widget_next">suivant : %1$s</string>
     <string name="widget_cycle_title">Widget de cycle</string>
     <string name="widget_no_automations">Aucune automatisation pour l\'instant. Touchez pour ouvrir.</string>

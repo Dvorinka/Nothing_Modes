@@ -27,6 +27,20 @@ class QrCodeTest {
     }
 
     @Test
+    fun `qr code round trips a dense offline import link`() {
+        val random = java.util.Random(1120)
+        val chars = CharArray(1120) { ('a' + random.nextInt(26)) }
+        val json = """{"a":"${String(chars)}"}"""
+        val link = ImportLinks.bundleUrl(json)
+        assertNotNull(link)
+        val bitmap = encodeQrBitmap(link!!)
+        assertNotNull(bitmap)
+        val decoded = decodeQrFromBitmap(bitmap!!)
+        assertEquals(link, decoded)
+        assertEquals(ImportLink.Bundle(json), ImportLinks.parseLink(decoded ?: ""))
+    }
+
+    @Test
     fun `blank image yields no qr payload`() {
         val bitmap = Bitmap.createBitmap(120, 120, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) }
         assertNull(decodeQrFromBitmap(bitmap))

@@ -1777,7 +1777,7 @@ private fun ReorderableListItemScope.ActionRow(
         if (group != null && !group.collapsed) {
             group.actions.forEachIndexed { childIndex, child ->
                 NothingListRow(
-                    title = localizedActionDescriptionWithGate(context, child, units),
+                    title = localizedActionDescriptionWithGate(context, child, units, automationLabel),
                     modifier = Modifier.padding(start = 24.dp),
                     onClick = { onConfigureChild(childIndex, child) },
                 )

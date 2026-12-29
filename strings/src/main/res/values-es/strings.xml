@@ -3221,6 +3221,8 @@
     <string name="dim_turn_off">Apagar</string>
     <string name="dim_secure_hidden">Oculto mientras una app segura está en primer plano.</string>
     <string name="dim_pause_stack">PAUSA - los toques repetidos se acumulan</string>
+    <string name="dim_pause_until_on">Hasta encender</string>
+    <string name="dim_paused_until_on">PAUSADO · hasta que lo vuelvas a encender</string>
     <string name="dim_reset_to">Restablecer a %1$d%%</string>
     <string name="dim_turn_on">Encender · %1$d%%</string>
     <string name="dim_app_shield_title">ESCUDO DE APPS</string>
@@ -3244,6 +3246,7 @@
     <string name="ud_action_minus10" formatted="false">-10%</string>
     <string name="ud_title_paused">Atenuación ultra · En pausa</string>
     <string name="ud_text_paused">Vuelve a las %1$s · vuelve a %2$d%%. +5 min se acumula.</string>
+    <string name="ud_text_paused_until_on">En pausa hasta que lo vuelvas a encender · vuelve a %1$d%%.</string>
     <string name="ud_action_plus5">+5 min</string>
     <string name="ud_action_minus5">-5 min</string>
     <string name="ud_title_off">Atenuación ultra · Apagado</string>
@@ -3251,6 +3254,7 @@
     <string name="ud_channel_desc">Control de intensidad en vivo para la superposición ultra tenue</string>
     <string name="ud_tile_needs_overlay">Necesita permiso de superposición</string>
     <string name="ud_tile_paused">En pausa · Faltan %1$s</string>
+    <string name="ud_tile_paused_until_on">En pausa · toca para reanudar</string>
     <string name="cycle_dnd">No molestar</string>
     <string name="cycle_scene">Escena</string>
     <string name="cycle_hint_timeout">Valores como 15s, 30s, 1m, 5m, nunca</string>
@@ -3343,6 +3347,7 @@
     <string name="widget_none_armed">Ninguno activado</string>
     <string name="widget_tap_to_run">Toca para ejecutar</string>
     <string name="widget_paused_mins">en pausa: falta %1$dm</string>
+    <string name="widget_paused_until_on">en pausa - toca para reanudar</string>
     <string name="widget_next">siguiente: %1$s</string>
     <string name="widget_cycle_title">Widget de ciclo</string>
     <string name="widget_no_automations">Aún no hay automatizaciones. Toca para abrir.</string>

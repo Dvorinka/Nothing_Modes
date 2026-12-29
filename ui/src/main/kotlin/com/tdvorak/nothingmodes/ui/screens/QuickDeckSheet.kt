@@ -400,6 +400,10 @@ internal fun LiveUltraDimCard() {
         },
         onPause5m = { pause(5L) },
         onPause15m = { pause(15L) },
+        onPauseIndefinite = {
+            UltraDimController.pauseIndefinitely(context)
+            paused = UltraDimController.isTimedPauseActive
+        },
         onResume = {
             UltraDimController.resumePause(context)
             paused = UltraDimController.isTimedPauseActive

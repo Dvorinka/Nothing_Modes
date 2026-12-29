@@ -271,6 +271,18 @@ class Engine(
                         )
                     }
 
+                val effectiveActions = plannedActions.mapNotNull { it.effective }
+                // A mode may delegate its steps to a routine through RunMode.
+                // Resolve those references before conflict checks, snapshots,
+                // and activation plans so the caller still snapshots, restores,
+                // and reapplies the nested settings it actually changes.
+                val resolvedActions =
+                    if (event is TriggerEvent.ModeWindowEnd) {
+                        effectiveActions
+                    } else {
+                        expandRunModes(effectiveActions, seen = setOf(automation.id.value))
+                    }
+
                 // Priority conflict resolution: a higher-priority candidate that
                 // already fired and claimed a setting blocks lower-priority
                 // candidates that would overwrite the same setting.
@@ -278,7 +290,7 @@ class Engine(
                     if (event is TriggerEvent.ModeWindowEnd) {
                         emptySet()
                     } else {
-                        plannedActions.mapNotNull { it.effective }.flatMap { it.affectedSettings }.toSet()
+                        resolvedActions.flatMap { it.affectedSettings }.toSet()
                     }
                 val overlap = affected intersect claimedSettings
                 if (overlap.isNotEmpty()) {
@@ -312,7 +324,7 @@ class Engine(
                 // automation — windowed modes on start, edge modes on their
                 // activation edge.
                 if (modeLike && event !is TriggerEvent.ModeWindowEnd) {
-                    snapshotSettings(automation, plannedActions.mapNotNull { it.effective }, batchNow)
+                    snapshotSettings(automation, resolvedActions, batchNow)
                 }
 
                 var stoppedEarly = false
@@ -427,7 +439,7 @@ class Engine(
                     modeActivationSink.activateWithActions(
                         automation.id,
                         batchNow,
-                        plannedActions.mapNotNull { it.effective },
+                        resolvedActions,
                     )
                     refreshNotificationSuppression()
                 } else if (isModeDeactivation) {
@@ -462,6 +474,7 @@ class Engine(
                         executionId,
                         isDeactivation = isModeDeactivation,
                         restoredSettingCount = restoredSettingCount,
+                        isNestedRun = event is TriggerEvent.ManualFired && event.chainDepth > 0,
                     )
             } catch (e: CancellationException) {
                 journal.finish(
@@ -518,6 +531,67 @@ class Engine(
         }
         return outcomes
     }
+
+    /** Expands RunMode actions into the target's actions for lifecycle planning. */
+    private suspend fun expandRunModes(
+        actions: List<Action>,
+        depth: Int = 0,
+        seen: Set<String> = emptySet(),
+    ): List<Action> {
+        if (depth >= MAX_RUN_MODE_DEPTH || actions.none { it.containsRunMode() }) return actions
+        return actions.flatMap { action ->
+            when (action) {
+                is Action.RunMode -> {
+                    val id = action.automationId
+                    if (id.isBlank() || id in seen) {
+                        listOf(action)
+                    } else {
+                        val target = store.get(AutomationId(id))
+                        if (target != null && target.enabled) {
+                            expandRunModes(target.actions, depth + 1, seen + id)
+                        } else {
+                            listOf(action)
+                        }
+                    }
+                }
+                is Action.Group ->
+                    listOf(action.copy(actions = expandRunModes(action.actions, depth, seen)))
+                else -> listOf(action)
+            }
+        }
+    }
+
+    private fun expandRunModes(
+        actions: List<Action>,
+        automations: Map<AutomationId, Automation>,
+        depth: Int = 0,
+        seen: Set<String> = emptySet(),
+    ): List<Action> {
+        if (depth >= MAX_RUN_MODE_DEPTH || actions.none { it.containsRunMode() }) return actions
+        return actions.flatMap { action ->
+            when (action) {
+                is Action.RunMode -> {
+                    val id = action.automationId
+                    val target = if (id.isBlank() || id in seen) null else automations[AutomationId(id)]
+                    if (target != null && target.enabled) {
+                        expandRunModes(target.actions, automations, depth + 1, seen + id)
+                    } else {
+                        listOf(action)
+                    }
+                }
+                is Action.Group ->
+                    listOf(action.copy(actions = expandRunModes(action.actions, automations, depth, seen)))
+                else -> listOf(action)
+            }
+        }
+    }
+
+    private fun Action.containsRunMode(): Boolean =
+        when (this) {
+            is Action.RunMode -> true
+            is Action.Group -> actions.any { it.containsRunMode() }
+            else -> false
+        }
 
     private suspend fun snapshotSettings(
         automation: Automation,
@@ -641,7 +715,7 @@ class Engine(
         }
         // Glyph output isn't a settings key — clear it explicitly so
         // text/matrix/stripes never linger after the mode ends.
-        if (automation.actions.any { it.isGlyphAction }) {
+        if (expandRunModes(automation.actions, seen = setOf(automation.id.value)).any { it.isGlyphAction }) {
             val result =
                 runSideEffect(
                     Action.GlyphTurnOff,
@@ -865,8 +939,14 @@ class Engine(
                 }
             }
         val activeActions = actionChecks.filter { it.disposition == PlannedActionDisposition.APPLY }.map { it.action }
-        val affected = activeActions.flatMap { it.affectedSettings }.toSet()
-        val restored = activeActions.filter { it.supportsRestore }.flatMap { it.affectedSettings }.toSet()
+        val expandedActions =
+            expandRunModes(
+                activeActions,
+                allAutomations.associateBy { it.id },
+                seen = setOf(automation.id.value),
+            )
+        val affected = expandedActions.flatMap { it.affectedSettings }.toSet()
+        val restored = expandedActions.filter { it.supportsRestore }.flatMap { it.affectedSettings }.toSet()
         val conflicts = ConflictResolver.findConflicts(automation, allAutomations)
         return AutomationDiagnostics(
             conditions = condChecks,
@@ -1240,6 +1320,7 @@ class Engine(
 
 private const val READ_BACK_ATTEMPTS = 5
 private const val READ_BACK_INTERVAL_MS = 600L
+private const val MAX_RUN_MODE_DEPTH = 8
 
 /** Settings a normal app can be silently blocked from writing back. */
 private val VERIFIED_RESTORE_KEYS =

@@ -263,4 +263,6 @@ data class FireOutcome(
     val endDeferred: Boolean = false,
     /** Number of snapshotted setting keys actually restored on this end. */
     val restoredSettingCount: Int = 0,
+    /** True when another automation launched this run through RunMode. */
+    val isNestedRun: Boolean = false,
 )

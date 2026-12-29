@@ -29,7 +29,7 @@ object ImportLinks {
     private val ALLOWED_TYPES = setOf("template", "glyph")
     private val ID_PATTERN = Regex("^[A-Za-z0-9._-]{1,128}$")
     private val HTTPS_HOSTS = setOf("nothing-modes-infos-team.tdvorak.dev", "nothing-modes.vercel.app")
-    private val URL_PATTERN = Regex("""(?:https?://|nothingmodes://)[^\s"'<>]+""")
+    private val URL_PATTERN = Regex("""(?:https?://|nothingmodes://)[^\s"'<>]+""", RegexOption.IGNORE_CASE)
 
     fun communityUrl(type: String, id: String): String =
         "${AppLinks.COMMUNITY_BASE}/import?type=${enc(type)}&id=${enc(id)}"
@@ -61,7 +61,7 @@ object ImportLinks {
     }
 
     fun parseLink(raw: String): ImportLink? {
-        val candidate = raw.trim().trimEnd('.', ',', ';', ')', ']', '"', '\'')
+        val candidate = raw.trim().trimEnd('.', ',', ';', '!', '?', ')', ']', '"', '\'')
         if (candidate.isBlank()) return null
         val uri = runCatching { URI(candidate) }.getOrNull() ?: return null
         val scheme = uri.scheme?.lowercase() ?: return null

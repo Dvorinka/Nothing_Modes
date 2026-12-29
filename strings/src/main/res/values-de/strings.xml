@@ -3221,6 +3221,8 @@
     <string name="dim_turn_off">Ausschalten</string>
     <string name="dim_secure_hidden">Ausgeblendet, während eine sichere App im Vordergrund ist.</string>
     <string name="dim_pause_stack">PAUSE - wiederholtes Tippen addiert sich</string>
+    <string name="dim_pause_until_on">Bis zum Einschalten</string>
+    <string name="dim_paused_until_on">PAUSIERT · bis Sie es wieder einschalten</string>
     <string name="dim_reset_to">Zurücksetzen auf %1$d%%</string>
     <string name="dim_turn_on">Einschalten · %1$d%%</string>
     <string name="dim_app_shield_title">APP-SCHUTZ</string>
@@ -3244,6 +3246,7 @@
     <string name="ud_action_minus10" formatted="false">-10 %</string>
     <string name="ud_title_paused">Ultra dim · Pausiert</string>
     <string name="ud_text_paused">Zurück um %1$s · wieder auf %2$d%%. +5 Min werden addiert.</string>
+    <string name="ud_text_paused_until_on">Pausiert, bis Sie es wieder einschalten · kehrt zu %1$d%% zurück.</string>
     <string name="ud_action_plus5">+5 min</string>
     <string name="ud_action_minus5">-5 min</string>
     <string name="ud_title_off">Ultra dim · Aus</string>
@@ -3251,6 +3254,7 @@
     <string name="ud_channel_desc">Live-Intensitätssteuerung für das Ultra-Dim-Overlay</string>
     <string name="ud_tile_needs_overlay">Benötigt Overlay-Berechtigung</string>
     <string name="ud_tile_paused">Pausiert · noch %1$s</string>
+    <string name="ud_tile_paused_until_on">Pausiert · tippen zum Fortsetzen</string>
     <string name="cycle_dnd">Nicht stören</string>
     <string name="cycle_scene">Szene</string>
     <string name="cycle_hint_timeout">Werte wie 15s, 30s, 1m, 5m, nie</string>
@@ -3343,6 +3347,7 @@
     <string name="widget_none_armed">Keiner aktiviert</string>
     <string name="widget_tap_to_run">tippen zum Ausführen</string>
     <string name="widget_paused_mins">pausiert - %1$dm übrig</string>
+    <string name="widget_paused_until_on">pausiert - tippen zum Fortsetzen</string>
     <string name="widget_next">Weiter: %1$s</string>
     <string name="widget_cycle_title">Zyklus-Widget</string>
     <string name="widget_no_automations">Noch keine Automatisierungen. Tippen zum Öffnen.</string>

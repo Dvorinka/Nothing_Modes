@@ -26,9 +26,9 @@ import kotlinx.coroutines.withContext
 /**
  * Persistent, low-priority notification for the ultra-dim overlay.
  *
- * While the overlay is on it carries -10/+10/off actions and opens
- * [DimAdjustActivity]. While it is off but a still-active mode contains a
- * SetUltraDim action, a quiet "Turn on" entry stays posted — the mode keeps
+ * While the overlay is on it carries pause, app-shield and off actions and
+ * opens [DimAdjustActivity]. While it is off but a still-active mode contains
+ * a SetUltraDim action, a quiet "Turn on" entry stays posted — the mode keeps
  * its system-level handle even when the user temporarily removes the dim.
  * The notification shade is a trusted system surface, so these actions keep
  * working even on the fallback overlay path at high intensity where Android
@@ -94,17 +94,39 @@ object UltraDimNotifier {
                 runCatching {
                     EntryPoints.get(context.applicationContext, WidgetEntryPoint::class.java)
                 }.getOrNull() ?: return@withContext null
+            val provider = entryPoint.modeActivationProvider()
             val ids =
-                runCatching { entryPoint.modeActivationProvider().activeModeIds() }
+                runCatching { provider.activeModeIds() }
                     .getOrDefault(emptyList())
-            for (id in ids) {
-                val automation =
-                    runCatching { entryPoint.automationStore().get(AutomationId(id)) }
-                        .getOrNull() ?: continue
-                automation.actions
+            val effective =
+                runCatching { provider.activeEffectiveActions() }
+                    .getOrDefault(emptyMap())
+            val store = entryPoint.automationStore()
+            suspend fun nestedPercent(
+                actions: List<Action>,
+                depth: Int,
+                seen: Set<String>,
+            ): Int? {
+                actions
                     .filterIsInstance<Action.SetUltraDim>()
                     .firstOrNull { it.percent > 0 }
-                    ?.let { return@withContext it.percent }
+                    ?.let { return it.percent }
+                if (depth >= 8) return null
+                for (action in actions) {
+                    if (action is Action.RunMode && action.automationId !in seen) {
+                        val target = store.get(AutomationId(action.automationId)) ?: continue
+                        nestedPercent(target.actions, depth + 1, seen + action.automationId)
+                            ?.let { return it }
+                    }
+                }
+                return null
+            }
+            for (id in ids) {
+                val actions =
+                    effective[id]
+                        ?: store.get(AutomationId(id))?.actions
+                        ?: continue
+                nestedPercent(actions, 0, setOf(id))?.let { return@withContext it }
             }
             null
         }
@@ -149,7 +171,6 @@ object UltraDimNotifier {
             .setContentIntent(adjustIntent(context, percent))
             .addAction(0, context.getString(StringsR.string.ud_action_pause5), pendingAction(context, UltraDimControlReceiver.ACTION_DIM_PAUSE))
             .addAction(0, context.getString(StringsR.string.ud_action_shield), pendingAction(context, UltraDimControlReceiver.ACTION_DIM_SHIELD_FOREGROUND))
-            .addAction(0, context.getString(StringsR.string.ud_action_minus10), pendingAction(context, UltraDimControlReceiver.ACTION_DIM_LESS))
             .addAction(0, context.getString(StringsR.string.dim_turn_off), pendingAction(context, UltraDimControlReceiver.ACTION_DIM_OFF))
             .setOngoing(true)
             .build()
@@ -158,6 +179,16 @@ object UltraDimNotifier {
     /** Paused state: live countdown plus stackable duration controls. */
     private fun buildPaused(context: Context): Notification {
         val percent = UltraDimController.percent
+        if (UltraDimController.isPausedIndefinitely) {
+            return baseBuilder(context)
+                .setContentTitle(context.getString(StringsR.string.ud_title_paused))
+                .setContentText(context.getString(StringsR.string.ud_text_paused_until_on, percent))
+                .setContentIntent(adjustIntent(context, percent))
+                .addAction(0, context.getString(StringsR.string.ui_resume), pendingAction(context, UltraDimControlReceiver.ACTION_DIM_RESUME))
+                .addAction(0, context.getString(StringsR.string.dim_turn_off), pendingAction(context, UltraDimControlReceiver.ACTION_DIM_OFF))
+                .setOngoing(true)
+                .build()
+        }
         val deadline = UltraDimController.timedPauseEndsAtMillis ?: System.currentTimeMillis()
         return baseBuilder(context)
             .setContentTitle(context.getString(StringsR.string.ud_title_paused))
@@ -168,8 +199,8 @@ object UltraDimNotifier {
             .setUsesChronometer(true)
             .setChronometerCountDown(true)
             .addAction(0, context.getString(StringsR.string.ud_action_plus5), pendingAction(context, UltraDimControlReceiver.ACTION_DIM_PAUSE))
-            .addAction(0, context.getString(StringsR.string.ud_action_minus5), pendingAction(context, UltraDimControlReceiver.ACTION_DIM_PAUSE_REDUCE))
             .addAction(0, context.getString(StringsR.string.ui_resume), pendingAction(context, UltraDimControlReceiver.ACTION_DIM_RESUME))
+            .addAction(0, context.getString(StringsR.string.dim_turn_off), pendingAction(context, UltraDimControlReceiver.ACTION_DIM_OFF))
             .setOngoing(true)
             .build()
     }

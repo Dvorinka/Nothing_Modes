@@ -264,11 +264,17 @@ internal fun selectReleaseApk(
     if (apkAssets.isEmpty()) return null
     val canonical = "nothing-modes-${tagName.removePrefix("v")}.apk"
     val legacyCanonical = "nothing-modes-${tagName}.apk"
-    val is64Bit = supportedAbis.any { it.contains("arm64") || it == "x86_64" }
-    if (is64Bit) {
-        return apkAssets.firstOrNull { it.name == legacyCanonical || it.name == canonical || it.name.contains("arm64-v8a", ignoreCase = true) }
-            ?: apkAssets.firstOrNull { it.name == "nothing-modes-${tagName.removePrefix("v")}.apk" }
-            ?: apkAssets.first()
-    }
-    return apkAssets.firstOrNull { it.name.contains("armeabi-v7a", ignoreCase = true) } ?: apkAssets.first()
+    val arm64Asset =
+        apkAssets.firstOrNull {
+            it.name == legacyCanonical || it.name == canonical || it.name.contains("arm64-v8a", ignoreCase = true)
+        }
+    val armv7Asset = apkAssets.firstOrNull { it.name.contains("armeabi-v7a", ignoreCase = true) }
+    val x86Asset = apkAssets.firstOrNull { it.name.contains("x86", ignoreCase = true) }
+    val supportsArm64 = supportedAbis.any { it.contains("arm64") }
+    val supportsArmv7 = supportedAbis.any { it.contains("armeabi") }
+    return when {
+        supportsArm64 -> arm64Asset ?: armv7Asset?.takeIf { supportsArmv7 }
+        supportsArmv7 -> armv7Asset
+        else -> x86Asset
+    } ?: apkAssets.singleOrNull()
 }
