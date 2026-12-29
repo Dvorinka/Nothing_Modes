@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.27.0]
 
 ### Added
 - Per-action ONLY IF gates now support Skip if mode (NONE) and per-condition NOT inversion, so a mode or routine still runs while individual actions can be skipped, for example keeping DND and volume in a sleep mode but skipping Ultra Dim while a car Bluetooth device is connected. Gate summaries now render nested NOT/AND/OR conditions clearly.

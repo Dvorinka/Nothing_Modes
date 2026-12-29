@@ -1,0 +1,1 @@
+Ultra Dim now covers landscape rotation, supports an Until on indefinite pause, keeps Turn off visible in its notification, and split modes no longer duplicate routine controls or lose nested restore settings. Also fixes dense QR import, wrapper labels/icons, ABI-aware updates and CI timeout headroom. - v0.27.0
