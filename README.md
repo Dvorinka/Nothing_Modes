@@ -54,12 +54,13 @@ Use the same Google account for all three steps — the one on your phone. If th
 ## What it does
 
 - **Modes & Routines** - persistent modes (Sleep, Work, Gaming) snapshot and revert settings on exit; routines fire on discrete events. Wallpaper actions can restore the previous wallpaper, apply a chosen restore image, or keep the new one.
-- **WHEN / ONLY IF / THEN builder** - 35 triggers (multiple per automation), 39 conditions (AND/OR/NOT + per-action ONLY IF/UNLESS gates with NOT and ALL/ANY/NONE), and 88 actions with step delays and error policies.
+- **WHEN / ONLY IF / THEN builder** - 35 triggers (multiple per automation), 39 conditions (AND/OR/NOT + per-action ONLY IF/UNLESS gates with NOT and ALL/ANY/NONE), and 89 actions with step delays and error policies.
 - **Visual Flow simulator** - inspect live condition gates, test skipped branches, and preview restore loops before a mode fires.
 - **Quick Deck & Ultra Dim** - universal overlay with a 21-tick dot-matrix dimmer, shade auto-repost recovery, timed pauses, per-app shield exceptions for apps that block overlay touches, brightness-only fallback while shielded, and Quick Settings tiles.
 - **Studio Glyph & Light-Stripe Zones** - 3-frame matrix animator (13x13 & 25x25), Glyph Toy output, and interactive Zone A-E editor.
 - **Pure Nothing 3.0 themes & widgets** - OLED Dark and Warm Paper Light across every screen and Glance home-screen widget, plus an optional Material You style with dynamic system colors.
-- **Variables & encrypted backups** - `{var_<name>}` substitution in templates/conditions, plus plain JSON or AES-256-GCM passphrase-protected backups.
+- **Variables & encrypted backups** - `{var_<name>}` substitution in templates/conditions, Keystore-encrypted secret variables, JSON field extraction and HTTP response capture, plus plain JSON or AES-256-GCM passphrase-protected backups.
+- **Local API & natural-language drafting** - authenticated on-device HTTP API for state, mode listing, run-by-id and webhook triggers, plus a reviewable English routine-drafting flow.
 - **Shizuku** - optional, graceful degradation everywhere else.
 - **Bluetooth reconnect** - turns the radio on and keeps paging a paired device until it connects, plus a "Reconnect watch" template.
 - **Capability detection** - probes what the device and OS actually support instead of guessing.

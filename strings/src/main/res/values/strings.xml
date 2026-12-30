@@ -3525,8 +3525,47 @@
     <string name="settings_local_api">Local API server</string>
     <string name="settings_local_api_on">Running on port %1$d - tap for URL and key</string>
     <string name="settings_local_api_off">Off - enable to start modes from Home Assistant or n8n</string>
-    <string name="settings_local_api_dialog_body">Send a GET or POST request to this URL with the key in the X-API-Key header or ?key=. Add a Local API webhook trigger with the matching path.</string>
+    <string name="settings_local_api_dialog_body">Use GET /api/state or /api/modes, POST /api/run?id=&lt;mode-id&gt;, or send a webhook request to any other path. Authenticate with the X-API-Key header or ?key=.</string>
     <string name="settings_local_api_url">URL</string>
     <string name="settings_local_api_key">API key</string>
     <string name="settings_local_api_rotate">Rotate key</string>
+    <string name="act_title_json_extract">Extract JSON field</string>
+    <string name="act_req_json_extract">Reads a variable containing JSON and stores one field or array item in another variable.</string>
+    <string name="act_feat_json_extract">Extracts a JSON field or array item into a variable.</string>
+    <string name="act_label_json_extract">Extract JSON field</string>
+    <string name="act_desc_cat_json_extract">Reads a JSON string variable and saves a selected field or array item into another variable.</string>
+    <string name="act_desc_json_extract">JSON %1$s[%2$s] -&gt; %3$s</string>
+    <string name="cfg_json_source">Source variable (JSON)</string>
+    <string name="cfg_json_path">JSON path</string>
+    <string name="cfg_json_path_info">Dot keys and array indexes, e.g. choices[0].message.content. Root $ returns the whole value.</string>
+    <string name="cfg_json_target">Target variable</string>
+    <string name="settings_var_secret">Secret (encrypted with Android Keystore)</string>
+    <string name="settings_var_secret_info">Secret values are encrypted at rest, masked in this list, and excluded from plain and encrypted backup exports.</string>
+    <string name="settings_var_secret_mask">********</string>
+    <string name="ph_diag_title">Monitoring diagnostics</string>
+    <string name="ph_diag_battery">Battery optimization</string>
+    <string name="ph_diag_battery_ok">Unrestricted - monitoring can stay alive</string>
+    <string name="ph_diag_battery_opt">Optimized - Android may delay or stop monitoring</string>
+    <string name="ph_diag_exact_alarms">Exact alarms</string>
+    <string name="ph_diag_exact_ok">Allowed</string>
+    <string name="ph_diag_exact_off">Restricted - scheduled triggers may run late</string>
+    <string name="ph_diag_next_alarm">Next system alarm</string>
+    <string name="ph_diag_next_alarm_none">None scheduled</string>
+    <string name="builder_freq_once_a_day">Once a day</string>
+    <string name="describe_title">Describe a routine</string>
+    <string name="describe_subtitle">Type what should happen in English and review an editable draft.</string>
+    <string name="describe_help">Type what should happen in English. The on-device parser drafts the trigger, conditions and actions for you to review before anything is saved.</string>
+    <string name="describe_input_label">What should happen?</string>
+    <string name="describe_example" formatted="false">Every weekday at 10 pm turn on do not disturb and set media volume to 20%</string>
+    <string name="describe_build">Build draft</string>
+    <string name="describe_warnings">Some parts were not understood - edit them in the builder:</string>
+    <string name="describe_review">Review draft</string>
+    <string name="describe_name">Routine name</string>
+    <string name="describe_mode">Mode</string>
+    <string name="describe_routine">Routine</string>
+    <string name="describe_when">When</string>
+    <string name="describe_only_if">Only if</string>
+    <string name="describe_then">Then</string>
+    <string name="describe_save">Save routine</string>
+    <string name="describe_edit_builder">Edit in builder</string>
 </resources>

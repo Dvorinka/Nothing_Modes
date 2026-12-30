@@ -1,6 +1,7 @@
 package com.tdvorak.nothingmodes.ui.util
 
 import android.Manifest
+import android.app.AlarmManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -9,6 +10,7 @@ import android.provider.Settings
 import com.tdvorak.nothingmodes.capabilities.CapabilityCatalog
 import com.tdvorak.nothingmodes.capabilities.CapabilityFix
 import com.tdvorak.nothingmodes.capabilities.DeviceCapabilities
+import com.tdvorak.nothingmodes.capabilities.SdkCompat
 import com.tdvorak.nothingmodes.capabilities.controllers.UltraDimController
 import com.tdvorak.nothingmodes.engine.model.Automation
 import com.tdvorak.nothingmodes.engine.model.CapabilityIds
@@ -37,6 +39,24 @@ data class PermissionHealth(
 /** Missing and blocking at least one enabled mode. */
 val PermissionHealth.isFailing: Boolean
     get() = !granted && !degradedOnly && affectedModes.isNotEmpty()
+
+/** Live monitoring health values shown in the diagnostics card. */
+data class SystemDiagnostics(
+    val batteryOptimizationExempt: Boolean,
+    val exactAlarmsAllowed: Boolean,
+    val nextAlarmAtMillis: Long?,
+)
+
+fun systemDiagnostics(context: Context): SystemDiagnostics {
+    val alarmManager = context.getSystemService(AlarmManager::class.java)
+    val nextAlarm =
+        runCatching { alarmManager?.nextAlarmClock?.triggerTime }.getOrNull()
+    return SystemDiagnostics(
+        batteryOptimizationExempt = isIgnoringBatteryOptimizations(context),
+        exactAlarmsAllowed = SdkCompat.canScheduleExactAlarms(context),
+        nextAlarmAtMillis = nextAlarm,
+    )
+}
 
 /** Builds the full health list. [automations] may include disabled modes —
  *  only enabled ones count as affected. */

@@ -127,6 +127,7 @@ object ActionTypeIds {
     const val FORCE_STOP_APP = "force_stop_app"
     const val EXPAND_STATUS_BAR = "expand_status_bar"
     const val SEND_BROADCAST = "send_broadcast"
+    const val JSON_EXTRACT = "json_extract"
     const val GROUP = "group"
     const val CONDITIONAL = "conditional"
 }
@@ -778,6 +779,16 @@ sealed interface Action {
     @SerialName(ActionTypeIds.SHOW_TOAST)
     data class ShowToast(
         val message: String = "",
+    ) : Action
+
+    /** Extract a JSON field/array value from [sourceVariable] into [targetVariable]. */
+    @Serializable
+    @SerialName(ActionTypeIds.JSON_EXTRACT)
+    data class JsonExtract(
+        val sourceVariable: String = "",
+        /** Dot/bracket path such as `choices[0].message.content`. */
+        val path: String = "",
+        val targetVariable: String = "",
     ) : Action
 
     /** Speaks text aloud through the default text-to-speech engine. */

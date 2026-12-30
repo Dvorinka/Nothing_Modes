@@ -2,7 +2,19 @@ package com.tdvorak.nothingmodes.automation.lifecycle
 
 import android.content.Context
 import android.util.Log
+import com.tdvorak.nothingmodes.engine.model.AutomationId
+import com.tdvorak.nothingmodes.engine.model.EngineJson
 import com.tdvorak.nothingmodes.engine.model.normalizeWebhookPath
+import com.tdvorak.nothingmodes.engine.runtime.AutomationStore
+import com.tdvorak.nothingmodes.engine.runtime.StateProvider
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
 import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
@@ -85,6 +97,12 @@ data class LocalApiRequest(
     val path: String,
     val method: String,
     val body: String,
+    val query: Map<String, String> = emptyMap(),
+)
+
+data class LocalApiResponse(
+    val status: Int,
+    val body: String,
 )
 
 /**
@@ -94,7 +112,7 @@ data class LocalApiRequest(
 class LocalApiServer(
     private val port: Int,
     private val token: String,
-    private val onWebhook: (LocalApiRequest) -> Unit,
+    private val onRequest: (LocalApiRequest) -> LocalApiResponse,
 ) {
     private val running = AtomicBoolean(false)
     private val serverSocket = AtomicReference<ServerSocket?>(null)
@@ -184,8 +202,9 @@ class LocalApiServer(
                 offset += read
             }
             val query = target.substringAfter('?', "")
+            val queryParams = parseQuery(query)
             val path = normalizeWebhookPath(target.substringBefore('?'))
-            val providedKey = headers["x-api-key"] ?: parseQuery(query)["key"]
+            val providedKey = headers["x-api-key"] ?: queryParams["key"]
             if (!tokenMatches(providedKey, token)) {
                 respond(output, 401, "Unauthorized", """{"ok":false,"error":"unauthorized"}""")
                 return
@@ -194,10 +213,28 @@ class LocalApiServer(
                 respond(output, 405, "Method Not Allowed", """{"ok":false,"error":"method_not_allowed"}""")
                 return
             }
-            onWebhook(LocalApiRequest(path, method, String(bodyBytes, 0, offset, Charsets.UTF_8)))
-            respond(output, 200, "OK", """{"ok":true,"path":"/${escapeJson(path)}"}""")
+            val response =
+                runCatching {
+                    onRequest(LocalApiRequest(path, method, String(bodyBytes, 0, offset, Charsets.UTF_8), queryParams))
+                }.getOrElse {
+                    LocalApiResponse(500, """{"ok":false,"error":"server_error"}""")
+                }
+            respond(output, response.status, reasonFor(response.status), response.body)
         }
     }
+
+    private fun reasonFor(status: Int): String =
+        when (status) {
+            200 -> "OK"
+            400 -> "Bad Request"
+            401 -> "Unauthorized"
+            404 -> "Not Found"
+            405 -> "Method Not Allowed"
+            409 -> "Conflict"
+            413 -> "Payload Too Large"
+            500 -> "Internal Server Error"
+            else -> "Response"
+        }
 
     private fun readLine(input: InputStream): String? {
         val out = ByteArrayOutputStream()
@@ -252,9 +289,6 @@ class LocalApiServer(
         output.flush()
     }
 
-    private fun escapeJson(raw: String): String =
-        raw.replace("\\", "\\\\").replace("\"", "\\\"")
-
     private companion object {
         const val TAG = "LocalApiServer"
         const val MAX_BODY_BYTES = 32 * 1024
@@ -263,3 +297,94 @@ class LocalApiServer(
         val ALLOWED_METHODS = setOf("GET", "POST", "PUT", "PATCH", "DELETE")
     }
 }
+
+/**
+ * Routes authenticated local API requests:
+ * - `GET /api/state` — live device state snapshot
+ * - `GET /api/modes` — configured automations
+ * - `POST /api/run?id=<id>` — run an automation manually
+ * - any other path — dispatches a webhook trigger event
+ */
+suspend fun routeLocalApiRequest(
+    request: LocalApiRequest,
+    store: AutomationStore,
+    stateProvider: StateProvider,
+    dispatchWebhook: (LocalApiRequest) -> Unit,
+    dispatchManualRun: (AutomationId) -> Unit,
+): LocalApiResponse {
+    val path = request.path
+    if (path == "api" || path.startsWith("api/")) {
+        return when (path) {
+            "api/state" -> {
+                if (request.method != "GET") return LocalApiResponse(405, errorJson("method_not_allowed"))
+                val state = stateProvider.read()
+                LocalApiResponse(
+                    200,
+                    buildJsonObject {
+                        put("ok", true)
+                        put("batteryLevel", state.batteryLevel)
+                        put("isCharging", state.isCharging)
+                        put("wifiConnected", state.wifiConnected)
+                        put("wifiSsid", state.wifiSsid)
+                        put("bluetoothConnected", state.bluetoothConnected)
+                        put("bluetoothDeviceName", state.bluetoothDeviceName)
+                        put("screenState", state.screenState.name)
+                        put("foregroundApp", state.foregroundApp)
+                        put("now", state.now)
+                        putJsonArray("activeModeIds") { state.activeModeIds.sorted().forEach { add(JsonPrimitive(it)) } }
+                        putJsonObject("values") { state.values.forEach { (key, value) -> put(key, value) } }
+                    }.toString(),
+                )
+            }
+            "api/modes" -> {
+                if (request.method != "GET") return LocalApiResponse(405, errorJson("method_not_allowed"))
+                val modes = store.all()
+                LocalApiResponse(
+                    200,
+                    buildJsonObject {
+                        put("ok", true)
+                        putJsonArray("modes") {
+                            modes.forEach { automation ->
+                                addJsonObject {
+                                    put("id", automation.id.value)
+                                    put("name", automation.name)
+                                    put("type", automation.type.name)
+                                    put("enabled", automation.enabled)
+                                    put("status", automation.status.name)
+                                    put("priority", automation.priority)
+                                }
+                            }
+                        }
+                    }.toString(),
+                )
+            }
+            "api/run" -> {
+                if (request.method != "POST") return LocalApiResponse(405, errorJson("method_not_allowed"))
+                val id =
+                    request.query["id"]?.takeIf { it.isNotBlank() }
+                        ?: runCatching {
+                            val element = EngineJson.json.parseToJsonElement(request.body) as? JsonObject
+                            (element?.get("id") as? JsonPrimitive)?.content
+                        }.getOrNull()?.takeIf { it.isNotBlank() }
+                        ?: return LocalApiResponse(400, errorJson("missing_id"))
+                val automation = store.get(AutomationId(id))
+                    ?: return LocalApiResponse(404, errorJson("not_found"))
+                if (!automation.enabled) return LocalApiResponse(409, errorJson("disabled"))
+                if (automation.status.name != "ARMED") return LocalApiResponse(409, errorJson("not_armed"))
+                dispatchManualRun(automation.id)
+                LocalApiResponse(200, """{"ok":true,"id":"${jsonEscape(id)}"}""")
+            }
+            else -> LocalApiResponse(404, errorJson("not_found"))
+        }
+    }
+    if (request.method !in setOf("GET", "POST", "PUT", "PATCH", "DELETE")) {
+        return LocalApiResponse(405, errorJson("method_not_allowed"))
+    }
+    dispatchWebhook(request)
+    return LocalApiResponse(200, """{"ok":true,"path":"/${jsonEscape(path)}"}""")
+}
+
+private fun errorJson(code: String): String = """{"ok":false,"error":"${jsonEscape(code)}"}"""
+
+private fun jsonEscape(raw: String): String =
+    raw.replace("\\", "\\\\").replace("\"", "\\\"")

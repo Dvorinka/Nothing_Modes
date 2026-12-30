@@ -61,6 +61,7 @@ import com.tdvorak.nothingmodes.engine.runtime.FireContext
 import com.tdvorak.nothingmodes.engine.runtime.StateProvider
 import com.tdvorak.nothingmodes.engine.runtime.TemplateSubstitutor
 import com.tdvorak.nothingmodes.engine.runtime.VariableStore
+import com.tdvorak.nothingmodes.engine.runtime.JsonPath
 import com.tdvorak.nothingmodes.engine.runtime.isFailure
 import com.tdvorak.nothingmodes.engine.runtime.substitutePayload
 import com.tdvorak.nothingmodes.nothing.GlyphPreflight
@@ -186,6 +187,7 @@ class RealActionExecutor(
                     }
                 }
             }
+            is Action.JsonExtract -> jsonExtract(action, context)
             is Action.WithPolicy -> {
                 val waitMs = action.delayMs.coerceIn(0, 300_000)
                 if (waitMs > 0) delay(waitMs)
@@ -1583,6 +1585,26 @@ class RealActionExecutor(
             } catch (e: Exception) {
                 ActionResult.Failure(e.message ?: "request failed")
             }
+        }
+    }
+
+    private suspend fun jsonExtract(
+        action: Action.JsonExtract,
+        fire: FireContext,
+    ): ActionResult {
+        val store = variableStore ?: return ActionResult.Unsupported
+        val source = action.sourceVariable.trim()
+        val target = action.targetVariable.trim()
+        if (source.isEmpty()) return ActionResult.Failure("source variable is empty")
+        if (target.isEmpty()) return ActionResult.Failure("target variable is empty")
+        val raw = store.get(source) ?: return ActionResult.Failure("variable not set: $source")
+        val path = expandTemplates(action.path, fire)
+        return when (val result = JsonPath.extract(raw, path)) {
+            is JsonPath.Result.Found -> {
+                store.set(target, result.value)
+                ActionResult.Success
+            }
+            is JsonPath.Result.Failure -> ActionResult.Failure(result.reason)
         }
     }
 

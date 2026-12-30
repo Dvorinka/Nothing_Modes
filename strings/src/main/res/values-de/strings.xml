@@ -3524,8 +3524,47 @@
     <string name="settings_local_api">Lokaler API-Server</string>
     <string name="settings_local_api_on">Läuft auf Port %1$d – tippen für URL und Schlüssel</string>
     <string name="settings_local_api_off">Aus – aktivieren, um Modi von Home Assistant oder n8n zu starten</string>
-    <string name="settings_local_api_dialog_body">Senden Sie eine GET- oder POST-Anfrage an diese URL mit dem Schlüssel als X-API-Key-Header oder ?key=. Fügen Sie einen Trigger „Lokaler API-Webhook“ mit passendem Pfad hinzu.</string>
+    <string name="settings_local_api_dialog_body">Nutzen Sie GET /api/state oder /api/modes, POST /api/run?id=&lt;Modus-ID&gt; oder senden Sie einen Webhook an einen anderen Pfad. Authentifizieren Sie mit X-API-Key-Header oder ?key=.</string>
     <string name="settings_local_api_url">URL</string>
     <string name="settings_local_api_key">API-Schlüssel</string>
     <string name="settings_local_api_rotate">Schlüssel rotieren</string>
+    <string name="act_title_json_extract">JSON-Feld extrahieren</string>
+    <string name="act_req_json_extract">Liest eine Variable mit JSON und speichert ein Feld oder Array-Element in einer anderen Variable.</string>
+    <string name="act_feat_json_extract">Extrahiert ein JSON-Feld oder Array-Element in eine Variable.</string>
+    <string name="act_label_json_extract">JSON-Feld extrahieren</string>
+    <string name="act_desc_cat_json_extract">Liest eine JSON-String-Variable und speichert ein ausgewähltes Feld oder Array-Element in einer anderen Variable.</string>
+    <string name="act_desc_json_extract">JSON %1$s[%2$s] -&gt; %3$s</string>
+    <string name="cfg_json_source">Quellvariable (JSON)</string>
+    <string name="cfg_json_path">JSON-Pfad</string>
+    <string name="cfg_json_path_info">Punktschlüssel und Array-Indizes, z. B. choices[0].message.content. Wurzel $ liefert den ganzen Wert.</string>
+    <string name="cfg_json_target">Zielvariable</string>
+    <string name="settings_var_secret">Geheim (mit Android Keystore verschlüsselt)</string>
+    <string name="settings_var_secret_info">Geheimwerte werden verschlüsselt gespeichert, in dieser Liste maskiert und von normalen und verschlüsselten Backups ausgeschlossen.</string>
+    <string name="settings_var_secret_mask">********</string>
+    <string name="ph_diag_title">Überwachungsdiagnose</string>
+    <string name="ph_diag_battery">Akku-Optimierung</string>
+    <string name="ph_diag_battery_ok">Uneingeschränkt – Überwachung kann aktiv bleiben</string>
+    <string name="ph_diag_battery_opt">Optimiert – Android kann die Überwachung verzögern oder stoppen</string>
+    <string name="ph_diag_exact_alarms">Exakte Alarme</string>
+    <string name="ph_diag_exact_ok">Erlaubt</string>
+    <string name="ph_diag_exact_off">Eingeschränkt – geplante Auslöser können verspätet laufen</string>
+    <string name="ph_diag_next_alarm">Nächster Systemalarm</string>
+    <string name="ph_diag_next_alarm_none">Keiner geplant</string>
+    <string name="builder_freq_once_a_day">Einmal täglich</string>
+    <string name="describe_title">Routine beschreiben</string>
+    <string name="describe_subtitle">Beschreiben Sie auf Englisch, was passieren soll, und prüfen Sie einen bearbeitbaren Entwurf.</string>
+    <string name="describe_help">Beschreiben Sie auf Englisch, was passieren soll. Der Parser auf dem Gerät entwirft Auslöser, Bedingungen und Aktionen zur Prüfung, bevor etwas gespeichert wird.</string>
+    <string name="describe_input_label">Was soll passieren?</string>
+    <string name="describe_example" formatted="false">Every weekday at 10 pm turn on do not disturb and set media volume to 20%</string>
+    <string name="describe_build">Entwurf erstellen</string>
+    <string name="describe_warnings">Einige Teile wurden nicht verstanden – bearbeiten Sie sie im Builder:</string>
+    <string name="describe_review">Entwurf prüfen</string>
+    <string name="describe_name">Routenname</string>
+    <string name="describe_mode">Modus</string>
+    <string name="describe_routine">Routine</string>
+    <string name="describe_when">Wenn</string>
+    <string name="describe_only_if">Nur wenn</string>
+    <string name="describe_then">Dann</string>
+    <string name="describe_save">Routine speichern</string>
+    <string name="describe_edit_builder">Im Builder bearbeiten</string>
 </resources>

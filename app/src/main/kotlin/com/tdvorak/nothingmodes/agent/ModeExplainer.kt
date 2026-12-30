@@ -322,6 +322,7 @@ object ModeExplainer {
             is Action.PeriodicCleanup -> "periodic cleanup every ${action.everyMinutes} min"
             is Action.OcrText -> "extract text via OCR from ${action.imageUri.take(30)}"
             is Action.SetVariable -> "set variable '${action.name}' to '${action.value}'"
+            is Action.JsonExtract -> "extract '${action.path}' from variable '${action.sourceVariable}' into '${action.targetVariable}'"
             is Action.WithPolicy ->
                 explainAction(action.action) +
                     buildList {

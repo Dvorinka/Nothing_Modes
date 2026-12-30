@@ -237,10 +237,13 @@ class SettingsViewModel
         fun setVariable(
             name: String,
             value: String,
+            secret: Boolean = false,
         ) {
-            variableStore.set(name, value)
+            if (secret) variableStore.setSecret(name, value) else variableStore.set(name, value)
             refreshVariables()
         }
+
+        fun secretNames(): Set<String> = variableStore.secretNames()
 
         fun removeVariable(name: String) {
             variableStore.remove(name)
@@ -1472,6 +1475,7 @@ fun SettingsScreen(
     if (showVariablesSheet) {
         VariablesInspectorSheet(
             variables = variables,
+            secretNames = viewModel.secretNames(),
             importResult = importResult,
             onSet = viewModel::setVariable,
             onRemove = viewModel::removeVariable,
@@ -2418,8 +2422,9 @@ private fun DevicePassportCard(capabilities: DeviceCapabilities) {
 @Composable
 private fun VariablesInspectorSheet(
     variables: Map<String, String>,
+    secretNames: Set<String>,
     importResult: ImportResult?,
-    onSet: (String, String) -> Unit,
+    onSet: (String, String, Boolean) -> Unit,
     onRemove: (String) -> Unit,
     onClear: () -> Unit,
     onExportPlain: () -> Unit,
@@ -2430,6 +2435,7 @@ private fun VariablesInspectorSheet(
 ) {
     var name by remember { mutableStateOf("") }
     var value by remember { mutableStateOf("") }
+    var secret by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(false) }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -2469,6 +2475,7 @@ private fun VariablesInspectorSheet(
                             modifier = Modifier.fillMaxWidth().clickable {
                                 name = key
                                 value = stored
+                                secret = key in secretNames
                                 editing = true
                             }.padding(vertical = 8.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -2481,7 +2488,7 @@ private fun VariablesInspectorSheet(
                                 fontFamily = NothingFonts.mono(),
                             )
                             Text(
-                                stored,
+                                if (key in secretNames) stringResource(StringsR.string.settings_var_secret_mask) else stored,
                                 Modifier.weight(1f),
                                 style = MaterialTheme.typography.bodySmall,
                                 fontFamily = NothingFonts.mono(),
@@ -2501,13 +2508,43 @@ private fun VariablesInspectorSheet(
             if (editing) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     NothingInput(name, { name = it }, stringResource(StringsR.string.settings_var_name), Modifier.weight(1f), placeholder = "mode_flag")
-                    NothingInput(value, { value = it }, stringResource(StringsR.string.settings_var_value), Modifier.weight(1f), placeholder = "on")
+                    NothingInput(
+                        value = value,
+                        onValueChange = { value = it },
+                        label = stringResource(StringsR.string.settings_var_value),
+                        modifier = Modifier.weight(1f),
+                        placeholder = "on",
+                        visualTransformation =
+                            if (secret) {
+                                PasswordVisualTransformation()
+                            } else {
+                                androidx.compose.ui.text.input.VisualTransformation.None
+                            },
+                    )
                 }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        stringResource(StringsR.string.settings_var_secret),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
+                    NothingToggle(checked = secret, onCheckedChange = { secret = it })
+                }
+                Text(
+                    stringResource(StringsR.string.settings_var_secret_info),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 NothingPillButton(
                     text = stringResource(StringsR.string.settings_save_var),
                     enabled = name.isNotBlank(),
                     onClick = {
-                        onSet(name.trim(), value)
+                        onSet(name.trim(), value, secret)
                         editing = false
                     },
                     modifier = Modifier.fillMaxWidth(),
@@ -2516,6 +2553,7 @@ private fun VariablesInspectorSheet(
                 NothingCompactPillButton(stringResource(StringsR.string.settings_add_var), {
                     name = ""
                     value = ""
+                    secret = false
                     editing = true
                 }, active = true)
             }

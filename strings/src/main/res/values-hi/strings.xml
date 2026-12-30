@@ -3524,8 +3524,47 @@
     <string name="settings_local_api">लोकल API सर्वर</string>
     <string name="settings_local_api_on">पोर्ट %1$d पर चालू - URL और कुंजी के लिए टैप करें</string>
     <string name="settings_local_api_off">बंद - Home Assistant या n8n से मोड चलाने के लिए चालू करें</string>
-    <string name="settings_local_api_dialog_body">इस URL पर GET या POST अनुरोध भेजें और कुंजी X-API-Key हेडर या ?key= में डालें। मिलते पथ वाला लोकल API वेबहुक ट्रिगर जोड़ें।</string>
+    <string name="settings_local_api_dialog_body">GET /api/state या /api/modes, POST /api/run?id=&lt;mode-id&gt; का उपयोग करें, या किसी अन्य पथ पर वेबहुक भेजें। X-API-Key हेडर या ?key= से प्रमाणित करें।</string>
     <string name="settings_local_api_url">URL</string>
     <string name="settings_local_api_key">API कुंजी</string>
     <string name="settings_local_api_rotate">कुंजी बदलें</string>
+    <string name="act_title_json_extract">JSON फ़ील्ड निकालें</string>
+    <string name="act_req_json_extract">JSON वाला वेरिएबल पढ़कर एक फ़ील्ड या सरणी आइटम दूसरे वेरिएबल में सहेजता है।</string>
+    <string name="act_feat_json_extract">JSON फ़ील्ड या सरणी आइटम को वेरिएबल में निकालता है।</string>
+    <string name="act_label_json_extract">JSON फ़ील्ड निकालें</string>
+    <string name="act_desc_cat_json_extract">JSON स्ट्रिंग वेरिएबल पढ़कर चुना गया फ़ील्ड या सरणी आइटम दूसरे वेरिएबल में सहेजता है।</string>
+    <string name="act_desc_json_extract">JSON %1$s[%2$s] -&gt; %3$s</string>
+    <string name="cfg_json_source">स्रोत वेरिएबल (JSON)</string>
+    <string name="cfg_json_path">JSON पथ</string>
+    <string name="cfg_json_path_info">डॉट कुंजियाँ और सरणी सूचकांक, जैसे choices[0].message.content। रूट $ पूरा मान लौटाता है।</string>
+    <string name="cfg_json_target">लक्ष्य वेरिएबल</string>
+    <string name="settings_var_secret">गुप्त (Android Keystore से एन्क्रिप्टेड)</string>
+    <string name="settings_var_secret_info">गुप्त मान सहेजे जाने पर एन्क्रिप्ट होते हैं, इस सूची में छिपाए जाते हैं और सामान्य व एन्क्रिप्टेड बैकअप से बाहर रहते हैं।</string>
+    <string name="settings_var_secret_mask">********</string>
+    <string name="ph_diag_title">निगरानी निदान</string>
+    <string name="ph_diag_battery">बैटरी अनुकूलन</string>
+    <string name="ph_diag_battery_ok">अप्रतिबंधित - निगरानी चालू रह सकती है</string>
+    <string name="ph_diag_battery_opt">अनुकूलित - Android निगरानी में देरी या रोक सकता है</string>
+    <string name="ph_diag_exact_alarms">सटीक अलार्म</string>
+    <string name="ph_diag_exact_ok">अनुमत</string>
+    <string name="ph_diag_exact_off">प्रतिबंधित - निर्धारित ट्रिगर देर से चल सकते हैं</string>
+    <string name="ph_diag_next_alarm">अगला सिस्टम अलार्म</string>
+    <string name="ph_diag_next_alarm_none">कोई निर्धारित नहीं</string>
+    <string name="builder_freq_once_a_day">दिन में एक बार</string>
+    <string name="describe_title">रूटीन का वर्णन करें</string>
+    <string name="describe_subtitle">अंग्रेज़ी में लिखें कि क्या होना चाहिए और संपादन योग्य ड्राफ्ट की समीक्षा करें।</string>
+    <string name="describe_help">अंग्रेज़ी में लिखें कि क्या होना चाहिए। डिवाइस पर मौजूद पार्सर ट्रिगर, शर्तें और क्रियाएँ तैयार करता है; सहेजने से पहले उनकी समीक्षा करें।</string>
+    <string name="describe_input_label">क्या होना चाहिए?</string>
+    <string name="describe_example" formatted="false">Every weekday at 10 pm turn on do not disturb and set media volume to 20%</string>
+    <string name="describe_build">ड्राफ्ट बनाएँ</string>
+    <string name="describe_warnings">कुछ भाग समझे नहीं गए - उन्हें बिल्डर में संपादित करें:</string>
+    <string name="describe_review">ड्राफ्ट की समीक्षा</string>
+    <string name="describe_name">रूटीन नाम</string>
+    <string name="describe_mode">मोड</string>
+    <string name="describe_routine">रूटीन</string>
+    <string name="describe_when">जब</string>
+    <string name="describe_only_if">केवल यदि</string>
+    <string name="describe_then">तब</string>
+    <string name="describe_save">रूटीन सहेजें</string>
+    <string name="describe_edit_builder">बिल्डर में संपादित करें</string>
 </resources>

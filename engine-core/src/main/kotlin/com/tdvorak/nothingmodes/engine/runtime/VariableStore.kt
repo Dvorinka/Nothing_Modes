@@ -21,6 +21,17 @@ interface VariableStore {
     fun all(): Map<String, String>
 
     fun clear()
+
+    /** Variables stored encrypted at rest with the Android Keystore. */
+    fun secretNames(): Set<String> = emptySet()
+
+    fun setSecret(
+        name: String,
+        value: String,
+    ) = set(name, value)
+
+    /** Values safe to include in exported backups (secrets stay on-device). */
+    fun exportable(): Map<String, String> = all() - secretNames()
 }
 
 /** Thread-safe in-memory variable store for unit tests and ephemeral runs. */
@@ -28,6 +39,7 @@ class InMemoryVariableStore(
     initial: Map<String, String> = emptyMap(),
 ) : VariableStore {
     private val values = ConcurrentHashMap<String, String>()
+    private val secrets = ConcurrentHashMap.newKeySet<String>()
 
     init {
         initial.forEach { (k, v) -> set(k, v) }
@@ -49,12 +61,25 @@ class InMemoryVariableStore(
     override fun remove(name: String) {
         val key = normalizeVariableName(name) ?: return
         values.remove(key)
+        secrets.remove(key)
     }
 
     override fun all(): Map<String, String> = values.toMap()
 
     override fun clear() {
         values.clear()
+        secrets.clear()
+    }
+
+    override fun secretNames(): Set<String> = secrets.toSet()
+
+    override fun setSecret(
+        name: String,
+        value: String,
+    ) {
+        val key = normalizeVariableName(name) ?: return
+        values[key] = value
+        secrets += key
     }
 }
 
@@ -72,6 +97,8 @@ object NoopVariableStore : VariableStore {
     override fun all(): Map<String, String> = emptyMap()
 
     override fun clear() = Unit
+
+    override fun secretNames(): Set<String> = emptySet()
 }
 
 /** Normalizes a variable name to a trimmed identifier; null if blank. */

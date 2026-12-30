@@ -174,6 +174,8 @@ fun actionDescription(action: Action): String =
                     if (action.responseVariable.isNotBlank()) " -> ${action.responseVariable}" else ""
             is Action.ShellCommand -> "Shell: ${action.command.take(40)}"
             is Action.ShowToast -> "Toast: ${action.message.take(30)}"
+            is Action.JsonExtract ->
+                "JSON ${action.sourceVariable.ifBlank { "?" }}[${action.path.ifBlank { "?" }}] -> ${action.targetVariable.ifBlank { "?" }}"
             is Action.SpeakText -> "Speak: ${action.text.take(30)}" +
                 if (action.language.isNotBlank()) " (${action.language})" else ""
             is Action.RunMode -> "Run automation: ${action.automationId}"

@@ -598,6 +598,7 @@ fun AutomationListScreen(
     onQuickSettingsClick: () -> Unit = {},
     cycleControls: @Composable () -> Unit = {},
     onCreateClick: (AutomationType?) -> Unit = {},
+    onDescribeClick: () -> Unit = {},
     onTemplatesClick: () -> Unit = {},
     onGuideClick: () -> Unit = {},
     onHealthClick: () -> Unit = {},
@@ -814,6 +815,10 @@ fun AutomationListScreen(
             onCreate = { type ->
                 showCreateChooser = false
                 onCreateClick(type)
+            },
+            onDescribe = {
+                showCreateChooser = false
+                onDescribeClick()
             },
             onTemplates = {
                 showCreateChooser = false
@@ -1346,6 +1351,7 @@ private fun HomeOrganizeMenu(
 @Composable
 private fun CreateAutomationSheet(
     onCreate: (AutomationType?) -> Unit,
+    onDescribe: () -> Unit,
     onTemplates: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -1408,6 +1414,28 @@ private fun CreateAutomationSheet(
                         },
                     )
                 }
+            }
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                shape = NothingShapes.cardCompact,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                NothingListRow(
+                    title = stringResource(StringsR.string.describe_title),
+                    subtitle = stringResource(StringsR.string.describe_subtitle),
+                    subtitleMaxLines = 4,
+                    onClick = onDescribe,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                    leading = {
+                        NothingIconCircle(size = 38f) {
+                            Icon(
+                                imageVector = ImageVector.vectorResource(R.drawable.showcase_spark),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    },
+                )
             }
             NothingCompactPillButton(stringResource(StringsR.string.list_browse_templates), onTemplates, Modifier.fillMaxWidth())
         }

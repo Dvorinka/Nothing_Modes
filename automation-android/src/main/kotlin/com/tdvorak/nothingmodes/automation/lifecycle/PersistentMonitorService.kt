@@ -32,6 +32,7 @@ import com.tdvorak.nothingmodes.capabilities.controllers.batteryChargingState
 import com.tdvorak.nothingmodes.engine.model.ScreenState
 import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.model.allTriggers
+import com.tdvorak.nothingmodes.engine.runtime.StateProvider
 import com.tdvorak.nothingmodes.engine.phone.PhoneNumberFormatter
 import com.tdvorak.nothingmodes.shizuku.ShizukuGateway
 import com.tdvorak.nothingmodes.shizuku.ShizukuGatewayStatus
@@ -45,6 +46,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import java.util.Locale
 import javax.inject.Inject
 
@@ -67,6 +69,8 @@ class PersistentMonitorService : Service() {
     private val intervalRefresh = Channel<Unit>(Channel.CONFLATED)
 
     @Inject lateinit var store: com.tdvorak.nothingmodes.engine.runtime.AutomationStore
+
+    @Inject lateinit var stateProvider: StateProvider
 
     private var batteryReceiver: BroadcastReceiver? = null
     private var screenReceiver: BroadcastReceiver? = null
@@ -240,14 +244,31 @@ class PersistentMonitorService : Service() {
         current?.stop()
         localApiServer =
             LocalApiServer(port, token) { request ->
-                val intent =
-                    Intent(this, AutomationService::class.java).apply {
-                        action = AutomationService.ACTION_WEBHOOK
-                        putExtra(AutomationService.EXTRA_WEBHOOK_PATH, request.path)
-                        putExtra(AutomationService.EXTRA_WEBHOOK_METHOD, request.method)
-                        putExtra(AutomationService.EXTRA_WEBHOOK_BODY, request.body)
-                    }
-                startForegroundServiceSafely(intent)
+                runBlocking {
+                    routeLocalApiRequest(
+                        request = request,
+                        store = store,
+                        stateProvider = stateProvider,
+                        dispatchWebhook = { webhook ->
+                            val intent =
+                                Intent(this@PersistentMonitorService, AutomationService::class.java).apply {
+                                    action = AutomationService.ACTION_WEBHOOK
+                                    putExtra(AutomationService.EXTRA_WEBHOOK_PATH, webhook.path)
+                                    putExtra(AutomationService.EXTRA_WEBHOOK_METHOD, webhook.method)
+                                    putExtra(AutomationService.EXTRA_WEBHOOK_BODY, webhook.body)
+                                }
+                            startForegroundServiceSafely(intent)
+                        },
+                        dispatchManualRun = { id ->
+                            val intent =
+                                Intent(this@PersistentMonitorService, AutomationService::class.java).apply {
+                                    action = AutomationService.ACTION_MANUAL
+                                    putExtra(AutomationService.EXTRA_MANUAL_ID, id.value)
+                                }
+                            startForegroundServiceSafely(intent)
+                        },
+                    )
+                }
             }.also { it.start() }
     }
 

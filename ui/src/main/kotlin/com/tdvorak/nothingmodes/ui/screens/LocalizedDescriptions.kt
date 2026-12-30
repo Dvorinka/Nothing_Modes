@@ -60,6 +60,7 @@ fun localizedActionTitle(
             is Action.GlyphMusic -> StringsR.string.act_title_glyph_music
             is Action.CopyText -> StringsR.string.act_title_copy_text
             is Action.SetVariable -> StringsR.string.act_title_set_var
+            is Action.JsonExtract -> StringsR.string.act_title_json_extract
             is Action.WithPolicy -> return localizedActionTitle(context, action.action)
             is Action.OpenUrl -> StringsR.string.act_title_open_url
             is Action.LaunchApp -> StringsR.string.act_title_launch_app
@@ -735,6 +736,7 @@ fun localizedActionRequirementHint(
             is Action.ExpandStatusBar -> StringsR.string.act_req_expand_status_bar
             is Action.SendBroadcast -> StringsR.string.act_req_send_broadcast
             is Action.SetVariable -> StringsR.string.act_req_set_variable
+            is Action.JsonExtract -> StringsR.string.act_req_json_extract
             is Action.WithPolicy -> return localizedActionRequirementHint(context, action.action)
             is Action.Conditional -> return localizedActionRequirementHint(context, action.action)
             else -> return null
@@ -826,6 +828,7 @@ fun localizedActionFeatureDescription(
             is Action.ExpandStatusBar -> StringsR.string.act_feat_expand_status_bar
             is Action.SendBroadcast -> StringsR.string.act_feat_send_broadcast
             is Action.SetVariable -> StringsR.string.act_feat_set_variable
+            is Action.JsonExtract -> StringsR.string.act_feat_json_extract
             is Action.WithPolicy -> return localizedActionFeatureDescription(context, action.action)
             is Action.Conditional -> return localizedActionFeatureDescription(context, action.action)
             else -> return null

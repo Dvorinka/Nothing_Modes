@@ -3524,8 +3524,47 @@
     <string name="settings_local_api">Servidor de API local</string>
     <string name="settings_local_api_on">Activo en el puerto %1$d: toca para ver URL y clave</string>
     <string name="settings_local_api_off">Desactivado: actívalo para iniciar modos desde Home Assistant o n8n</string>
-    <string name="settings_local_api_dialog_body">Envía una solicitud GET o POST a esta URL con la clave en la cabecera X-API-Key o ?key=. Añade un activador Webhook de API local con la misma ruta.</string>
+    <string name="settings_local_api_dialog_body">Usa GET /api/state o /api/modes, POST /api/run?id=&lt;id-modo&gt; o envía un webhook a cualquier otra ruta. Autentica con la cabecera X-API-Key o ?key=.</string>
     <string name="settings_local_api_url">URL</string>
     <string name="settings_local_api_key">Clave API</string>
     <string name="settings_local_api_rotate">Rotar clave</string>
+    <string name="act_title_json_extract">Extraer campo JSON</string>
+    <string name="act_req_json_extract">Lee una variable con JSON y guarda un campo o elemento de matriz en otra variable.</string>
+    <string name="act_feat_json_extract">Extrae un campo JSON o elemento de matriz a una variable.</string>
+    <string name="act_label_json_extract">Extraer campo JSON</string>
+    <string name="act_desc_cat_json_extract">Lee una variable de texto JSON y guarda un campo o elemento de matriz seleccionado en otra variable.</string>
+    <string name="act_desc_json_extract">JSON %1$s[%2$s] -&gt; %3$s</string>
+    <string name="cfg_json_source">Variable de origen (JSON)</string>
+    <string name="cfg_json_path">Ruta JSON</string>
+    <string name="cfg_json_path_info">Claves con punto e índices de matriz, p. ej. choices[0].message.content. La raíz $ devuelve todo el valor.</string>
+    <string name="cfg_json_target">Variable de destino</string>
+    <string name="settings_var_secret">Secreta (cifrada con Android Keystore)</string>
+    <string name="settings_var_secret_info">Los valores secretos se cifran en reposo, se ocultan en esta lista y se excluyen de las copias de seguridad normales y cifradas.</string>
+    <string name="settings_var_secret_mask">********</string>
+    <string name="ph_diag_title">Diagnóstico de seguimiento</string>
+    <string name="ph_diag_battery">Optimización de batería</string>
+    <string name="ph_diag_battery_ok">Sin restricciones: el seguimiento puede seguir activo</string>
+    <string name="ph_diag_battery_opt">Optimizado: Android puede retrasar o detener el seguimiento</string>
+    <string name="ph_diag_exact_alarms">Alarmas exactas</string>
+    <string name="ph_diag_exact_ok">Permitido</string>
+    <string name="ph_diag_exact_off">Restringido: los activadores programados pueden llegar tarde</string>
+    <string name="ph_diag_next_alarm">Próxima alarma del sistema</string>
+    <string name="ph_diag_next_alarm_none">Ninguna programada</string>
+    <string name="builder_freq_once_a_day">Una vez al día</string>
+    <string name="describe_title">Describir una rutina</string>
+    <string name="describe_subtitle">Escribe en inglés qué debe ocurrir y revisa un borrador editable.</string>
+    <string name="describe_help">Escribe en inglés qué debe ocurrir. El analizador del dispositivo prepara el activador, las condiciones y las acciones para revisarlas antes de guardar nada.</string>
+    <string name="describe_input_label">¿Qué debe ocurrir?</string>
+    <string name="describe_example" formatted="false">Every weekday at 10 pm turn on do not disturb and set media volume to 20%</string>
+    <string name="describe_build">Crear borrador</string>
+    <string name="describe_warnings">Algunas partes no se entendieron; edítalas en el editor:</string>
+    <string name="describe_review">Revisar borrador</string>
+    <string name="describe_name">Nombre de la rutina</string>
+    <string name="describe_mode">Modo</string>
+    <string name="describe_routine">Rutina</string>
+    <string name="describe_when">Cuando</string>
+    <string name="describe_only_if">Solo si</string>
+    <string name="describe_then">Entonces</string>
+    <string name="describe_save">Guardar rutina</string>
+    <string name="describe_edit_builder">Editar en el editor</string>
 </resources>

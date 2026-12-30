@@ -270,7 +270,7 @@ fun iconForAction(action: Action): ImageVector =
         is Action.AppUsageLimits -> Icons.Rounded.Timer
         is Action.PeriodicCleanup -> Icons.Rounded.Schedule
         is Action.OcrText -> Icons.Rounded.FormatSize
-        is Action.SetVariable -> Icons.Rounded.DataObject
+        is Action.SetVariable, is Action.JsonExtract -> Icons.Rounded.DataObject
         is Action.WithPolicy -> iconForAction(action.action)
         is Action.Conditional -> iconForAction(action.action)
         is Action.Group -> Icons.Rounded.Bolt

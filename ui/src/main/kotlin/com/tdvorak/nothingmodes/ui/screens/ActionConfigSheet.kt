@@ -1064,6 +1064,31 @@ fun ActionConfigContent(
             TokenChipRow(onInsert = { tok -> onActionChange(a.copy(value = a.value + tok)) })
         }
 
+        is Action.JsonExtract -> {
+            NothingInput(
+                value = a.sourceVariable,
+                onValueChange = { onActionChange(a.copy(sourceVariable = it)) },
+                label = stringResource(StringsR.string.cfg_json_source),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(modifier = Modifier.height(NothingSpacing.sm))
+            NothingInput(
+                value = a.path,
+                onValueChange = { onActionChange(a.copy(path = it)) },
+                label = stringResource(StringsR.string.cfg_json_path),
+                placeholder = "choices[0].message.content",
+                infoText = stringResource(StringsR.string.cfg_json_path_info),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(modifier = Modifier.height(NothingSpacing.sm))
+            NothingInput(
+                value = a.targetVariable,
+                onValueChange = { onActionChange(a.copy(targetVariable = it)) },
+                label = stringResource(StringsR.string.cfg_json_target),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
         is Action.WithPolicy -> {
             ActionConfigContent(
                 action = a.action,
@@ -2223,6 +2248,7 @@ internal fun actionTitle(action: Action): String =
         is Action.GlyphMusic -> "Glyph music"
         is Action.CopyText -> "Copy text"
         is Action.SetVariable -> "Set variable"
+        is Action.JsonExtract -> "Extract JSON field"
         is Action.WithPolicy -> actionTitle(action.action)
         is Action.OpenUrl -> "Open URL"
         is Action.LaunchApp -> "Launch app"

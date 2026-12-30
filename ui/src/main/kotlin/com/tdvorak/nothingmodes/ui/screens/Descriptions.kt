@@ -433,6 +433,7 @@ fun actionRequirementHint(action: Action): String? =
         is Action.ExpandStatusBar -> "Expands the notification shade. Needs Shizuku."
         is Action.SendBroadcast -> "Sends a broadcast intent - device-wide or to one app."
         is Action.SetVariable -> "Saves a value to a persistent variable. Supports {tokens}."
+        is Action.JsonExtract -> "Extracts a JSON field or array item from a variable into another variable."
         is Action.WithPolicy -> actionRequirementHint(action.action)
         is Action.Conditional -> actionRequirementHint(action.action)
         else -> null
@@ -521,6 +522,7 @@ fun actionFeatureDescription(action: Action): String? =
         is Action.ExpandStatusBar -> "Expands the notification shade."
         is Action.SendBroadcast -> "Sends a broadcast intent."
         is Action.SetVariable -> "Stores a value in a variable for later conditions and messages."
+        is Action.JsonExtract -> "Extracts a JSON field or array item into a variable."
         is Action.WithPolicy -> actionFeatureDescription(action.action)
         is Action.Conditional -> actionFeatureDescription(action.action)
         else -> null

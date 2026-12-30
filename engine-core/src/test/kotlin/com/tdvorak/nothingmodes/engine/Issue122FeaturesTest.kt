@@ -199,9 +199,12 @@ class Issue122FeaturesTest {
                 statusVariable = "http_status",
             )
         assertEquals(http, json.decodeFromString(Action.serializer(), json.encodeToString(Action.serializer(), http)))
+        val jsonExtract = Action.JsonExtract(sourceVariable = "response", path = "data[0].id", targetVariable = "id")
+        assertEquals(jsonExtract, json.decodeFromString(Action.serializer(), json.encodeToString(Action.serializer(), jsonExtract)))
         assertEquals(AUTOMATION_SCHEMA_VERSION_V5, requiredSchemaVersion(listOf(speak)))
         assertEquals(AUTOMATION_SCHEMA_VERSION_V5, requiredSchemaVersion(listOf(intent)))
         assertEquals(AUTOMATION_SCHEMA_VERSION_V5, requiredSchemaVersion(listOf(http)))
+        assertEquals(AUTOMATION_SCHEMA_VERSION_V5, requiredSchemaVersion(listOf(jsonExtract)))
         assertEquals(1, requiredSchemaVersion(listOf(Action.SpeakText("plain"))))
         assertTrue(AUTOMATION_SCHEMA_VERSION_V5 in AutomationSchema.supportedVersions)
         assertEquals(

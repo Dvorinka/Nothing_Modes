@@ -134,6 +134,7 @@ object CapabilityIds {
     const val ACTION_FORCE_STOP_APP = "action_force_stop_app"
     const val ACTION_EXPAND_STATUS_BAR = "action_expand_status_bar"
     const val ACTION_SEND_BROADCAST = "action_send_broadcast"
+    const val ACTION_JSON_EXTRACT = "action_json_extract"
     const val ACTION_APP_PAIR = "action_app_pair"
     const val ACTION_HOME_SHORTCUT = "action_home_shortcut"
     const val ACTION_QS_TILE = "action_qs_tile"
@@ -392,6 +393,7 @@ object CapabilityRequirements {
             is Action.ForceStopApp -> setOf(CapabilityIds.ACTION_FORCE_STOP_APP, CapabilityIds.SHIZUKU_REQUIRED)
             is Action.ExpandStatusBar -> setOf(CapabilityIds.ACTION_EXPAND_STATUS_BAR, CapabilityIds.SHIZUKU_REQUIRED)
             is Action.SendBroadcast -> setOf(CapabilityIds.ACTION_SEND_BROADCAST)
+            is Action.JsonExtract -> setOf(CapabilityIds.ACTION_JSON_EXTRACT)
             is Action.AppPair -> setOf(CapabilityIds.ACTION_APP_PAIR)
             is Action.HomeShortcut -> setOf(CapabilityIds.ACTION_HOME_SHORTCUT)
             is Action.QsTile -> setOf(CapabilityIds.ACTION_QS_TILE)

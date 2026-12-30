@@ -5,8 +5,10 @@ import androidx.lifecycle.viewModelScope
 import com.tdvorak.nothingmodes.automation.widget.WidgetRefreshHelper
 import com.tdvorak.nothingmodes.engine.model.Action
 import com.tdvorak.nothingmodes.engine.model.Automation
+import com.tdvorak.nothingmodes.engine.model.AutomationDraft
 import com.tdvorak.nothingmodes.engine.model.AutomationId
 import com.tdvorak.nothingmodes.engine.model.AutomationStatus
+import com.tdvorak.nothingmodes.engine.model.EngineJson
 import com.tdvorak.nothingmodes.engine.model.AutomationType
 import com.tdvorak.nothingmodes.engine.model.Condition
 import com.tdvorak.nothingmodes.engine.model.CreatedBy
@@ -390,6 +392,42 @@ class CustomBuilderViewModel
             mutateState(_state.value.copy(name = name))
         }
 
+        private var appliedDraftJson: String? = null
+
+        fun applyDraftJson(json: String) {
+            if (appliedDraftJson == json) return
+            val draft =
+                runCatching { EngineJson.json.decodeFromString(AutomationDraft.serializer(), json) }.getOrNull()
+                    ?: return
+            appliedDraftJson = json
+            applyDraft(draft)
+        }
+
+        fun applyDraft(draft: AutomationDraft) {
+            undoHistory.clear()
+            _canUndo.value = false
+            val condition = draft.conditions
+            val conditionMode =
+                when {
+                    condition is Condition.Not -> ConditionMode.NONE
+                    condition is Condition.Or -> ConditionMode.ANY
+                    else -> ConditionMode.ALL
+                }
+            _state.value =
+                BuilderState(
+                    name = draft.name,
+                    type = draft.type,
+                    trigger = draft.trigger,
+                    additionalTriggers = draft.additionalTriggers,
+                    actions = draft.actions,
+                    conditions = flattenConditions(condition),
+                    conditionMode = conditionMode,
+                    cooldownMs = draft.cooldownMs,
+                    notifyRules = draft.notifyRules,
+                    typeChosen = true,
+                )
+        }
+
         fun updateTrigger(trigger: Trigger) {
             mutateState(_state.value.copy(trigger = trigger))
         }
@@ -446,6 +484,10 @@ class CustomBuilderViewModel
 
         fun updateCooldown(minutes: Long) {
             _state.value = _state.value.copy(cooldownMs = minutes.coerceIn(0, 1440) * 60_000)
+        }
+
+        fun updateCooldownMs(ms: Long) {
+            _state.value = _state.value.copy(cooldownMs = ms.coerceIn(0, 86_400_000L))
         }
 
         fun addNotifyRule(rule: NotifyRule) {

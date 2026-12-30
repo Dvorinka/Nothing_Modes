@@ -82,6 +82,7 @@ private val Action.usesV5Action: Boolean
         when (this) {
             is Action.SpeakText -> language.isNotBlank() || stream != SpeechStream.MEDIA
             is Action.HttpRequest -> responseVariable.isNotBlank() || statusVariable.isNotBlank()
+            is Action.JsonExtract -> true
             is Action.SendBroadcast ->
                 target != IntentTarget.BROADCAST ||
                     className.isNotBlank() ||

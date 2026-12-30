@@ -433,6 +433,13 @@ fun localizedActionDescription(
         }
         is Action.OpenClock -> context.getString(StringsR.string.act_desc_open_clock, localizedClockSection(context, action.section))
         is Action.HttpRequest -> context.getString(StringsR.string.act_desc_http, action.method.name, action.url.take(40))
+        is Action.JsonExtract ->
+            context.getString(
+                StringsR.string.act_desc_json_extract,
+                action.sourceVariable.ifBlank { "?" },
+                action.path.ifBlank { "?" },
+                action.targetVariable.ifBlank { "?" },
+            )
         is Action.ShellCommand -> context.getString(StringsR.string.act_desc_shell, action.command.take(40))
         is Action.ShowToast -> context.getString(StringsR.string.act_desc_toast, action.message.take(30))
         is Action.SpeakText -> context.getString(StringsR.string.act_desc_speak, action.text.take(30))

@@ -243,7 +243,7 @@ class ImportExportService(
                 requiredCapabilities = capabilitiesOf(out).toList(),
                 creatorProfile = creator.sanitized(),
                 setupRequirements = emptyMap(),
-                variables = variableStore.all(),
+                variables = variableStore.exportable(),
             )
         return EngineJson.json.encodeToString(bundle)
     }

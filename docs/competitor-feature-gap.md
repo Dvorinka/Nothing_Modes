@@ -31,17 +31,20 @@ Observed product differences worth wiring into Nothing Modes:
   and a separate Modes/Routines split; our starter templates and audit history cover much of the
   same ground, but its Discover surface is worth watching.
 
-Implemented from this audit in the current branch: authenticated **Local API server + Local API
-webhook trigger** (Settings > Local API server, URL/API key/rotate key, `X-API-Key` or `?key=`)
-and **HTTP response/status capture into variables** on HTTP request actions. Verified end-to-end
-on the Samsung device: `curl -H "X-API-Key: ..." http://10.0.0.49:8765/hook` returned 200 and
-fired a saved routine (Activity log: `Fired, Webhook test - 14 ms`); unauthenticated requests
-returned 401. The server was switched back off after testing.
+Implemented from this audit in the current branch:
 
-Remaining high-value candidates from these apps: natural-language/AI routine drafting with a
-review step, secret/Keystore-backed variables, response scripting or JSON field extraction,
-per-routine frequency presets beyond cooldown, a battery-optimisation/next-alarm status card,
-and a broader webhook API (GET device state / trigger a specific mode by id).
+- **Local API server + Local API webhook trigger** (Settings > Local API server, URL/API key/rotate key, `X-API-Key` or `?key=`).
+- **HTTP response/status capture into variables** on HTTP request actions.
+- **Natural-language routine drafting with review** - a deterministic on-device English parser builds an editable Mode/Routine draft with warnings for unrecognized clauses, can save directly or open the populated builder.
+- **Keystore-backed secret variables** - AES-GCM encrypted at rest with an Android Keystore key, masked in the Variables inspector, and excluded from plain and encrypted backup exports.
+- **JSON field extraction** - new action plus path helper supporting dot keys, array indexes and bracketed keys (`choices[0].message.content`, root `$`).
+- **Per-routine frequency presets** - Off, 5m, 15m, 1h, 6h and Once a day, stored as cooldown.
+- **Monitoring diagnostics card** - Permission Health shows battery-optimisation exemption, exact-alarm access and the next system alarm.
+- **Broader authenticated Local API** - `GET /api/state`, `GET /api/modes`, `POST /api/run?id=<mode-id>` (also JSON body `id`), with other paths dispatching webhook triggers.
+
+Verified end-to-end on the Samsung device: Local API returned 401 without the key, 200 for `/api/state`, `/api/modes` and `/api/run?id=starter-try-it`, and 400/404/405/409 for missing/unknown/disabled/method cases; a secret variable was stored as `enc1:` ciphertext in preferences and masked in the inspector; the Describe flow produced a reviewed draft and opened it populated in the builder. The server was switched back off and the test variable deleted after testing.
+
+No high-value candidates from the six-item shortlist remain open. Broader follow-ups from the wider audit (cloud AI drafting, Action Blocks, cell-tower triggers, stopwatches, system log) were not part of this pass.
 
 
 Source: extracted on-device (Nothing Phone 3, A024) on 2026-11-01.

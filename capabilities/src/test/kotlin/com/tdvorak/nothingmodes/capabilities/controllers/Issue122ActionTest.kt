@@ -192,6 +192,28 @@ class Issue122ActionTest {
         }
 
     @Test
+    fun `JsonExtract copies a nested field between variables`() =
+        runTest {
+            val store = InMemoryVariableStore()
+            val exec = RealActionExecutor.create(app, variableStore = store)
+            store.set("response", """{"choices":[{"message":{"content":"Hello"}}]}""")
+            val result =
+                exec.execute(
+                    Action.JsonExtract(
+                        sourceVariable = "response",
+                        path = "choices[0].message.content",
+                        targetVariable = "reply",
+                    ),
+                    fire,
+                )
+            assertEquals(ActionResult.Success, result)
+            assertEquals("Hello", store.get("reply"))
+            assertTrue(
+                exec.execute(Action.JsonExtract("response", "missing.path", "nope"), fire) is ActionResult.Failure,
+            )
+        }
+
+    @Test
     fun `SendBroadcast rejects invalid typed extras before sending`() =
         runTest {
             val before = shadowOf(app).broadcastIntents.size

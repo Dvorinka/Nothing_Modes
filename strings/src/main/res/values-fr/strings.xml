@@ -3524,8 +3524,47 @@
     <string name="settings_local_api">Serveur API local</string>
     <string name="settings_local_api_on">Actif sur le port %1$d - touchez pour l’URL et la clé</string>
     <string name="settings_local_api_off">Désactivé - activez pour lancer des modes depuis Home Assistant ou n8n</string>
-    <string name="settings_local_api_dialog_body">Envoyez une requête GET ou POST à cette URL avec la clé dans l’en-tête X-API-Key ou ?key=. Ajoutez un déclencheur Webhook API locale avec le même chemin.</string>
+    <string name="settings_local_api_dialog_body">Utilisez GET /api/state ou /api/modes, POST /api/run?id=&lt;id-mode&gt; ou envoyez un webhook vers n’importe quel autre chemin. Authentifiez avec l’en-tête X-API-Key ou ?key=.</string>
     <string name="settings_local_api_url">URL</string>
     <string name="settings_local_api_key">Clé API</string>
     <string name="settings_local_api_rotate">Renouveler la clé</string>
+    <string name="act_title_json_extract">Extraire un champ JSON</string>
+    <string name="act_req_json_extract">Lit une variable contenant du JSON et enregistre un champ ou un élément de tableau dans une autre variable.</string>
+    <string name="act_feat_json_extract">Extrait un champ JSON ou un élément de tableau vers une variable.</string>
+    <string name="act_label_json_extract">Extraire un champ JSON</string>
+    <string name="act_desc_cat_json_extract">Lit une variable texte JSON et enregistre un champ ou élément de tableau sélectionné dans une autre variable.</string>
+    <string name="act_desc_json_extract">JSON %1$s[%2$s] -&gt; %3$s</string>
+    <string name="cfg_json_source">Variable source (JSON)</string>
+    <string name="cfg_json_path">Chemin JSON</string>
+    <string name="cfg_json_path_info">Clés séparées par des points et index de tableau, p. ex. choices[0].message.content. La racine $ renvoie toute la valeur.</string>
+    <string name="cfg_json_target">Variable cible</string>
+    <string name="settings_var_secret">Secrète (chiffrée avec Android Keystore)</string>
+    <string name="settings_var_secret_info">Les valeurs secrètes sont chiffrées au repos, masquées dans cette liste et exclues des sauvegardes normales et chiffrées.</string>
+    <string name="settings_var_secret_mask">********</string>
+    <string name="ph_diag_title">Diagnostics de surveillance</string>
+    <string name="ph_diag_battery">Optimisation de la batterie</string>
+    <string name="ph_diag_battery_ok">Sans restriction - la surveillance peut rester active</string>
+    <string name="ph_diag_battery_opt">Optimisée - Android peut retarder ou arrêter la surveillance</string>
+    <string name="ph_diag_exact_alarms">Alarmes exactes</string>
+    <string name="ph_diag_exact_ok">Autorisées</string>
+    <string name="ph_diag_exact_off">Restreintes - les déclencheurs planifiés peuvent être en retard</string>
+    <string name="ph_diag_next_alarm">Prochaine alarme système</string>
+    <string name="ph_diag_next_alarm_none">Aucune planifiée</string>
+    <string name="builder_freq_once_a_day">Une fois par jour</string>
+    <string name="describe_title">Décrire une routine</string>
+    <string name="describe_subtitle">Écrivez en anglais ce qui doit se passer et vérifiez un brouillon modifiable.</string>
+    <string name="describe_help">Écrivez en anglais ce qui doit se passer. L’analyseur sur l’appareil prépare le déclencheur, les conditions et les actions à vérifier avant tout enregistrement.</string>
+    <string name="describe_input_label">Que doit-il se passer ?</string>
+    <string name="describe_example" formatted="false">Every weekday at 10 pm turn on do not disturb and set media volume to 20%</string>
+    <string name="describe_build">Créer le brouillon</string>
+    <string name="describe_warnings">Certaines parties n’ont pas été comprises - modifiez-les dans l’éditeur :</string>
+    <string name="describe_review">Vérifier le brouillon</string>
+    <string name="describe_name">Nom de la routine</string>
+    <string name="describe_mode">Mode</string>
+    <string name="describe_routine">Routine</string>
+    <string name="describe_when">Quand</string>
+    <string name="describe_only_if">Seulement si</string>
+    <string name="describe_then">Alors</string>
+    <string name="describe_save">Enregistrer la routine</string>
+    <string name="describe_edit_builder">Modifier dans l’éditeur</string>
 </resources>

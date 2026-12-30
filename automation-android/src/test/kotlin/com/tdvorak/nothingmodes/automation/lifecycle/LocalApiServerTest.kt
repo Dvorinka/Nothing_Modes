@@ -36,7 +36,11 @@ class LocalApiServerTest {
     fun `local api rejects missing key and dispatches authenticated requests`() {
         val port = freePort()
         val received = CopyOnWriteArrayList<LocalApiRequest>()
-        val server = LocalApiServer(port, "secret-token") { received += it }
+        val server =
+            LocalApiServer(port, "secret-token") { request ->
+                received += request
+                LocalApiResponse(200, """{"ok":true,"path":"/${request.path}"}""")
+            }
         server.start()
         try {
             val unauthorized =
@@ -68,6 +72,7 @@ class LocalApiServerTest {
             assertTrue(queryAuth.startsWith("HTTP/1.1 200"))
             assertEquals(2, received.size)
             assertEquals("GET", received.last().method)
+            assertEquals("secret-token", received.last().query["key"])
         } finally {
             server.stop()
         }
@@ -76,7 +81,10 @@ class LocalApiServerTest {
     @Test
     fun `local api rejects oversized bodies`() {
         val port = freePort()
-        val server = LocalApiServer(port, "secret-token") { error("should not dispatch") }
+        val server =
+            LocalApiServer(port, "secret-token") {
+                error("should not dispatch")
+            }
         server.start()
         try {
             val response =

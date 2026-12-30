@@ -188,6 +188,7 @@ fun CustomAutomationBuilderScreen(
     onSaved: (message: String) -> Unit,
     automationId: String? = null,
     initialType: AutomationType? = null,
+    initialDraftJson: String? = null,
     navController: NavController? = null,
     onConfigureTrigger: ((String, Int) -> Unit)? = null,
     onAddCondition: (() -> Unit)? = null,
@@ -253,9 +254,11 @@ fun CustomAutomationBuilderScreen(
         }
     val saveHint = saveSummary(context, resolution, state.actions)
 
-    androidx.compose.runtime.LaunchedEffect(automationId, initialType) {
+    androidx.compose.runtime.LaunchedEffect(automationId, initialType, initialDraftJson) {
         if (automationId != null) {
             viewModel.loadForEdit(automationId)
+        } else if (initialDraftJson != null) {
+            viewModel.applyDraftJson(initialDraftJson)
         } else if (initialType != null) {
             viewModel.applyInitialType(initialType)
         }
@@ -1111,7 +1114,8 @@ fun CustomAutomationBuilderScreen(
                             Text(stringResource(StringsR.string.builder_cooldown), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 val offLabel = stringResource(StringsR.string.state_off)
-                                listOf(0L to offLabel, 1L to "1m", 5L to "5m", 15L to "15m", 60L to "60m").forEach { (mins, label) ->
+                                val onceADay = stringResource(StringsR.string.builder_freq_once_a_day)
+                                listOf(0L to offLabel, 5L to "5m", 15L to "15m", 60L to "1h", 360L to "6h", 1440L to onceADay).forEach { (mins, label) ->
                                     NothingFilterChip(
                                         text = label,
                                         selected = state.cooldownMs == mins * 60_000L,

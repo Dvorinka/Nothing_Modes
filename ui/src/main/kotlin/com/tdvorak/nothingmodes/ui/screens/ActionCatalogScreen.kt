@@ -347,6 +347,14 @@ fun ActionCatalogScreen(navController: NavController) {
                     desc = s(StringsR.string.act_desc_cat_set_variable),
                     searchAliases = "set variable token state",
                 ),
+                ActionItem(
+                    s(StringsR.string.act_label_json_extract),
+                    catAdvanced,
+                    Icons.Outlined.DataObject,
+                    action = Action.JsonExtract(sourceVariable = "response", path = "choices[0].message.content", targetVariable = "reply"),
+                    desc = s(StringsR.string.act_desc_cat_json_extract),
+                    searchAliases = "json extract path parse response webhook api variable",
+                ),
             ).filter { it.action !is Action.LockScreen || FeatureFlags.enableLockScreen }
         }
 

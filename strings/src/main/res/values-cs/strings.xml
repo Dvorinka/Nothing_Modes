@@ -3594,8 +3594,47 @@
     <string name="settings_local_api">Server místního API</string>
     <string name="settings_local_api_on">Běží na portu %1$d – klepněte pro URL a klíč</string>
     <string name="settings_local_api_off">Vypnuto – zapněte pro spouštění módů z Home Assistant nebo n8n</string>
-    <string name="settings_local_api_dialog_body">Pošlete GET nebo POST požadavek na tuto URL s klíčem v hlavičce X-API-Key nebo ?key=. Přidejte spouštěč Webhook místního API se stejnou cestou.</string>
+    <string name="settings_local_api_dialog_body">Použijte GET /api/state nebo /api/modes, POST /api/run?id=&lt;id-režimu&gt; nebo pošlete webhook na jinou cestu. Ověřte hlavičkou X-API-Key nebo ?key=.</string>
     <string name="settings_local_api_url">URL</string>
     <string name="settings_local_api_key">API klíč</string>
     <string name="settings_local_api_rotate">Rotovat klíč</string>
+    <string name="act_title_json_extract">Extrahovat JSON pole</string>
+    <string name="act_req_json_extract">Přečte proměnnou s JSON a uloží jedno pole nebo položku pole do jiné proměnné.</string>
+    <string name="act_feat_json_extract">Extrahuje JSON pole nebo položku pole do proměnné.</string>
+    <string name="act_label_json_extract">Extrahovat JSON pole</string>
+    <string name="act_desc_cat_json_extract">Přečte řetězcovou proměnnou JSON a uloží vybrané pole nebo položku pole do jiné proměnné.</string>
+    <string name="act_desc_json_extract">JSON %1$s[%2$s] -&gt; %3$s</string>
+    <string name="cfg_json_source">Zdrojová proměnná (JSON)</string>
+    <string name="cfg_json_path">JSON cesta</string>
+    <string name="cfg_json_path_info">Klíče oddělené tečkou a indexy pole, např. choices[0].message.content. Kořen $ vrátí celou hodnotu.</string>
+    <string name="cfg_json_target">Cílová proměnná</string>
+    <string name="settings_var_secret">Tajná (šifrováno Android Keystore)</string>
+    <string name="settings_var_secret_info">Tajné hodnoty jsou šifrovány v úložišti, v tomto seznamu maskovány a vyloučeny z běžných i šifrovaných záloh.</string>
+    <string name="settings_var_secret_mask">********</string>
+    <string name="ph_diag_title">Diagnostika sledování</string>
+    <string name="ph_diag_battery">Optimalizace baterie</string>
+    <string name="ph_diag_battery_ok">Bez omezení – sledování může běžet</string>
+    <string name="ph_diag_battery_opt">Optimalizováno – Android může sledování zpozdit nebo zastavit</string>
+    <string name="ph_diag_exact_alarms">Přesné budíky</string>
+    <string name="ph_diag_exact_ok">Povoleno</string>
+    <string name="ph_diag_exact_off">Omezeno – naplánované spouštěče mohou běžet pozdě</string>
+    <string name="ph_diag_next_alarm">Další systémový budík</string>
+    <string name="ph_diag_next_alarm_none">Žádný naplánován</string>
+    <string name="builder_freq_once_a_day">Jednou denně</string>
+    <string name="describe_title">Popsat rutinu</string>
+    <string name="describe_subtitle">Napište anglicky, co se má stát, a zkontrolujte upravitelný návrh.</string>
+    <string name="describe_help">Napište anglicky, co se má stát. Parser v zařízení připraví spouštěč, podmínky a akce ke kontrole, než se cokoli uloží.</string>
+    <string name="describe_input_label">Co se má stát?</string>
+    <string name="describe_example" formatted="false">Every weekday at 10 pm turn on do not disturb and set media volume to 20%</string>
+    <string name="describe_build">Vytvořit návrh</string>
+    <string name="describe_warnings">Některé části nebyly pochopeny – upravte je v editoru:</string>
+    <string name="describe_review">Zkontrolovat návrh</string>
+    <string name="describe_name">Název rutiny</string>
+    <string name="describe_mode">Režim</string>
+    <string name="describe_routine">Rutina</string>
+    <string name="describe_when">Když</string>
+    <string name="describe_only_if">Jen pokud</string>
+    <string name="describe_then">Pak</string>
+    <string name="describe_save">Uložit rutinu</string>
+    <string name="describe_edit_builder">Upravit v editoru</string>
 </resources>

@@ -198,6 +198,7 @@ object CapabilityCatalog {
             CapabilityIds.ACTION_OPEN_SETTINGS_SCREEN,
             CapabilityIds.ACTION_COPY_TEXT,
             CapabilityIds.ACTION_SET_VARIABLE,
+            CapabilityIds.ACTION_JSON_EXTRACT,
             CapabilityIds.ACTION_WITH_POLICY,
             CapabilityIds.ACTION_WAIT,
             CapabilityIds.ACTION_SET_ALARM,
