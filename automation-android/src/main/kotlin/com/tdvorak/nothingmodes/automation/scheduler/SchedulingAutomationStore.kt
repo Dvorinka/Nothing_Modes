@@ -10,6 +10,7 @@ import com.tdvorak.nothingmodes.engine.model.Automation
 import com.tdvorak.nothingmodes.engine.model.AutomationId
 import com.tdvorak.nothingmodes.engine.model.AutomationStatus
 import com.tdvorak.nothingmodes.engine.model.Trigger
+import com.tdvorak.nothingmodes.engine.model.allTriggers
 import com.tdvorak.nothingmodes.engine.model.EngineJson
 import com.tdvorak.nothingmodes.engine.runtime.AutomationStore
 
@@ -38,7 +39,7 @@ class SchedulingAutomationStore(
             scheduler.cancel(automation.id)
             if (automation.enabled && automation.status == AutomationStatus.ARMED) {
                 scheduler.schedule(automation)
-                if (automation.trigger is Trigger.Immediate) {
+                if (automation.allTriggers.any { it is Trigger.Immediate }) {
                     dispatchRegistered(automation.id)
                 }
             } else {

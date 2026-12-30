@@ -6,6 +6,12 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
+/** Structural limits shared by the builder and the platform scheduler. */
+object TriggerLimits {
+    /** Primary trigger plus additional ones. Bounds alarm/geofence cleanup sweeps. */
+    const val MAX_TOTAL = 16
+}
+
 enum class Transition { ENTER, EXIT, DWELL }
 
 /** The edge that ends a lifecycle started by this transition. */
@@ -104,11 +110,12 @@ sealed interface Trigger {
     @SerialName("interval")
     data class Interval(val intervalMs: Long) : Trigger {
         init {
-            require(intervalMs in RANGE_MS) { "Interval must be 500 ms to 24 h" }
+            require(intervalMs in RANGE_MS) { "Interval must be 1 ms to 24 h" }
         }
 
         companion object {
-            val RANGE_MS = 500L..86_400_000L
+            val RANGE_MS = 1L..86_400_000L
+            const val RECOMMENDED_MIN_MS = 500L
         }
     }
 
@@ -194,6 +201,8 @@ sealed interface Trigger {
     @SerialName("app_opened")
     data class AppOpened(
         val pkg: String,
+        /** Additional packages matched by this trigger; empty keeps [pkg]. */
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val packages: List<String> = emptyList(),
     ) : Trigger
 
     /** Fires when [pkg] leaves the foreground (app exit / switch away) (#77). */
@@ -201,6 +210,17 @@ sealed interface Trigger {
     @SerialName("app_closed")
     data class AppClosed(
         val pkg: String,
+        /** Additional packages matched by this trigger; empty keeps [pkg]. */
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val packages: List<String> = emptyList(),
+    ) : Trigger
+
+    /** Fires when an app starts a foreground service (or opens while the
+     *  screen is off) while it is not the foreground app. Usage access is
+     *  required; Android exposes no public event for plain background services. */
+    @Serializable
+    @SerialName("app_background_started")
+    data class AppBackgroundStarted(
+        val packages: List<String> = emptyList(),
     ) : Trigger
 
     @Serializable
@@ -337,6 +357,14 @@ sealed interface Trigger {
         val action: String,
     ) : Trigger
 
+    /** An authenticated request to the local HTTP API server hit [path].
+     *  Requires the Local API server enabled in Settings. */
+    @Serializable
+    @SerialName("webhook_received")
+    data class Webhook(
+        val path: String = "hook",
+    ) : Trigger
+
     /** A lock-screen unlock attempt failed. Requires the device admin to be
      *  active — the platform only reports failures to admin receivers. */
     @Serializable
@@ -419,6 +447,16 @@ object DeviceStateKeys {
  * engine ends it — restoring snapshots and clearing glyph output — when the
  * inverse edge fires (e.g. charger unplugged ends a "charging on" mode).
  */
+/** Canonical path used for webhook matching and URLs (no leading/trailing slash). */
+fun normalizeWebhookPath(raw: String): String = raw.trim().trim('/')
+
+/** Packages selected by an app trigger; legacy single-package rules keep working. */
+val Trigger.AppOpened.targetPackages: List<String>
+    get() = packages.ifEmpty { listOfNotNull(pkg.takeIf { it.isNotBlank() }) }
+
+val Trigger.AppClosed.targetPackages: List<String>
+    get() = packages.ifEmpty { listOfNotNull(pkg.takeIf { it.isNotBlank() }) }
+
 val Trigger.hasStateLifecycle: Boolean
     get() =
         when (this) {

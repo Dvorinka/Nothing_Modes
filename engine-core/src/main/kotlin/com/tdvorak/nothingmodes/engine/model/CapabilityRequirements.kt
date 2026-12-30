@@ -25,6 +25,7 @@ object CapabilityIds {
     const val TRIGGER_SCREEN_STATE = "trigger_screen_state"
     const val TRIGGER_APP_OPENED = "trigger_app_opened"
     const val TRIGGER_APP_CLOSED = "trigger_app_closed"
+    const val TRIGGER_APP_BACKGROUND_STARTED = "trigger_app_background_started"
     const val TRIGGER_GEOFENCE = "trigger_geofence"
     /** Android 10+ requires background location before geofences can fire while the app is closed. */
     const val TRIGGER_GEOFENCE_BACKGROUND = "trigger_geofence_background"
@@ -40,6 +41,7 @@ object CapabilityIds {
     const val TRIGGER_HEADPHONES = "trigger_headphones"
     const val TRIGGER_APP_INSTALLED = "trigger_app_installed"
     const val TRIGGER_INTENT = "trigger_intent"
+    const val TRIGGER_WEBHOOK = "trigger_webhook"
     const val TRIGGER_FAILED_LOGIN = "trigger_failed_login"
     const val TRIGGER_SHAKE = "trigger_shake"
     const val TRIGGER_ALARM_DISMISSED = "trigger_alarm_dismissed"
@@ -132,6 +134,7 @@ object CapabilityIds {
     const val ACTION_FORCE_STOP_APP = "action_force_stop_app"
     const val ACTION_EXPAND_STATUS_BAR = "action_expand_status_bar"
     const val ACTION_SEND_BROADCAST = "action_send_broadcast"
+    const val ACTION_JSON_EXTRACT = "action_json_extract"
     const val ACTION_APP_PAIR = "action_app_pair"
     const val ACTION_HOME_SHORTCUT = "action_home_shortcut"
     const val ACTION_QS_TILE = "action_qs_tile"
@@ -196,7 +199,11 @@ object CapabilityLabels {
             CapabilityIds.TRIGGER_PHONE_SMS -> "Receive SMS permission"
             CapabilityIds.TRIGGER_PHONE_CALL -> "Phone state permission"
             CapabilityIds.TRIGGER_PHONE_CALLER -> "Call log permission"
-            CapabilityIds.TRIGGER_APP_OPENED, CapabilityIds.TRIGGER_APP_CLOSED, CapabilityIds.STATE_FOREGROUND_APP -> "Usage access"
+            CapabilityIds.TRIGGER_APP_OPENED,
+            CapabilityIds.TRIGGER_APP_CLOSED,
+            CapabilityIds.TRIGGER_APP_BACKGROUND_STARTED,
+            CapabilityIds.STATE_FOREGROUND_APP,
+            -> "Usage access"
             CapabilityIds.TRIGGER_TORCH_STATE -> "Camera torch callback"
             CapabilityIds.TRIGGER_MEDIA_PLAYBACK, CapabilityIds.TRIGGER_MEDIA_TRACK -> "Media session access"
             CapabilityIds.TRIGGER_FAILED_LOGIN -> "Device admin access"
@@ -204,6 +211,7 @@ object CapabilityLabels {
             CapabilityIds.TRIGGER_GEOFENCE, CapabilityIds.STATE_LOCATION -> "Location permission"
             CapabilityIds.TRIGGER_GEOFENCE_BACKGROUND -> "Background location permission"
             CapabilityIds.TRIGGER_SOLAR_LOCATION -> "Approximate location permission"
+            CapabilityIds.TRIGGER_WEBHOOK -> "Local API server"
             CapabilityIds.STATE_READER_SETTING,
             CapabilityIds.STATE_READER_SYSTEM_PROPERTY,
             CapabilityIds.STATE_READER_SYSFS,
@@ -232,9 +240,11 @@ object CapabilityRequirements {
         conditions: Condition? = null,
         endActions: List<Action> = emptyList(),
         endTrigger: Trigger? = null,
+        additionalTriggers: List<Trigger> = emptyList(),
     ): Set<String> {
         val caps = mutableSetOf<String>()
         caps += triggerCapabilities(trigger)
+        additionalTriggers.forEach { caps += triggerCapabilities(it) }
         endTrigger?.let { caps += triggerCapabilities(it) }
         actions.forEach { caps += actionCapabilities(it) }
         endActions.forEach { caps += actionCapabilities(it) }
@@ -275,6 +285,7 @@ object CapabilityRequirements {
             is Trigger.ScreenStateTrigger -> setOf(CapabilityIds.TRIGGER_SCREEN_STATE)
             is Trigger.AppOpened -> setOf(CapabilityIds.TRIGGER_APP_OPENED)
             is Trigger.AppClosed -> setOf(CapabilityIds.TRIGGER_APP_CLOSED)
+            is Trigger.AppBackgroundStarted -> setOf(CapabilityIds.TRIGGER_APP_BACKGROUND_STARTED)
             is Trigger.Geofence -> setOf(CapabilityIds.TRIGGER_GEOFENCE, CapabilityIds.TRIGGER_GEOFENCE_BACKGROUND)
             is Trigger.Manual -> setOf(CapabilityIds.TRIGGER_MANUAL)
             is Trigger.BluetoothDevice -> setOf(CapabilityIds.TRIGGER_BT_DEVICE)
@@ -291,6 +302,7 @@ object CapabilityRequirements {
             is Trigger.HeadphonesConnected -> setOf(CapabilityIds.TRIGGER_HEADPHONES)
             is Trigger.AppInstalledRemoved -> setOf(CapabilityIds.TRIGGER_APP_INSTALLED)
             is Trigger.IntentReceived -> setOf(CapabilityIds.TRIGGER_INTENT)
+            is Trigger.Webhook -> setOf(CapabilityIds.TRIGGER_WEBHOOK)
             is Trigger.FailedLogin -> setOf(CapabilityIds.TRIGGER_FAILED_LOGIN)
             is Trigger.Shake -> setOf(CapabilityIds.TRIGGER_SHAKE)
             is Trigger.AlarmDismissed -> setOf(CapabilityIds.TRIGGER_ALARM_DISMISSED)
@@ -381,6 +393,7 @@ object CapabilityRequirements {
             is Action.ForceStopApp -> setOf(CapabilityIds.ACTION_FORCE_STOP_APP, CapabilityIds.SHIZUKU_REQUIRED)
             is Action.ExpandStatusBar -> setOf(CapabilityIds.ACTION_EXPAND_STATUS_BAR, CapabilityIds.SHIZUKU_REQUIRED)
             is Action.SendBroadcast -> setOf(CapabilityIds.ACTION_SEND_BROADCAST)
+            is Action.JsonExtract -> setOf(CapabilityIds.ACTION_JSON_EXTRACT)
             is Action.AppPair -> setOf(CapabilityIds.ACTION_APP_PAIR)
             is Action.HomeShortcut -> setOf(CapabilityIds.ACTION_HOME_SHORTCUT)
             is Action.QsTile -> setOf(CapabilityIds.ACTION_QS_TILE)

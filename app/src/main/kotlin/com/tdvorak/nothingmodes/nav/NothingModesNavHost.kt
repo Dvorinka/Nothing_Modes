@@ -54,6 +54,7 @@ import com.tdvorak.nothingmodes.ui.screens.IntegratedBrowserScreen
 import com.tdvorak.nothingmodes.ui.screens.LiveModeFloatingPill
 import com.tdvorak.nothingmodes.ui.screens.NotificationLogScreen
 import com.tdvorak.nothingmodes.ui.screens.OnboardingScreen
+import com.tdvorak.nothingmodes.ui.screens.DescribeRoutineScreen
 import com.tdvorak.nothingmodes.ui.screens.PermissionHealthScreen
 import com.tdvorak.nothingmodes.ui.screens.PrimaryDestination
 import com.tdvorak.nothingmodes.ui.screens.PrimaryNavigationBar
@@ -79,9 +80,11 @@ object Routes {
     const val CREATE_AUTOMATION = "create?type={type}"
     const val EDIT_AUTOMATION = "edit/{id}"
     const val CUSTOM_BUILDER = "builder"
+    const val DESCRIBE_ROUTINE = "describe_routine"
+    const val BUILDER_DRAFT = "builder_draft?draft={draft_json}"
     const val CUSTOM_BUILDER_EDIT = "builder/edit/{id}"
     const val AUTOMATION_GRAPH = "graph/{id}"
-    const val TRIGGER_CONFIG = "trigger_config?trigger={trigger_json}"
+    const val TRIGGER_CONFIG = "trigger_config?trigger={trigger_json}&slot={slot}"
     const val CONDITION_CATALOG = "condition_catalog"
     const val CONDITION_CONFIG = "condition_config?condition={condition_json}"
     const val ACTION_CATALOG = "action_catalog"
@@ -99,6 +102,8 @@ object Routes {
 
     fun createAutomation(type: AutomationType? = null) = if (type == null) "create" else "create?type=${type.name}"
 
+    fun builderDraft(draftJson: String) = "builder_draft?draft=" + URLEncoder.encode(draftJson, "UTF-8").replace("+", "%20")
+
     fun automationDetail(id: String) = "automation/$id"
 
     fun editAutomation(id: String) = "edit/$id"
@@ -107,7 +112,10 @@ object Routes {
 
     fun automationGraph(id: String) = "graph/$id"
 
-    fun triggerConfig(triggerJson: String) = "trigger_config?trigger=" + URLEncoder.encode(triggerJson, "UTF-8")
+    fun triggerConfig(
+        triggerJson: String,
+        slot: Int = 0,
+    ) = "trigger_config?trigger=" + URLEncoder.encode(triggerJson, "UTF-8") + "&slot=$slot"
 
     fun conditionConfig(conditionJson: String) = "condition_config?condition=" + URLEncoder.encode(conditionJson, "UTF-8")
 
@@ -280,6 +288,7 @@ fun NothingModesNavHost(navController: NavHostController = rememberNavController
                 onQuickSettingsClick = { navController.navigate(Routes.QUICK_SETTINGS) },
                 cycleControls = { ShowcaseCycleControls() },
                 onCreateClick = { type -> navController.navigate(Routes.createAutomation(type)) },
+                onDescribeClick = { navController.navigate(Routes.DESCRIBE_ROUTINE) },
                 onTemplatesClick = { navController.navigate(Routes.TEMPLATES) },
                 onGuideClick = { navController.navigate(Routes.GUIDE) },
                 onHealthClick = { navController.navigate(Routes.PERMISSION_HEALTH) },
@@ -378,8 +387,50 @@ fun NothingModesNavHost(navController: NavHostController = rememberNavController
                         .savedStateHandle["mode_saved_msg"] = message
                 },
                 navController = navController,
-                onConfigureTrigger = { json ->
-                    navController.navigate(Routes.triggerConfig(json))
+                onConfigureTrigger = { json, slot ->
+                    navController.navigate(Routes.triggerConfig(json, slot))
+                },
+                onAddCondition = { navController.navigate(Routes.CONDITION_CATALOG) },
+                onEditCondition = { json ->
+                    navController.navigate(Routes.conditionConfig(json))
+                },
+                onAddAction = { navController.navigate(Routes.ACTION_CATALOG) },
+                onEditAction = { json ->
+                    navController.navigate(Routes.actionConfig(json))
+                },
+            )
+        }
+
+        composable(Routes.DESCRIBE_ROUTINE) {
+            DescribeRoutineScreen(
+                onBack = { navController.popBackStackOr(Routes.AUTOMATION_LIST) },
+                onSaved = { message ->
+                    navController.popBackStack(Routes.AUTOMATION_LIST, inclusive = false)
+                    navController
+                        .getBackStackEntry(Routes.AUTOMATION_LIST)
+                        .savedStateHandle["mode_saved_msg"] = message
+                },
+                onEditInBuilder = { json -> navController.navigate(Routes.builderDraft(json)) },
+            )
+        }
+
+        composable(
+            route = Routes.BUILDER_DRAFT,
+            arguments = listOf(navArgument("draft_json") { type = NavType.StringType }),
+        ) { backStackEntry ->
+            val draftJson = backStackEntry.arguments?.getString("draft_json") ?: ""
+            CustomAutomationBuilderScreen(
+                initialDraftJson = draftJson,
+                onBack = { navController.popBackStackOr(Routes.AUTOMATION_LIST) },
+                onSaved = { message ->
+                    navController.popBackStack(Routes.AUTOMATION_LIST, inclusive = false)
+                    navController
+                        .getBackStackEntry(Routes.AUTOMATION_LIST)
+                        .savedStateHandle["mode_saved_msg"] = message
+                },
+                navController = navController,
+                onConfigureTrigger = { json, slot ->
+                    navController.navigate(Routes.triggerConfig(json, slot))
                 },
                 onAddCondition = { navController.navigate(Routes.CONDITION_CATALOG) },
                 onEditCondition = { json ->
@@ -402,8 +453,8 @@ fun NothingModesNavHost(navController: NavHostController = rememberNavController
                         .savedStateHandle["mode_saved_msg"] = message
                 },
                 navController = navController,
-                onConfigureTrigger = { json ->
-                    navController.navigate(Routes.triggerConfig(json))
+                onConfigureTrigger = { json, slot ->
+                    navController.navigate(Routes.triggerConfig(json, slot))
                 },
                 onAddCondition = { navController.navigate(Routes.CONDITION_CATALOG) },
                 onEditCondition = { json ->
@@ -431,8 +482,8 @@ fun NothingModesNavHost(navController: NavHostController = rememberNavController
                         .savedStateHandle["mode_saved_msg"] = message
                 },
                 navController = navController,
-                onConfigureTrigger = { json ->
-                    navController.navigate(Routes.triggerConfig(json))
+                onConfigureTrigger = { json, slot ->
+                    navController.navigate(Routes.triggerConfig(json, slot))
                 },
                 onAddCondition = { navController.navigate(Routes.CONDITION_CATALOG) },
                 onEditCondition = { json ->
@@ -460,8 +511,8 @@ fun NothingModesNavHost(navController: NavHostController = rememberNavController
                         .savedStateHandle["mode_saved_msg"] = message
                 },
                 navController = navController,
-                onConfigureTrigger = { json ->
-                    navController.navigate(Routes.triggerConfig(json))
+                onConfigureTrigger = { json, slot ->
+                    navController.navigate(Routes.triggerConfig(json, slot))
                 },
                 onAddCondition = { navController.navigate(Routes.CONDITION_CATALOG) },
                 onEditCondition = { json ->
@@ -476,12 +527,20 @@ fun NothingModesNavHost(navController: NavHostController = rememberNavController
 
         composable(
             route = Routes.TRIGGER_CONFIG,
-            arguments = listOf(navArgument("trigger_json") { type = NavType.StringType }),
+            arguments =
+                listOf(
+                    navArgument("trigger_json") { type = NavType.StringType },
+                    navArgument("slot") {
+                        type = NavType.IntType
+                        defaultValue = 0
+                    },
+                ),
         ) { backStackEntry ->
             val json = backStackEntry.arguments?.getString("trigger_json") ?: ""
             TriggerConfigScreen(
                 triggerJson = json,
                 navController = navController,
+                slot = backStackEntry.arguments?.getInt("slot") ?: 0,
             )
         }
 

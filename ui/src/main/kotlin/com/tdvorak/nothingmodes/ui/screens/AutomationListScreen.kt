@@ -105,6 +105,7 @@ import com.tdvorak.nothingmodes.engine.model.AutomationStatus
 import com.tdvorak.nothingmodes.engine.model.AutomationType
 import com.tdvorak.nothingmodes.engine.model.CapabilityLabels
 import com.tdvorak.nothingmodes.engine.model.Trigger
+import com.tdvorak.nothingmodes.engine.model.allTriggers
 import com.tdvorak.nothingmodes.engine.runtime.AutomationStore
 import com.tdvorak.nothingmodes.engine.runtime.ImportExportService
 import com.tdvorak.nothingmodes.engine.runtime.ImportPreview
@@ -597,6 +598,7 @@ fun AutomationListScreen(
     onQuickSettingsClick: () -> Unit = {},
     cycleControls: @Composable () -> Unit = {},
     onCreateClick: (AutomationType?) -> Unit = {},
+    onDescribeClick: () -> Unit = {},
     onTemplatesClick: () -> Unit = {},
     onGuideClick: () -> Unit = {},
     onHealthClick: () -> Unit = {},
@@ -665,7 +667,7 @@ fun AutomationListScreen(
                         q.isEmpty() ||
                             auto.name.contains(q, ignoreCase = true) ||
                             auto.tags.any { it.contains(q, ignoreCase = true) } ||
-                            localizedTriggerDescription(context, auto.trigger, units, appLabel).contains(q, ignoreCase = true) ||
+                            localizedAutomationTriggerDescription(context, auto, units, appLabel).contains(q, ignoreCase = true) ||
                             auto.actions.any { localizedActionDescriptionWithGate(context, it, units).contains(q, ignoreCase = true) }
                     val isActive = auto.id.value in activeIds
                     val isPaused = (auto.pausedUntilMillis ?: 0L) > nowMs
@@ -675,9 +677,9 @@ fun AutomationListScreen(
                             activeFilter == "Active" -> isActive
                             activeFilter == "Armed" -> auto.enabled
                             activeFilter == "Paused" -> isPaused
-                            activeFilter == "Manual" -> auto.trigger is Trigger.Manual
-                            activeFilter == "Scheduled" -> isScheduledTrigger(auto.trigger)
-                            activeFilter == "Hardware" -> isHardwareTrigger(auto.trigger)
+                            activeFilter == "Manual" -> auto.allTriggers.any { it is Trigger.Manual }
+                            activeFilter == "Scheduled" -> auto.allTriggers.any { isScheduledTrigger(it) }
+                            activeFilter == "Hardware" -> auto.allTriggers.any { isHardwareTrigger(it) }
                             activeFilter == "Needs Setup" ->
                                 auto.status == AutomationStatus.NEEDS_REVIEW || auto.status == AutomationStatus.PENDING_APPROVAL
                             activeFilter.startsWith("#") -> activeFilter.removePrefix("#") in auto.tags
@@ -813,6 +815,10 @@ fun AutomationListScreen(
             onCreate = { type ->
                 showCreateChooser = false
                 onCreateClick(type)
+            },
+            onDescribe = {
+                showCreateChooser = false
+                onDescribeClick()
             },
             onTemplates = {
                 showCreateChooser = false
@@ -1345,6 +1351,7 @@ private fun HomeOrganizeMenu(
 @Composable
 private fun CreateAutomationSheet(
     onCreate: (AutomationType?) -> Unit,
+    onDescribe: () -> Unit,
     onTemplates: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -1407,6 +1414,28 @@ private fun CreateAutomationSheet(
                         },
                     )
                 }
+            }
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                shape = NothingShapes.cardCompact,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                NothingListRow(
+                    title = stringResource(StringsR.string.describe_title),
+                    subtitle = stringResource(StringsR.string.describe_subtitle),
+                    subtitleMaxLines = 4,
+                    onClick = onDescribe,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                    leading = {
+                        NothingIconCircle(size = 38f) {
+                            Icon(
+                                imageVector = ImageVector.vectorResource(R.drawable.showcase_spark),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    },
+                )
             }
             NothingCompactPillButton(stringResource(StringsR.string.list_browse_templates), onTemplates, Modifier.fillMaxWidth())
         }
@@ -1512,7 +1541,7 @@ private fun ModeTile(
     val appLabel = rememberAppLabelResolver()
     val picture = rememberModePicture(automation.pictureUri, maxDim = 480)
     val photoCard = picture != null
-    val trigger = localizedTriggerDescription(context, automation.trigger, units, appLabel)
+    val trigger = localizedAutomationTriggerDescription(context, automation, units, appLabel)
     val paused = (automation.pausedUntilMillis ?: 0L) > System.currentTimeMillis()
     val needsSetup = automation.status == AutomationStatus.NEEDS_REVIEW || automation.status == AutomationStatus.PENDING_APPROVAL
     val pictureMood =
@@ -1520,7 +1549,7 @@ private fun ModeTile(
             isActive = isActive,
             isPaused = paused,
             needsSetup = needsSetup,
-            isScheduled = isScheduledTrigger(automation.trigger),
+            isScheduled = automation.allTriggers.any { isScheduledTrigger(it) },
             enabled = automation.enabled,
         )
     val contentColor =
@@ -1583,7 +1612,7 @@ private fun ModeTile(
         if (inSelectionMode) {
             SelectionIndicator(isSelected = isSelected, onDark = photoCard)
         } else {
-            if (automation.trigger !is Trigger.Manual) {
+            if (automation.allTriggers.none { it is Trigger.Manual }) {
                 NothingToggle(
                     checked = automation.enabled,
                     onCheckedChange = { onToggleEnabled() },
@@ -1733,7 +1762,7 @@ private fun isFiringSoon(
     now: Long,
 ): Boolean {
     if (nextFireAt == null || nextFireAt <= now) return false
-    if (automation.trigger !is Trigger.Time && automation.trigger !is Trigger.TimeWindow) return false
+    if (automation.allTriggers.none { it is Trigger.Time || it is Trigger.TimeWindow }) return false
     return nextFireAt - now <= FIRING_SOON_THRESHOLD_MS
 }
 

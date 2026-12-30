@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import com.tdvorak.nothingmodes.capabilities.controllers.UltraDimController
 import com.tdvorak.nothingmodes.engine.model.Automation
 import com.tdvorak.nothingmodes.engine.model.Trigger
+import com.tdvorak.nothingmodes.engine.model.allTriggers
 import com.tdvorak.nothingmodes.ui.R
 import com.tdvorak.nothingmodes.ui.components.PermissionDisclosureDialog
 import com.tdvorak.nothingmodes.ui.components.SpecialAccess
@@ -177,7 +178,7 @@ fun QuickDeckSheet(
             if (pinnedIds.isNotEmpty()) {
                 automations.filter { it.id.value in pinnedIds }
             } else {
-                automations.filter { it.trigger is Trigger.Manual || it.quickAction }.take(4)
+                automations.filter { it.allTriggers.any { t -> t is Trigger.Manual } || it.quickAction }.take(4)
             }
         }
 
@@ -235,7 +236,7 @@ fun QuickDeckSheet(
                 val now = System.currentTimeMillis()
                 activeAutomations.forEach { automation ->
                     val pausedUntil = automation.pausedUntilMillis?.takeIf { it > now }
-                    val window = automation.trigger as? Trigger.TimeWindow
+                    val window = automation.allTriggers.filterIsInstance<Trigger.TimeWindow>().firstOrNull()
                     val remaining = window?.let { activeWindowProgress(it, now)?.first }
                     val meta =
                         when {

@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
@@ -88,7 +89,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewModelScope
+import com.tdvorak.nothingmodes.automation.lifecycle.LocalApiSettings
 import com.tdvorak.nothingmodes.automation.lifecycle.PersistentMonitorService
+import com.tdvorak.nothingmodes.automation.lifecycle.startForegroundServiceSafely
 import com.tdvorak.nothingmodes.capabilities.CapabilitiesCache
 import com.tdvorak.nothingmodes.capabilities.CapabilityDetector
 import com.tdvorak.nothingmodes.capabilities.DeviceCapabilities
@@ -234,10 +237,13 @@ class SettingsViewModel
         fun setVariable(
             name: String,
             value: String,
+            secret: Boolean = false,
         ) {
-            variableStore.set(name, value)
+            if (secret) variableStore.setSecret(name, value) else variableStore.set(name, value)
             refreshVariables()
         }
+
+        fun secretNames(): Set<String> = variableStore.secretNames()
 
         fun removeVariable(name: String) {
             variableStore.remove(name)
@@ -372,6 +378,16 @@ fun SettingsScreen(
     val updateStatus by updateViewModel.updateStatus.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
     var showVariablesSheet by remember { mutableStateOf(false) }
+    var localApiEnabled by remember { mutableStateOf(LocalApiSettings.isEnabled(context)) }
+    var localApiToken by remember { mutableStateOf(LocalApiSettings.token(context)) }
+    var showLocalApiDialog by remember { mutableStateOf(false) }
+    fun refreshLocalApiServer() {
+        context.startForegroundServiceSafely(
+            Intent(context, PersistentMonitorService::class.java).apply {
+                action = PersistentMonitorService.ACTION_REFRESH_LOCAL_API
+            },
+        )
+    }
     var showEncryptExportDialog by remember { mutableStateOf(false) }
     var showChannelSwitch by remember { mutableStateOf(false) }
     var channelBackupSaved by remember { mutableStateOf(false) }
@@ -707,6 +723,46 @@ fun SettingsScreen(
                                         checked = crashEnabled,
                                         onCheckedChange = { CrashReporting.setEnabled(it) },
                                     )
+                                },
+                            )
+                            NothingDivider()
+                            NothingListRow(
+                                title = stringResource(StringsR.string.settings_local_api),
+                                subtitle =
+                                    if (localApiEnabled) {
+                                        stringResource(StringsR.string.settings_local_api_on, LocalApiSettings.DEFAULT_PORT)
+                                    } else {
+                                        stringResource(StringsR.string.settings_local_api_off)
+                                    },
+                                leading = {
+                                    NothingIconCircle(size = 32f) {
+                                        Icon(
+                                            imageVector = ImageVector.vectorResource(R.drawable.showcase_flow),
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.size(15.dp),
+                                        )
+                                    }
+                                },
+                                trailing = {
+                                    NothingToggle(
+                                        checked = localApiEnabled,
+                                        onCheckedChange = { enabled ->
+                                            if (enabled) localApiToken = LocalApiSettings.token(context)
+                                            LocalApiSettings.setEnabled(context, enabled)
+                                            localApiEnabled = enabled
+                                            refreshLocalApiServer()
+                                        },
+                                    )
+                                },
+                                onClick = {
+                                    if (!localApiEnabled) {
+                                        localApiToken = LocalApiSettings.token(context)
+                                        LocalApiSettings.setEnabled(context, true)
+                                        localApiEnabled = true
+                                        refreshLocalApiServer()
+                                    }
+                                    showLocalApiDialog = true
                                 },
                             )
                         }
@@ -1419,6 +1475,7 @@ fun SettingsScreen(
     if (showVariablesSheet) {
         VariablesInspectorSheet(
             variables = variables,
+            secretNames = viewModel.secretNames(),
             importResult = importResult,
             onSet = viewModel::setVariable,
             onRemove = viewModel::removeVariable,
@@ -1435,6 +1492,19 @@ fun SettingsScreen(
             onImportBackup = { importLauncher.launch(arrayOf("*/*")) },
             onDismissImportResult = { viewModel.clearImportResult() },
             onDismiss = { showVariablesSheet = false },
+        )
+    }
+
+    if (showLocalApiDialog) {
+        LocalApiDialog(
+            enabled = localApiEnabled,
+            url = LocalApiSettings.localUrl(context),
+            token = localApiToken,
+            onRotate = {
+                localApiToken = LocalApiSettings.rotateToken(context)
+                refreshLocalApiServer()
+            },
+            onDismiss = { showLocalApiDialog = false },
         )
     }
 
@@ -2352,8 +2422,9 @@ private fun DevicePassportCard(capabilities: DeviceCapabilities) {
 @Composable
 private fun VariablesInspectorSheet(
     variables: Map<String, String>,
+    secretNames: Set<String>,
     importResult: ImportResult?,
-    onSet: (String, String) -> Unit,
+    onSet: (String, String, Boolean) -> Unit,
     onRemove: (String) -> Unit,
     onClear: () -> Unit,
     onExportPlain: () -> Unit,
@@ -2364,6 +2435,7 @@ private fun VariablesInspectorSheet(
 ) {
     var name by remember { mutableStateOf("") }
     var value by remember { mutableStateOf("") }
+    var secret by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(false) }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -2403,6 +2475,7 @@ private fun VariablesInspectorSheet(
                             modifier = Modifier.fillMaxWidth().clickable {
                                 name = key
                                 value = stored
+                                secret = key in secretNames
                                 editing = true
                             }.padding(vertical = 8.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -2415,7 +2488,7 @@ private fun VariablesInspectorSheet(
                                 fontFamily = NothingFonts.mono(),
                             )
                             Text(
-                                stored,
+                                if (key in secretNames) stringResource(StringsR.string.settings_var_secret_mask) else stored,
                                 Modifier.weight(1f),
                                 style = MaterialTheme.typography.bodySmall,
                                 fontFamily = NothingFonts.mono(),
@@ -2435,13 +2508,43 @@ private fun VariablesInspectorSheet(
             if (editing) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     NothingInput(name, { name = it }, stringResource(StringsR.string.settings_var_name), Modifier.weight(1f), placeholder = "mode_flag")
-                    NothingInput(value, { value = it }, stringResource(StringsR.string.settings_var_value), Modifier.weight(1f), placeholder = "on")
+                    NothingInput(
+                        value = value,
+                        onValueChange = { value = it },
+                        label = stringResource(StringsR.string.settings_var_value),
+                        modifier = Modifier.weight(1f),
+                        placeholder = "on",
+                        visualTransformation =
+                            if (secret) {
+                                PasswordVisualTransformation()
+                            } else {
+                                androidx.compose.ui.text.input.VisualTransformation.None
+                            },
+                    )
                 }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        stringResource(StringsR.string.settings_var_secret),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
+                    NothingToggle(checked = secret, onCheckedChange = { secret = it })
+                }
+                Text(
+                    stringResource(StringsR.string.settings_var_secret_info),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 NothingPillButton(
                     text = stringResource(StringsR.string.settings_save_var),
                     enabled = name.isNotBlank(),
                     onClick = {
-                        onSet(name.trim(), value)
+                        onSet(name.trim(), value, secret)
                         editing = false
                     },
                     modifier = Modifier.fillMaxWidth(),
@@ -2450,6 +2553,7 @@ private fun VariablesInspectorSheet(
                 NothingCompactPillButton(stringResource(StringsR.string.settings_add_var), {
                     name = ""
                     value = ""
+                    secret = false
                     editing = true
                 }, active = true)
             }
@@ -2482,6 +2586,92 @@ private fun VariablesInspectorSheet(
                     NothingMicroTag(error, tone = NothingBadgeTone.RED)
                 }
                 NothingGhostButton(stringResource(StringsR.string.list_dismiss), onDismissImportResult)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LocalApiDialog(
+    enabled: Boolean,
+    url: String,
+    token: String,
+    onRotate: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    BasicAlertDialog(
+        onDismissRequest = onDismiss,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = NothingSpacing.md),
+    ) {
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            shape = NothingShapes.dialog,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(modifier = Modifier.padding(NothingSpacing.lg)) {
+                Text(
+                    text = stringResource(StringsR.string.settings_local_api),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontFamily = SpaceGrotesk,
+                )
+                Spacer(modifier = Modifier.height(NothingSpacing.xs))
+                Text(
+                    text = stringResource(if (enabled) StringsR.string.settings_local_api_dialog_body else StringsR.string.settings_local_api_off),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (enabled) {
+                    Spacer(modifier = Modifier.height(NothingSpacing.md))
+                    Text(
+                        text = stringResource(StringsR.string.settings_local_api_url),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    SelectionContainer {
+                        Text(
+                            text = url,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontFamily = NothingFonts.mono(),
+                            color = NothingColors.accent,
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                    Text(
+                        text = stringResource(StringsR.string.settings_local_api_key),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    SelectionContainer {
+                        Text(
+                            text = token,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontFamily = NothingFonts.mono(),
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(NothingSpacing.lg))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
+                ) {
+                    if (enabled) {
+                        NothingGhostButton(
+                            text = stringResource(StringsR.string.settings_local_api_rotate),
+                            onClick = onRotate,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    NothingPillButton(
+                        text = stringResource(StringsR.string.action_close),
+                        onClick = onDismiss,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
     }

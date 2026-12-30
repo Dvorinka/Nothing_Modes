@@ -452,6 +452,28 @@ fun ActionConfigScreen(
                         )
                     }
 
+                    is Action.JsonExtract -> {
+                        NothingInput(
+                            value = a.sourceVariable,
+                            onValueChange = { action = a.copy(sourceVariable = it) },
+                            label = stringResource(StringsR.string.cfg_json_source),
+                        )
+                        Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                        NothingInput(
+                            value = a.path,
+                            onValueChange = { action = a.copy(path = it) },
+                            label = stringResource(StringsR.string.cfg_json_path),
+                            placeholder = "choices[0].message.content",
+                            infoText = stringResource(StringsR.string.cfg_json_path_info),
+                        )
+                        Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                        NothingInput(
+                            value = a.targetVariable,
+                            onValueChange = { action = a.copy(targetVariable = it) },
+                            label = stringResource(StringsR.string.cfg_json_target),
+                        )
+                    }
+
                     is Action.WithPolicy -> {
                         Text(
                             text = stringResource(StringsR.string.cfg_policy_wrapper, a.onError.name.lowercase(), a.delayMs),
@@ -528,6 +550,20 @@ fun ActionConfigScreen(
                             label = stringResource(StringsR.string.cfg_body_opt),
                             singleLine = false,
                         )
+                        Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                        NothingInput(
+                            value = a.responseVariable,
+                            onValueChange = { action = a.copy(responseVariable = it) },
+                            label = stringResource(StringsR.string.cfg_http_response_var),
+                            infoText = stringResource(StringsR.string.cfg_http_response_var_info),
+                        )
+                        Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                        NothingInput(
+                            value = a.statusVariable,
+                            onValueChange = { action = a.copy(statusVariable = it) },
+                            label = stringResource(StringsR.string.cfg_http_status_var),
+                            infoText = stringResource(StringsR.string.cfg_http_status_var_info),
+                        )
                     }
 
                     is Action.ShellCommand -> {
@@ -553,6 +589,8 @@ fun ActionConfigScreen(
                             onValueChange = { action = a.copy(text = it) },
                             label = stringResource(StringsR.string.cfg_text_to_speak),
                         )
+                        Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                        SpeakTextOptionsEditor(action = a, onActionChange = { action = it })
                     }
 
                     is Action.RunMode -> {
@@ -596,21 +634,7 @@ fun ActionConfigScreen(
                     is Action.ExpandStatusBar -> Unit
 
                     is Action.SendBroadcast -> {
-                        NothingInput(
-                            value = a.action,
-                            onValueChange = { action = a.copy(action = it) },
-                            label = stringResource(StringsR.string.cfg_intent_action),
-                            infoText = stringResource(StringsR.string.cfg_intent_action_info),
-                        )
-                        Spacer(modifier = Modifier.height(NothingSpacing.sm))
-                        AppPicker(
-                            currentPackage = a.packageName,
-                            onPkgChange = { pkg ->
-                                action = a.copy(packageName = pkg.takeIf { it.isNotBlank() } ?: "")
-                            },
-                        )
-                        Spacer(modifier = Modifier.height(NothingSpacing.sm))
-                        HelpText(text = stringResource(StringsR.string.cfg_intent_scope_help))
+                        SendBroadcastEditor(action = a, onActionChange = { action = it })
                     }
 
                     is Action.LaunchApp -> {

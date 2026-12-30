@@ -187,7 +187,7 @@ fun triggerTypeDescription(trigger: Trigger): String =
     when (trigger) {
         is Trigger.Time -> "Runs at a set time or interval"
         is Trigger.TimeWindow -> "Active between two times of day"
-        is Trigger.Interval -> "Repeats every 500 ms to 24 h"
+        is Trigger.Interval -> "Repeats every 1 ms to 24 h"
         is Trigger.Solar -> "Runs around sunrise or sunset"
         is Trigger.Immediate -> "Runs when you tap Run"
         is Trigger.Notification -> "When a matching notification arrives"
@@ -200,6 +200,7 @@ fun triggerTypeDescription(trigger: Trigger): String =
         is Trigger.ScreenStateTrigger -> "When the screen turns on or off"
         is Trigger.AppOpened -> "When an app is opened"
         is Trigger.AppClosed -> "When an app is closed"
+        is Trigger.AppBackgroundStarted -> "When an app starts in the background"
         is Trigger.Geofence -> "When you enter or leave an area"
         is Trigger.Manual -> "Runs when you tap Run"
         is Trigger.BluetoothDevice -> "When a Bluetooth device connects"
@@ -214,6 +215,7 @@ fun triggerTypeDescription(trigger: Trigger): String =
         is Trigger.HeadphonesConnected -> "When headphones connect or unplug"
         is Trigger.AppInstalledRemoved -> "When an app is installed or removed"
         is Trigger.IntentReceived -> "When a broadcast intent with a matching action arrives"
+        is Trigger.Webhook -> "When a local API request hits a path"
         is Trigger.FailedLogin -> "When a lock-screen unlock attempt fails"
         is Trigger.Shake -> "When you shake the phone"
         is Trigger.AlarmDismissed -> "When a clock alarm is dismissed"
@@ -263,8 +265,12 @@ fun triggerDescription(
             is Trigger.NfcTag -> "NFC tag tapped"
             is Trigger.BatteryLevel -> "Battery at ${trigger.level}%"
             is Trigger.ScreenStateTrigger -> "Screen ${trigger.state}"
-            is Trigger.AppOpened -> "App opened: ${appLabel(trigger.pkg)}"
-            is Trigger.AppClosed -> "App closed: ${appLabel(trigger.pkg)}"
+            is Trigger.AppOpened ->
+                "App opened: ${trigger.packages.ifEmpty { listOf(trigger.pkg) }.filter { it.isNotBlank() }.joinToString(", ") { appLabel(it) }}"
+            is Trigger.AppClosed ->
+                "App closed: ${trigger.packages.ifEmpty { listOf(trigger.pkg) }.filter { it.isNotBlank() }.joinToString(", ") { appLabel(it) }}"
+            is Trigger.AppBackgroundStarted ->
+                "App started in background: ${trigger.packages.joinToString(", ") { appLabel(it) }}"
             is Trigger.Geofence -> "Area within ${units.formatDistance(trigger.radiusM)}"
             is Trigger.Manual -> "Manual"
             is Trigger.BluetoothDevice -> "Bluetooth device ${trigger.state.name.enumLabel().lowercase()}${trigger.deviceName?.let { ": $it" } ?: ""}"
@@ -286,6 +292,7 @@ fun triggerDescription(
             is Trigger.HeadphonesConnected -> "Headphones ${if (trigger.connected) "connected" else "disconnected"}"
             is Trigger.AppInstalledRemoved -> "${if (trigger.installed) "App installed" else "App removed"}${trigger.packageName?.let { ": ${appLabel(it)}" } ?: ""}"
             is Trigger.IntentReceived -> "Intent received: ${trigger.action.take(30)}"
+            is Trigger.Webhook -> "Webhook: /${trigger.path.trim('/').take(30)}"
             Trigger.FailedLogin -> "Failed unlock"
             Trigger.Shake -> "Shake"
             is Trigger.AlarmDismissed ->
@@ -426,6 +433,7 @@ fun actionRequirementHint(action: Action): String? =
         is Action.ExpandStatusBar -> "Expands the notification shade. Needs Shizuku."
         is Action.SendBroadcast -> "Sends a broadcast intent - device-wide or to one app."
         is Action.SetVariable -> "Saves a value to a persistent variable. Supports {tokens}."
+        is Action.JsonExtract -> "Extracts a JSON field or array item from a variable into another variable."
         is Action.WithPolicy -> actionRequirementHint(action.action)
         is Action.Conditional -> actionRequirementHint(action.action)
         else -> null
@@ -514,6 +522,7 @@ fun actionFeatureDescription(action: Action): String? =
         is Action.ExpandStatusBar -> "Expands the notification shade."
         is Action.SendBroadcast -> "Sends a broadcast intent."
         is Action.SetVariable -> "Stores a value in a variable for later conditions and messages."
+        is Action.JsonExtract -> "Extracts a JSON field or array item into a variable."
         is Action.WithPolicy -> actionFeatureDescription(action.action)
         is Action.Conditional -> actionFeatureDescription(action.action)
         else -> null

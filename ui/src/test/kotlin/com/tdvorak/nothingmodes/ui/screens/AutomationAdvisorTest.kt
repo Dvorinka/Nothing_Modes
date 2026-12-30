@@ -17,6 +17,12 @@ class AutomationAdvisorTest {
     }
 
     @Test
+    fun `additional state trigger auto detects mode`() {
+        val advice = adviseAutomationType(listOf(Trigger.Manual, Trigger.ChargerConnected()), emptyList())
+        assertEquals(AutomationType.MODE, advice.type)
+    }
+
+    @Test
     fun `manual trigger auto detects routine`() {
         val advice = adviseAutomationType(Trigger.Manual, emptyList())
         assertEquals(AutomationType.ROUTINE, advice.type)

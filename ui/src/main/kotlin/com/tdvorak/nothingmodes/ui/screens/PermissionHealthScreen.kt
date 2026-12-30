@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.tdvorak.nothingmodes.strings.R as StringsR
@@ -49,8 +50,10 @@ import com.tdvorak.nothingmodes.ui.theme.NothingSpacing
 import com.tdvorak.nothingmodes.ui.theme.NothingStatusDot
 import com.tdvorak.nothingmodes.ui.theme.NothingTopBar
 import com.tdvorak.nothingmodes.ui.util.PermissionHealth
+import com.tdvorak.nothingmodes.ui.util.SystemDiagnostics
 import com.tdvorak.nothingmodes.ui.util.isFailing
 import com.tdvorak.nothingmodes.ui.util.permissionHealth
+import com.tdvorak.nothingmodes.ui.util.systemDiagnostics
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -72,6 +75,9 @@ class PermissionHealthViewModel
         private val _loading = MutableStateFlow(true)
         val loading: StateFlow<Boolean> = _loading.asStateFlow()
 
+        private val _diagnostics = MutableStateFlow(systemDiagnostics(context))
+        val diagnostics: StateFlow<SystemDiagnostics> = _diagnostics.asStateFlow()
+
         init {
             load()
         }
@@ -80,6 +86,7 @@ class PermissionHealthViewModel
             viewModelScope.launch {
                 val caps = CapabilitiesCache.refresh(context)
                 _rows.value = permissionHealth(context, caps, store.all())
+                _diagnostics.value = systemDiagnostics(context)
                 _loading.value = false
             }
         }
@@ -93,6 +100,7 @@ fun PermissionHealthScreen(
     val context = LocalContext.current
     val rows by viewModel.rows.collectAsState()
     val loading by viewModel.loading.collectAsState()
+    val diagnostics by viewModel.diagnostics.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
     var reportRow by remember { mutableStateOf<PermissionHealth?>(null) }
 
@@ -181,6 +189,9 @@ fun PermissionHealthScreen(
                         }
                     }
                 }
+                item(key = "diagnostics") {
+                    DiagnosticsCard(diagnostics)
+                }
                 items(rows, key = { it.label }) { row ->
                     HealthRow(
                         row = row,
@@ -189,6 +200,82 @@ fun PermissionHealthScreen(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun DiagnosticsCard(diagnostics: SystemDiagnostics) {
+    val context = LocalContext.current
+    val timeFormat = remember(context) { android.text.format.DateFormat.getTimeFormat(context) }
+    val dateFormat = remember(context) { android.text.format.DateFormat.getMediumDateFormat(context) }
+    NothingCard {
+        Text(
+            text = stringResource(StringsR.string.ph_diag_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(modifier = Modifier.height(NothingSpacing.sm))
+        DiagnosticsLine(
+            ok = diagnostics.batteryOptimizationExempt,
+            label = stringResource(StringsR.string.ph_diag_battery),
+            value =
+                stringResource(
+                    if (diagnostics.batteryOptimizationExempt) {
+                        StringsR.string.ph_diag_battery_ok
+                    } else {
+                        StringsR.string.ph_diag_battery_opt
+                    },
+                ),
+        )
+        Spacer(modifier = Modifier.height(NothingSpacing.xs))
+        DiagnosticsLine(
+            ok = diagnostics.exactAlarmsAllowed,
+            label = stringResource(StringsR.string.ph_diag_exact_alarms),
+            value =
+                stringResource(
+                    if (diagnostics.exactAlarmsAllowed) {
+                        StringsR.string.ph_diag_exact_ok
+                    } else {
+                        StringsR.string.ph_diag_exact_off
+                    },
+                ),
+        )
+        Spacer(modifier = Modifier.height(NothingSpacing.xs))
+        val next = diagnostics.nextAlarmAtMillis
+        DiagnosticsLine(
+            ok = true,
+            label = stringResource(StringsR.string.ph_diag_next_alarm),
+            value =
+                if (next == null) {
+                    stringResource(StringsR.string.ph_diag_next_alarm_none)
+                } else {
+                    val date = java.util.Date(next)
+                    "${dateFormat.format(date)} ${timeFormat.format(date)}"
+                },
+        )
+    }
+}
+
+@Composable
+private fun DiagnosticsLine(
+    ok: Boolean,
+    label: String,
+    value: String,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(NothingSpacing.sm),
+    ) {
+        NothingStatusDot(
+            color = if (ok) MaterialTheme.colorScheme.primary else NothingColors.warning,
+            size = 6f,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
+            Text(value, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

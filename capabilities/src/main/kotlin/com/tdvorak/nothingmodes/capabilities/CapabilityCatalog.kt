@@ -189,6 +189,7 @@ object CapabilityCatalog {
             CapabilityIds.TRIGGER_HEADPHONES,
             CapabilityIds.TRIGGER_APP_INSTALLED,
             CapabilityIds.TRIGGER_INTENT,
+            CapabilityIds.TRIGGER_WEBHOOK,
             CapabilityIds.STATE_READER_BUILTIN,
             CapabilityIds.ACTION_SET_RINGER,
             CapabilityIds.ACTION_LAUNCH_APP,
@@ -197,6 +198,7 @@ object CapabilityCatalog {
             CapabilityIds.ACTION_OPEN_SETTINGS_SCREEN,
             CapabilityIds.ACTION_COPY_TEXT,
             CapabilityIds.ACTION_SET_VARIABLE,
+            CapabilityIds.ACTION_JSON_EXTRACT,
             CapabilityIds.ACTION_WITH_POLICY,
             CapabilityIds.ACTION_WAIT,
             CapabilityIds.ACTION_SET_ALARM,
@@ -310,6 +312,7 @@ object CapabilityCatalog {
         register(
             CapabilityIds.TRIGGER_APP_OPENED,
             CapabilityIds.TRIGGER_APP_CLOSED,
+            CapabilityIds.TRIGGER_APP_BACKGROUND_STARTED,
             CapabilityIds.ACTION_APP_USAGE_LIMITS,
             CapabilityIds.STATE_FOREGROUND_APP,
             requirement = has { it.hasUsageAccess },

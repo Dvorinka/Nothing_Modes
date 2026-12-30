@@ -11,6 +11,7 @@ import com.tdvorak.nothingmodes.engine.model.Action
 import com.tdvorak.nothingmodes.engine.model.Condition
 import com.tdvorak.nothingmodes.engine.model.Trigger
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -26,12 +27,28 @@ import kotlinx.serialization.json.Json
  */
 object BuilderResults {
     const val TRIGGER = "trigger_result"
+    const val TRIGGER_EXTRA = "trigger_extra_result"
     const val ACTIONS = "action_results"
     const val CONDITIONS = "condition_results"
 }
 
-fun SavedStateHandle.postTriggerResult(trigger: Trigger) {
-    set(BuilderResults.TRIGGER, Json.encodeToString(trigger))
+/** Edit result for an additional trigger slot (0-based within additionalTriggers). */
+@Serializable
+data class TriggerSlotResult(
+    val slot: Int,
+    val trigger: Trigger,
+)
+
+/** [slot] 0 edits the primary trigger; 1+ edits additionalTriggers[slot - 1]. */
+fun SavedStateHandle.postTriggerResult(
+    trigger: Trigger,
+    slot: Int = 0,
+) {
+    if (slot <= 0) {
+        set(BuilderResults.TRIGGER, Json.encodeToString(trigger))
+    } else {
+        set(BuilderResults.TRIGGER_EXTRA, Json.encodeToString(TriggerSlotResult(slot - 1, trigger)))
+    }
 }
 
 fun SavedStateHandle.postActionResults(actions: List<Action>) {

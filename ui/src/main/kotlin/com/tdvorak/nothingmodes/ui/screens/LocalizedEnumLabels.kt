@@ -26,6 +26,8 @@ import com.tdvorak.nothingmodes.engine.model.DndMode
 import com.tdvorak.nothingmodes.engine.model.GateDirection
 import com.tdvorak.nothingmodes.engine.model.GeofenceEndMode
 import com.tdvorak.nothingmodes.engine.model.HttpMethod
+import com.tdvorak.nothingmodes.engine.model.IntentExtraType
+import com.tdvorak.nothingmodes.engine.model.IntentTarget
 import com.tdvorak.nothingmodes.engine.model.LocationMode
 import com.tdvorak.nothingmodes.engine.model.MediaCommand
 import com.tdvorak.nothingmodes.engine.model.NightMode
@@ -36,6 +38,7 @@ import com.tdvorak.nothingmodes.engine.model.ScreenState
 import com.tdvorak.nothingmodes.engine.model.SettingNamespace
 import com.tdvorak.nothingmodes.engine.model.SettingsScreen
 import com.tdvorak.nothingmodes.engine.model.SolarEvent
+import com.tdvorak.nothingmodes.engine.model.SpeechStream
 import com.tdvorak.nothingmodes.engine.model.TextMatchMode
 import com.tdvorak.nothingmodes.engine.model.Transition
 import com.tdvorak.nothingmodes.engine.model.VolumeStream
@@ -130,6 +133,37 @@ fun localizedEnumLabel(
                 when (value) {
                     CalendarDirection.START -> StringsR.string.enum_cal_start
                     CalendarDirection.END -> StringsR.string.enum_cal_end
+                },
+            )
+        is SpeechStream ->
+            context.getString(
+                when (value) {
+                    SpeechStream.MEDIA -> StringsR.string.enum_speech_media
+                    SpeechStream.ALARM -> StringsR.string.enum_speech_alarm
+                    SpeechStream.NOTIFICATION -> StringsR.string.enum_speech_notification
+                    SpeechStream.RINGTONE -> StringsR.string.enum_speech_ringtone
+                    SpeechStream.CALL -> StringsR.string.enum_speech_call
+                    SpeechStream.SYSTEM -> StringsR.string.enum_speech_system
+                    SpeechStream.ACCESSIBILITY -> StringsR.string.enum_speech_accessibility
+                },
+            )
+        is IntentExtraType ->
+            context.getString(
+                when (value) {
+                    IntentExtraType.STRING -> StringsR.string.enum_extra_string
+                    IntentExtraType.INT -> StringsR.string.enum_extra_int
+                    IntentExtraType.LONG -> StringsR.string.enum_extra_long
+                    IntentExtraType.FLOAT -> StringsR.string.enum_extra_float
+                    IntentExtraType.DOUBLE -> StringsR.string.enum_extra_double
+                    IntentExtraType.BOOLEAN -> StringsR.string.enum_extra_boolean
+                },
+            )
+        is IntentTarget ->
+            context.getString(
+                when (value) {
+                    IntentTarget.BROADCAST -> StringsR.string.enum_intent_target_broadcast
+                    IntentTarget.ACTIVITY -> StringsR.string.enum_intent_target_activity
+                    IntentTarget.SERVICE -> StringsR.string.enum_intent_target_service
                 },
             )
         is Action.TextTransformType ->

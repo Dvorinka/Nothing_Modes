@@ -26,6 +26,7 @@ object PrivacyScrubber {
         val scrubbed =
             automation.copy(
                 trigger = scrubTrigger(automation.trigger, missing),
+                additionalTriggers = automation.additionalTriggers.map { scrubTrigger(it, missing) },
                 conditions = automation.conditions?.let { scrubCondition(it, missing) },
                 actions = automation.actions.map { scrubAction(it, missing) },
                 endActions = automation.endActions.map { scrubAction(it, missing) },
@@ -181,6 +182,10 @@ object PrivacyScrubber {
             is Action.SpeakText -> {
                 if (action.text.isNotBlank()) missing += "spoken text"
                 action.copy(text = "")
+            }
+            is Action.SendBroadcast -> {
+                if (action.data.isNotBlank() || action.extras.isNotEmpty()) missing += "intent data and extras"
+                action.copy(data = "", extras = emptyList())
             }
             // Mode ids and package names are device-local references — a
             // shared template must be re-pointed at the importer's own modes.

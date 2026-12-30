@@ -1064,6 +1064,31 @@ fun ActionConfigContent(
             TokenChipRow(onInsert = { tok -> onActionChange(a.copy(value = a.value + tok)) })
         }
 
+        is Action.JsonExtract -> {
+            NothingInput(
+                value = a.sourceVariable,
+                onValueChange = { onActionChange(a.copy(sourceVariable = it)) },
+                label = stringResource(StringsR.string.cfg_json_source),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(modifier = Modifier.height(NothingSpacing.sm))
+            NothingInput(
+                value = a.path,
+                onValueChange = { onActionChange(a.copy(path = it)) },
+                label = stringResource(StringsR.string.cfg_json_path),
+                placeholder = "choices[0].message.content",
+                infoText = stringResource(StringsR.string.cfg_json_path_info),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(modifier = Modifier.height(NothingSpacing.sm))
+            NothingInput(
+                value = a.targetVariable,
+                onValueChange = { onActionChange(a.copy(targetVariable = it)) },
+                label = stringResource(StringsR.string.cfg_json_target),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
         is Action.WithPolicy -> {
             ActionConfigContent(
                 action = a.action,
@@ -1153,6 +1178,22 @@ fun ActionConfigContent(
             )
             Spacer(modifier = Modifier.height(NothingSpacing.xs))
             TokenChipRow(onInsert = { tok -> onActionChange(a.copy(body = a.body + tok)) })
+            Spacer(modifier = Modifier.height(NothingSpacing.sm))
+            NothingInput(
+                value = a.responseVariable,
+                onValueChange = { onActionChange(a.copy(responseVariable = it)) },
+                label = stringResource(StringsR.string.cfg_http_response_var),
+                infoText = stringResource(StringsR.string.cfg_http_response_var_info),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(modifier = Modifier.height(NothingSpacing.sm))
+            NothingInput(
+                value = a.statusVariable,
+                onValueChange = { onActionChange(a.copy(statusVariable = it)) },
+                label = stringResource(StringsR.string.cfg_http_status_var),
+                infoText = stringResource(StringsR.string.cfg_http_status_var_info),
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
 
         is Action.ShellCommand -> {
@@ -1185,6 +1226,8 @@ fun ActionConfigContent(
             )
             Spacer(modifier = Modifier.height(NothingSpacing.xs))
             TokenChipRow(onInsert = { tok -> onActionChange(a.copy(text = a.text + tok)) })
+            Spacer(modifier = Modifier.height(NothingSpacing.sm))
+            SpeakTextOptionsEditor(action = a, onActionChange = onActionChange)
         }
 
         is Action.RunMode -> {
@@ -1230,20 +1273,7 @@ fun ActionConfigContent(
         is Action.ExpandStatusBar -> Unit
 
         is Action.SendBroadcast -> {
-            NothingInput(
-                value = a.action,
-                onValueChange = { onActionChange(a.copy(action = it)) },
-                label = stringResource(StringsR.string.cfg_intent_action),
-                infoText = stringResource(StringsR.string.cfg_intent_action_info),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(modifier = Modifier.height(NothingSpacing.sm))
-            AppPicker(
-                currentPackage = a.packageName,
-                onPkgChange = { onActionChange(a.copy(packageName = it.takeIf { pkg -> pkg.isNotBlank() } ?: "")) },
-            )
-            Spacer(modifier = Modifier.height(NothingSpacing.sm))
-            HelpText(text = stringResource(StringsR.string.cfg_intent_scope_help))
+            SendBroadcastEditor(action = a, onActionChange = onActionChange)
         }
 
         is Action.LaunchApp -> {
@@ -2218,6 +2248,7 @@ internal fun actionTitle(action: Action): String =
         is Action.GlyphMusic -> "Glyph music"
         is Action.CopyText -> "Copy text"
         is Action.SetVariable -> "Set variable"
+        is Action.JsonExtract -> "Extract JSON field"
         is Action.WithPolicy -> actionTitle(action.action)
         is Action.OpenUrl -> "Open URL"
         is Action.LaunchApp -> "Launch app"

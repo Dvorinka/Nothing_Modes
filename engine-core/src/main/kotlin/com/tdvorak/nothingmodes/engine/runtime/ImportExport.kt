@@ -243,7 +243,7 @@ class ImportExportService(
                 requiredCapabilities = capabilitiesOf(out).toList(),
                 creatorProfile = creator.sanitized(),
                 setupRequirements = emptyMap(),
-                variables = variableStore.all(),
+                variables = variableStore.exportable(),
             )
         return EngineJson.json.encodeToString(bundle)
     }
@@ -323,7 +323,14 @@ class ImportExportService(
     private fun capabilitiesOf(automations: List<Automation>): Set<String> =
         automations
             .flatMap {
-                CapabilityRequirements.derive(it.trigger, it.actions, it.conditions, it.endActions)
+                CapabilityRequirements.derive(
+                    it.trigger,
+                    it.actions,
+                    it.conditions,
+                    it.endActions,
+                    it.endTrigger,
+                    it.additionalTriggers,
+                )
             }.toSet()
 
     /** Import automations from a JSON string. Validates schema version and deduplicates by ID. */

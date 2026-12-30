@@ -22,9 +22,16 @@ fun adviseAutomationType(
     trigger: Trigger,
     endActions: List<Action>,
     context: Context? = null,
+): TypeAdvice = adviseAutomationType(listOf(trigger), endActions, context)
+
+/** Multi-trigger variant: any stateful trigger makes the automation a Mode. */
+fun adviseAutomationType(
+    triggers: List<Trigger>,
+    endActions: List<Action>,
+    context: Context? = null,
 ): TypeAdvice =
     when {
-        trigger.hasStateLifecycle ->
+        triggers.any { it.hasStateLifecycle } ->
             TypeAdvice(
                 AutomationType.MODE,
                 context?.getString(StringsR.string.advise_state_mode)
@@ -36,7 +43,7 @@ fun adviseAutomationType(
                 context?.getString(StringsR.string.advise_end_mode)
                     ?: "Auto-detected Mode - end actions define lifecycle work for when it stops.",
             )
-        trigger is Trigger.TimeWindow ->
+        triggers.any { it is Trigger.TimeWindow } ->
             TypeAdvice(
                 AutomationType.MODE,
                 context?.getString(StringsR.string.advise_window_mode)

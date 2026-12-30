@@ -169,17 +169,30 @@ fun actionDescription(action: Action): String =
                 "Timer ${formatDuration(action.seconds * 1_000L)}$label"
             }
             is Action.OpenClock -> "Open clock: ${action.section.name.enumLabel()}"
-            is Action.HttpRequest -> "HTTP ${action.method.name}: ${action.url.take(40)}"
+            is Action.HttpRequest ->
+                "HTTP ${action.method.name}: ${action.url.take(40)}" +
+                    if (action.responseVariable.isNotBlank()) " -> ${action.responseVariable}" else ""
             is Action.ShellCommand -> "Shell: ${action.command.take(40)}"
             is Action.ShowToast -> "Toast: ${action.message.take(30)}"
-            is Action.SpeakText -> "Speak: ${action.text.take(30)}"
+            is Action.JsonExtract ->
+                "JSON ${action.sourceVariable.ifBlank { "?" }}[${action.path.ifBlank { "?" }}] -> ${action.targetVariable.ifBlank { "?" }}"
+            is Action.SpeakText -> "Speak: ${action.text.take(30)}" +
+                if (action.language.isNotBlank()) " (${action.language})" else ""
             is Action.RunMode -> "Run automation: ${action.automationId}"
             is Action.SetModeEnabled -> "${if (action.enabled) "Enable" else "Disable"} automation: ${action.automationId}"
             is Action.RejectCall -> "Reject call"
             is Action.SpeakerPhone -> "Speakerphone: ${if (action.on) "On" else "Off"}"
             is Action.ForceStopApp -> "Force stop: ${action.packageName}"
             is Action.ExpandStatusBar -> "Expand status bar"
-            is Action.SendBroadcast -> "Broadcast: ${action.action.take(40)}"
+            is Action.SendBroadcast -> "Intent (${action.target.name.lowercase()}): ${action.action.take(40)}" +
+                if (action.className.isNotBlank() || action.extras.isNotEmpty()) {
+                    listOfNotNull(
+                        action.className.takeIf { it.isNotBlank() }?.let { " -> $it" },
+                        action.extras.size.takeIf { it > 0 }?.let { " +$it extra(s)" },
+                    ).joinToString("")
+                } else {
+                    ""
+                }
             is Action.AppPair -> "Launch apps: ${action.firstPackage} + ${action.secondPackage}"
             is Action.HomeShortcut -> "Home shortcut: ${action.label.ifBlank { "Untitled" }}"
             is Action.QsTile -> "Quick settings tile: ${if (action.add) "add" else "remove"} ${action.tileLabel.ifBlank { "Mode" }}"

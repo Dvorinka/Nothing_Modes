@@ -30,6 +30,7 @@ import com.tdvorak.nothingmodes.engine.model.ConnState
 import com.tdvorak.nothingmodes.engine.model.PhoneEvent
 import com.tdvorak.nothingmodes.engine.model.ScreenState
 import com.tdvorak.nothingmodes.engine.model.Trigger
+import com.tdvorak.nothingmodes.engine.model.allTriggers
 import com.tdvorak.nothingmodes.engine.model.affectedSettings
 import com.tdvorak.nothingmodes.engine.model.isOneShot
 import com.tdvorak.nothingmodes.engine.model.EngineJson
@@ -152,6 +153,7 @@ class AutomationService : Service() {
                 ACTION_SMS -> handleSms(intent)
                 ACTION_CONNECTIVITY -> handleConnectivity(intent)
                 ACTION_APP_FOREGROUND -> handleAppForeground(intent)
+                ACTION_APP_BACKGROUND -> handleAppBackground(intent)
                 ACTION_GEOFENCE -> handleGeofence(intent)
                 ACTION_BT_DEVICE -> handleBtDevice(intent)
                 ACTION_WIFI_CONNECTED -> handleWifiConnected(intent)
@@ -160,6 +162,7 @@ class AutomationService : Service() {
                 ACTION_MEDIA_TRACK -> handleMediaTrack(intent)
                 ACTION_PACKAGE_CHANGED -> handlePackageChanged(intent)
                 ACTION_INTENT -> handleIntentReceived(intent)
+                ACTION_WEBHOOK -> handleWebhook(intent)
                 ACTION_LOGIN_FAILED -> handleLoginFailed()
                 ACTION_SHAKE -> handleShake()
                 ACTION_ALARM_DISMISSED -> handleAlarmDismissed(intent)
@@ -279,22 +282,25 @@ class AutomationService : Service() {
 
     private fun handleTimeFired(intent: Intent) {
         val automationId = intent.getStringExtra(AutomationAlarmReceiver.EXTRA_AUTOMATION_ID) ?: return
+        val triggerIndex = intent.getIntExtra(AutomationAlarmReceiver.EXTRA_TRIGGER_INDEX, -1).takeIf { it >= 0 }
         val id = AutomationId(automationId)
         dispatchEvent(
             TriggerEvent.TimeFired(
                 eventId = "time:${System.currentTimeMillis()}",
                 automationId = id,
                 atMillis = System.currentTimeMillis(),
+                triggerIndex = triggerIndex,
             ),
         )
         // Re-schedule next cron occurrence for recurring time triggers only
         trackJob(
             scope.launch {
                 store.get(id)?.let { automation ->
-                    val trigger = automation.trigger
-                    if ((trigger is Trigger.Time && !trigger.isOneShot()) || trigger is Trigger.Solar) {
-                        scheduler.schedule(automation)
-                    }
+                    val recurring =
+                        automation.allTriggers.any {
+                            (it is Trigger.Time && !it.isOneShot()) || it is Trigger.Solar
+                        }
+                    if (recurring) scheduler.schedule(automation)
                 }
             },
         )
@@ -302,11 +308,13 @@ class AutomationService : Service() {
 
     private fun handleWindowStart(intent: Intent) {
         val automationId = intent.getStringExtra(AutomationAlarmReceiver.EXTRA_AUTOMATION_ID) ?: return
+        val triggerIndex = intent.getIntExtra(AutomationAlarmReceiver.EXTRA_TRIGGER_INDEX, -1).takeIf { it >= 0 }
         dispatchEvent(
             TriggerEvent.ModeWindowStart(
                 eventId = "window_start:${System.currentTimeMillis()}",
                 automationId = AutomationId(automationId),
                 atMillis = System.currentTimeMillis(),
+                triggerIndex = triggerIndex,
             ),
         )
     }
@@ -319,11 +327,13 @@ class AutomationService : Service() {
      */
     private fun handleGeofenceCheck(intent: Intent) {
         val automationId = intent.getStringExtra(AutomationAlarmReceiver.EXTRA_AUTOMATION_ID) ?: return
+        val triggerIndex = intent.getIntExtra(AutomationAlarmReceiver.EXTRA_TRIGGER_INDEX, -1).takeIf { it >= 0 }
         val id = AutomationId(automationId)
         dispatchEvent(
             TriggerEvent.GeofenceWindowCheck(
                 eventId = "geofence_check:${System.currentTimeMillis()}",
                 automationId = id,
+                triggerIndex = triggerIndex,
             ),
         )
         // Re-arm only the window checks — a full schedule() would see the
@@ -342,7 +352,10 @@ class AutomationService : Service() {
         trackJob(
             scope.launch {
                 store.get(AutomationId(automationId))?.let { automation ->
-                    if (automation.enabled && automation.status == AutomationStatus.ARMED && automation.trigger is Trigger.Solar) {
+                    if (automation.enabled &&
+                        automation.status == AutomationStatus.ARMED &&
+                        automation.allTriggers.any { it is Trigger.Solar }
+                    ) {
                         rescheduleOne(automation)
                     }
                 }
@@ -370,12 +383,14 @@ class AutomationService : Service() {
 
     private fun handleWindowEnd(intent: Intent) {
         val automationId = intent.getStringExtra(AutomationAlarmReceiver.EXTRA_AUTOMATION_ID) ?: return
+        val triggerIndex = intent.getIntExtra(AutomationAlarmReceiver.EXTRA_TRIGGER_INDEX, -1).takeIf { it >= 0 }
         val id = AutomationId(automationId)
         dispatchEvent(
             TriggerEvent.ModeWindowEnd(
                 eventId = "window_end:${System.currentTimeMillis()}",
                 automationId = id,
                 atMillis = System.currentTimeMillis(),
+                triggerIndex = triggerIndex,
             ),
         )
         // Re-schedule next window for recurring time-window triggers
@@ -611,6 +626,16 @@ class AutomationService : Service() {
         )
     }
 
+    private fun handleAppBackground(intent: Intent) {
+        val pkg = intent.getStringExtra(UsageStatsMonitor.EXTRA_PACKAGE) ?: return
+        dispatchEvent(
+            TriggerEvent.AppBackgroundStarted(
+                eventId = "app_bg:${System.currentTimeMillis()}",
+                pkg = pkg,
+            ),
+        )
+    }
+
     private fun handleGeofence(intent: Intent) {
         // NaN default matches the receiver's "no triggeringLocation" path.
         val lat = intent.getDoubleExtra(GeofenceReceiver.EXTRA_LAT, Double.NaN)
@@ -621,13 +646,17 @@ class AutomationService : Service() {
                 com.tdvorak.nothingmodes.engine.model.Transition
                     .valueOf(transitionStr)
             }.getOrNull() ?: return
+        val rawGeofenceId = intent.getStringExtra(GeofenceReceiver.EXTRA_GEOFENCE_ID)
+        val geofenceId = rawGeofenceId?.substringBefore('#')
+        val triggerIndex = rawGeofenceId?.substringAfter('#', "")?.toIntOrNull()
         dispatchEvent(
             TriggerEvent.GeofenceTriggered(
                 eventId = "geo:${System.currentTimeMillis()}",
                 lat = lat,
                 lng = lng,
                 transition = transition,
-                geofenceId = intent.getStringExtra(GeofenceReceiver.EXTRA_GEOFENCE_ID),
+                geofenceId = geofenceId,
+                triggerIndex = triggerIndex,
             ),
         )
     }
@@ -847,7 +876,10 @@ class AutomationService : Service() {
 
     /** Defers a gated geofence end: snooze alarm + override notification. */
     private fun deferGateEnd(automation: Automation) {
-        val trigger = automation.trigger as? Trigger.Geofence ?: return
+        val trigger =
+            automation.allTriggers.filterIsInstance<Trigger.Geofence>()
+                .firstOrNull { it.endMode == com.tdvorak.nothingmodes.engine.model.GeofenceEndMode.GATED }
+                ?: return
         val attempts = (gateRetries[automation.id.value] ?: 0) + 1
         gateRetries[automation.id.value] = attempts
         if (attempts > MAX_GATE_RETRIES) {
@@ -975,6 +1007,18 @@ class AutomationService : Service() {
             TriggerEvent.IntentReceived(
                 eventId = "intent:$action:${System.currentTimeMillis()}",
                 action = action,
+            ),
+        )
+    }
+
+    private fun handleWebhook(intent: Intent) {
+        val path = intent.getStringExtra(EXTRA_WEBHOOK_PATH) ?: return
+        dispatchEvent(
+            TriggerEvent.WebhookReceived(
+                eventId = "webhook:$path:${System.currentTimeMillis()}",
+                path = path,
+                method = intent.getStringExtra(EXTRA_WEBHOOK_METHOD) ?: "POST",
+                body = intent.getStringExtra(EXTRA_WEBHOOK_BODY).orEmpty(),
             ),
         )
     }
@@ -1293,6 +1337,7 @@ class AutomationService : Service() {
         const val ACTION_SMS = "com.tdvorak.nothingmodes.SMS"
         const val ACTION_CONNECTIVITY = "com.tdvorak.nothingmodes.CONNECTIVITY"
         const val ACTION_APP_FOREGROUND = "com.tdvorak.nothingmodes.APP_FOREGROUND"
+        const val ACTION_APP_BACKGROUND = "com.tdvorak.nothingmodes.APP_BACKGROUND"
         const val ACTION_GEOFENCE = "com.tdvorak.nothingmodes.GEOFENCE"
         const val ACTION_BT_DEVICE = "com.tdvorak.nothingmodes.BT_DEVICE"
         const val ACTION_WIFI_CONNECTED = "com.tdvorak.nothingmodes.WIFI_CONNECTED"
@@ -1306,6 +1351,10 @@ class AutomationService : Service() {
         const val ACTION_MEDIA_TRACK = "com.tdvorak.nothingmodes.MEDIA_TRACK"
         const val ACTION_PACKAGE_CHANGED = "com.tdvorak.nothingmodes.PACKAGE_CHANGED"
         const val ACTION_INTENT = "com.tdvorak.nothingmodes.INTENT_RECEIVED"
+        const val ACTION_WEBHOOK = "com.tdvorak.nothingmodes.WEBHOOK_RECEIVED"
+        const val EXTRA_WEBHOOK_PATH = "webhook_path"
+        const val EXTRA_WEBHOOK_METHOD = "webhook_method"
+        const val EXTRA_WEBHOOK_BODY = "webhook_body"
         const val ACTION_LOGIN_FAILED = "com.tdvorak.nothingmodes.LOGIN_FAILED"
         const val ACTION_SHAKE = "com.tdvorak.nothingmodes.SHAKE"
         const val ACTION_ALARM_DISMISSED = "com.tdvorak.nothingmodes.ALARM_DISMISSED"

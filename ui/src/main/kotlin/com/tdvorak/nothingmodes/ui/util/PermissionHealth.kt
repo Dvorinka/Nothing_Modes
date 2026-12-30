@@ -1,6 +1,7 @@
 package com.tdvorak.nothingmodes.ui.util
 
 import android.Manifest
+import android.app.AlarmManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -9,11 +10,13 @@ import android.provider.Settings
 import com.tdvorak.nothingmodes.capabilities.CapabilityCatalog
 import com.tdvorak.nothingmodes.capabilities.CapabilityFix
 import com.tdvorak.nothingmodes.capabilities.DeviceCapabilities
+import com.tdvorak.nothingmodes.capabilities.SdkCompat
 import com.tdvorak.nothingmodes.capabilities.controllers.UltraDimController
 import com.tdvorak.nothingmodes.engine.model.Automation
 import com.tdvorak.nothingmodes.engine.model.CapabilityIds
 import com.tdvorak.nothingmodes.engine.model.CapabilityRequirements
 import com.tdvorak.nothingmodes.engine.model.Trigger
+import com.tdvorak.nothingmodes.engine.model.allTriggers
 import com.tdvorak.nothingmodes.strings.R as StringsR
 
 /**
@@ -37,6 +40,24 @@ data class PermissionHealth(
 val PermissionHealth.isFailing: Boolean
     get() = !granted && !degradedOnly && affectedModes.isNotEmpty()
 
+/** Live monitoring health values shown in the diagnostics card. */
+data class SystemDiagnostics(
+    val batteryOptimizationExempt: Boolean,
+    val exactAlarmsAllowed: Boolean,
+    val nextAlarmAtMillis: Long?,
+)
+
+fun systemDiagnostics(context: Context): SystemDiagnostics {
+    val alarmManager = context.getSystemService(AlarmManager::class.java)
+    val nextAlarm =
+        runCatching { alarmManager?.nextAlarmClock?.triggerTime }.getOrNull()
+    return SystemDiagnostics(
+        batteryOptimizationExempt = isIgnoringBatteryOptimizations(context),
+        exactAlarmsAllowed = SdkCompat.canScheduleExactAlarms(context),
+        nextAlarmAtMillis = nextAlarm,
+    )
+}
+
 /** Builds the full health list. [automations] may include disabled modes —
  *  only enabled ones count as affected. */
 fun permissionHealth(
@@ -47,7 +68,7 @@ fun permissionHealth(
     val enabled = automations.filter { it.enabled }
     val fixesByMode =
         enabled.map { mode ->
-            val ids = CapabilityRequirements.derive(mode.trigger, mode.actions, mode.conditions, mode.endActions, mode.endTrigger)
+            val ids = CapabilityRequirements.derive(mode.trigger, mode.actions, mode.conditions, mode.endActions, mode.endTrigger, mode.additionalTriggers)
             mode to ids.mapNotNullTo(mutableSetOf()) { id ->
                 // Cleanup accepts either access. Usage access already covers this mode.
                 if (id == CapabilityIds.ACTION_PERIODIC_CLEANUP && caps.hasUsageAccess) null
@@ -61,7 +82,7 @@ fun permissionHealth(
     // Explicit notification actions require the grant even for manually started modes.
     val backgroundAffectedModes =
         fixesByMode.mapNotNull { (mode, fixes) ->
-            mode.name.takeIf { mode.trigger !is Trigger.Manual || CapabilityFix.POST_NOTIFICATIONS in fixes }
+            mode.name.takeIf { mode.allTriggers.none { it is Trigger.Manual } || CapabilityFix.POST_NOTIFICATIONS in fixes }
         }
     val notificationActionModes = affectedBy(CapabilityFix.POST_NOTIFICATIONS)
     val notificationAffectedModes = notificationActionModes.ifEmpty { backgroundAffectedModes }
@@ -92,7 +113,7 @@ fun permissionHealth(
                 granted = caps.hasExactAlarm,
                 affectedModes =
                     enabled
-                        .filter { it.trigger is Trigger.Time || it.trigger is Trigger.TimeWindow || it.trigger is Trigger.Solar }
+                        .filter { a -> a.allTriggers.any { it is Trigger.Time || it is Trigger.TimeWindow || it is Trigger.Solar } }
                         .map { it.name },
                 fixLabel = context.getString(StringsR.string.perm_health_exact_alarms_fix),
                 fix = { ctx ->

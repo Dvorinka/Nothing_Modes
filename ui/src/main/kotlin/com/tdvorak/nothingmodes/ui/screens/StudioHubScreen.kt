@@ -84,6 +84,7 @@ import com.tdvorak.nothingmodes.engine.model.Automation
 import com.tdvorak.nothingmodes.engine.model.AutomationType
 import com.tdvorak.nothingmodes.engine.model.CapabilityRequirements
 import com.tdvorak.nothingmodes.engine.model.Trigger
+import com.tdvorak.nothingmodes.engine.model.allTriggers
 import com.tdvorak.nothingmodes.engine.model.actionDescription
 import com.tdvorak.nothingmodes.engine.model.isGlyphAction
 import com.tdvorak.nothingmodes.engine.runtime.AutomationStore
@@ -805,7 +806,7 @@ private fun StudioTemplatesTab(
         starters.map { it.automation }.associate { automation ->
             automation.id.value to resolver.resolve(
                 automation.id.value,
-                CapabilityRequirements.derive(automation.trigger, automation.actions, automation.conditions, endTrigger = automation.endTrigger),
+                CapabilityRequirements.derive(automation.trigger, automation.actions, automation.conditions, endTrigger = automation.endTrigger, additionalTriggers = automation.additionalTriggers),
             )
         }
     }
@@ -962,7 +963,7 @@ private fun StudioTemplatesTab(
 }
 
 private fun StarterMode.needsWifiName(): Boolean =
-    (automation.trigger as? Trigger.WifiConnected)?.let { it.ssid.isNullOrBlank() } == true && !automation.enabled
+    automation.allTriggers.any { (it as? Trigger.WifiConnected)?.ssid.isNullOrBlank() == true } && !automation.enabled
 
 @Composable
 private fun TemplatePreflightRow(label: String, status: String, ready: Boolean) {

@@ -329,12 +329,14 @@ private fun triggerTypes(context: android.content.Context): List<TriggerType> {
         TriggerType(label(StringsR.string.trig_pick_media_track), catDevice, Icons.Outlined.SkipNext, Trigger.MediaTrackChanged()),
         TriggerType(label(StringsR.string.trig_pick_app_installed), catApps, Icons.Outlined.InstallMobile, Trigger.AppInstalledRemoved()),
         TriggerType(label(StringsR.string.trig_pick_intent_received), catApps, Icons.Outlined.Podcasts, Trigger.IntentReceived("")),
+        TriggerType(label(StringsR.string.trig_pick_webhook), catApps, Icons.Outlined.Http, Trigger.Webhook()),
         TriggerType(label(StringsR.string.trig_pick_headphones), catConnections, Icons.Outlined.Headphones, Trigger.HeadphonesConnected()),
         TriggerType(label(StringsR.string.trig_pick_failed_login), catDevice, Icons.Outlined.Password, Trigger.FailedLogin),
         TriggerType(label(StringsR.string.trig_pick_shake), catDevice, Icons.Outlined.Vibration, Trigger.Shake),
         TriggerType(label(StringsR.string.trig_pick_alarm_dismissed), catSchedule, Icons.Outlined.AlarmOff, Trigger.AlarmDismissed()),
         TriggerType(label(StringsR.string.trig_pick_app_opened), catApps, Icons.Outlined.Apps, Trigger.AppOpened("")),
         TriggerType(label(StringsR.string.trig_pick_app_closed), catApps, Icons.AutoMirrored.Outlined.Logout, Trigger.AppClosed("")),
+        TriggerType(label(StringsR.string.trig_pick_app_background), catApps, Icons.Outlined.Autorenew, Trigger.AppBackgroundStarted()),
         TriggerType(label(StringsR.string.trig_pick_notification), catApps, Icons.Outlined.Notifications, Trigger.Notification("")),
         TriggerType(label(StringsR.string.trig_pick_phone), catConnections, Icons.Outlined.Phone, Trigger.PhoneState(PhoneEvent.INCOMING_CALL)),
         TriggerType(label(StringsR.string.trig_pick_connectivity), catConnections, Icons.Outlined.Wifi, Trigger.Connectivity(ConnMedium.WIFI, ConnState.CONNECTED)),
@@ -379,6 +381,7 @@ private fun matchesRow(
 fun TriggerConfigScreen(
     triggerJson: String,
     navController: NavController,
+    slot: Int = 0,
 ) {
     val context = LocalContext.current
     val initial =
@@ -400,7 +403,7 @@ fun TriggerConfigScreen(
         trigger = updated
         navController.previousBackStackEntry
             ?.savedStateHandle
-            ?.postTriggerResult(updated)
+            ?.postTriggerResult(updated, slot)
     }
 
     Scaffold(
@@ -496,7 +499,7 @@ fun TriggerConfigScreen(
                     onClick = {
                         navController.previousBackStackEntry
                             ?.savedStateHandle
-                            ?.postTriggerResult(trigger)
+                            ?.postTriggerResult(trigger, slot)
                         navController.popBackStack()
                     },
                     modifier = Modifier.fillMaxWidth(),
@@ -562,7 +565,7 @@ internal fun TriggerTypePickerSheet(
                             )
                         },
                     badges = badges,
-                    searchAliases = if (type.trigger is Trigger.Interval) "interval repeat timer periodic ms seconds 500ms" else "",
+                    searchAliases = if (type.trigger is Trigger.Interval) "interval repeat timer periodic ms seconds 1ms" else "",
                     ready = resolution.canRun,
                 )
             }
@@ -806,6 +809,16 @@ private fun TriggerConfigContent(
                     infoText = stringResource(StringsR.string.trig_intent_info),
                 )
             }
+        is Trigger.Webhook ->
+            Column {
+                NothingInput(
+                    value = t.path,
+                    onValueChange = { onUpdate(t.copy(path = it)) },
+                    label = stringResource(StringsR.string.cfg_webhook_path),
+                    placeholder = "hook",
+                    infoText = stringResource(StringsR.string.trig_help_webhook),
+                )
+            }
         is Trigger.ScreenStateTrigger ->
             ScreenStateContent(
                 state = t.state,
@@ -828,9 +841,11 @@ private fun TriggerConfigContent(
             Column {
                 HelpText(text = stringResource(StringsR.string.trig_help_app_opened))
                 Spacer(modifier = Modifier.height(NothingSpacing.sm))
-                AppPicker(
-                    currentPackage = t.pkg,
-                    onPkgChange = { onUpdate(t.copy(pkg = it)) },
+                MultiAppPicker(
+                    currentPackages = t.packages.ifEmpty { listOf(t.pkg).filter { it.isNotBlank() } },
+                    onChange = { list ->
+                        onUpdate(t.copy(pkg = list.firstOrNull().orEmpty(), packages = list))
+                    },
                 )
             }
 
@@ -838,9 +853,21 @@ private fun TriggerConfigContent(
             Column {
                 HelpText(text = stringResource(StringsR.string.trig_help_app_closed))
                 Spacer(modifier = Modifier.height(NothingSpacing.sm))
-                AppPicker(
-                    currentPackage = t.pkg,
-                    onPkgChange = { onUpdate(t.copy(pkg = it)) },
+                MultiAppPicker(
+                    currentPackages = t.packages.ifEmpty { listOf(t.pkg).filter { it.isNotBlank() } },
+                    onChange = { list ->
+                        onUpdate(t.copy(pkg = list.firstOrNull().orEmpty(), packages = list))
+                    },
+                )
+            }
+
+        is Trigger.AppBackgroundStarted ->
+            Column {
+                HelpText(text = stringResource(StringsR.string.trig_help_app_background))
+                Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                MultiAppPicker(
+                    currentPackages = t.packages,
+                    onChange = { onUpdate(t.copy(packages = it)) },
                 )
             }
 
@@ -2205,7 +2232,7 @@ private fun IntervalContent(
         NothingTypedSelector(
             label = stringResource(StringsR.string.interval_title),
             selected = trigger.intervalMs,
-            options = listOf(500L, 1_000L, 5_000L, 15_000L, 30_000L, 60_000L, 300_000L, 3_600_000L),
+            options = listOf(1L, 100L, 500L, 1_000L, 5_000L, 15_000L, 30_000L, 60_000L, 300_000L, 3_600_000L),
             optionLabel = { intervalLabel(it) },
             onSelect = {
                 input = it.toString()
@@ -2228,6 +2255,13 @@ private fun IntervalContent(
             )
         }
         HelpText(stringResource(StringsR.string.interval_monitor))
+        if (trigger.intervalMs < Trigger.Interval.RECOMMENDED_MIN_MS) {
+            Text(
+                stringResource(StringsR.string.interval_too_fast),
+                color = NothingColors.warning,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
         if (trigger.intervalMs < 60_000) {
             Text(
                 stringResource(StringsR.string.interval_battery),

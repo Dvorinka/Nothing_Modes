@@ -1,11 +1,14 @@
 package com.tdvorak.nothingmodes.automation.lifecycle
 
+import android.app.KeyguardManager
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.util.Log
 import com.tdvorak.nothingmodes.capabilities.SdkCompat
 import com.tdvorak.nothingmodes.capabilities.controllers.UltraDimController
@@ -39,6 +42,7 @@ class UsageStatsMonitor(
     private var foregroundPrimed = false
     private var usageAccessWasAvailable = false
     private var polling = false
+    private var lastEventTimestamp: Long? = null
 
     @Volatile
     private var automationDispatchEnabled = true
@@ -81,6 +85,8 @@ class UsageStatsMonitor(
             if (usageAccessWasAvailable) {
                 usageAccessWasAvailable = false
                 lastForegroundPackage = null
+                foregroundPrimed = false
+                lastEventTimestamp = null
                 onUsageAccessLost()
             }
             return
@@ -92,6 +98,7 @@ class UsageStatsMonitor(
         if (!automationDispatchEnabled && !UltraDimController.isActive &&
             com.tdvorak.nothingmodes.engine.runtime.AppLimits.limits.isEmpty()
         ) {
+            lastEventTimestamp = System.currentTimeMillis()
             return
         }
         val now = System.currentTimeMillis()
@@ -117,41 +124,82 @@ class UsageStatsMonitor(
 
         val event = UsageEvents.Event()
         var pkg: String? = null
+        var runningForeground = lastForegroundPackage
+        val backgroundStarts = linkedSetOf<String>()
+        val previousEventTimestamp = lastEventTimestamp
+        val interactive = (context.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isInteractive != false
+        val keyguardLocked =
+            (context.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager)?.isKeyguardLocked == true
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
-            if (event.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND) {
-                pkg = event.packageName
+            val eventPkg = event.packageName
+            when {
+                event.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND -> {
+                    if (eventPkg != null) {
+                        pkg = eventPkg
+                        runningForeground = eventPkg
+                        if (previousEventTimestamp != null &&
+                            event.timeStamp > previousEventTimestamp &&
+                            automationDispatchEnabled &&
+                            (!interactive || keyguardLocked)
+                        ) {
+                            backgroundStarts += eventPkg
+                        }
+                    }
+                }
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+                    event.eventType == UsageEvents.Event.FOREGROUND_SERVICE_START -> {
+                    if (previousEventTimestamp != null &&
+                        event.timeStamp > previousEventTimestamp &&
+                        automationDispatchEnabled &&
+                        eventPkg != null &&
+                        (eventPkg != runningForeground || !interactive || keyguardLocked)
+                    ) {
+                        backgroundStarts += eventPkg
+                    }
+                }
             }
         }
-        if (pkg == null) return
-        onForegroundPoll(pkg)
-
-        if (pkg != lastForegroundPackage) {
-            Log.d(TAG, "Foreground app changed: $lastForegroundPackage -> $pkg")
-            val previousPkg = lastForegroundPackage
-            lastForegroundPackage = pkg
-            onForegroundPackage(pkg)
-            // The first read only establishes the baseline. Replaying an app
-            // switch from before process death would fire AppOpened triggers
-            // long after the user actually opened the app.
-            if (priming || !automationDispatchEnabled) return
-
-            // The previous app left the foreground first — AppClosed triggers
-            // (e.g. rotation-on-exit) key off this edge (#77).
-            if (previousPkg != null) {
-                val exitIntent =
-                    Intent(context, AutomationService::class.java).apply {
-                        action = AutomationService.ACTION_APP_FOREGROUND
-                        putExtra(EXTRA_PACKAGE, previousPkg)
-                        putExtra(EXTRA_IN_FOREGROUND, false)
+        lastEventTimestamp = now
+        if (pkg != null) {
+            onForegroundPoll(pkg)
+            if (pkg != lastForegroundPackage) {
+                Log.d(TAG, "Foreground app changed: $lastForegroundPackage -> $pkg")
+                val previousPkg = lastForegroundPackage
+                lastForegroundPackage = pkg
+                onForegroundPackage(pkg)
+                // The first read only establishes the baseline. Replaying an app
+                // switch from before process death would fire AppOpened triggers
+                // long after the user actually opened the app.
+                if (!priming && automationDispatchEnabled) {
+                    // The previous app left the foreground first — AppClosed triggers
+                    // (e.g. rotation-on-exit) key off this edge (#77).
+                    if (previousPkg != null) {
+                        val exitIntent =
+                            Intent(context, AutomationService::class.java).apply {
+                                action = AutomationService.ACTION_APP_FOREGROUND
+                                putExtra(EXTRA_PACKAGE, previousPkg)
+                                putExtra(EXTRA_IN_FOREGROUND, false)
+                            }
+                        context.startForegroundServiceSafely(exitIntent)
                     }
-                context.startForegroundServiceSafely(exitIntent)
+                    val intent =
+                        Intent(context, AutomationService::class.java).apply {
+                            action = AutomationService.ACTION_APP_FOREGROUND
+                            putExtra(EXTRA_PACKAGE, pkg)
+                            putExtra(EXTRA_IN_FOREGROUND, true)
+                        }
+                    context.startForegroundServiceSafely(intent)
+                }
             }
+        }
+        if (priming || !automationDispatchEnabled) return
+        backgroundStarts.forEach { backgroundPkg ->
+            Log.d(TAG, "Background app start: $backgroundPkg")
             val intent =
                 Intent(context, AutomationService::class.java).apply {
-                    action = AutomationService.ACTION_APP_FOREGROUND
-                    putExtra(EXTRA_PACKAGE, pkg)
-                    putExtra(EXTRA_IN_FOREGROUND, true)
+                    action = AutomationService.ACTION_APP_BACKGROUND
+                    putExtra(EXTRA_PACKAGE, backgroundPkg)
                 }
             context.startForegroundServiceSafely(intent)
         }

@@ -96,8 +96,12 @@ object ModeExplainer {
                 }
             }
             is Trigger.ScreenStateTrigger -> "the screen ${describeScreenState(trigger.state)}"
-            is Trigger.AppOpened -> "${trigger.pkg} comes to the foreground"
-            is Trigger.AppClosed -> "${trigger.pkg} leaves the foreground"
+            is Trigger.AppOpened ->
+                "${(trigger.packages.ifEmpty { listOf(trigger.pkg) }).filter { it.isNotBlank() }.joinToString(", ")} comes to the foreground"
+            is Trigger.AppClosed ->
+                "${(trigger.packages.ifEmpty { listOf(trigger.pkg) }).filter { it.isNotBlank() }.joinToString(", ")} leaves the foreground"
+            is Trigger.AppBackgroundStarted ->
+                "${trigger.packages.joinToString(", ")} starts in the background"
             is Trigger.Geofence -> "the device ${trigger.transition.name.lowercase()}s the area around (${trigger.lat}, ${trigger.lng}, r=${trigger.radiusM}m)"
             Trigger.Manual -> "the user taps Run"
             is Trigger.BluetoothDevice -> {
@@ -156,6 +160,7 @@ object ModeExplainer {
                     if (trigger.packageName?.isNotBlank() == true) append(" (${trigger.packageName})")
                 }
             is Trigger.IntentReceived -> "a broadcast with action '${trigger.action}' arrives"
+            is Trigger.Webhook -> "a local API request arrives at path '/${trigger.path.trim('/')}'"
             Trigger.FailedLogin -> "a lock-screen unlock attempt fails"
             Trigger.Shake -> "you shake the phone"
             is Trigger.AlarmDismissed ->
@@ -317,6 +322,7 @@ object ModeExplainer {
             is Action.PeriodicCleanup -> "periodic cleanup every ${action.everyMinutes} min"
             is Action.OcrText -> "extract text via OCR from ${action.imageUri.take(30)}"
             is Action.SetVariable -> "set variable '${action.name}' to '${action.value}'"
+            is Action.JsonExtract -> "extract '${action.path}' from variable '${action.sourceVariable}' into '${action.targetVariable}'"
             is Action.WithPolicy ->
                 explainAction(action.action) +
                     buildList {

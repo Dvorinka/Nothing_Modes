@@ -38,6 +38,7 @@ class AutomationAlarmReceiver : BroadcastReceiver() {
         const val ACTION_GEOFENCE_CHECK = "com.tdvorak.nothingmodes.GEOFENCE_CHECK"
         const val ACTION_SOLAR_RETRY = "com.tdvorak.nothingmodes.SOLAR_RETRY"
         const val EXTRA_AUTOMATION_ID = "automation_id"
+        const val EXTRA_TRIGGER_INDEX = "trigger_index"
         const val EXTRA_AUTOMATION_NAME = "automation_name"
         const val EXTRA_LEAD_MINUTES = "lead_minutes"
     }

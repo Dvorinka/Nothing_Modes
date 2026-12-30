@@ -31,6 +31,8 @@ import com.tdvorak.nothingmodes.capabilities.controllers.UltraDimController
 import com.tdvorak.nothingmodes.capabilities.controllers.batteryChargingState
 import com.tdvorak.nothingmodes.engine.model.ScreenState
 import com.tdvorak.nothingmodes.engine.model.Trigger
+import com.tdvorak.nothingmodes.engine.model.allTriggers
+import com.tdvorak.nothingmodes.engine.runtime.StateProvider
 import com.tdvorak.nothingmodes.engine.phone.PhoneNumberFormatter
 import com.tdvorak.nothingmodes.shizuku.ShizukuGateway
 import com.tdvorak.nothingmodes.shizuku.ShizukuGatewayStatus
@@ -44,6 +46,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import java.util.Locale
 import javax.inject.Inject
 
@@ -67,6 +70,8 @@ class PersistentMonitorService : Service() {
 
     @Inject lateinit var store: com.tdvorak.nothingmodes.engine.runtime.AutomationStore
 
+    @Inject lateinit var stateProvider: StateProvider
+
     private var batteryReceiver: BroadcastReceiver? = null
     private var screenReceiver: BroadcastReceiver? = null
     private var connectivityReceiver: BroadcastReceiver? = null
@@ -82,6 +87,7 @@ class PersistentMonitorService : Service() {
     private var calendarObserver: CalendarObserver? = null
     private var screenshotObserver: ScreenshotObserver? = null
     private var deviceStateMonitor: DeviceStateMonitor? = null
+    private var localApiServer: LocalApiServer? = null
 
     // Last mode-name set rendered into the ongoing notification.
     private var lastPublishedModeNames: List<String> = emptyList()
@@ -125,6 +131,7 @@ class PersistentMonitorService : Service() {
         ensureMonitorsStarted()
         intervalRefresh.trySend(Unit)
         if (intent?.action == ACTION_REFRESH_INTENT_TRIGGERS) refreshIntentTriggers()
+        if (intent?.action == ACTION_REFRESH_LOCAL_API) refreshLocalApiServer()
         return START_STICKY
     }
 
@@ -199,6 +206,7 @@ class PersistentMonitorService : Service() {
         watchShizukuStatus()
         watchActiveModes()
         refreshIntentTriggers()
+        refreshLocalApiServer()
         Log.i(TAG, "Persistent monitor started")
     }
 
@@ -223,8 +231,51 @@ class PersistentMonitorService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    fun refreshLocalApiServer() {
+        if (!LocalApiSettings.isEnabled(this)) {
+            localApiServer?.stop()
+            localApiServer = null
+            return
+        }
+        val port = LocalApiSettings.DEFAULT_PORT
+        val token = LocalApiSettings.token(this)
+        val current = localApiServer
+        if (current != null && current.matches(port, token)) return
+        current?.stop()
+        localApiServer =
+            LocalApiServer(port, token) { request ->
+                runBlocking {
+                    routeLocalApiRequest(
+                        request = request,
+                        store = store,
+                        stateProvider = stateProvider,
+                        dispatchWebhook = { webhook ->
+                            val intent =
+                                Intent(this@PersistentMonitorService, AutomationService::class.java).apply {
+                                    action = AutomationService.ACTION_WEBHOOK
+                                    putExtra(AutomationService.EXTRA_WEBHOOK_PATH, webhook.path)
+                                    putExtra(AutomationService.EXTRA_WEBHOOK_METHOD, webhook.method)
+                                    putExtra(AutomationService.EXTRA_WEBHOOK_BODY, webhook.body)
+                                }
+                            startForegroundServiceSafely(intent)
+                        },
+                        dispatchManualRun = { id ->
+                            val intent =
+                                Intent(this@PersistentMonitorService, AutomationService::class.java).apply {
+                                    action = AutomationService.ACTION_MANUAL
+                                    putExtra(AutomationService.EXTRA_MANUAL_ID, id.value)
+                                }
+                            startForegroundServiceSafely(intent)
+                        },
+                    )
+                }
+            }.also { it.start() }
+    }
+
     override fun onDestroy() {
         ForegroundServiceTracker.markNotForeground(this)
+        localApiServer?.stop()
+        localApiServer = null
         unregisterReceivers()
         unregisterTorchCallback()
         unregisterCallStateListener()
@@ -509,9 +560,13 @@ class PersistentMonitorService : Service() {
     private fun refreshIntentTriggers() {
         monitorScope.launch {
             val armed = runCatching { store.armed() }.getOrDefault(emptyList())
-            val triggers = armed.flatMap { listOfNotNull(it.trigger, it.endTrigger) }
+            val triggers = armed.flatMap { it.allTriggers + listOfNotNull(it.endTrigger) }
             usageStatsMonitor?.setAutomationDispatchEnabled(
-                triggers.any { it is Trigger.AppOpened || it is Trigger.AppClosed },
+                triggers.any {
+                    it is Trigger.AppOpened ||
+                        it is Trigger.AppClosed ||
+                        it is Trigger.AppBackgroundStarted
+                },
             )
             val sensorKeys =
                 triggers
@@ -785,6 +840,7 @@ class PersistentMonitorService : Service() {
     companion object {
         private const val TAG = "PersistentMonitor"
         const val ACTION_REFRESH_INTENT_TRIGGERS = "com.tdvorak.nothingmodes.REFRESH_INTENT_TRIGGERS"
+        const val ACTION_REFRESH_LOCAL_API = "com.tdvorak.nothingmodes.REFRESH_LOCAL_API"
         const val CHANNEL_ID = "persistent_monitor"
         private const val NOTIFICATION_ID = 1002
         const val EXTRA_BATTERY_SOURCE = "battery_source"

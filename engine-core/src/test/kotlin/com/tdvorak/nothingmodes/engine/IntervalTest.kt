@@ -41,12 +41,12 @@ class IntervalTest {
     @Test
     fun `bounds apply to decoded rules too`() {
         val json = EngineJson.json
-        for (ms in listOf(500L, 501L, 86_400_000L)) {
+        for (ms in listOf(1L, 100L, 499L, 500L, 501L, 86_400_000L)) {
             val value = Trigger.Interval(ms)
             val encoded = json.encodeToString(Trigger.serializer(), value)
             assertEquals(value, json.decodeFromString(Trigger.serializer(), encoded))
         }
-        for (ms in listOf(-1L, 0L, 499L, 86_400_001L, Long.MAX_VALUE)) {
+        for (ms in listOf(-1L, 0L, 86_400_001L, Long.MAX_VALUE)) {
             assertThrows(IllegalArgumentException::class.java) {
                 json.decodeFromString(Trigger.serializer(), """{"type":"interval","intervalMs":$ms}""")
             }

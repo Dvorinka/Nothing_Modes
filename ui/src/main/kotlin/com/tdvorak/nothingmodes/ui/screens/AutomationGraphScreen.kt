@@ -86,6 +86,7 @@ import com.tdvorak.nothingmodes.engine.model.AutomationId
 import com.tdvorak.nothingmodes.engine.model.Condition
 import com.tdvorak.nothingmodes.engine.model.EngineJson
 import com.tdvorak.nothingmodes.engine.model.Trigger
+import com.tdvorak.nothingmodes.engine.model.allTriggers
 import com.tdvorak.nothingmodes.engine.model.affectedSettings
 import com.tdvorak.nothingmodes.engine.model.supportsRestore
 import com.tdvorak.nothingmodes.engine.model.conditionGate
@@ -253,10 +254,10 @@ private fun buildGraph(
             lane = Lane.WHEN,
             row = 0,
             title = context.getString(StringsR.string.graph_lane_when),
-            subtitle = localizedTriggerDescription(context, automation.trigger, units, appLabel),
+            subtitle = localizedAutomationTriggerDescription(context, automation, units, appLabel),
             icon = iconForTrigger(automation.trigger),
             kind = NodeKind.Trigger,
-            needsSetup = PrivacyScrubber.missingFields(automation.trigger).isNotEmpty(),
+            needsSetup = automation.allTriggers.any { PrivacyScrubber.missingFields(it).isNotEmpty() },
         )
     nodes += addNode("add_when", Lane.WHEN, 1)
 
@@ -902,7 +903,7 @@ data class CircuitTimeWindow(
 
 /** First time window the simulation can jump into, from trigger or conditions. */
 internal fun circuitTimeWindowOf(automation: Automation): CircuitTimeWindow? {
-    (automation.trigger as? Trigger.TimeWindow)?.let {
+    automation.allTriggers.filterIsInstance<Trigger.TimeWindow>().firstOrNull()?.let {
         return CircuitTimeWindow(it.startLocal, it.endLocal, "trigger")
     }
     return firstTimeWindowCondition(automation.conditions)?.let {
@@ -1223,7 +1224,7 @@ internal fun AutomationCircuit(
     val willApply = diagnostics?.actions.orEmpty().count { it.disposition == PlannedActionDisposition.APPLY }
     val willSkip = diagnostics?.actions.orEmpty().count { it.disposition == PlannedActionDisposition.SKIPPED_GATE }
     val restoreCount = diagnostics?.restoredKeys?.size ?: plannedRestoreCount(automation.actions)
-    val trigger = localizedTriggerDescription(context, automation.trigger, units, appLabel)
+    val trigger = localizedAutomationTriggerDescription(context, automation, units, appLabel)
     val condition = automation.conditions?.let { localizedConditionDescription(context, it, units) } ?: stringResource(StringsR.string.graph_always)
     val primaryActions = automation.actions.filter { it.conditionGate == null }
     val applyTitle = when (primaryActions.size) {
@@ -1267,7 +1268,7 @@ internal fun AutomationCircuit(
     val gateToggleKind = circuitToggleKind(globalCondition)
     val branchToggleKind = circuitToggleKind(firstGate)
     val simulationOn = flowStep >= 0
-    val triggerPass = circuitTriggerPass(automation.trigger, scenario, liveScenario)
+    val triggerPass = automation.allTriggers.any { circuitTriggerPass(it, scenario, liveScenario) == true }
     val triggerBlocked = triggerPass == false
     val triggerLit = simulationOn && flowStep >= 0 && !triggerBlocked
     val conditionLit = simulationOn && flowStep >= 1 && !triggerBlocked
@@ -1293,7 +1294,7 @@ internal fun AutomationCircuit(
         if (!flowRunning) return@LaunchedEffect
         // A failed trigger stops the flow right there — never let the green
         // trace run past a red trigger and pretend the actions will apply.
-        if (circuitTriggerPass(automation.trigger, scenario, liveScenario) == false) {
+        if (automation.allTriggers.none { circuitTriggerPass(it, scenario, liveScenario) == true }) {
             delay(420)
             flowStep = 1
             flowRunning = false

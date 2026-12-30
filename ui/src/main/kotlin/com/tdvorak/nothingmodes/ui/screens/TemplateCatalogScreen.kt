@@ -65,6 +65,7 @@ import com.tdvorak.nothingmodes.engine.model.CapabilityRequirements
 import com.tdvorak.nothingmodes.engine.model.EngineJson
 import com.tdvorak.nothingmodes.engine.model.TemplateSummary
 import com.tdvorak.nothingmodes.engine.model.Trigger
+import com.tdvorak.nothingmodes.engine.model.allTriggers
 import com.tdvorak.nothingmodes.engine.model.ungatedSelf
 import com.tdvorak.nothingmodes.engine.model.isUsbDeskMode
 import com.tdvorak.nothingmodes.engine.runtime.AutomationStore
@@ -335,6 +336,7 @@ class TemplateCatalogViewModel
                         automation.conditions,
                         automation.endActions,
                         automation.endTrigger,
+                        automation.additionalTriggers,
                     )
                 val caps =
                     if (automation.isUsbDeskMode) CapabilitiesCache.refresh(context)
@@ -438,11 +440,12 @@ class TemplateCatalogViewModel
                     val localized =
                         pending.automations.mapIndexed { index, automation ->
                             if (pending.preserveIds) {
-                                automation.copy(trigger = localizeTz(automation.trigger, tz))
+                                automation.copy(trigger = localizeTz(automation.trigger, tz), additionalTriggers = automation.additionalTriggers.map { localizeTz(it, tz) })
                             } else {
                                 automation.copy(
                                     id = AutomationId("${automation.id.value}-$now-$index"),
                                     trigger = localizeTz(automation.trigger, tz),
+                                    additionalTriggers = automation.additionalTriggers.map { localizeTz(it, tz) },
                                 )
                             }
                         }
@@ -1113,7 +1116,7 @@ private fun TemplateInstallSheet(
                     fontFamily = NothingFonts.mono(),
                 )
                 Text(
-                    text = stringResource(StringsR.string.tpl_trigger_line, localizedTriggerDescription(context, automation.trigger, units, appLabel)),
+                    text = stringResource(StringsR.string.tpl_trigger_line, localizedAutomationTriggerDescription(context, automation, units, appLabel)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = NothingFonts.mono(),

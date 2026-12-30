@@ -14,6 +14,7 @@ import androidx.compose.material.icons.rounded.AlarmOff
 import androidx.compose.material.icons.rounded.DataObject
 import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.Autorenew
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.BatteryFull
 import androidx.compose.material.icons.rounded.BatterySaver
@@ -127,6 +128,7 @@ fun iconForTrigger(trigger: Trigger): ImageVector =
         is Trigger.ScreenStateTrigger -> Icons.Rounded.Devices
         is Trigger.AppOpened -> Icons.Rounded.Apps
         is Trigger.AppClosed -> Icons.AutoMirrored.Rounded.Logout
+        is Trigger.AppBackgroundStarted -> Icons.Rounded.Autorenew
         is Trigger.Geofence -> Icons.Rounded.LocationOn
         is Trigger.BluetoothDevice -> Icons.Rounded.Bluetooth
         is Trigger.WifiConnected -> Icons.Rounded.Wifi
@@ -140,6 +142,7 @@ fun iconForTrigger(trigger: Trigger): ImageVector =
         is Trigger.HeadphonesConnected -> Icons.Rounded.Headphones
         is Trigger.AppInstalledRemoved -> Icons.Rounded.InstallMobile
         is Trigger.IntentReceived -> Icons.Rounded.Podcasts
+        is Trigger.Webhook -> Icons.Rounded.Http
         is Trigger.FailedLogin -> Icons.Rounded.Password
         is Trigger.Shake -> Icons.Rounded.Vibration
         is Trigger.AlarmDismissed -> Icons.Rounded.AlarmOff
@@ -267,7 +270,7 @@ fun iconForAction(action: Action): ImageVector =
         is Action.AppUsageLimits -> Icons.Rounded.Timer
         is Action.PeriodicCleanup -> Icons.Rounded.Schedule
         is Action.OcrText -> Icons.Rounded.FormatSize
-        is Action.SetVariable -> Icons.Rounded.DataObject
+        is Action.SetVariable, is Action.JsonExtract -> Icons.Rounded.DataObject
         is Action.WithPolicy -> iconForAction(action.action)
         is Action.Conditional -> iconForAction(action.action)
         is Action.Group -> Icons.Rounded.Bolt
@@ -317,8 +320,9 @@ private fun iconForDeviceStateKey(key: String): ImageVector =
 /** Package name carried by a trigger/condition/action, if any — for app icons. */
 internal fun appPackageOf(item: Any): String? =
     when (item) {
-        is Trigger.AppOpened -> item.pkg
-        is Trigger.AppClosed -> item.pkg
+        is Trigger.AppOpened -> item.packages.firstOrNull() ?: item.pkg
+        is Trigger.AppClosed -> item.packages.firstOrNull() ?: item.pkg
+        is Trigger.AppBackgroundStarted -> item.packages.firstOrNull()
         is Trigger.Notification -> item.pkg
         is Trigger.MediaPlayback -> item.packageName
         is Trigger.MediaTrackChanged -> item.packageName

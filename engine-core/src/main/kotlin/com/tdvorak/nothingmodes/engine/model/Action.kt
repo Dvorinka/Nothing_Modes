@@ -14,6 +14,26 @@ enum class NightMode { OFF, ON, AUTO }
 @Serializable
 enum class VolumeStream { MEDIA, RING, ALARM, NOTIFICATION }
 
+/** Audio usage for spoken text — alarm/media/call route to different outputs. */
+@Serializable
+enum class SpeechStream { MEDIA, ALARM, NOTIFICATION, RINGTONE, CALL, SYSTEM, ACCESSIBILITY }
+
+@Serializable
+enum class IntentExtraType { STRING, INT, LONG, FLOAT, DOUBLE, BOOLEAN }
+
+/** How a custom intent is delivered: broadcast, activity start or service start. */
+@Serializable
+enum class IntentTarget { BROADCAST, ACTIVITY, SERVICE }
+
+/** One typed extra attached to a custom intent. */
+@Serializable
+data class IntentExtra(
+    val name: String = "",
+    val value: String = "",
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val type: IntentExtraType = IntentExtraType.STRING,
+)
+
 val SettingsScreen.targetsApp: Boolean
     get() = this == SettingsScreen.APP_DETAILS || this == SettingsScreen.APP_NOTIFICATIONS
 
@@ -107,6 +127,7 @@ object ActionTypeIds {
     const val FORCE_STOP_APP = "force_stop_app"
     const val EXPAND_STATUS_BAR = "expand_status_bar"
     const val SEND_BROADCAST = "send_broadcast"
+    const val JSON_EXTRACT = "json_extract"
     const val GROUP = "group"
     const val CONDITIONAL = "conditional"
 }
@@ -734,6 +755,12 @@ sealed interface Action {
         /** Optional headers, one `Name: value` pair per line. */
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         val headers: String = "",
+        /** Store the response body into this variable; blank discards it. */
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val responseVariable: String = "",
+        /** Store the numeric HTTP status into this variable; blank discards it. */
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val statusVariable: String = "",
     ) : Action
 
     /**
@@ -754,11 +781,26 @@ sealed interface Action {
         val message: String = "",
     ) : Action
 
+    /** Extract a JSON field/array value from [sourceVariable] into [targetVariable]. */
+    @Serializable
+    @SerialName(ActionTypeIds.JSON_EXTRACT)
+    data class JsonExtract(
+        val sourceVariable: String = "",
+        /** Dot/bracket path such as `choices[0].message.content`. */
+        val path: String = "",
+        val targetVariable: String = "",
+    ) : Action
+
     /** Speaks text aloud through the default text-to-speech engine. */
     @Serializable
     @SerialName(ActionTypeIds.SPEAK_TEXT)
     data class SpeakText(
         val text: String = "",
+        /** BCP-47 language tag; blank follows the engine default. */
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val language: String = "",
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val stream: SpeechStream = SpeechStream.MEDIA,
     ) : Action
 
     /**
@@ -818,7 +860,23 @@ sealed interface Action {
     data class SendBroadcast(
         val action: String = "",
         @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val target: IntentTarget = IntentTarget.BROADCAST,
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
         val packageName: String = "",
+        /** Explicit component class; requires [packageName] to target. */
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val className: String = "",
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val data: String = "",
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val mimeType: String = "",
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val categories: List<String> = emptyList(),
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val extras: List<IntentExtra> = emptyList(),
+        /** Raw Intent flag bits (e.g. 0x10000000 = FLAG_ACTIVITY_NEW_TASK). */
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val flags: Int = 0,
     ) : Action
 
     /**

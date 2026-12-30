@@ -93,6 +93,7 @@ import com.tdvorak.nothingmodes.engine.model.CapabilityRequirements
 import com.tdvorak.nothingmodes.engine.model.CreatedBy
 import com.tdvorak.nothingmodes.engine.model.EngineJson
 import com.tdvorak.nothingmodes.engine.model.Trigger
+import com.tdvorak.nothingmodes.engine.model.allTriggers
 import com.tdvorak.nothingmodes.engine.model.affectedSettings
 import com.tdvorak.nothingmodes.engine.model.canRestore
 import com.tdvorak.nothingmodes.engine.model.conditionGate
@@ -754,7 +755,7 @@ fun AutomationDetailScreen(
                     nowMillis = System.currentTimeMillis()
                 }
                 val pausedUntil = data.pausedUntilMillis?.takeIf { it > nowMillis }
-                val window = data.trigger as? com.tdvorak.nothingmodes.engine.model.Trigger.TimeWindow
+                val window = data.allTriggers.filterIsInstance<com.tdvorak.nothingmodes.engine.model.Trigger.TimeWindow>().firstOrNull()
                 val windowProgress = window?.let { activeWindowProgress(it, nowMillis) }
                 val heroReadout =
                     when {
@@ -801,7 +802,7 @@ fun AutomationDetailScreen(
                         needsSetup =
                             data.status == AutomationStatus.NEEDS_REVIEW ||
                                 data.status == AutomationStatus.PENDING_APPROVAL,
-                        isScheduled = isScheduledTrigger(data.trigger),
+                        isScheduled = data.allTriggers.any { isScheduledTrigger(it) },
                         enabled = data.enabled,
                     )
                 val heroContent = if (photoHero) Color.White else MaterialTheme.colorScheme.onSurface
@@ -905,7 +906,7 @@ fun AutomationDetailScreen(
                                         data.actions
                                             .take(3)
                                             .joinToString(", ") { localizedActionDescriptionWithGate(context, it, units, automationLabel) }
-                                            .ifBlank { localizedTriggerDescription(context, data.trigger, units, appLabel) },
+                                            .ifBlank { localizedAutomationTriggerDescription(context, data, units, appLabel) },
                                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
                                     color = heroSub,
                                     maxLines = 2,
@@ -1352,7 +1353,7 @@ fun AutomationDetailScreen(
                     ) {
                         NothingEyebrow(stringResource(StringsR.string.detail_when_trigger))
                         Text(
-                            localizedTriggerDescription(context, data.trigger, units, appLabel),
+                            localizedAutomationTriggerDescription(context, data, units, appLabel),
                             style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, lineHeight = 17.5.sp, fontWeight = FontWeight.SemiBold),
                         )
                         Text(
@@ -1593,6 +1594,7 @@ internal fun modeDiagnosticContext(
                 automation.conditions,
                 automation.endActions,
                 automation.endTrigger,
+                automation.additionalTriggers,
             ).sorted().joinToString(", ").ifBlank { "-" },
         "Missing grants: " + (missingGrants.takeIf { it.isNotEmpty() }?.joinToString(", ") { it.label } ?: "-"),
     ).joinToString("\n")
