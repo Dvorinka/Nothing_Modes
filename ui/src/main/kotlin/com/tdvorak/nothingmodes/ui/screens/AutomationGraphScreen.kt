@@ -433,6 +433,8 @@ fun AutomationGraphScreen(
     onConfigureTrigger: (String) -> Unit = {},
     onAddCondition: () -> Unit = {},
     onAddAction: () -> Unit = {},
+    onAddEndAction: (() -> Unit)? = null,
+    onOpenAutomation: ((String) -> Unit)? = null,
     onEdit: () -> Unit = {},
     viewModel: AutomationGraphViewModel = hiltViewModel(),
 ) {
@@ -453,7 +455,6 @@ fun AutomationGraphScreen(
     var editingAction by remember { mutableStateOf<Pair<NodeKind.ActionNode, Action>?>(null) }
     var editingCondition by remember { mutableStateOf<Pair<List<Int>, Condition>?>(null) }
     var pendingDelete by remember { mutableStateOf<GNode?>(null) }
-    var pendingEndActions by remember { mutableStateOf(false) }
 
     // Results arriving back from config/catalog screens - same typed
     // contract the simple builder uses (see BuilderResults).
@@ -475,11 +476,10 @@ fun AutomationGraphScreen(
     }
 
     backStackEntry.collectBuilderResult<List<Action>>(BuilderResults.ACTIONS) { list ->
-        val toEnd = pendingEndActions
-        pendingEndActions = false
-        viewModel.update { a ->
-            if (toEnd) a.copy(endActions = a.endActions + list) else a.copy(actions = a.actions + list)
-        }
+        viewModel.update { a -> a.copy(actions = a.actions + list) }
+    }
+    backStackEntry.collectBuilderResult<List<Action>>(BuilderResults.END_ACTIONS) { list ->
+        viewModel.update { a -> a.copy(endActions = a.endActions + list) }
     }
 
     var showEditor by rememberSaveable { mutableStateOf(false) }
@@ -712,14 +712,8 @@ fun AutomationGraphScreen(
                                         Lane.WHEN ->
                                             onConfigureTrigger(EngineJson.json.encodeToString(data.trigger))
                                         Lane.ONLY_IF -> onAddCondition()
-                                        Lane.THEN -> {
-                                            pendingEndActions = false
-                                            onAddAction()
-                                        }
-                                        Lane.ON_END -> {
-                                            pendingEndActions = true
-                                            onAddAction()
-                                        }
+                                        Lane.THEN -> onAddAction()
+                                        Lane.ON_END -> onAddEndAction?.invoke() ?: onAddAction()
                                     }
                             }
                         },
@@ -748,6 +742,7 @@ fun AutomationGraphScreen(
             },
             onDismiss = { editingAction = null },
             caps = caps,
+            onOpenAutomation = onOpenAutomation,
             endAction = kind.end,
         )
     }

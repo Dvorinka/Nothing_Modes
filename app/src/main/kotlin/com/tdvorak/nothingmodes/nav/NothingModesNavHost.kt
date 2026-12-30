@@ -3,9 +3,13 @@ import com.tdvorak.nothingmodes.strings.AppLinks
 
 import com.tdvorak.nothingmodes.strings.R as StringsR
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import android.content.Context
 import com.tdvorak.nothingmodes.capabilities.CapabilitiesCache
@@ -30,6 +34,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.tdvorak.nothingmodes.ui.screens.QuickDeckSheet
@@ -67,6 +72,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.net.URLEncoder
 import javax.inject.Inject
@@ -88,6 +95,7 @@ object Routes {
     const val CONDITION_CATALOG = "condition_catalog"
     const val CONDITION_CONFIG = "condition_config?condition={condition_json}"
     const val ACTION_CATALOG = "action_catalog"
+    const val ACTION_CATALOG_END = "action_catalog_end"
     const val ACTION_CONFIG = "action_config?action={action_json}"
     const val EXECUTION_LOG = "log"
     const val NOTIFICATION_LOG = "notification_log"
@@ -140,7 +148,7 @@ class LiveDockViewModel
         private val _dimPercent = MutableStateFlow(0)
         val dimPercent: StateFlow<Int> = _dimPercent.asStateFlow()
 
-        fun refresh() {
+        fun refreshLive() {
             viewModelScope.launch {
                 _dimPercent.value = UltraDimController.percent
                 val all = store.all()
@@ -151,6 +159,13 @@ class LiveDockViewModel
                     val first = all.firstOrNull { it.id.value in activeIds }?.name ?: "Mode active"
                     _activeSummary.value = activeIds.size to first
                 }
+            }
+        }
+
+        fun refresh() {
+            refreshLive()
+            viewModelScope.launch {
+                val all = store.all()
                 _hasMissingGrants.value =
                     runCatching {
                         permissionHealth(context, CapabilitiesCache.refresh(context), all).any { it.isFailing }
@@ -167,25 +182,15 @@ private fun PrimaryBottomBar(
     onActivity: () -> Unit,
     onSystem: () -> Unit,
     onOpenQuickDeck: () -> Unit = onHome,
-    liveViewModel: LiveDockViewModel = hiltViewModel(),
+    liveViewModel: LiveDockViewModel,
 ) {
     val (activeCount, activeLabel) = liveViewModel.activeSummary.collectAsState().value
     val hasMissingGrants by liveViewModel.hasMissingGrants.collectAsState()
     val dimPercent by liveViewModel.dimPercent.collectAsState()
-    LaunchedEffect(selected) { liveViewModel.refresh() }
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (selected != PrimaryDestination.HOME && activeCount > 0) {
-            LiveModeFloatingPill(
-                activeCount = activeCount,
-                label = activeLabel,
-                dimPercent = dimPercent,
-                onClick = onOpenQuickDeck,
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-        }
         PrimaryNavigationBar(
             selected = selected,
             modesActive = activeCount > 0,
@@ -207,6 +212,17 @@ private fun PrimaryBottomBar(
 @Composable
 fun NothingModesNavHost(navController: NavHostController = rememberNavController()) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val liveViewModel: LiveDockViewModel = hiltViewModel()
+    val liveSummary by liveViewModel.activeSummary.collectAsState()
+    val liveDimPercent by liveViewModel.dimPercent.collectAsState()
+    val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
+    LaunchedEffect(currentRoute) { liveViewModel.refresh() }
+    LaunchedEffect(Unit) {
+        while (isActive) {
+            liveViewModel.refreshLive()
+            delay(2_000)
+        }
+    }
     val prefs = remember { context.getSharedPreferences("nothing_modes", android.content.Context.MODE_PRIVATE) }
     val onboardingCompleted = remember { prefs.getBoolean("onboarding_completed", false) }
     val startDestination = if (onboardingCompleted) Routes.AUTOMATION_LIST else Routes.ONBOARDING
@@ -252,10 +268,11 @@ fun NothingModesNavHost(navController: NavHostController = rememberNavController
         )
     }
 
-    NavHost(
-        navController = navController,
-        startDestination = startDestination,
-    ) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        NavHost(
+            navController = navController,
+            startDestination = startDestination,
+        ) {
         composable(Routes.ONBOARDING) {
             OnboardingScreen(
                 onGuide = { navController.navigate(Routes.GUIDE) },
@@ -326,6 +343,7 @@ fun NothingModesNavHost(navController: NavHostController = rememberNavController
                         onActivity = { navigatePrimary(Routes.EXECUTION_LOG) },
                         onSystem = { navigatePrimary(Routes.SETTINGS) },
                         onOpenQuickDeck = ::openQuickDeck,
+                        liveViewModel = liveViewModel,
                     )
                 },
             )
@@ -341,6 +359,7 @@ fun NothingModesNavHost(navController: NavHostController = rememberNavController
                 onBack = { navController.popBackStackOr(Routes.AUTOMATION_LIST) },
                 onEdit = { navController.navigate(Routes.builderEdit(id)) },
                 onGraph = { navController.navigate(Routes.automationGraph(id)) },
+                onOpenAutomation = { target -> navController.navigate(Routes.automationDetail(target)) },
             )
         }
 
@@ -359,6 +378,8 @@ fun NothingModesNavHost(navController: NavHostController = rememberNavController
                 },
                 onAddCondition = { navController.navigate(Routes.CONDITION_CATALOG) },
                 onAddAction = { navController.navigate(Routes.ACTION_CATALOG) },
+                onAddEndAction = { navController.navigate(Routes.ACTION_CATALOG_END) },
+                onOpenAutomation = { target -> navController.navigate(Routes.builderEdit(target)) },
             )
         }
 
@@ -395,9 +416,11 @@ fun NothingModesNavHost(navController: NavHostController = rememberNavController
                     navController.navigate(Routes.conditionConfig(json))
                 },
                 onAddAction = { navController.navigate(Routes.ACTION_CATALOG) },
+                onAddEndAction = { navController.navigate(Routes.ACTION_CATALOG_END) },
                 onEditAction = { json ->
                     navController.navigate(Routes.actionConfig(json))
                 },
+                onOpenAutomation = { target -> navController.navigate(Routes.builderEdit(target)) },
             )
         }
 
@@ -437,9 +460,11 @@ fun NothingModesNavHost(navController: NavHostController = rememberNavController
                     navController.navigate(Routes.conditionConfig(json))
                 },
                 onAddAction = { navController.navigate(Routes.ACTION_CATALOG) },
+                onAddEndAction = { navController.navigate(Routes.ACTION_CATALOG_END) },
                 onEditAction = { json ->
                     navController.navigate(Routes.actionConfig(json))
                 },
+                onOpenAutomation = { target -> navController.navigate(Routes.builderEdit(target)) },
             )
         }
 
@@ -461,9 +486,11 @@ fun NothingModesNavHost(navController: NavHostController = rememberNavController
                     navController.navigate(Routes.conditionConfig(json))
                 },
                 onAddAction = { navController.navigate(Routes.ACTION_CATALOG) },
+                onAddEndAction = { navController.navigate(Routes.ACTION_CATALOG_END) },
                 onEditAction = { json ->
                     navController.navigate(Routes.actionConfig(json))
                 },
+                onOpenAutomation = { target -> navController.navigate(Routes.builderEdit(target)) },
             )
         }
 
@@ -490,9 +517,11 @@ fun NothingModesNavHost(navController: NavHostController = rememberNavController
                     navController.navigate(Routes.conditionConfig(json))
                 },
                 onAddAction = { navController.navigate(Routes.ACTION_CATALOG) },
+                onAddEndAction = { navController.navigate(Routes.ACTION_CATALOG_END) },
                 onEditAction = { json ->
                     navController.navigate(Routes.actionConfig(json))
                 },
+                onOpenAutomation = { target -> navController.navigate(Routes.builderEdit(target)) },
             )
         }
 
@@ -519,9 +548,11 @@ fun NothingModesNavHost(navController: NavHostController = rememberNavController
                     navController.navigate(Routes.conditionConfig(json))
                 },
                 onAddAction = { navController.navigate(Routes.ACTION_CATALOG) },
+                onAddEndAction = { navController.navigate(Routes.ACTION_CATALOG_END) },
                 onEditAction = { json ->
                     navController.navigate(Routes.actionConfig(json))
                 },
+                onOpenAutomation = { target -> navController.navigate(Routes.builderEdit(target)) },
             )
         }
 
@@ -563,6 +594,10 @@ fun NothingModesNavHost(navController: NavHostController = rememberNavController
             ActionCatalogScreen(navController = navController)
         }
 
+        composable(Routes.ACTION_CATALOG_END) {
+            ActionCatalogScreen(navController = navController, endActions = true)
+        }
+
         composable(
             route = Routes.ACTION_CONFIG,
             arguments = listOf(navArgument("action_json") { type = NavType.StringType }),
@@ -590,6 +625,7 @@ fun NothingModesNavHost(navController: NavHostController = rememberNavController
                         onActivity = {},
                         onSystem = { navigatePrimary(Routes.SETTINGS) },
                         onOpenQuickDeck = ::openQuickDeck,
+                        liveViewModel = liveViewModel,
                     )
                 },
             )
@@ -641,6 +677,7 @@ fun NothingModesNavHost(navController: NavHostController = rememberNavController
                         onActivity = { navigatePrimary(Routes.EXECUTION_LOG) },
                         onSystem = {},
                         onOpenQuickDeck = ::openQuickDeck,
+                        liveViewModel = liveViewModel,
                     )
                 },
                 onOnboarding = { navController.navigate(Routes.ONBOARDING) },
@@ -669,5 +706,19 @@ fun NothingModesNavHost(navController: NavHostController = rememberNavController
                 onOpenAutomation = { id -> navController.navigate(Routes.editAutomation(id)) },
             )
         }
+    }
+        val mainTabRoutes =
+            setOf(Routes.AUTOMATION_LIST, Routes.STUDIO, Routes.EXECUTION_LOG, Routes.SETTINGS)
+        LiveModeFloatingPill(
+            activeCount = liveSummary.first,
+            label = liveSummary.second,
+            dimPercent = liveDimPercent,
+            onClick = ::openQuickDeck,
+            modifier =
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(bottom = if (currentRoute in mainTabRoutes) 96.dp else 24.dp),
+        )
     }
 }

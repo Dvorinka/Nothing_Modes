@@ -1026,7 +1026,7 @@ fun AutomationListScreen(
                             start = 20.dp,
                             end = 20.dp,
                             top = 12.dp,
-                            bottom = if (inSelection) 156.dp else 112.dp,
+                            bottom = if (inSelection) 156.dp else 152.dp,
                         ),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),

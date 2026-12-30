@@ -3568,4 +3568,11 @@
     <string name="describe_then">Then</string>
     <string name="describe_save">Save routine</string>
     <string name="describe_edit_builder">Edit in builder</string>
+    <string name="builder_add_end_action">+ Add end action</string>
+    <string name="builder_end_actions_help">Runs once after this automation stops. Tap an item to edit it.</string>
+    <string name="detail_ends_at">Ends at %1$s</string>
+    <string name="detail_open_automation">Open automation</string>
+    <string name="qd_dim_only">Ultra Dim</string>
+    <string name="builder_nested_restores">Linked routine restores %1$d settings when this ends.</string>
+    <string name="builder_end_trigger_label">End trigger</string>
 </resources>

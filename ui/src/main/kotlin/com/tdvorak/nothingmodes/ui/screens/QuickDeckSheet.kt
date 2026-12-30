@@ -111,7 +111,7 @@ fun LiveModeFloatingPill(
     dimPercent: Int = 0,
     paused: Boolean = false,
 ) {
-    if (activeCount <= 0) return
+    if (activeCount <= 0 && dimPercent <= 0) return
     Surface(
         color = NothingColors.dockBg,
         border = BorderStroke(1.dp, NothingColors.lineStrong),
@@ -131,10 +131,10 @@ fun LiveModeFloatingPill(
             Text(
                 text =
                     (
-                        if (activeCount == 1) {
-                            label
-                        } else {
-                            pluralStringResource(StringsR.plurals.qd_modes_active, activeCount, activeCount)
+                        when {
+                            activeCount <= 0 -> stringResource(StringsR.string.qd_dim_only)
+                            activeCount == 1 -> label
+                            else -> pluralStringResource(StringsR.plurals.qd_modes_active, activeCount, activeCount)
                         }
                     ).uppercase(),
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 0.45.sp),

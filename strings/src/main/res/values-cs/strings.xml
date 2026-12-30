@@ -3637,4 +3637,11 @@
     <string name="describe_then">Pak</string>
     <string name="describe_save">Uložit rutinu</string>
     <string name="describe_edit_builder">Upravit v editoru</string>
+    <string name="builder_add_end_action">+ Přidat akci na konci</string>
+    <string name="builder_end_actions_help">Spustí se jednou po zastavení této automatizace. Klepnutím položku upravíte.</string>
+    <string name="detail_ends_at">Končí v %1$s</string>
+    <string name="detail_open_automation">Otevřít automatizaci</string>
+    <string name="qd_dim_only">Ultra Dim</string>
+    <string name="builder_nested_restores">Propojená rutina při ukončení obnoví %1$d nastavení.</string>
+    <string name="builder_end_trigger_label">Spouštěč konce</string>
 </resources>

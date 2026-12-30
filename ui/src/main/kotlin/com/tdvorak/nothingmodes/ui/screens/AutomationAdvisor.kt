@@ -5,7 +5,10 @@ import com.tdvorak.nothingmodes.engine.model.Action
 import com.tdvorak.nothingmodes.engine.model.Automation
 import com.tdvorak.nothingmodes.engine.model.AutomationType
 import com.tdvorak.nothingmodes.engine.model.Trigger
+import com.tdvorak.nothingmodes.engine.model.affectedSettings
 import com.tdvorak.nothingmodes.engine.model.hasStateLifecycle
+import com.tdvorak.nothingmodes.engine.model.supportsRestore
+import com.tdvorak.nothingmodes.engine.model.ungatedSelf
 import com.tdvorak.nothingmodes.strings.R as StringsR
 
 /** Why a trigger/end-action shape looks like a Mode or a Routine. */
@@ -101,3 +104,35 @@ fun splitSuggestion(
     automation: Automation,
     context: Context? = null,
 ): SplitSuggestion? = splitSuggestion(automation.name, automation.actions, automation.type, context)
+
+/**
+ * Counts restoring settings hidden behind Run automation steps. After a smart
+ * split the wrapper only shows a Run step; the end section uses this to explain
+ * that the linked routine still restores its settings when the wrapper ends.
+ */
+fun linkedRoutineRestoreCount(
+    actions: List<Action>,
+    automations: List<Automation>,
+): Int {
+    val byId = automations.associateBy { it.id.value }
+    fun expand(
+        list: List<Action>,
+        seen: Set<String>,
+    ): List<Action> =
+        list.flatMap { action ->
+            when (val unwrapped = action.ungatedSelf()) {
+                is Action.RunMode -> {
+                    val id = unwrapped.automationId
+                    val target = if (id.isBlank() || id in seen) null else byId[id]
+                    if (target != null && target.enabled) expand(target.actions, seen + id) else emptyList()
+                }
+                is Action.Group -> expand(unwrapped.actions, seen)
+                else -> listOf(action)
+            }
+        }
+    return expand(actions, emptySet())
+        .filter { it.supportsRestore }
+        .flatMap { it.affectedSettings }
+        .toSet()
+        .size
+}

@@ -87,6 +87,7 @@ import com.tdvorak.nothingmodes.ui.util.isHardwareBlocked
 import com.tdvorak.nothingmodes.ui.util.missingCapabilityHint
 import com.tdvorak.nothingmodes.ui.util.popBackStackOr
 import com.tdvorak.nothingmodes.ui.util.postActionResults
+import com.tdvorak.nothingmodes.ui.util.postEndActionResults
 import com.tdvorak.nothingmodes.ui.util.requirementBadges
 
 private data class ActionItem(
@@ -111,7 +112,7 @@ private fun ActionItem.matches(configured: Action): Boolean {
  *  the bottom bar adds the whole configured selection at once. */
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
-fun ActionCatalogScreen(navController: NavController) {
+fun ActionCatalogScreen(navController: NavController, endActions: Boolean = false) {
     val context = LocalContext.current
     val resources = LocalResources.current
     var caps by remember { mutableStateOf(CapabilitiesCache.peek() ?: DeviceCapabilities()) }
@@ -129,9 +130,8 @@ fun ActionCatalogScreen(navController: NavController) {
 
     fun commitSelection() {
         if (selected.isNotEmpty()) {
-            navController.previousBackStackEntry
-                ?.savedStateHandle
-                ?.postActionResults(selected)
+            val handle = navController.previousBackStackEntry?.savedStateHandle
+            if (endActions) handle?.postEndActionResults(selected) else handle?.postActionResults(selected)
         }
         navController.popBackStack()
     }

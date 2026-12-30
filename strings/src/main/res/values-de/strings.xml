@@ -3567,4 +3567,11 @@
     <string name="describe_then">Dann</string>
     <string name="describe_save">Routine speichern</string>
     <string name="describe_edit_builder">Im Builder bearbeiten</string>
+    <string name="builder_add_end_action">+ Endaktion hinzufügen</string>
+    <string name="builder_end_actions_help">Läuft einmal, nachdem diese Automatisierung endet. Tippen zum Bearbeiten.</string>
+    <string name="detail_ends_at">Endet um %1$s</string>
+    <string name="detail_open_automation">Automatisierung öffnen</string>
+    <string name="qd_dim_only">Ultra Dim</string>
+    <string name="builder_nested_restores">Die verknüpfte Routine stellt beim Ende %1$d Einstellungen wieder her.</string>
+    <string name="builder_end_trigger_label">End-Auslöser</string>
 </resources>

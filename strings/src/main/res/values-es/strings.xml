@@ -3567,4 +3567,11 @@
     <string name="describe_then">Entonces</string>
     <string name="describe_save">Guardar rutina</string>
     <string name="describe_edit_builder">Editar en el editor</string>
+    <string name="builder_add_end_action">+ Añadir acción final</string>
+    <string name="builder_end_actions_help">Se ejecuta una vez después de que esta automatización se detenga. Toca un elemento para editarlo.</string>
+    <string name="detail_ends_at">Termina a las %1$s</string>
+    <string name="detail_open_automation">Abrir automatización</string>
+    <string name="qd_dim_only">Ultra Dim</string>
+    <string name="builder_nested_restores">La rutina vinculada restaura %1$d ajustes al finalizar.</string>
+    <string name="builder_end_trigger_label">Disparador de fin</string>
 </resources>

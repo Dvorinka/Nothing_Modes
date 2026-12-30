@@ -96,6 +96,8 @@ import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.model.allTriggers
 import com.tdvorak.nothingmodes.engine.model.affectedSettings
 import com.tdvorak.nothingmodes.engine.model.canRestore
+import com.tdvorak.nothingmodes.engine.model.hasStateLifecycle
+import com.tdvorak.nothingmodes.engine.model.ungatedSelf
 import com.tdvorak.nothingmodes.engine.model.conditionGate
 import com.tdvorak.nothingmodes.engine.model.requiredSchemaVersion
 import com.tdvorak.nothingmodes.engine.runtime.AutomationDiagnostics
@@ -653,6 +655,7 @@ fun AutomationDetailScreen(
     onBack: () -> Unit,
     onEdit: () -> Unit = {},
     onGraph: () -> Unit = {},
+    onOpenAutomation: (String) -> Unit = {},
     viewModel: AutomationDetailViewModel = hiltViewModel(),
 ) {
     LaunchedEffect(automationId) { viewModel.load(automationId) }
@@ -1344,7 +1347,12 @@ fun AutomationDetailScreen(
                     Spacer(Modifier.height(16.dp))
                     val conditions = flattenConditions(data.conditions)
                     val restorable = data.actions.filter { it.canRestore }
-                    val hasEnd = data.endTrigger != null || restorable.isNotEmpty() || data.endActions.isNotEmpty()
+                    val hasEnd =
+                        data.endTrigger != null ||
+                            data.endActions.isNotEmpty() ||
+                            restorable.isNotEmpty() ||
+                            data.type == AutomationType.MODE ||
+                            data.allTriggers.any { it.hasStateLifecycle }
                     NothingSignalRailItem(
                         icon = iconForTrigger(data.trigger),
                         iconBitmap = appPackageOf(data.trigger)?.let { appIcon(it) },
@@ -1391,12 +1399,24 @@ fun AutomationDetailScreen(
                     data.actions.forEachIndexed { index, action ->
                         val plan = diagnostics?.actions?.getOrNull(index)
                         val skipped = plan?.disposition == PlannedActionDisposition.SKIPPED_GATE
+                        val linkedId =
+                            when (val unwrapped = action.ungatedSelf()) {
+                                is com.tdvorak.nothingmodes.engine.model.Action.RunMode -> unwrapped.automationId
+                                is com.tdvorak.nothingmodes.engine.model.Action.SetModeEnabled -> unwrapped.automationId
+                                else -> null
+                            }
                         NothingSignalRailItem(
                             icon = iconForAction(action),
                             iconBitmap = appPackageOf(action)?.let { appIcon(it) },
                             iconTone = if (skipped) NothingPodTone.AMBER else NothingPodTone.DEFAULT,
                             isLast = index == data.actions.lastIndex && !hasEnd,
-                            onCardClick = { detailAction = action },
+                            onCardClick = {
+                                if (!linkedId.isNullOrBlank() && linkedId != data.id.value && automationLabel(linkedId) != null) {
+                                    onOpenAutomation(linkedId)
+                                } else {
+                                    detailAction = action
+                                }
+                            },
                         ) {
                             Row(
                                 Modifier.fillMaxWidth(),
@@ -1433,15 +1453,28 @@ fun AutomationDetailScreen(
                             isLast = true,
                             onCardClick = onEdit,
                         ) {
-                            NothingEyebrow(stringResource(StringsR.string.detail_when_it_ends))
+                            NothingEyebrow(
+                                if (window != null) {
+                                    stringResource(StringsR.string.detail_ends_at, units.formatLocalTime(window.endLocal))
+                                } else {
+                                    stringResource(StringsR.string.detail_when_it_ends)
+                                },
+                            )
                             data.endTrigger?.let { trigger ->
                                 Text(localizedTriggerDescription(context, trigger, units, appLabel), style = MaterialTheme.typography.bodySmall)
                             }
-                            if (restorable.isNotEmpty()) {
+                            if (restoreCount > 0) {
                                 Text(
                                     pluralStringResource(StringsR.plurals.detail_restores_n_settings, restoreCount, restoreCount),
                                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 16.9.sp, fontWeight = FontWeight.Medium),
                                     color = NothingColors.success,
+                                )
+                            }
+                            if (data.endActions.isEmpty() && restoreCount == 0) {
+                                Text(
+                                    stringResource(StringsR.string.builder_end_actions_help),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                             data.endActions.forEach { action ->

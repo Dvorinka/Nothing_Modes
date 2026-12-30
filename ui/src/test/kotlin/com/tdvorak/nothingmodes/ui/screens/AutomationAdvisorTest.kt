@@ -1,7 +1,11 @@
 package com.tdvorak.nothingmodes.ui.screens
 
 import com.tdvorak.nothingmodes.engine.model.Action
+import com.tdvorak.nothingmodes.engine.model.Automation
+import com.tdvorak.nothingmodes.engine.model.AutomationId
+import com.tdvorak.nothingmodes.engine.model.AutomationStatus
 import com.tdvorak.nothingmodes.engine.model.AutomationType
+import com.tdvorak.nothingmodes.engine.model.CreatedBy
 import com.tdvorak.nothingmodes.engine.model.DndMode
 import com.tdvorak.nothingmodes.engine.model.Trigger
 import org.junit.Assert.assertEquals
@@ -58,6 +62,28 @@ class AutomationAdvisorTest {
         val two = listOf(Action.SetDnd(DndMode.TOTAL), Action.SetBrightness(level = 20))
         assertNull(splitSuggestion("Short", two, AutomationType.ROUTINE))
         assertNotNull(splitSuggestion("Short", two + Action.SetDnd(DndMode.OFF), AutomationType.ROUTINE))
+    }
+
+    @Test
+    fun `linked routine restore count explains hidden restores after split`() {
+        val routine =
+            Automation(
+                id = AutomationId("bedtime-steps"),
+                name = "Bedtime steps",
+                type = AutomationType.ROUTINE,
+                createdBy = CreatedBy.USER,
+                status = AutomationStatus.ARMED,
+                trigger = Trigger.Manual,
+                actions = listOf(Action.SetDnd(DndMode.TOTAL), Action.SetBrightness(level = 20, restore = true)),
+            )
+        assertEquals(
+            2,
+            linkedRoutineRestoreCount(listOf(Action.RunMode("bedtime-steps")), listOf(routine)),
+        )
+        assertEquals(
+            0,
+            linkedRoutineRestoreCount(listOf(Action.RunMode("missing")), listOf(routine)),
+        )
     }
 
     @Test
