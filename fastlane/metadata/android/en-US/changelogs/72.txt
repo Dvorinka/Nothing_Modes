@@ -1,0 +1,1 @@
+Adds multiple triggers per automation, background app-start triggers, speak text stream and language routing, full custom intents, authenticated Local API with state, modes and run endpoints, HTTP response capture, natural-language routine drafting, Keystore secret variables, JSON extraction, frequency presets and monitoring diagnostics. Includes issue #122 requests. - v0.29.0

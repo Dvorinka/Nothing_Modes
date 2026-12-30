@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.29.0]
+
+### Added
+- Multiple triggers per automation, with builder, flow simulator, detail view and backup schema updated to carry additional triggers.
+- Background app-start trigger with multi-app package selection so routines can react when an app starts in the background.
+- Speak text stream routing (media, alarm, call and notification) plus language selection and TTS reuse across actions, fixing Wi-Fi/Bluetooth speech paths.
+- Full custom intent editor for action, package, class, target and typed extras.
+- Repeat interval accepts 1 ms to 24 h with a clear warning for intervals below the reliable foreground-monitor cadence.
+- Authenticated Local API server and Local API webhook trigger, plus `GET /api/state`, `GET /api/modes` and `POST /api/run?id=<mode-id>` endpoints.
+- HTTP request response body and status capture into variables.
+- Natural-language routine drafting with editable review, warnings for unrecognised clauses and handoff into the builder.
+- Keystore-backed AES-GCM secret variables, masked in the Variables inspector and excluded from plain and encrypted backup exports.
+- JSON field extraction action with dot, array-index and bracketed-key paths.
+- Per-routine frequency presets: Off, 5m, 15m, 1h, 6h and Once a day.
+- Monitoring diagnostics card showing battery-optimisation exemption, exact-alarm access and the next system alarm.
+
 ## [0.28.0]
 
 ### Added
