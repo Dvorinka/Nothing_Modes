@@ -25,6 +25,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -173,6 +174,7 @@ fun DescribeRoutineScreen(
     val warnings by viewModel.warnings.collectAsState()
     val error by viewModel.error.collectAsState()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val units = rememberUnits()
     val appLabel = rememberAppLabelResolver()
     var input by rememberSaveable { mutableStateOf("") }
@@ -288,7 +290,7 @@ fun DescribeRoutineScreen(
                     enabled = current.actions.isNotEmpty(),
                     onClick = {
                         viewModel.save { name ->
-                            onSaved(context.getString(StringsR.string.builder_saved, name))
+                            onSaved(resources.getString(StringsR.string.builder_saved, name))
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
