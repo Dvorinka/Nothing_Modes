@@ -3513,4 +3513,20 @@
     <string name="enum_intent_target_broadcast">Broadcast</string>
     <string name="enum_intent_target_activity">Activity</string>
     <string name="enum_intent_target_service">Service</string>
+    <string name="cfg_http_response_var">Save response to variable (optional)</string>
+    <string name="cfg_http_response_var_info">Stores the response body (up to 256 KB) in a variable for later conditions or {tokens}.</string>
+    <string name="cfg_http_status_var">Save status code to variable (optional)</string>
+    <string name="cfg_http_status_var_info">Stores the HTTP status number, e.g. 200, even when the request returns an error.</string>
+    <string name="trig_pick_webhook">Local API webhook</string>
+    <string name="trig_type_webhook">When a local API request hits a path</string>
+    <string name="trig_desc_webhook">Webhook: /%1$s</string>
+    <string name="trig_help_webhook">Fires when an authenticated request reaches this local API server path. Enable the server in Settings; send the key in the X-API-Key header or as ?key=.</string>
+    <string name="cfg_webhook_path">Path (e.g. hook)</string>
+    <string name="settings_local_api">Local API server</string>
+    <string name="settings_local_api_on">Running on port %1$d - tap for URL and key</string>
+    <string name="settings_local_api_off">Off - enable to start modes from Home Assistant or n8n</string>
+    <string name="settings_local_api_dialog_body">Send a GET or POST request to this URL with the key in the X-API-Key header or ?key=. Add a Local API webhook trigger with the matching path.</string>
+    <string name="settings_local_api_url">URL</string>
+    <string name="settings_local_api_key">API key</string>
+    <string name="settings_local_api_rotate">Rotate key</string>
 </resources>

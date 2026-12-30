@@ -160,6 +160,7 @@ object ModeExplainer {
                     if (trigger.packageName?.isNotBlank() == true) append(" (${trigger.packageName})")
                 }
             is Trigger.IntentReceived -> "a broadcast with action '${trigger.action}' arrives"
+            is Trigger.Webhook -> "a local API request arrives at path '/${trigger.path.trim('/')}'"
             Trigger.FailedLogin -> "a lock-screen unlock attempt fails"
             Trigger.Shake -> "you shake the phone"
             is Trigger.AlarmDismissed ->

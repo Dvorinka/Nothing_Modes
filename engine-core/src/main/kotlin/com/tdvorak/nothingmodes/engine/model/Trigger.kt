@@ -357,6 +357,14 @@ sealed interface Trigger {
         val action: String,
     ) : Trigger
 
+    /** An authenticated request to the local HTTP API server hit [path].
+     *  Requires the Local API server enabled in Settings. */
+    @Serializable
+    @SerialName("webhook_received")
+    data class Webhook(
+        val path: String = "hook",
+    ) : Trigger
+
     /** A lock-screen unlock attempt failed. Requires the device admin to be
      *  active — the platform only reports failures to admin receivers. */
     @Serializable
@@ -439,6 +447,9 @@ object DeviceStateKeys {
  * engine ends it — restoring snapshots and clearing glyph output — when the
  * inverse edge fires (e.g. charger unplugged ends a "charging on" mode).
  */
+/** Canonical path used for webhook matching and URLs (no leading/trailing slash). */
+fun normalizeWebhookPath(raw: String): String = raw.trim().trim('/')
+
 /** Packages selected by an app trigger; legacy single-package rules keep working. */
 val Trigger.AppOpened.targetPackages: List<String>
     get() = packages.ifEmpty { listOfNotNull(pkg.takeIf { it.isNotBlank() }) }

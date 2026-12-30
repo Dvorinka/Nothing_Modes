@@ -162,6 +162,7 @@ class AutomationService : Service() {
                 ACTION_MEDIA_TRACK -> handleMediaTrack(intent)
                 ACTION_PACKAGE_CHANGED -> handlePackageChanged(intent)
                 ACTION_INTENT -> handleIntentReceived(intent)
+                ACTION_WEBHOOK -> handleWebhook(intent)
                 ACTION_LOGIN_FAILED -> handleLoginFailed()
                 ACTION_SHAKE -> handleShake()
                 ACTION_ALARM_DISMISSED -> handleAlarmDismissed(intent)
@@ -1010,6 +1011,18 @@ class AutomationService : Service() {
         )
     }
 
+    private fun handleWebhook(intent: Intent) {
+        val path = intent.getStringExtra(EXTRA_WEBHOOK_PATH) ?: return
+        dispatchEvent(
+            TriggerEvent.WebhookReceived(
+                eventId = "webhook:$path:${System.currentTimeMillis()}",
+                path = path,
+                method = intent.getStringExtra(EXTRA_WEBHOOK_METHOD) ?: "POST",
+                body = intent.getStringExtra(EXTRA_WEBHOOK_BODY).orEmpty(),
+            ),
+        )
+    }
+
     private fun handleLoginFailed() {
         dispatchEvent(TriggerEvent.LoginFailed(eventId = "login_failed:${System.currentTimeMillis()}"))
     }
@@ -1338,6 +1351,10 @@ class AutomationService : Service() {
         const val ACTION_MEDIA_TRACK = "com.tdvorak.nothingmodes.MEDIA_TRACK"
         const val ACTION_PACKAGE_CHANGED = "com.tdvorak.nothingmodes.PACKAGE_CHANGED"
         const val ACTION_INTENT = "com.tdvorak.nothingmodes.INTENT_RECEIVED"
+        const val ACTION_WEBHOOK = "com.tdvorak.nothingmodes.WEBHOOK_RECEIVED"
+        const val EXTRA_WEBHOOK_PATH = "webhook_path"
+        const val EXTRA_WEBHOOK_METHOD = "webhook_method"
+        const val EXTRA_WEBHOOK_BODY = "webhook_body"
         const val ACTION_LOGIN_FAILED = "com.tdvorak.nothingmodes.LOGIN_FAILED"
         const val ACTION_SHAKE = "com.tdvorak.nothingmodes.SHAKE"
         const val ACTION_ALARM_DISMISSED = "com.tdvorak.nothingmodes.ALARM_DISMISSED"

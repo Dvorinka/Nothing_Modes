@@ -70,7 +70,7 @@ fun requiredSchemaVersion(
 private val Trigger.usesV5Trigger: Boolean
     get() =
         when (this) {
-            is Trigger.AppBackgroundStarted -> true
+            is Trigger.AppBackgroundStarted, is Trigger.Webhook -> true
             is Trigger.AppOpened -> packages.isNotEmpty()
             is Trigger.AppClosed -> packages.isNotEmpty()
             is Trigger.Interval -> intervalMs < Trigger.Interval.RECOMMENDED_MIN_MS
@@ -81,6 +81,7 @@ private val Action.usesV5Action: Boolean
     get() =
         when (this) {
             is Action.SpeakText -> language.isNotBlank() || stream != SpeechStream.MEDIA
+            is Action.HttpRequest -> responseVariable.isNotBlank() || statusVariable.isNotBlank()
             is Action.SendBroadcast ->
                 target != IntentTarget.BROADCAST ||
                     className.isNotBlank() ||

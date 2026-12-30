@@ -3512,4 +3512,20 @@
     <string name="enum_intent_target_broadcast">Diffusion</string>
     <string name="enum_intent_target_activity">Activité</string>
     <string name="enum_intent_target_service">Service</string>
+    <string name="cfg_http_response_var">Enregistrer la réponse dans une variable (facultatif)</string>
+    <string name="cfg_http_response_var_info">Stocke le corps de la réponse (jusqu’à 256 Ko) dans une variable pour des conditions ou {tokens} ultérieurs.</string>
+    <string name="cfg_http_status_var">Enregistrer le code de statut dans une variable (facultatif)</string>
+    <string name="cfg_http_status_var_info">Stocke le numéro de statut HTTP, p. ex. 200, même si la requête renvoie une erreur.</string>
+    <string name="trig_pick_webhook">Webhook API locale</string>
+    <string name="trig_type_webhook">Quand une requête API locale atteint un chemin</string>
+    <string name="trig_desc_webhook">Webhook : /%1$s</string>
+    <string name="trig_help_webhook">Se déclenche quand une requête authentifiée atteint ce chemin du serveur API local. Activez le serveur dans Réglages ; envoyez la clé dans l’en-tête X-API-Key ou via ?key=.</string>
+    <string name="cfg_webhook_path">Chemin (p. ex. hook)</string>
+    <string name="settings_local_api">Serveur API local</string>
+    <string name="settings_local_api_on">Actif sur le port %1$d - touchez pour l’URL et la clé</string>
+    <string name="settings_local_api_off">Désactivé - activez pour lancer des modes depuis Home Assistant ou n8n</string>
+    <string name="settings_local_api_dialog_body">Envoyez une requête GET ou POST à cette URL avec la clé dans l’en-tête X-API-Key ou ?key=. Ajoutez un déclencheur Webhook API locale avec le même chemin.</string>
+    <string name="settings_local_api_url">URL</string>
+    <string name="settings_local_api_key">Clé API</string>
+    <string name="settings_local_api_rotate">Renouveler la clé</string>
 </resources>

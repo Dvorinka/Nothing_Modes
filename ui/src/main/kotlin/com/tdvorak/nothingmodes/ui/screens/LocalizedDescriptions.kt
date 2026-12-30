@@ -330,6 +330,7 @@ fun localizedTriggerTypeDescription(
         is Trigger.HeadphonesConnected -> context.getString(StringsR.string.trig_type_headphones)
         is Trigger.AppInstalledRemoved -> context.getString(StringsR.string.trig_type_app_pkg)
         is Trigger.IntentReceived -> context.getString(StringsR.string.trig_type_intent)
+        is Trigger.Webhook -> context.getString(StringsR.string.trig_type_webhook)
         is Trigger.FailedLogin -> context.getString(StringsR.string.trig_type_failed_login)
         is Trigger.Shake -> context.getString(StringsR.string.trig_type_shake)
         is Trigger.AlarmDismissed -> context.getString(StringsR.string.trig_type_alarm_dismissed)
@@ -452,6 +453,7 @@ fun localizedTriggerDescription(
             trigger.packageName?.let { context.getString(StringsR.string.trig_desc_media_pkg, base, appLabel(it)) } ?: base
         }
         is Trigger.IntentReceived -> context.getString(StringsR.string.trig_desc_intent, trigger.action.take(30))
+        is Trigger.Webhook -> context.getString(StringsR.string.trig_desc_webhook, trigger.path.trim('/').take(30))
         Trigger.FailedLogin -> context.getString(StringsR.string.trig_desc_failed_login)
         Trigger.Shake -> context.getString(StringsR.string.trig_desc_shake)
         is Trigger.AlarmDismissed ->

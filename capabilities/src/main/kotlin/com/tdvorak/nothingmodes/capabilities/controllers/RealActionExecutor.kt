@@ -362,6 +362,7 @@ class RealActionExecutor(
                     action.copy(
                         url = expandTemplates(action.url, context),
                         body = expandTemplates(action.body, context),
+                        headers = expandTemplates(action.headers, context),
                     ),
                 )
             is Action.ShellCommand -> executeShell(listOf("sh", "-c", action.command))
@@ -1551,17 +1552,25 @@ class RealActionExecutor(
                         conn.outputStream.use { it.write(action.body.toByteArray()) }
                     }
                     val code = conn.responseCode
-                    // Drain a bounded prefix — disconnect() follows, so extra
+                    action.statusVariable.trim().takeIf { it.isNotEmpty() }?.let { name ->
+                        variableStore?.set(name, code.toString())
+                    }
+                    // Read a bounded prefix — disconnect() follows, so extra
                     // draining buys nothing, and an unbounded readBytes() can
                     // OOM the process on a huge response body.
+                    val captured = java.io.ByteArrayOutputStream()
                     (if (code < 400) conn.inputStream else conn.errorStream)?.use { stream ->
                         val buf = ByteArray(8192)
                         var remaining = MAX_DRAIN_BYTES
                         while (remaining > 0) {
                             val n = stream.read(buf, 0, minOf(buf.size, remaining))
                             if (n < 0) break
+                            captured.write(buf, 0, n)
                             remaining -= n
                         }
+                    }
+                    action.responseVariable.trim().takeIf { it.isNotEmpty() }?.let { name ->
+                        variableStore?.set(name, captured.toByteArray().toString(Charsets.UTF_8))
                     }
                     if (code in 200..299) {
                         ActionResult.Success

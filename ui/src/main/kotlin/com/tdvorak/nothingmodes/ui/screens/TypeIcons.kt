@@ -142,6 +142,7 @@ fun iconForTrigger(trigger: Trigger): ImageVector =
         is Trigger.HeadphonesConnected -> Icons.Rounded.Headphones
         is Trigger.AppInstalledRemoved -> Icons.Rounded.InstallMobile
         is Trigger.IntentReceived -> Icons.Rounded.Podcasts
+        is Trigger.Webhook -> Icons.Rounded.Http
         is Trigger.FailedLogin -> Icons.Rounded.Password
         is Trigger.Shake -> Icons.Rounded.Vibration
         is Trigger.AlarmDismissed -> Icons.Rounded.AlarmOff

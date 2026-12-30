@@ -528,6 +528,20 @@ fun ActionConfigScreen(
                             label = stringResource(StringsR.string.cfg_body_opt),
                             singleLine = false,
                         )
+                        Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                        NothingInput(
+                            value = a.responseVariable,
+                            onValueChange = { action = a.copy(responseVariable = it) },
+                            label = stringResource(StringsR.string.cfg_http_response_var),
+                            infoText = stringResource(StringsR.string.cfg_http_response_var_info),
+                        )
+                        Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                        NothingInput(
+                            value = a.statusVariable,
+                            onValueChange = { action = a.copy(statusVariable = it) },
+                            label = stringResource(StringsR.string.cfg_http_status_var),
+                            infoText = stringResource(StringsR.string.cfg_http_status_var_info),
+                        )
                     }
 
                     is Action.ShellCommand -> {

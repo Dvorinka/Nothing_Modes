@@ -754,6 +754,12 @@ sealed interface Action {
         /** Optional headers, one `Name: value` pair per line. */
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         val headers: String = "",
+        /** Store the response body into this variable; blank discards it. */
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val responseVariable: String = "",
+        /** Store the numeric HTTP status into this variable; blank discards it. */
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val statusVariable: String = "",
     ) : Action
 
     /**

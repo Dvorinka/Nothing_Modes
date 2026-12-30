@@ -5,12 +5,14 @@ import android.speech.tts.TextToSpeech
 import androidx.test.core.app.ApplicationProvider
 import com.tdvorak.nothingmodes.engine.model.Action
 import com.tdvorak.nothingmodes.engine.model.AutomationId
+import com.tdvorak.nothingmodes.engine.model.HttpMethod
 import com.tdvorak.nothingmodes.engine.model.IntentExtra
 import com.tdvorak.nothingmodes.engine.model.IntentExtraType
 import com.tdvorak.nothingmodes.engine.model.IntentTarget
 import com.tdvorak.nothingmodes.engine.model.SpeechStream
 import com.tdvorak.nothingmodes.engine.runtime.ActionResult
 import com.tdvorak.nothingmodes.engine.runtime.FireContext
+import com.tdvorak.nothingmodes.engine.runtime.InMemoryVariableStore
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
@@ -23,7 +25,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowTextToSpeech
+import java.net.ServerSocket
 import java.util.Locale
+import kotlin.concurrent.thread
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -140,6 +144,51 @@ class Issue122ActionTest {
             assertEquals("com.example", started.component?.packageName)
             assertEquals("com.example.MainActivity", started.component?.className)
             assertTrue(started.flags and android.content.Intent.FLAG_ACTIVITY_NEW_TASK != 0)
+        }
+
+    @Test
+    fun `HttpRequest captures response body and status into variables`() =
+        runTest {
+            val server = ServerSocket(0)
+            val body = """{"ok":true}"""
+            val bytes = body.toByteArray()
+            val worker =
+                thread(start = true) {
+                    server.accept().use { client ->
+                        val reader = client.getInputStream().bufferedReader()
+                        while (true) {
+                            val line = reader.readLine() ?: break
+                            if (line.isEmpty()) break
+                        }
+                        val response =
+                            "HTTP/1.1 201 Created\r\n" +
+                                "Content-Type: application/json\r\n" +
+                                "Content-Length: ${bytes.size}\r\n" +
+                                "Connection: close\r\n\r\n"
+                        client.getOutputStream().apply {
+                            write(response.toByteArray())
+                            write(bytes)
+                            flush()
+                        }
+                    }
+                }
+            val store = InMemoryVariableStore()
+            val exec = RealActionExecutor.create(app, variableStore = store)
+            val result =
+                exec.execute(
+                    Action.HttpRequest(
+                        method = HttpMethod.GET,
+                        url = "http://127.0.0.1:${server.localPort}/test",
+                        responseVariable = "resp",
+                        statusVariable = "status",
+                    ),
+                    fire,
+                )
+            worker.join(5_000)
+            server.close()
+            assertEquals(ActionResult.Success, result)
+            assertEquals(body, store.get("resp"))
+            assertEquals("201", store.get("status"))
         }
 
     @Test

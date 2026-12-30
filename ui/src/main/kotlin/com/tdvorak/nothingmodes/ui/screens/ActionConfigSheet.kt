@@ -1153,6 +1153,22 @@ fun ActionConfigContent(
             )
             Spacer(modifier = Modifier.height(NothingSpacing.xs))
             TokenChipRow(onInsert = { tok -> onActionChange(a.copy(body = a.body + tok)) })
+            Spacer(modifier = Modifier.height(NothingSpacing.sm))
+            NothingInput(
+                value = a.responseVariable,
+                onValueChange = { onActionChange(a.copy(responseVariable = it)) },
+                label = stringResource(StringsR.string.cfg_http_response_var),
+                infoText = stringResource(StringsR.string.cfg_http_response_var_info),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(modifier = Modifier.height(NothingSpacing.sm))
+            NothingInput(
+                value = a.statusVariable,
+                onValueChange = { onActionChange(a.copy(statusVariable = it)) },
+                label = stringResource(StringsR.string.cfg_http_status_var),
+                infoText = stringResource(StringsR.string.cfg_http_status_var_info),
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
 
         is Action.ShellCommand -> {

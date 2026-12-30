@@ -189,6 +189,7 @@ object CapabilityCatalog {
             CapabilityIds.TRIGGER_HEADPHONES,
             CapabilityIds.TRIGGER_APP_INSTALLED,
             CapabilityIds.TRIGGER_INTENT,
+            CapabilityIds.TRIGGER_WEBHOOK,
             CapabilityIds.STATE_READER_BUILTIN,
             CapabilityIds.ACTION_SET_RINGER,
             CapabilityIds.ACTION_LAUNCH_APP,

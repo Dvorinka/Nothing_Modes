@@ -7,6 +7,7 @@ import com.tdvorak.nothingmodes.engine.model.DayOfWeek
 import com.tdvorak.nothingmodes.engine.model.DeviceStateKeys
 import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.model.inverse
+import com.tdvorak.nothingmodes.engine.model.normalizeWebhookPath
 import com.tdvorak.nothingmodes.engine.model.targetPackages
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -166,6 +167,10 @@ class TriggerMatcher {
 
             is Trigger.IntentReceived ->
                 event is TriggerEvent.IntentReceived && event.action == trigger.action
+
+            is Trigger.Webhook ->
+                event is TriggerEvent.WebhookReceived &&
+                    normalizeWebhookPath(event.path) == normalizeWebhookPath(trigger.path)
 
             is Trigger.FailedLogin -> event is TriggerEvent.LoginFailed
 

@@ -41,6 +41,7 @@ object CapabilityIds {
     const val TRIGGER_HEADPHONES = "trigger_headphones"
     const val TRIGGER_APP_INSTALLED = "trigger_app_installed"
     const val TRIGGER_INTENT = "trigger_intent"
+    const val TRIGGER_WEBHOOK = "trigger_webhook"
     const val TRIGGER_FAILED_LOGIN = "trigger_failed_login"
     const val TRIGGER_SHAKE = "trigger_shake"
     const val TRIGGER_ALARM_DISMISSED = "trigger_alarm_dismissed"
@@ -209,6 +210,7 @@ object CapabilityLabels {
             CapabilityIds.TRIGGER_GEOFENCE, CapabilityIds.STATE_LOCATION -> "Location permission"
             CapabilityIds.TRIGGER_GEOFENCE_BACKGROUND -> "Background location permission"
             CapabilityIds.TRIGGER_SOLAR_LOCATION -> "Approximate location permission"
+            CapabilityIds.TRIGGER_WEBHOOK -> "Local API server"
             CapabilityIds.STATE_READER_SETTING,
             CapabilityIds.STATE_READER_SYSTEM_PROPERTY,
             CapabilityIds.STATE_READER_SYSFS,
@@ -299,6 +301,7 @@ object CapabilityRequirements {
             is Trigger.HeadphonesConnected -> setOf(CapabilityIds.TRIGGER_HEADPHONES)
             is Trigger.AppInstalledRemoved -> setOf(CapabilityIds.TRIGGER_APP_INSTALLED)
             is Trigger.IntentReceived -> setOf(CapabilityIds.TRIGGER_INTENT)
+            is Trigger.Webhook -> setOf(CapabilityIds.TRIGGER_WEBHOOK)
             is Trigger.FailedLogin -> setOf(CapabilityIds.TRIGGER_FAILED_LOGIN)
             is Trigger.Shake -> setOf(CapabilityIds.TRIGGER_SHAKE)
             is Trigger.AlarmDismissed -> setOf(CapabilityIds.TRIGGER_ALARM_DISMISSED)

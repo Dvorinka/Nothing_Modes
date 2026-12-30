@@ -215,6 +215,7 @@ fun triggerTypeDescription(trigger: Trigger): String =
         is Trigger.HeadphonesConnected -> "When headphones connect or unplug"
         is Trigger.AppInstalledRemoved -> "When an app is installed or removed"
         is Trigger.IntentReceived -> "When a broadcast intent with a matching action arrives"
+        is Trigger.Webhook -> "When a local API request hits a path"
         is Trigger.FailedLogin -> "When a lock-screen unlock attempt fails"
         is Trigger.Shake -> "When you shake the phone"
         is Trigger.AlarmDismissed -> "When a clock alarm is dismissed"
@@ -291,6 +292,7 @@ fun triggerDescription(
             is Trigger.HeadphonesConnected -> "Headphones ${if (trigger.connected) "connected" else "disconnected"}"
             is Trigger.AppInstalledRemoved -> "${if (trigger.installed) "App installed" else "App removed"}${trigger.packageName?.let { ": ${appLabel(it)}" } ?: ""}"
             is Trigger.IntentReceived -> "Intent received: ${trigger.action.take(30)}"
+            is Trigger.Webhook -> "Webhook: /${trigger.path.trim('/').take(30)}"
             Trigger.FailedLogin -> "Failed unlock"
             Trigger.Shake -> "Shake"
             is Trigger.AlarmDismissed ->

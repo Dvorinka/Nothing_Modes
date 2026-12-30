@@ -329,6 +329,7 @@ private fun triggerTypes(context: android.content.Context): List<TriggerType> {
         TriggerType(label(StringsR.string.trig_pick_media_track), catDevice, Icons.Outlined.SkipNext, Trigger.MediaTrackChanged()),
         TriggerType(label(StringsR.string.trig_pick_app_installed), catApps, Icons.Outlined.InstallMobile, Trigger.AppInstalledRemoved()),
         TriggerType(label(StringsR.string.trig_pick_intent_received), catApps, Icons.Outlined.Podcasts, Trigger.IntentReceived("")),
+        TriggerType(label(StringsR.string.trig_pick_webhook), catApps, Icons.Outlined.Http, Trigger.Webhook()),
         TriggerType(label(StringsR.string.trig_pick_headphones), catConnections, Icons.Outlined.Headphones, Trigger.HeadphonesConnected()),
         TriggerType(label(StringsR.string.trig_pick_failed_login), catDevice, Icons.Outlined.Password, Trigger.FailedLogin),
         TriggerType(label(StringsR.string.trig_pick_shake), catDevice, Icons.Outlined.Vibration, Trigger.Shake),
@@ -806,6 +807,16 @@ private fun TriggerConfigContent(
                     onValueChange = { onUpdate(t.copy(action = it)) },
                     label = stringResource(StringsR.string.cfg_intent_action),
                     infoText = stringResource(StringsR.string.trig_intent_info),
+                )
+            }
+        is Trigger.Webhook ->
+            Column {
+                NothingInput(
+                    value = t.path,
+                    onValueChange = { onUpdate(t.copy(path = it)) },
+                    label = stringResource(StringsR.string.cfg_webhook_path),
+                    placeholder = "hook",
+                    infoText = stringResource(StringsR.string.trig_help_webhook),
                 )
             }
         is Trigger.ScreenStateTrigger ->

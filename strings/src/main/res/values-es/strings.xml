@@ -3512,4 +3512,20 @@
     <string name="enum_intent_target_broadcast">Transmisión</string>
     <string name="enum_intent_target_activity">Actividad</string>
     <string name="enum_intent_target_service">Servicio</string>
+    <string name="cfg_http_response_var">Guardar respuesta en variable (opcional)</string>
+    <string name="cfg_http_response_var_info">Guarda el cuerpo de la respuesta (hasta 256 KB) en una variable para futuras condiciones o {tokens}.</string>
+    <string name="cfg_http_status_var">Guardar código de estado en variable (opcional)</string>
+    <string name="cfg_http_status_var_info">Guarda el número de estado HTTP, p. ej. 200, incluso si la solicitud devuelve un error.</string>
+    <string name="trig_pick_webhook">Webhook de API local</string>
+    <string name="trig_type_webhook">Cuando una solicitud de API local llega a una ruta</string>
+    <string name="trig_desc_webhook">Webhook: /%1$s</string>
+    <string name="trig_help_webhook">Se dispara cuando una solicitud autenticada llega a esta ruta del servidor de API local. Activa el servidor en Ajustes; envía la clave en la cabecera X-API-Key o como ?key=.</string>
+    <string name="cfg_webhook_path">Ruta (p. ej. hook)</string>
+    <string name="settings_local_api">Servidor de API local</string>
+    <string name="settings_local_api_on">Activo en el puerto %1$d: toca para ver URL y clave</string>
+    <string name="settings_local_api_off">Desactivado: actívalo para iniciar modos desde Home Assistant o n8n</string>
+    <string name="settings_local_api_dialog_body">Envía una solicitud GET o POST a esta URL con la clave en la cabecera X-API-Key o ?key=. Añade un activador Webhook de API local con la misma ruta.</string>
+    <string name="settings_local_api_url">URL</string>
+    <string name="settings_local_api_key">Clave API</string>
+    <string name="settings_local_api_rotate">Rotar clave</string>
 </resources>

@@ -215,6 +215,14 @@ sealed interface TriggerEvent {
         val action: String,
     ) : TriggerEvent
 
+    /** An authenticated request hit the local API server. */
+    data class WebhookReceived(
+        override val eventId: String,
+        val path: String,
+        val method: String,
+        val body: String,
+    ) : TriggerEvent
+
     /** A lock-screen unlock attempt failed (device-admin broadcast). */
     data class LoginFailed(
         override val eventId: String,

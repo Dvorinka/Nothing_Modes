@@ -3582,4 +3582,20 @@
     <string name="enum_intent_target_broadcast">Vysílání</string>
     <string name="enum_intent_target_activity">Aktivita</string>
     <string name="enum_intent_target_service">Služba</string>
+    <string name="cfg_http_response_var">Uložit odpověď do proměnné (volitelné)</string>
+    <string name="cfg_http_response_var_info">Uloží tělo odpovědi (až 256 KB) do proměnné pro pozdější podmínky nebo {tokens}.</string>
+    <string name="cfg_http_status_var">Uložit stavový kód do proměnné (volitelné)</string>
+    <string name="cfg_http_status_var_info">Uloží HTTP stavový kód, např. 200, i když požadavek skončí chybou.</string>
+    <string name="trig_pick_webhook">Webhook místního API</string>
+    <string name="trig_type_webhook">Když požadavek místního API dorazí na cestu</string>
+    <string name="trig_desc_webhook">Webhook: /%1$s</string>
+    <string name="trig_help_webhook">Spustí se, když ověřený požadavek dorazí na tuto cestu místního API serveru. Zapněte server v Nastavení; klíč pošlete v hlavičce X-API-Key nebo jako ?key=.</string>
+    <string name="cfg_webhook_path">Cesta (např. hook)</string>
+    <string name="settings_local_api">Server místního API</string>
+    <string name="settings_local_api_on">Běží na portu %1$d – klepněte pro URL a klíč</string>
+    <string name="settings_local_api_off">Vypnuto – zapněte pro spouštění módů z Home Assistant nebo n8n</string>
+    <string name="settings_local_api_dialog_body">Pošlete GET nebo POST požadavek na tuto URL s klíčem v hlavičce X-API-Key nebo ?key=. Přidejte spouštěč Webhook místního API se stejnou cestou.</string>
+    <string name="settings_local_api_url">URL</string>
+    <string name="settings_local_api_key">API klíč</string>
+    <string name="settings_local_api_rotate">Rotovat klíč</string>
 </resources>

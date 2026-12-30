@@ -3512,4 +3512,20 @@
     <string name="enum_intent_target_broadcast">ब्रॉडकास्ट</string>
     <string name="enum_intent_target_activity">गतिविधि</string>
     <string name="enum_intent_target_service">सेवा</string>
+    <string name="cfg_http_response_var">प्रतिक्रिया वेरिएबल में सहेजें (वैकल्पिक)</string>
+    <string name="cfg_http_response_var_info">प्रतिक्रिया का मुख्य भाग (256 KB तक) बाद की शर्तों या {tokens} के लिए वेरिएबल में सहेजता है।</string>
+    <string name="cfg_http_status_var">स्थिति कोड वेरिएबल में सहेजें (वैकल्पिक)</string>
+    <string name="cfg_http_status_var_info">HTTP स्थिति संख्या, जैसे 200, तब भी सहेजता है जब अनुरोध त्रुटि लौटाता है।</string>
+    <string name="trig_pick_webhook">लोकल API वेबहुक</string>
+    <string name="trig_type_webhook">जब लोकल API अनुरोध किसी पथ पर पहुँचता है</string>
+    <string name="trig_desc_webhook">वेबहुक: /%1$s</string>
+    <string name="trig_help_webhook">जब प्रमाणित अनुरोध लोकल API सर्वर के इस पथ पर पहुँचता है तब सक्रिय होता है। सेटिंग्स में सर्वर चालू करें; कुंजी X-API-Key हेडर या ?key= में भेजें।</string>
+    <string name="cfg_webhook_path">पथ (जैसे hook)</string>
+    <string name="settings_local_api">लोकल API सर्वर</string>
+    <string name="settings_local_api_on">पोर्ट %1$d पर चालू - URL और कुंजी के लिए टैप करें</string>
+    <string name="settings_local_api_off">बंद - Home Assistant या n8n से मोड चलाने के लिए चालू करें</string>
+    <string name="settings_local_api_dialog_body">इस URL पर GET या POST अनुरोध भेजें और कुंजी X-API-Key हेडर या ?key= में डालें। मिलते पथ वाला लोकल API वेबहुक ट्रिगर जोड़ें।</string>
+    <string name="settings_local_api_url">URL</string>
+    <string name="settings_local_api_key">API कुंजी</string>
+    <string name="settings_local_api_rotate">कुंजी बदलें</string>
 </resources>

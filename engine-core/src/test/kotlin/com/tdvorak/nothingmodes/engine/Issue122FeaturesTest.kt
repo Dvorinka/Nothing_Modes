@@ -190,8 +190,18 @@ class Issue122FeaturesTest {
                 flags = 0x10000000,
             )
         assertEquals(intent, json.decodeFromString(Action.serializer(), json.encodeToString(Action.serializer(), intent)))
+        val http =
+            Action.HttpRequest(
+                method = com.tdvorak.nothingmodes.engine.model.HttpMethod.POST,
+                url = "https://example.com/hook",
+                body = "{}",
+                responseVariable = "reply",
+                statusVariable = "http_status",
+            )
+        assertEquals(http, json.decodeFromString(Action.serializer(), json.encodeToString(Action.serializer(), http)))
         assertEquals(AUTOMATION_SCHEMA_VERSION_V5, requiredSchemaVersion(listOf(speak)))
         assertEquals(AUTOMATION_SCHEMA_VERSION_V5, requiredSchemaVersion(listOf(intent)))
+        assertEquals(AUTOMATION_SCHEMA_VERSION_V5, requiredSchemaVersion(listOf(http)))
         assertEquals(1, requiredSchemaVersion(listOf(Action.SpeakText("plain"))))
         assertTrue(AUTOMATION_SCHEMA_VERSION_V5 in AutomationSchema.supportedVersions)
         assertEquals(
@@ -211,6 +221,17 @@ class Issue122FeaturesTest {
             automation("normal", Trigger.Interval(500)).minimumSchemaVersion,
         )
         assertEquals(2, automation("extra", Trigger.Manual, additional = listOf(Trigger.Boot)).allTriggers.size)
+    }
+
+    @Test
+    fun `local api webhook matches normalized path and requires schema v5`() {
+        val trigger = Trigger.Webhook("/hook/")
+        assertTrue(matcher.matches(trigger, TriggerEvent.WebhookReceived("e1", "hook", "POST", "{}")))
+        assertFalse(matcher.matches(trigger, TriggerEvent.WebhookReceived("e2", "other", "POST", "{}")))
+        val json = EngineJson.json
+        assertEquals(trigger, json.decodeFromString(Trigger.serializer(), json.encodeToString(Trigger.serializer(), trigger)))
+        assertEquals(AUTOMATION_SCHEMA_VERSION_V5, automation("hook", trigger).minimumSchemaVersion)
+        assertTrue(CapabilityIds.TRIGGER_WEBHOOK in CapabilityRequirements.derive(trigger, emptyList()))
     }
 
     @Test

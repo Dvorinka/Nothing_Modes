@@ -3512,4 +3512,20 @@
     <string name="enum_intent_target_broadcast">Broadcast</string>
     <string name="enum_intent_target_activity">Aktivität</string>
     <string name="enum_intent_target_service">Dienst</string>
+    <string name="cfg_http_response_var">Antwort in Variable speichern (optional)</string>
+    <string name="cfg_http_response_var_info">Speichert den Antworttext (bis 256 KB) in einer Variable für spätere Bedingungen oder {tokens}.</string>
+    <string name="cfg_http_status_var">Statuscode in Variable speichern (optional)</string>
+    <string name="cfg_http_status_var_info">Speichert die HTTP-Statusnummer, z. B. 200, auch wenn die Anfrage einen Fehler zurückgibt.</string>
+    <string name="trig_pick_webhook">Lokaler API-Webhook</string>
+    <string name="trig_type_webhook">Wenn eine lokale API-Anfrage einen Pfad trifft</string>
+    <string name="trig_desc_webhook">Webhook: /%1$s</string>
+    <string name="trig_help_webhook">Wird ausgelöst, wenn eine authentifizierte Anfrage diesen Pfad des lokalen API-Servers erreicht. Aktivieren Sie den Server in den Einstellungen; senden Sie den Schlüssel als X-API-Key-Header oder ?key=.</string>
+    <string name="cfg_webhook_path">Pfad (z. B. hook)</string>
+    <string name="settings_local_api">Lokaler API-Server</string>
+    <string name="settings_local_api_on">Läuft auf Port %1$d – tippen für URL und Schlüssel</string>
+    <string name="settings_local_api_off">Aus – aktivieren, um Modi von Home Assistant oder n8n zu starten</string>
+    <string name="settings_local_api_dialog_body">Senden Sie eine GET- oder POST-Anfrage an diese URL mit dem Schlüssel als X-API-Key-Header oder ?key=. Fügen Sie einen Trigger „Lokaler API-Webhook“ mit passendem Pfad hinzu.</string>
+    <string name="settings_local_api_url">URL</string>
+    <string name="settings_local_api_key">API-Schlüssel</string>
+    <string name="settings_local_api_rotate">Schlüssel rotieren</string>
 </resources>
