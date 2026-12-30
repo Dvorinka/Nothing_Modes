@@ -112,6 +112,7 @@ import com.tdvorak.nothingmodes.engine.model.DayOfWeek
 import com.tdvorak.nothingmodes.engine.model.NotifyRule
 import com.tdvorak.nothingmodes.engine.model.ScreenState
 import com.tdvorak.nothingmodes.engine.model.Trigger
+import com.tdvorak.nothingmodes.engine.model.TriggerLimits
 import com.tdvorak.nothingmodes.engine.model.actionDescription
 import com.tdvorak.nothingmodes.engine.model.affectedSettings
 import com.tdvorak.nothingmodes.engine.model.canRestore
@@ -163,6 +164,7 @@ import com.tdvorak.nothingmodes.ui.theme.TopBarAction
 import com.tdvorak.nothingmodes.ui.util.rememberModePicture
 import com.tdvorak.nothingmodes.ui.util.BuilderResults
 import com.tdvorak.nothingmodes.ui.util.DisplayUnits
+import com.tdvorak.nothingmodes.ui.util.TriggerSlotResult
 import com.tdvorak.nothingmodes.ui.util.booleanStateLabel
 import com.tdvorak.nothingmodes.ui.util.collectBuilderResult
 import com.tdvorak.nothingmodes.ui.util.numericStateLabel
@@ -187,7 +189,7 @@ fun CustomAutomationBuilderScreen(
     automationId: String? = null,
     initialType: AutomationType? = null,
     navController: NavController? = null,
-    onConfigureTrigger: ((String) -> Unit)? = null,
+    onConfigureTrigger: ((String, Int) -> Unit)? = null,
     onAddCondition: (() -> Unit)? = null,
     onEditCondition: ((String) -> Unit)? = null,
     onAddAction: (() -> Unit)? = null,
@@ -231,15 +233,22 @@ fun CustomAutomationBuilderScreen(
     val dirty = originalState?.let { state != it } ?: (state != pristineState)
 
     var showTriggerPicker by rememberSaveable { mutableStateOf(false) }
+    var triggerPickerAddMode by rememberSaveable { mutableStateOf(false) }
     var caps by remember { mutableStateOf(CapabilitiesCache.peek() ?: DeviceCapabilities()) }
     androidx.compose.runtime.LaunchedEffect(Unit) { caps = CapabilitiesCache.refresh(context) }
 
     val combinedCondition = state.combinedCondition()
     val resolution =
-        remember(state.trigger, state.endTrigger, state.actions, combinedCondition, caps, context) {
+        remember(state.trigger, state.additionalTriggers, state.endTrigger, state.actions, combinedCondition, caps, context) {
             CapabilityResolver(caps, context).resolve(
                 automationId ?: "new",
-                CapabilityRequirements.derive(state.trigger, state.actions, combinedCondition, endTrigger = state.endTrigger),
+                CapabilityRequirements.derive(
+                    state.trigger,
+                    state.actions,
+                    combinedCondition,
+                    endTrigger = state.endTrigger,
+                    additionalTriggers = state.additionalTriggers,
+                ),
             )
         }
     val saveHint = saveSummary(context, resolution, state.actions)
@@ -259,6 +268,9 @@ fun CustomAutomationBuilderScreen(
         ?: remember { mutableStateOf<androidx.navigation.NavBackStackEntry?>(null) }
     backStackEntry.collectBuilderResult<Trigger>(BuilderResults.TRIGGER) {
         viewModel.updateTrigger(it)
+    }
+    backStackEntry.collectBuilderResult<TriggerSlotResult>(BuilderResults.TRIGGER_EXTRA) { result ->
+        viewModel.updateAdditionalTrigger(result.slot, result.trigger)
     }
 
     // Handle condition result from catalog (all conditions use the bottom sheet).
@@ -408,8 +420,8 @@ fun CustomAutomationBuilderScreen(
                     }
                     val type = state.effectiveType()
                     val typeAdvice =
-                        remember(state.trigger, state.endActions, context) {
-                            adviseAutomationType(state.trigger, state.endActions, context)
+                        remember(state.trigger, state.additionalTriggers, state.endActions, context) {
+                            adviseAutomationType(state.allTriggers, state.endActions, context)
                         }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -482,11 +494,14 @@ fun CustomAutomationBuilderScreen(
                 }
             }
 
-            // 01 WHEN: the trigger decides when the mode fires.
+            // 01 WHEN: any of the triggers starts the automation.
             item {
                 NothingSignalRailItem(iconForTrigger(state.trigger), lineLit = true) {
-                    val configure: () -> Unit = {
-                        onConfigureTrigger?.invoke(Json.encodeToString(state.trigger))
+                    val label = rememberAppLabelResolver()
+                    val units = rememberUnits()
+                    val allTriggers = state.allTriggers
+                    val configureAt: (Int, Trigger) -> Unit = { slot, trigger ->
+                        onConfigureTrigger?.invoke(Json.encodeToString(trigger), slot)
                     }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         NothingEyebrow(stringResource(StringsR.string.builder_01_when), Modifier.weight(1f))
@@ -495,34 +510,78 @@ fun CustomAutomationBuilderScreen(
                             style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium),
                             color = NothingColors.accent,
                             fontFamily = NothingFonts.sans(),
-                            modifier = Modifier.clickable { showTriggerPicker = true }.padding(vertical = 6.dp),
+                            modifier =
+                                Modifier
+                                    .clickable {
+                                        triggerPickerAddMode = false
+                                        showTriggerPicker = true
+                                    }.padding(vertical = 6.dp),
                         )
                     }
-                    val label = rememberAppLabelResolver()
-                    val units = rememberUnits()
-                    val triggerDesc = localizedTriggerDescription(context, state.trigger, units, label)
-                    val triggerTitle = localizedTriggerTypeDescription(context, state.trigger)
-                    Text(
-                        text =
-                            if (triggerTitle.isNotBlank() && triggerDesc != triggerTitle) {
-                                buildAnnotatedString {
-                                    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)) {
-                                        append(triggerTitle)
-                                    }
-                                    withStyle(SpanStyle(fontWeight = FontWeight.Normal, color = MaterialTheme.colorScheme.onSurfaceVariant)) {
-                                        append(" - $triggerDesc")
-                                    }
-                                }
-                            } else {
-                                buildAnnotatedString {
-                                    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)) {
-                                        append(triggerDesc)
-                                    }
-                                }
-                            },
-                        style = MaterialTheme.typography.titleSmall,
-                        modifier = Modifier.clickable(enabled = onConfigureTrigger != null, onClick = configure),
-                    )
+                    allTriggers.forEachIndexed { triggerIndex, trigger ->
+                        val triggerDesc = localizedTriggerDescription(context, trigger, units, label)
+                        val triggerTitle = localizedTriggerTypeDescription(context, trigger)
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Text(
+                                text =
+                                    if (triggerTitle.isNotBlank() && triggerDesc != triggerTitle) {
+                                        buildAnnotatedString {
+                                            withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)) {
+                                                append(triggerTitle)
+                                            }
+                                            withStyle(SpanStyle(fontWeight = FontWeight.Normal, color = MaterialTheme.colorScheme.onSurfaceVariant)) {
+                                                append(" - $triggerDesc")
+                                            }
+                                        }
+                                    } else {
+                                        buildAnnotatedString {
+                                            withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)) {
+                                                append(triggerDesc)
+                                            }
+                                        }
+                                    },
+                                style = MaterialTheme.typography.titleSmall,
+                                modifier = Modifier.weight(1f).clickable(enabled = onConfigureTrigger != null) {
+                                    configureAt(triggerIndex, trigger)
+                                },
+                            )
+                            if (triggerIndex > 0) {
+                                NothingCircleIconButton(
+                                    icon = Icons.Outlined.Delete,
+                                    contentDescription = stringResource(StringsR.string.builder_remove_trigger),
+                                    onClick = { viewModel.removeAdditionalTrigger(triggerIndex - 1) },
+                                    subtle = true,
+                                    sizeDp = 26f,
+                                )
+                            }
+                        }
+                    }
+                    if (allTriggers.size > 1) {
+                        Text(
+                            text = stringResource(StringsR.string.builder_any_trigger_help, allTriggers.size),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(bottom = 4.dp),
+                        )
+                    }
+                    if (allTriggers.size < TriggerLimits.MAX_TOTAL) {
+                        Text(
+                            text = stringResource(StringsR.string.builder_add_trigger),
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium),
+                            color = NothingColors.accent,
+                            fontFamily = NothingFonts.sans(),
+                            modifier =
+                                Modifier
+                                    .clickable {
+                                        triggerPickerAddMode = true
+                                        showTriggerPicker = true
+                                    }.padding(vertical = 6.dp),
+                        )
+                    }
                     val window = state.trigger as? Trigger.TimeWindow
                     if (window != null) {
                         val selectedDays = window.days ?: DayOfWeek.entries
@@ -559,7 +618,13 @@ fun CustomAutomationBuilderScreen(
                     }
                     val endTriggerOptions: List<Pair<String, Trigger?>> =
                         listOf(
-                            stringResource(if (window != null) StringsR.string.builder_end_window_ends else StringsR.string.builder_end_none) to null,
+                            stringResource(
+                                if (allTriggers.any { it is Trigger.TimeWindow }) {
+                                    StringsR.string.builder_end_window_ends
+                                } else {
+                                    StringsR.string.builder_end_none
+                                },
+                            ) to null,
                             stringResource(StringsR.string.builder_end_alarm_dismissed) to Trigger.AlarmDismissed(),
                             stringResource(StringsR.string.builder_end_device_locked) to Trigger.DeviceLocked,
                             stringResource(StringsR.string.builder_end_screen_off) to Trigger.ScreenStateTrigger(ScreenState.OFF),
@@ -759,13 +824,13 @@ fun CustomAutomationBuilderScreen(
             // the mode has nothing to revert and no end actions.
             val restorableActions =
                 state.actions.mapIndexedNotNull { i, a -> if (a.canRestore) i to a else null }
-            val hasEnd = state.trigger.hasStateLifecycle || state.effectiveType() == AutomationType.MODE
+            val hasEnd = state.allTriggers.any { it.hasStateLifecycle } || state.effectiveType() == AutomationType.MODE
             if ((hasEnd && (restorableActions.isNotEmpty() || state.endActions.isNotEmpty())) ||
                 state.endActions.isNotEmpty()
             ) {
                 item {
                     val units = rememberUnits()
-                    val endLocal = (state.trigger as? Trigger.TimeWindow)?.endLocal
+                    val endLocal = state.allTriggers.filterIsInstance<Trigger.TimeWindow>().firstOrNull()?.endLocal
                     NothingSignalRailItem(Icons.Outlined.CheckCircle, iconTone = NothingPodTone.GREEN, isLast = true) {
                         NothingEyebrow(
                             if (endLocal == null) {
@@ -1002,6 +1067,7 @@ fun CustomAutomationBuilderScreen(
                                         createdBy = CreatedBy.USER,
                                         status = if (state.enabled) AutomationStatus.ARMED else AutomationStatus.DISABLED,
                                         trigger = state.trigger,
+                                        additionalTriggers = state.additionalTriggers,
                                         conditions = combinedCondition,
                                         actions = state.actions,
                                         endActions = state.endActions,
@@ -1371,10 +1437,21 @@ fun CustomAutomationBuilderScreen(
             TriggerTypePickerSheet(
                 selected = state.trigger,
                 onSelect = { trigger ->
-                    viewModel.updateTrigger(trigger)
-                    if (trigger is Trigger.Interval) onConfigureTrigger?.invoke(Json.encodeToString<Trigger>(trigger))
+                    if (triggerPickerAddMode) {
+                        viewModel.addTrigger(trigger)
+                        triggerPickerAddMode = false
+                        if (trigger is Trigger.Interval) {
+                            onConfigureTrigger?.invoke(Json.encodeToString<Trigger>(trigger), state.additionalTriggers.size + 1)
+                        }
+                    } else {
+                        viewModel.updateTrigger(trigger)
+                        if (trigger is Trigger.Interval) onConfigureTrigger?.invoke(Json.encodeToString<Trigger>(trigger), 0)
+                    }
                 },
-                onDismiss = { showTriggerPicker = false },
+                onDismiss = {
+                    showTriggerPicker = false
+                    triggerPickerAddMode = false
+                },
                 caps = caps,
             )
         }

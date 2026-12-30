@@ -4,6 +4,7 @@ import com.tdvorak.nothingmodes.engine.model.Automation
 import com.tdvorak.nothingmodes.engine.model.AutomationId
 import com.tdvorak.nothingmodes.engine.model.AutomationStatus
 import com.tdvorak.nothingmodes.engine.model.Trigger
+import com.tdvorak.nothingmodes.engine.model.allTriggers
 
 /** Single owner. All times are elapsed milliseconds, independent of wall-clock changes. */
 class IntervalSchedule {
@@ -15,7 +16,7 @@ class IntervalSchedule {
         val active = buildSet {
             for (rule in rules) {
                 if (!rule.enabled || rule.status != AutomationStatus.ARMED) continue
-                for (trigger in listOf(rule.trigger, rule.endTrigger)) {
+                for (trigger in rule.allTriggers + listOfNotNull(rule.endTrigger)) {
                     if (trigger is Trigger.Interval) add(Key(rule.id, trigger.intervalMs))
                 }
             }

@@ -187,7 +187,7 @@ fun triggerTypeDescription(trigger: Trigger): String =
     when (trigger) {
         is Trigger.Time -> "Runs at a set time or interval"
         is Trigger.TimeWindow -> "Active between two times of day"
-        is Trigger.Interval -> "Repeats every 500 ms to 24 h"
+        is Trigger.Interval -> "Repeats every 1 ms to 24 h"
         is Trigger.Solar -> "Runs around sunrise or sunset"
         is Trigger.Immediate -> "Runs when you tap Run"
         is Trigger.Notification -> "When a matching notification arrives"
@@ -200,6 +200,7 @@ fun triggerTypeDescription(trigger: Trigger): String =
         is Trigger.ScreenStateTrigger -> "When the screen turns on or off"
         is Trigger.AppOpened -> "When an app is opened"
         is Trigger.AppClosed -> "When an app is closed"
+        is Trigger.AppBackgroundStarted -> "When an app starts in the background"
         is Trigger.Geofence -> "When you enter or leave an area"
         is Trigger.Manual -> "Runs when you tap Run"
         is Trigger.BluetoothDevice -> "When a Bluetooth device connects"
@@ -263,8 +264,12 @@ fun triggerDescription(
             is Trigger.NfcTag -> "NFC tag tapped"
             is Trigger.BatteryLevel -> "Battery at ${trigger.level}%"
             is Trigger.ScreenStateTrigger -> "Screen ${trigger.state}"
-            is Trigger.AppOpened -> "App opened: ${appLabel(trigger.pkg)}"
-            is Trigger.AppClosed -> "App closed: ${appLabel(trigger.pkg)}"
+            is Trigger.AppOpened ->
+                "App opened: ${trigger.packages.ifEmpty { listOf(trigger.pkg) }.filter { it.isNotBlank() }.joinToString(", ") { appLabel(it) }}"
+            is Trigger.AppClosed ->
+                "App closed: ${trigger.packages.ifEmpty { listOf(trigger.pkg) }.filter { it.isNotBlank() }.joinToString(", ") { appLabel(it) }}"
+            is Trigger.AppBackgroundStarted ->
+                "App started in background: ${trigger.packages.joinToString(", ") { appLabel(it) }}"
             is Trigger.Geofence -> "Area within ${units.formatDistance(trigger.radiusM)}"
             is Trigger.Manual -> "Manual"
             is Trigger.BluetoothDevice -> "Bluetooth device ${trigger.state.name.enumLabel().lowercase()}${trigger.deviceName?.let { ": $it" } ?: ""}"

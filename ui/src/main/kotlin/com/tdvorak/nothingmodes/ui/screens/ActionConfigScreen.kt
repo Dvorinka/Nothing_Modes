@@ -553,6 +553,8 @@ fun ActionConfigScreen(
                             onValueChange = { action = a.copy(text = it) },
                             label = stringResource(StringsR.string.cfg_text_to_speak),
                         )
+                        Spacer(modifier = Modifier.height(NothingSpacing.sm))
+                        SpeakTextOptionsEditor(action = a, onActionChange = { action = it })
                     }
 
                     is Action.RunMode -> {
@@ -596,21 +598,7 @@ fun ActionConfigScreen(
                     is Action.ExpandStatusBar -> Unit
 
                     is Action.SendBroadcast -> {
-                        NothingInput(
-                            value = a.action,
-                            onValueChange = { action = a.copy(action = it) },
-                            label = stringResource(StringsR.string.cfg_intent_action),
-                            infoText = stringResource(StringsR.string.cfg_intent_action_info),
-                        )
-                        Spacer(modifier = Modifier.height(NothingSpacing.sm))
-                        AppPicker(
-                            currentPackage = a.packageName,
-                            onPkgChange = { pkg ->
-                                action = a.copy(packageName = pkg.takeIf { it.isNotBlank() } ?: "")
-                            },
-                        )
-                        Spacer(modifier = Modifier.height(NothingSpacing.sm))
-                        HelpText(text = stringResource(StringsR.string.cfg_intent_scope_help))
+                        SendBroadcastEditor(action = a, onActionChange = { action = it })
                     }
 
                     is Action.LaunchApp -> {

@@ -7,6 +7,7 @@ import android.app.KeyguardManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.bluetooth.BluetoothDevice
+import android.media.AudioAttributes
 import android.media.AudioManager
 import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCallback
@@ -41,11 +42,14 @@ import com.tdvorak.nothingmodes.engine.model.AodSchedule
 import com.tdvorak.nothingmodes.engine.model.AppTarget
 import com.tdvorak.nothingmodes.engine.model.ClockSection
 import com.tdvorak.nothingmodes.engine.model.HttpMethod
+import com.tdvorak.nothingmodes.engine.model.IntentExtraType
+import com.tdvorak.nothingmodes.engine.model.IntentTarget
 import com.tdvorak.nothingmodes.engine.model.MediaCommand
 import com.tdvorak.nothingmodes.engine.model.NothingFeatures
 import com.tdvorak.nothingmodes.engine.model.PrivacySensor
 import com.tdvorak.nothingmodes.engine.model.ScreenOrientation
 import com.tdvorak.nothingmodes.engine.model.SettingNamespace
+import com.tdvorak.nothingmodes.engine.model.SpeechStream
 import com.tdvorak.nothingmodes.engine.model.affectedSettings
 import com.tdvorak.nothingmodes.engine.model.SettingsScreen
 import com.tdvorak.nothingmodes.engine.model.isGlyphAction
@@ -70,11 +74,14 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.Locale
 
 /**
  * Real ActionExecutor that maps typed actions to Android API controllers.
@@ -359,7 +366,7 @@ class RealActionExecutor(
                 )
             is Action.ShellCommand -> executeShell(listOf("sh", "-c", action.command))
             is Action.ShowToast -> showToast(expandTemplates(context.substitutePayload(action.message), context))
-            is Action.SpeakText -> speakText(expandTemplates(context.substitutePayload(action.text), context))
+            is Action.SpeakText -> speakText(expandTemplates(context.substitutePayload(action.text), context), action)
             is Action.RunMode ->
                 when {
                     action.automationId == context.automationId.value -> ActionResult.Failure("an automation cannot run itself")
@@ -379,7 +386,7 @@ class RealActionExecutor(
             is Action.SpeakerPhone -> speakerPhone(action.on)
             is Action.ForceStopApp -> forceStop(action.packageName)
             is Action.ExpandStatusBar -> executeShell(listOf("cmd", "statusbar", "expand-notifications"))
-            is Action.SendBroadcast -> sendBroadcastIntent(action)
+            is Action.SendBroadcast -> sendBroadcastIntent(action, context)
             is Action.Conditional ->
                 // The engine evaluates and unwraps gates before dispatch. If a
                 // wrapper reaches the executor directly there is no trusted state
@@ -1597,18 +1604,88 @@ class RealActionExecutor(
             ActionResult.Failure(e.message ?: "speakerphone failed")
         }
 
-    private fun sendBroadcastIntent(action: Action.SendBroadcast): ActionResult {
-        if (action.action.isBlank()) return ActionResult.Failure("empty intent action")
+    private suspend fun sendBroadcastIntent(
+        action: Action.SendBroadcast,
+        fire: FireContext,
+    ): ActionResult {
+        val intentAction = expandTemplates(action.action, fire).trim()
+        val packageName = action.packageName.trim()
+        val className = expandTemplates(action.className, fire).trim()
+        if (intentAction.isBlank() && (packageName.isBlank() || className.isBlank())) {
+            return ActionResult.Failure("empty intent action")
+        }
+        if (className.isNotBlank() && packageName.isBlank()) {
+            return ActionResult.Failure("class name requires a package")
+        }
+        val extras = mutableListOf<Pair<String, Any>>()
+        for (extra in action.extras) {
+            val name = extra.name.trim()
+            if (name.isEmpty()) continue
+            val raw = expandTemplates(extra.value, fire)
+            val parsed =
+                when (extra.type) {
+                    IntentExtraType.STRING -> raw
+                    IntentExtraType.INT ->
+                        raw.trim().toIntOrNull() ?: return ActionResult.Failure("invalid int extra: $name")
+                    IntentExtraType.LONG ->
+                        raw.trim().toLongOrNull() ?: return ActionResult.Failure("invalid long extra: $name")
+                    IntentExtraType.FLOAT ->
+                        raw.trim().toFloatOrNull() ?: return ActionResult.Failure("invalid float extra: $name")
+                    IntentExtraType.DOUBLE ->
+                        raw.trim().toDoubleOrNull() ?: return ActionResult.Failure("invalid double extra: $name")
+                    IntentExtraType.BOOLEAN ->
+                        when (raw.trim().lowercase()) {
+                            "true" -> true
+                            "false" -> false
+                            else -> return ActionResult.Failure("invalid boolean extra: $name")
+                        }
+                }
+            extras += name to parsed
+        }
         return try {
-            context.sendBroadcast(
-                Intent(action.action).apply {
-                    if (action.packageName.isNotBlank()) setPackage(action.packageName)
-                },
-            )
+            val intent = if (intentAction.isBlank()) Intent() else Intent(intentAction)
+            if (packageName.isNotBlank()) {
+                if (className.isNotBlank()) setClassName(intent, packageName, className) else intent.setPackage(packageName)
+            }
+            val data = expandTemplates(action.data, fire).trim()
+            val mimeType = action.mimeType.trim()
+            when {
+                data.isNotBlank() && mimeType.isNotBlank() -> intent.setDataAndType(Uri.parse(data), mimeType)
+                data.isNotBlank() -> intent.data = Uri.parse(data)
+                mimeType.isNotBlank() -> intent.type = mimeType
+            }
+            action.categories.map { it.trim() }.filter { it.isNotEmpty() }.forEach(intent::addCategory)
+            if (action.flags != 0) intent.addFlags(action.flags)
+            extras.forEach { (name, value) ->
+                when (value) {
+                    is String -> intent.putExtra(name, value)
+                    is Int -> intent.putExtra(name, value)
+                    is Long -> intent.putExtra(name, value)
+                    is Float -> intent.putExtra(name, value)
+                    is Double -> intent.putExtra(name, value)
+                    is Boolean -> intent.putExtra(name, value)
+                }
+            }
+            when (action.target) {
+                IntentTarget.BROADCAST -> context.sendBroadcast(intent)
+                IntentTarget.ACTIVITY -> {
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    context.startActivity(intent)
+                }
+                IntentTarget.SERVICE -> context.startService(intent)
+            }
             ActionResult.Success
         } catch (e: Exception) {
             ActionResult.Failure(e.message ?: "broadcast failed")
         }
+    }
+
+    private fun setClassName(
+        intent: Intent,
+        packageName: String,
+        className: String,
+    ) {
+        intent.setClassName(packageName, className)
     }
 
     private suspend fun showToast(message: String): ActionResult {
@@ -1623,51 +1700,129 @@ class RealActionExecutor(
         }
     }
 
-    private suspend fun speakText(text: String): ActionResult {
+    private val ttsLock = Mutex()
+    private var ttsEngine: TextToSpeech? = null
+
+    private suspend fun speakText(
+        text: String,
+        action: Action.SpeakText,
+    ): ActionResult {
         if (text.isBlank()) return ActionResult.Failure("empty text")
-        return withTimeoutOrNull(30_000) {
-            val initialized = CompletableDeferred<Int>()
-            val engine =
-                runCatching { TextToSpeech(context) { initialized.complete(it) } }.getOrElse { e ->
-                    return@withTimeoutOrNull ActionResult.Failure(e.message ?: "TTS unavailable")
-                }
-            try {
-                if (initialized.await() != TextToSpeech.SUCCESS) {
-                    return@withTimeoutOrNull ActionResult.Failure("TTS init failed")
-                }
-                val result = CompletableDeferred<ActionResult>()
-                val listener =
-                    object : UtteranceProgressListener() {
-                        override fun onStart(utteranceId: String?) = Unit
-
-                        override fun onDone(utteranceId: String?) {
-                            result.complete(ActionResult.Success)
-                        }
-
-                        override fun onError(utteranceId: String?, errorCode: Int) {
-                            result.complete(ActionResult.Failure("TTS error $errorCode"))
-                        }
-
-                        @Deprecated("Deprecated in API 21")
-                        override fun onError(utteranceId: String?) {
-                            result.complete(ActionResult.Failure("TTS error"))
-                        }
-
-                        override fun onStop(utteranceId: String?, interrupted: Boolean) {
-                            result.complete(ActionResult.Failure("TTS stopped"))
-                        }
-                    }
-                if (engine.setOnUtteranceProgressListener(listener) != TextToSpeech.SUCCESS) {
-                    return@withTimeoutOrNull ActionResult.Failure("TTS could not register listener")
-                }
-                if (engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "nm-speak-${System.nanoTime()}") != TextToSpeech.SUCCESS) {
-                    return@withTimeoutOrNull ActionResult.Failure("TTS could not queue speech")
-                }
-                result.await()
-            } finally {
-                engine.shutdown()
+        return ttsLock.withLock {
+            val engine = ensureTtsEngine() ?: return@withLock ActionResult.Failure("TTS init failed")
+            configureTts(engine, action)?.let { failure ->
+                releaseTts()
+                return@withLock failure
             }
-        } ?: ActionResult.Failure("TTS timed out")
+            val result =
+                withTimeoutOrNull(30_000) { speakAndAwait(engine, text) }
+                    ?: ActionResult.Failure("TTS timed out")
+            // Keep a healthy engine bound for the next action: tearing down
+            // and rebinding on every fire is what made quick triggers silent.
+            if (result !is ActionResult.Success) releaseTts()
+            result
+        }
+    }
+
+    private suspend fun ensureTtsEngine(): TextToSpeech? {
+        ttsEngine?.let { return it }
+        repeat(2) {
+            val initialized = CompletableDeferred<Int>()
+            val engine = runCatching { TextToSpeech(context) { initialized.complete(it) } }.getOrNull()
+            if (engine != null) {
+                val status = withTimeoutOrNull(15_000) { initialized.await() }
+                if (status == TextToSpeech.SUCCESS) {
+                    ttsEngine = engine
+                    return engine
+                }
+                runCatching { engine.shutdown() }
+            }
+        }
+        return null
+    }
+
+    private fun releaseTts() {
+        val engine = ttsEngine
+        ttsEngine = null
+        runCatching { engine?.shutdown() }
+    }
+
+    private fun configureTts(
+        engine: TextToSpeech,
+        action: Action.SpeakText,
+    ): ActionResult? {
+        val attributes =
+            AudioAttributes
+                .Builder()
+                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                .setUsage(speechUsage(action.stream))
+                .build()
+        runCatching { engine.setAudioAttributes(attributes) }
+        val tag = action.language.trim()
+        if (tag.isNotEmpty()) {
+            val locale = Locale.forLanguageTag(tag)
+            if (locale.language.isBlank()) return ActionResult.Failure("TTS invalid language: $tag")
+            val languageResult =
+                runCatching { engine.setLanguage(locale) }.getOrNull()
+                    ?: return ActionResult.Failure("TTS could not set language: $tag")
+            if (languageResult == TextToSpeech.LANG_MISSING_DATA || languageResult == TextToSpeech.LANG_NOT_SUPPORTED) {
+                return ActionResult.Failure("TTS language unavailable: $tag")
+            }
+        } else {
+            // Reset a language left behind by an earlier rule so blank means
+            // "engine default", not whatever spoke last.
+            val defaultLocale =
+                runCatching { engine.defaultLanguage }.getOrNull()?.takeIf { it.language.isNotBlank() }
+                    ?: Locale.getDefault()
+            runCatching { engine.setLanguage(defaultLocale) }
+        }
+        return null
+    }
+
+    private fun speechUsage(stream: SpeechStream): Int =
+        when (stream) {
+            SpeechStream.MEDIA -> AudioAttributes.USAGE_MEDIA
+            SpeechStream.ALARM -> AudioAttributes.USAGE_ALARM
+            SpeechStream.NOTIFICATION -> AudioAttributes.USAGE_NOTIFICATION
+            SpeechStream.RINGTONE -> AudioAttributes.USAGE_NOTIFICATION_RINGTONE
+            SpeechStream.CALL -> AudioAttributes.USAGE_VOICE_COMMUNICATION
+            SpeechStream.SYSTEM -> AudioAttributes.USAGE_ASSISTANCE_SONIFICATION
+            SpeechStream.ACCESSIBILITY -> AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY
+        }
+
+    private suspend fun speakAndAwait(
+        engine: TextToSpeech,
+        text: String,
+    ): ActionResult {
+        val result = CompletableDeferred<ActionResult>()
+        val listener =
+            object : UtteranceProgressListener() {
+                override fun onStart(utteranceId: String?) = Unit
+
+                override fun onDone(utteranceId: String?) {
+                    result.complete(ActionResult.Success)
+                }
+
+                override fun onError(utteranceId: String?, errorCode: Int) {
+                    result.complete(ActionResult.Failure("TTS error $errorCode"))
+                }
+
+                @Deprecated("Deprecated in API 21")
+                override fun onError(utteranceId: String?) {
+                    result.complete(ActionResult.Failure("TTS error"))
+                }
+
+                override fun onStop(utteranceId: String?, interrupted: Boolean) {
+                    result.complete(ActionResult.Failure("TTS stopped"))
+                }
+            }
+        if (engine.setOnUtteranceProgressListener(listener) != TextToSpeech.SUCCESS) {
+            return ActionResult.Failure("TTS could not register listener")
+        }
+        if (engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "nm-speak-${System.nanoTime()}") != TextToSpeech.SUCCESS) {
+            return ActionResult.Failure("TTS could not queue speech")
+        }
+        return result.await()
     }
 
     private fun launchApp(

@@ -310,6 +310,7 @@ object CapabilityCatalog {
         register(
             CapabilityIds.TRIGGER_APP_OPENED,
             CapabilityIds.TRIGGER_APP_CLOSED,
+            CapabilityIds.TRIGGER_APP_BACKGROUND_STARTED,
             CapabilityIds.ACTION_APP_USAGE_LIMITS,
             CapabilityIds.STATE_FOREGROUND_APP,
             requirement = has { it.hasUsageAccess },

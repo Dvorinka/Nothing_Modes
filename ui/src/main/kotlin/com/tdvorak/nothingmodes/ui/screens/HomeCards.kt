@@ -64,6 +64,7 @@ import com.tdvorak.nothingmodes.engine.model.Automation
 import com.tdvorak.nothingmodes.engine.model.AutomationType
 import com.tdvorak.nothingmodes.engine.model.Condition
 import com.tdvorak.nothingmodes.engine.model.Trigger
+import com.tdvorak.nothingmodes.engine.model.allTriggers
 import com.tdvorak.nothingmodes.engine.model.affectedSettings
 import com.tdvorak.nothingmodes.engine.model.isLifecycle
 import com.tdvorak.nothingmodes.engine.model.supportsRestore
@@ -377,7 +378,7 @@ internal fun ActiveModeCard(
             material -> MaterialTheme.colorScheme.onPrimary
             else -> MaterialTheme.colorScheme.inverseSurface
         }
-    val window = automation.trigger as? Trigger.TimeWindow
+    val window = automation.allTriggers.filterIsInstance<Trigger.TimeWindow>().firstOrNull()
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(window, automation.pausedUntilMillis) {
         while (window != null || (automation.pausedUntilMillis ?: 0L) > now) {
@@ -671,7 +672,7 @@ private fun timelineStages(
     stages +=
         TimelineStage(
             "If",
-            listOf(iconForTrigger(automation.trigger) to localizedTriggerDescription(context, automation.trigger, units, appLabel)),
+            listOf(iconForTrigger(automation.trigger) to localizedAutomationTriggerDescription(context, automation, units, appLabel)),
         )
     val onlyIf = flattenConditions(automation.conditions)
     if (onlyIf.isNotEmpty()) {
@@ -832,7 +833,7 @@ internal fun RoutineTimelineCard(
                             subtle = true,
                             iconSizeDp = 14f,
                         )
-                        if (automation.trigger !is Trigger.Manual) {
+                        if (automation.allTriggers.none { it is Trigger.Manual }) {
                             NothingToggle(
                                 checked = automation.enabled,
                                 onCheckedChange = { onToggleEnabled() },

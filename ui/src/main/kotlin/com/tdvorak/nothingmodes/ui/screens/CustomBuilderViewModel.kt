@@ -12,6 +12,8 @@ import com.tdvorak.nothingmodes.engine.model.Condition
 import com.tdvorak.nothingmodes.engine.model.CreatedBy
 import com.tdvorak.nothingmodes.engine.model.NotifyRule
 import com.tdvorak.nothingmodes.engine.model.Trigger
+import com.tdvorak.nothingmodes.engine.model.TriggerLimits
+import com.tdvorak.nothingmodes.engine.model.allTriggers
 import com.tdvorak.nothingmodes.engine.model.hasStateLifecycle
 import com.tdvorak.nothingmodes.engine.model.requiredSchemaVersion
 import com.tdvorak.nothingmodes.engine.runtime.AutomationDiagnostics
@@ -37,6 +39,7 @@ data class BuilderState(
     val name: String = "",
     val type: AutomationType = AutomationType.ROUTINE,
     val trigger: Trigger = Trigger.Manual,
+    val additionalTriggers: List<Trigger> = emptyList(),
     val actions: List<Action> = emptyList(),
     val endActions: List<Action> = emptyList(),
     val conditions: List<Condition> = emptyList(),
@@ -68,9 +71,13 @@ internal fun BuilderState.combinedCondition(): Condition? =
         else -> Condition.And(conditions)
     }
 
+/** Primary plus extra triggers, in builder order. */
+val BuilderState.allTriggers: List<Trigger>
+    get() = if (additionalTriggers.isEmpty()) listOf(trigger) else listOf(trigger) + additionalTriggers
+
 /** Legacy fallback when no creation choice exists; the creation sheet normally picks explicitly. */
 fun BuilderState.derivedType(): AutomationType =
-    if (trigger.hasStateLifecycle || endActions.isNotEmpty()) AutomationType.MODE else AutomationType.ROUTINE
+    if (allTriggers.any { it.hasStateLifecycle } || endActions.isNotEmpty()) AutomationType.MODE else AutomationType.ROUTINE
 
 /** The type that will be saved: the user's pick, or the derived default. */
 fun BuilderState.effectiveType(): AutomationType = if (typeChosen) type else derivedType()
@@ -81,6 +88,7 @@ private data class BuilderDraft(
     val name: String = "",
     val type: AutomationType = AutomationType.ROUTINE,
     val trigger: Trigger = Trigger.Manual,
+    val additionalTriggers: List<Trigger> = emptyList(),
     val actions: List<Action> = emptyList(),
     val endActions: List<Action> = emptyList(),
     val conditions: List<Condition> = emptyList(),
@@ -104,6 +112,7 @@ private fun BuilderState.toDraft() =
         name = name,
         type = type,
         trigger = trigger,
+        additionalTriggers = additionalTriggers,
         actions = actions,
         endActions = endActions,
         conditions = conditions,
@@ -127,6 +136,7 @@ private fun BuilderDraft.toState() =
         name = name,
         type = type,
         trigger = trigger,
+        additionalTriggers = additionalTriggers,
         actions = actions,
         endActions = endActions,
         conditions = conditions,
@@ -200,6 +210,7 @@ class CustomBuilderViewModel
                     createdBy = CreatedBy.USER,
                     status = AutomationStatus.ARMED,
                     trigger = s.trigger,
+                    additionalTriggers = s.additionalTriggers,
                     actions = s.actions,
                     endActions = s.endActions,
                     conditions = s.combinedCondition(),
@@ -214,11 +225,13 @@ class CustomBuilderViewModel
                     _allAutomations.value = all
                     _dryRunDiagnostics.value = engine.evaluateDiagnostics(candidate, live, all)
                     _dryRunTriggerPass.value =
-                        circuitTriggerPass(
-                            candidate.trigger,
-                            CircuitScenario(timeMinutes = currentLocalMinutes()),
-                            CircuitScenario(),
-                        )
+                        candidate.allTriggers.any {
+                            circuitTriggerPass(
+                                it,
+                                CircuitScenario(timeMinutes = currentLocalMinutes()),
+                                CircuitScenario(),
+                            ) == true
+                        }
                 }
             }
         }
@@ -335,6 +348,7 @@ class CustomBuilderViewModel
                         name = automation.name,
                         type = automation.type,
                         trigger = automation.trigger,
+                        additionalTriggers = automation.additionalTriggers,
                         actions = automation.actions,
                         endActions = automation.endActions,
                         conditions = when {
@@ -378,6 +392,36 @@ class CustomBuilderViewModel
 
         fun updateTrigger(trigger: Trigger) {
             mutateState(_state.value.copy(trigger = trigger))
+        }
+
+        fun addTrigger(trigger: Trigger) {
+            val current = _state.value
+            if (current.allTriggers.size >= TriggerLimits.MAX_TOTAL) return
+            mutateState(current.copy(additionalTriggers = current.additionalTriggers + trigger))
+        }
+
+        fun updateAdditionalTrigger(
+            index: Int,
+            trigger: Trigger,
+        ) {
+            val current = _state.value
+            if (index !in current.additionalTriggers.indices) return
+            mutateState(
+                current.copy(
+                    additionalTriggers =
+                        current.additionalTriggers.toMutableList().also { it[index] = trigger },
+                ),
+            )
+        }
+
+        fun removeAdditionalTrigger(index: Int) {
+            val current = _state.value
+            if (index !in current.additionalTriggers.indices) return
+            mutateState(
+                current.copy(
+                    additionalTriggers = current.additionalTriggers.filterIndexed { i, _ -> i != index },
+                ),
+            )
         }
 
         fun updatePriority(priority: Int) {
@@ -699,6 +743,7 @@ class CustomBuilderViewModel
                         createdBy = existing?.createdBy ?: CreatedBy.USER,
                         status = existing?.status ?: AutomationStatus.ARMED,
                         trigger = s.trigger,
+                        additionalTriggers = s.additionalTriggers,
                         actions = s.actions,
                         endActions = s.endActions,
                         conditions = conditions,
@@ -714,7 +759,7 @@ class CustomBuilderViewModel
                         pausedUntilMillis = existing?.pausedUntilMillis,
                         tags = s.tags,
                         endTrigger = s.endTrigger,
-                        schemaVersion = requiredSchemaVersion(s.actions, s.endActions, s.tags, s.endTrigger, s.trigger),
+                        schemaVersion = requiredSchemaVersion(s.actions, s.endActions, s.tags, s.endTrigger, s.trigger, s.additionalTriggers),
                     )
                 runCatching {
                     store.save(automation)
@@ -753,6 +798,7 @@ class CustomBuilderViewModel
                         createdBy = CreatedBy.USER,
                         status = AutomationStatus.ARMED,
                         trigger = s.trigger,
+                        additionalTriggers = s.additionalTriggers,
                         actions = s.actions,
                         endActions = s.endActions,
                         conditions = conditions,
@@ -767,7 +813,7 @@ class CustomBuilderViewModel
                         pictureUri = s.pictureUri,
                         tags = s.tags,
                         endTrigger = s.endTrigger,
-                        schemaVersion = requiredSchemaVersion(s.actions, s.endActions, s.tags, s.endTrigger, s.trigger),
+                        schemaVersion = requiredSchemaVersion(s.actions, s.endActions, s.tags, s.endTrigger, s.trigger, s.additionalTriggers),
                     )
                 runCatching {
                     store.save(automation)

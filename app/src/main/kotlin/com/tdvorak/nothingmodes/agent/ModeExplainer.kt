@@ -96,8 +96,12 @@ object ModeExplainer {
                 }
             }
             is Trigger.ScreenStateTrigger -> "the screen ${describeScreenState(trigger.state)}"
-            is Trigger.AppOpened -> "${trigger.pkg} comes to the foreground"
-            is Trigger.AppClosed -> "${trigger.pkg} leaves the foreground"
+            is Trigger.AppOpened ->
+                "${(trigger.packages.ifEmpty { listOf(trigger.pkg) }).filter { it.isNotBlank() }.joinToString(", ")} comes to the foreground"
+            is Trigger.AppClosed ->
+                "${(trigger.packages.ifEmpty { listOf(trigger.pkg) }).filter { it.isNotBlank() }.joinToString(", ")} leaves the foreground"
+            is Trigger.AppBackgroundStarted ->
+                "${trigger.packages.joinToString(", ")} starts in the background"
             is Trigger.Geofence -> "the device ${trigger.transition.name.lowercase()}s the area around (${trigger.lat}, ${trigger.lng}, r=${trigger.radiusM}m)"
             Trigger.Manual -> "the user taps Run"
             is Trigger.BluetoothDevice -> {

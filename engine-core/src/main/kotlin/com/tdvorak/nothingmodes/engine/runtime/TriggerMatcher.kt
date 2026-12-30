@@ -7,6 +7,7 @@ import com.tdvorak.nothingmodes.engine.model.DayOfWeek
 import com.tdvorak.nothingmodes.engine.model.DeviceStateKeys
 import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.model.inverse
+import com.tdvorak.nothingmodes.engine.model.targetPackages
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
@@ -94,12 +95,16 @@ class TriggerMatcher {
             is Trigger.AppOpened ->
                 event is TriggerEvent.AppForegroundChanged &&
                     event.inForeground &&
-                    event.pkg == trigger.pkg
+                    event.pkg in trigger.targetPackages
 
             is Trigger.AppClosed ->
                 event is TriggerEvent.AppForegroundChanged &&
                     !event.inForeground &&
-                    event.pkg == trigger.pkg
+                    event.pkg in trigger.targetPackages
+
+            is Trigger.AppBackgroundStarted ->
+                event is TriggerEvent.AppBackgroundStarted &&
+                    event.pkg in trigger.packages
 
             is Trigger.Geofence ->
                 event is TriggerEvent.GeofenceTriggered &&
@@ -257,7 +262,7 @@ class TriggerMatcher {
             is Trigger.AppOpened ->
                 event is TriggerEvent.AppForegroundChanged &&
                     !event.inForeground &&
-                    event.pkg == trigger.pkg
+                    event.pkg in trigger.targetPackages
 
             is Trigger.DeviceUnlocked -> event is TriggerEvent.DeviceLockedEvent
             is Trigger.DeviceLocked -> event is TriggerEvent.DeviceUnlockedEvent

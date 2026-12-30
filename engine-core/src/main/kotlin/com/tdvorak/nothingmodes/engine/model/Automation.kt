@@ -27,6 +27,9 @@ const val AUTOMATION_SCHEMA_VERSION_V3 = 3
 /** Repeating intervals and package notification settings. */
 const val AUTOMATION_SCHEMA_VERSION_V4 = 4
 
+/** Multiple triggers, sub-500 ms intervals, background app starts, speech routing and full intents. */
+const val AUTOMATION_SCHEMA_VERSION_V5 = 5
+
 object AutomationSchema {
     val supportedVersions: Set<Int> =
         setOf(
@@ -34,6 +37,7 @@ object AutomationSchema {
             AUTOMATION_SCHEMA_VERSION_V2,
             AUTOMATION_SCHEMA_VERSION_V3,
             AUTOMATION_SCHEMA_VERSION_V4,
+            AUTOMATION_SCHEMA_VERSION_V5,
         )
 
     fun isSupportedVersion(version: Int): Boolean = version in supportedVersions
@@ -46,9 +50,14 @@ fun requiredSchemaVersion(
     tags: List<String> = emptyList(),
     endTrigger: Trigger? = null,
     trigger: Trigger? = null,
+    additionalTriggers: List<Trigger> = emptyList(),
 ): Int {
     val allActions = actions + endActions
+    val allTriggers = listOfNotNull(trigger, endTrigger) + additionalTriggers
     return when {
+        additionalTriggers.isNotEmpty() ||
+            allTriggers.any { it.usesV5Trigger } ||
+            allActions.any { it.usesV5Action } -> AUTOMATION_SCHEMA_VERSION_V5
         trigger is Trigger.Interval || endTrigger is Trigger.Interval || allActions.any { it.usesV4Action } ->
             AUTOMATION_SCHEMA_VERSION_V4
         tags.isNotEmpty() || endTrigger != null || allActions.any { it.usesV3Action } ->
@@ -57,6 +66,34 @@ fun requiredSchemaVersion(
         else -> AUTOMATION_SCHEMA_VERSION_V1
     }
 }
+
+private val Trigger.usesV5Trigger: Boolean
+    get() =
+        when (this) {
+            is Trigger.AppBackgroundStarted -> true
+            is Trigger.AppOpened -> packages.isNotEmpty()
+            is Trigger.AppClosed -> packages.isNotEmpty()
+            is Trigger.Interval -> intervalMs < Trigger.Interval.RECOMMENDED_MIN_MS
+            else -> false
+        }
+
+private val Action.usesV5Action: Boolean
+    get() =
+        when (this) {
+            is Action.SpeakText -> language.isNotBlank() || stream != SpeechStream.MEDIA
+            is Action.SendBroadcast ->
+                target != IntentTarget.BROADCAST ||
+                    className.isNotBlank() ||
+                    data.isNotBlank() ||
+                    mimeType.isNotBlank() ||
+                    categories.isNotEmpty() ||
+                    extras.isNotEmpty() ||
+                    flags != 0
+            is Action.Conditional -> action.usesV5Action
+            is Action.WithPolicy -> action.usesV5Action
+            is Action.Group -> actions.any { it.usesV5Action }
+            else -> false
+        }
 
 private val Action.usesV4Action: Boolean
     get() =
@@ -70,7 +107,11 @@ private val Action.usesV4Action: Boolean
 
 /** Lowest schema able to represent this automation losslessly. */
 val Automation.minimumSchemaVersion: Int
-    get() = requiredSchemaVersion(actions, endActions, tags, endTrigger, trigger)
+    get() = requiredSchemaVersion(actions, endActions, tags, endTrigger, trigger, additionalTriggers)
+
+/** Primary trigger plus every extra trigger — any one of them starts the automation. */
+val Automation.allTriggers: List<Trigger>
+    get() = if (additionalTriggers.isEmpty()) listOf(trigger) else listOf(trigger) + additionalTriggers
 
 @Serializable
 data class Automation(
@@ -119,6 +160,9 @@ data class Automation(
     /** Explicit "Until" trigger that ends a lifecycle mode when matched. */
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val endTrigger: Trigger? = null,
+    /** Extra start triggers; any one of them starts the automation. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val additionalTriggers: List<Trigger> = emptyList(),
 )
 
 /**
@@ -128,7 +172,7 @@ data class Automation(
  * the user ends it (#77).
  */
 val Automation.isLifecycle: Boolean
-    get() = type == AutomationType.MODE || trigger.hasStateLifecycle
+    get() = type == AutomationType.MODE || allTriggers.any { it.hasStateLifecycle }
 
 val Automation.isUsbDeskMode: Boolean
     get() = type == AutomationType.MODE &&
@@ -141,6 +185,8 @@ data class AutomationDraft(
     val type: AutomationType,
     val trigger: Trigger,
     val actions: List<Action>,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val additionalTriggers: List<Trigger> = emptyList(),
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val conditions: Condition? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER)

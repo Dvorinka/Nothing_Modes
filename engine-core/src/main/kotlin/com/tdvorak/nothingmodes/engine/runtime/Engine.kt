@@ -7,6 +7,7 @@ import com.tdvorak.nothingmodes.engine.model.Automation
 import com.tdvorak.nothingmodes.engine.model.AutomationId
 import com.tdvorak.nothingmodes.engine.model.AutomationStatus
 import com.tdvorak.nothingmodes.engine.model.ChargerSource
+import com.tdvorak.nothingmodes.engine.model.allTriggers
 import com.tdvorak.nothingmodes.engine.model.GateDirection
 import com.tdvorak.nothingmodes.engine.model.GeofenceEndMode
 import com.tdvorak.nothingmodes.engine.model.Transition
@@ -58,8 +59,14 @@ class Engine(
         // A live fix confirming "inside" runs through the normal ENTER path.
         if (event is TriggerEvent.GeofenceWindowCheck) {
             val automation = store.get(event.automationId) ?: return emptyList()
-            val trigger = automation.trigger as? Trigger.Geofence ?: return emptyList()
-            if (trigger.transition != Transition.ENTER || isLifecycleActive(automation)) {
+            val trigger =
+                event.triggerIndex
+                    ?.let { automation.allTriggers.getOrNull(it) as? Trigger.Geofence }
+                    ?.takeIf { it.transition == Transition.ENTER }
+                    ?: automation.allTriggers.filterIsInstance<Trigger.Geofence>()
+                        .firstOrNull { it.transition == Transition.ENTER }
+                    ?: return emptyList()
+            if (isLifecycleActive(automation)) {
                 return emptyList()
             }
             // Position unknown (null) stays silent — no fix, no fire.
@@ -76,6 +83,7 @@ class Engine(
                             lng = trigger.lng,
                             transition = Transition.ENTER,
                             geofenceId = automation.id.value,
+                            triggerIndex = automation.allTriggers.indexOf(trigger),
                         ),
                 ),
             )
@@ -100,6 +108,7 @@ class Engine(
                 // automation is a candidate instead of every armed geofence automation.
                 is TriggerEvent.GeofenceTriggered ->
                     event.geofenceId
+                        ?.substringBefore('#')
                         ?.let { listOfNotNull(store.get(AutomationId(it))) }
                         ?: store.armed()
                 // A snooze re-check targets the automation that deferred its end.
@@ -151,7 +160,8 @@ class Engine(
                 // "when routine ends" too (#77). The MODE type adds the
                 // manual-profile case: a one-shot trigger that stays on until
                 // the user ends it. The type otherwise only picks the tab.
-                val isWindowed = automation.trigger is Trigger.TimeWindow
+                val triggers = automation.allTriggers
+                val isWindowed = triggers.any { it is Trigger.TimeWindow }
                 val modeLike = automation.isLifecycle
                 val usbDeskMode = automation.isUsbDeskMode
 
@@ -181,23 +191,29 @@ class Engine(
                 if (usbDeskMode && (usbDeskPause.paused ||
                         (forcedRun && deviceState().values["charging_source"] != "usb"))
                 ) continue
+                val indexedTrigger =
+                    when (val index = eventTriggerIndex(event)) {
+                        null -> null
+                        else -> triggers.getOrNull(index)
+                    }
+                val triggersToMatch = if (indexedTrigger != null) listOf(indexedTrigger) else triggers
 
                 // A snooze alarm re-evaluates a deferred gated geofence end.
                 // Only GATED triggers qualify — a mode re-armed as MANUAL must
                 // not be ended by a stale recheck alarm still in flight.
                 if (event is TriggerEvent.GeofenceRecheck) {
-                    val trigger = automation.trigger
+                    val trigger = triggers.filterIsInstance<Trigger.Geofence>().firstOrNull { it.endMode == GeofenceEndMode.GATED }
                     if (modeLike &&
-                        trigger is Trigger.Geofence &&
-                        trigger.endMode == GeofenceEndMode.GATED &&
+                        trigger != null &&
                         isLifecycleActive(automation)
                     ) {
-                        outcomes += gatedEndOrDefer(automation, envelope.id, executionId, batchNow)
+                        outcomes += gatedEndOrDefer(automation, envelope.id, executionId, batchNow, trigger)
                     }
                     continue
                 }
 
-                if (!forcedRun && !matcher.matches(automation.trigger, event, automation.id)) {
+                val startMatched = triggersToMatch.any { matcher.matches(it, event, automation.id) }
+                if (!forcedRun && !startMatched) {
                     // Explicit "Until" trigger ends an active lifecycle mode.
                     val matchedEndTrigger =
                         modeLike &&
@@ -207,8 +223,9 @@ class Engine(
                     // Inverse edge of a state-lifecycle trigger: the state the
                     // mode is bound to ended — restore and deactivate without
                     // re-running actions, cooldown, or condition gates.
-                    if (matchedEndTrigger || (modeLike && matcher.isInverseEdge(automation.trigger, event) && isLifecycleActive(automation))) {
-                        outcomes += gatedEndOrDefer(automation, envelope.id, executionId, batchNow)
+                    val inverseTrigger = triggersToMatch.firstOrNull { matcher.isInverseEdge(it, event) }
+                    if (matchedEndTrigger || (modeLike && inverseTrigger != null && isLifecycleActive(automation))) {
+                        outcomes += gatedEndOrDefer(automation, envelope.id, executionId, batchNow, inverseTrigger)
                     }
                     continue
                 }
@@ -231,10 +248,10 @@ class Engine(
                 // a deliberate re-application of the mode, not a duplicate edge.
                 val recurringScheduledFire =
                     event is TriggerEvent.TimeFired &&
-                        (
-                            (automation.trigger as? Trigger.Time)?.let { !it.isOneShot() } == true ||
-                                automation.trigger is Trigger.Solar
-                        )
+                        triggersToMatch.any {
+                            (it as? Trigger.Time)?.let { time -> !time.isOneShot() } == true ||
+                                it is Trigger.Solar
+                        }
                 if (modeLike && event !is TriggerEvent.ModeWindowEnd && isLifecycleActive(automation) && !recurringScheduledFire) {
                     audit.record(
                         AuditEvent(
@@ -256,8 +273,9 @@ class Engine(
                     if (pausedUntil > batchNow) continue
                 }
 
-                // Check day-of-week filter for time-based triggers
-                if (!forcedRun && !shouldFireOnDay(automation.trigger, event, batchNow)) continue
+                // Check day-of-week filter for the matching time-based trigger(s)
+                val matchedTriggers = triggersToMatch.filter { matcher.matches(it, event, automation.id) }
+                if (!forcedRun && !shouldFireOnDay(matchedTriggers, event, batchNow)) continue
 
                 // Window ends must always run — blocking them strands the mode
                 // ACTIVE and never restores settings.
@@ -903,9 +921,12 @@ class Engine(
         envelopeId: String,
         executionId: String,
         batchNow: Long,
+        eventTrigger: Trigger? = null,
     ): FireOutcome {
-        val trigger = automation.trigger
-        if (trigger is Trigger.Geofence &&
+        val trigger =
+            eventTrigger as? Trigger.Geofence
+                ?: automation.allTriggers.filterIsInstance<Trigger.Geofence>().firstOrNull { it.endMode == GeofenceEndMode.GATED }
+        if (trigger != null &&
             trigger.endMode == GeofenceEndMode.GATED &&
             !gateSatisfied(trigger)
         ) {
@@ -1387,7 +1408,16 @@ class Engine(
             else -> "system"
         }
 
-    /** Checks if a time-based trigger should fire on the relevant day. */
+    /** Checks if the matching time-based trigger(s) should fire on the relevant day. */
+    private fun shouldFireOnDay(
+        triggers: List<Trigger>,
+        event: TriggerEvent,
+        nowMillis: Long,
+    ): Boolean {
+        if (triggers.isEmpty()) return true
+        return triggers.any { shouldFireOnDay(it, event, nowMillis) }
+    }
+
     private fun shouldFireOnDay(
         trigger: Trigger,
         event: TriggerEvent,
@@ -1426,6 +1456,15 @@ class Engine(
             }
         return engineDay in days
     }
+
+    private fun eventTriggerIndex(event: TriggerEvent): Int? =
+        when (event) {
+            is TriggerEvent.TimeFired -> event.triggerIndex
+            is TriggerEvent.ModeWindowStart -> event.triggerIndex
+            is TriggerEvent.ModeWindowEnd -> event.triggerIndex
+            is TriggerEvent.GeofenceTriggered -> event.triggerIndex
+            else -> null
+        }
 
     /** True when the window crosses midnight (e.g. 22:00 → 07:00). */
     private fun isOvernight(trigger: Trigger.TimeWindow): Boolean =

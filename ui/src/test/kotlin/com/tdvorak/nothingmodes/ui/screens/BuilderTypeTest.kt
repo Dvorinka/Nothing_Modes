@@ -17,6 +17,17 @@ class BuilderTypeTest {
     }
 
     @Test
+    fun `additional state trigger also derives a mode`() {
+        val state =
+            BuilderState(
+                trigger = Trigger.Manual,
+                additionalTriggers = listOf(Trigger.ChargerConnected()),
+            )
+        assertEquals(AutomationType.MODE, state.effectiveType())
+        assertEquals(2, state.allTriggers.size)
+    }
+
+    @Test
     fun `a picked type wins over the derived one`() {
         val picked = BuilderState(trigger = Trigger.ChargerConnected(), type = AutomationType.ROUTINE, typeChosen = true)
         assertEquals(AutomationType.ROUTINE, picked.effectiveType())

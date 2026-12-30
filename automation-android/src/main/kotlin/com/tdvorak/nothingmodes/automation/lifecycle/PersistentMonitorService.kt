@@ -31,6 +31,7 @@ import com.tdvorak.nothingmodes.capabilities.controllers.UltraDimController
 import com.tdvorak.nothingmodes.capabilities.controllers.batteryChargingState
 import com.tdvorak.nothingmodes.engine.model.ScreenState
 import com.tdvorak.nothingmodes.engine.model.Trigger
+import com.tdvorak.nothingmodes.engine.model.allTriggers
 import com.tdvorak.nothingmodes.engine.phone.PhoneNumberFormatter
 import com.tdvorak.nothingmodes.shizuku.ShizukuGateway
 import com.tdvorak.nothingmodes.shizuku.ShizukuGatewayStatus
@@ -509,9 +510,13 @@ class PersistentMonitorService : Service() {
     private fun refreshIntentTriggers() {
         monitorScope.launch {
             val armed = runCatching { store.armed() }.getOrDefault(emptyList())
-            val triggers = armed.flatMap { listOfNotNull(it.trigger, it.endTrigger) }
+            val triggers = armed.flatMap { it.allTriggers + listOfNotNull(it.endTrigger) }
             usageStatsMonitor?.setAutomationDispatchEnabled(
-                triggers.any { it is Trigger.AppOpened || it is Trigger.AppClosed },
+                triggers.any {
+                    it is Trigger.AppOpened ||
+                        it is Trigger.AppClosed ||
+                        it is Trigger.AppBackgroundStarted
+                },
             )
             val sensorKeys =
                 triggers

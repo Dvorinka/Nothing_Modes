@@ -5,12 +5,15 @@ import com.tdvorak.nothingmodes.capabilities.localizedActionDescription
 import com.tdvorak.nothingmodes.capabilities.localizedOnOff
 import com.tdvorak.nothingmodes.capabilities.localizedRingerMode
 import com.tdvorak.nothingmodes.engine.model.Action
+import com.tdvorak.nothingmodes.engine.model.Automation
 import com.tdvorak.nothingmodes.engine.model.ChargerSource
 import com.tdvorak.nothingmodes.engine.model.CmpOp
 import com.tdvorak.nothingmodes.engine.model.Condition
 import com.tdvorak.nothingmodes.engine.model.DeviceStateKeys
 import com.tdvorak.nothingmodes.engine.model.SolarEvent
 import com.tdvorak.nothingmodes.engine.model.Trigger
+import com.tdvorak.nothingmodes.engine.model.allTriggers
+import com.tdvorak.nothingmodes.engine.model.targetPackages
 import com.tdvorak.nothingmodes.strings.R as StringsR
 import com.tdvorak.nothingmodes.ui.util.DisplayUnits
 import java.time.DayOfWeek
@@ -312,6 +315,7 @@ fun localizedTriggerTypeDescription(
         is Trigger.ScreenStateTrigger -> context.getString(StringsR.string.trig_type_screen)
         is Trigger.AppOpened -> context.getString(StringsR.string.trig_type_app_opened)
         is Trigger.AppClosed -> context.getString(StringsR.string.trig_type_app_closed)
+        is Trigger.AppBackgroundStarted -> context.getString(StringsR.string.trig_type_app_background)
         is Trigger.Geofence -> context.getString(StringsR.string.trig_type_geofence)
         is Trigger.Manual -> context.getString(StringsR.string.trig_type_immediate)
         is Trigger.BluetoothDevice -> context.getString(StringsR.string.trig_type_bluetooth)
@@ -378,8 +382,21 @@ fun localizedTriggerDescription(
         is Trigger.NfcTag -> context.getString(StringsR.string.trig_desc_nfc)
         is Trigger.BatteryLevel -> context.getString(StringsR.string.trig_desc_battery, trigger.level)
         is Trigger.ScreenStateTrigger -> context.getString(StringsR.string.trig_desc_screen, localizedEnumLabel(context, trigger.state))
-        is Trigger.AppOpened -> context.getString(StringsR.string.trig_desc_app_opened, appLabel(trigger.pkg))
-        is Trigger.AppClosed -> context.getString(StringsR.string.trig_desc_app_closed, appLabel(trigger.pkg))
+        is Trigger.AppOpened ->
+            context.getString(
+                StringsR.string.trig_desc_app_opened,
+                trigger.targetPackages.joinToString(", ") { appLabel(it) },
+            )
+        is Trigger.AppClosed ->
+            context.getString(
+                StringsR.string.trig_desc_app_closed,
+                trigger.targetPackages.joinToString(", ") { appLabel(it) },
+            )
+        is Trigger.AppBackgroundStarted ->
+            context.getString(
+                StringsR.string.trig_desc_app_background,
+                trigger.packages.joinToString(", ") { appLabel(it) },
+            )
         is Trigger.Geofence -> context.getString(StringsR.string.trig_desc_geofence, units.formatDistance(trigger.radiusM))
         is Trigger.Manual -> context.getString(StringsR.string.trig_desc_manual)
         is Trigger.BluetoothDevice -> {
@@ -447,6 +464,17 @@ fun localizedTriggerDescription(
                 localizedDeviceStateLabel(context, trigger.key),
                 localizedDeviceStateValueLabel(context, trigger.key, trigger.value),
             )
+    }
+
+/** All triggers of an automation joined for list/detail summaries. */
+fun localizedAutomationTriggerDescription(
+    context: Context,
+    automation: Automation,
+    units: DisplayUnits,
+    appLabel: (String) -> String = { it },
+): String =
+    automation.allTriggers.joinToString(" / ") {
+        localizedTriggerDescription(context, it, units, appLabel)
     }
 
 private fun localizedCmpSymbol(

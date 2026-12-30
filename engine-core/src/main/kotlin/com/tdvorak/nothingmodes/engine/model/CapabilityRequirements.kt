@@ -25,6 +25,7 @@ object CapabilityIds {
     const val TRIGGER_SCREEN_STATE = "trigger_screen_state"
     const val TRIGGER_APP_OPENED = "trigger_app_opened"
     const val TRIGGER_APP_CLOSED = "trigger_app_closed"
+    const val TRIGGER_APP_BACKGROUND_STARTED = "trigger_app_background_started"
     const val TRIGGER_GEOFENCE = "trigger_geofence"
     /** Android 10+ requires background location before geofences can fire while the app is closed. */
     const val TRIGGER_GEOFENCE_BACKGROUND = "trigger_geofence_background"
@@ -196,7 +197,11 @@ object CapabilityLabels {
             CapabilityIds.TRIGGER_PHONE_SMS -> "Receive SMS permission"
             CapabilityIds.TRIGGER_PHONE_CALL -> "Phone state permission"
             CapabilityIds.TRIGGER_PHONE_CALLER -> "Call log permission"
-            CapabilityIds.TRIGGER_APP_OPENED, CapabilityIds.TRIGGER_APP_CLOSED, CapabilityIds.STATE_FOREGROUND_APP -> "Usage access"
+            CapabilityIds.TRIGGER_APP_OPENED,
+            CapabilityIds.TRIGGER_APP_CLOSED,
+            CapabilityIds.TRIGGER_APP_BACKGROUND_STARTED,
+            CapabilityIds.STATE_FOREGROUND_APP,
+            -> "Usage access"
             CapabilityIds.TRIGGER_TORCH_STATE -> "Camera torch callback"
             CapabilityIds.TRIGGER_MEDIA_PLAYBACK, CapabilityIds.TRIGGER_MEDIA_TRACK -> "Media session access"
             CapabilityIds.TRIGGER_FAILED_LOGIN -> "Device admin access"
@@ -232,9 +237,11 @@ object CapabilityRequirements {
         conditions: Condition? = null,
         endActions: List<Action> = emptyList(),
         endTrigger: Trigger? = null,
+        additionalTriggers: List<Trigger> = emptyList(),
     ): Set<String> {
         val caps = mutableSetOf<String>()
         caps += triggerCapabilities(trigger)
+        additionalTriggers.forEach { caps += triggerCapabilities(it) }
         endTrigger?.let { caps += triggerCapabilities(it) }
         actions.forEach { caps += actionCapabilities(it) }
         endActions.forEach { caps += actionCapabilities(it) }
@@ -275,6 +282,7 @@ object CapabilityRequirements {
             is Trigger.ScreenStateTrigger -> setOf(CapabilityIds.TRIGGER_SCREEN_STATE)
             is Trigger.AppOpened -> setOf(CapabilityIds.TRIGGER_APP_OPENED)
             is Trigger.AppClosed -> setOf(CapabilityIds.TRIGGER_APP_CLOSED)
+            is Trigger.AppBackgroundStarted -> setOf(CapabilityIds.TRIGGER_APP_BACKGROUND_STARTED)
             is Trigger.Geofence -> setOf(CapabilityIds.TRIGGER_GEOFENCE, CapabilityIds.TRIGGER_GEOFENCE_BACKGROUND)
             is Trigger.Manual -> setOf(CapabilityIds.TRIGGER_MANUAL)
             is Trigger.BluetoothDevice -> setOf(CapabilityIds.TRIGGER_BT_DEVICE)

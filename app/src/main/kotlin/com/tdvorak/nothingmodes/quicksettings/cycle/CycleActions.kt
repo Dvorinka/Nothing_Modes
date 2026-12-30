@@ -17,6 +17,7 @@ import com.tdvorak.nothingmodes.capabilities.controllers.ControllerResult
 import com.tdvorak.nothingmodes.capabilities.controllers.UltraDimController
 import com.tdvorak.nothingmodes.engine.model.AutomationId
 import com.tdvorak.nothingmodes.engine.model.AutomationStatus
+import com.tdvorak.nothingmodes.engine.model.allTriggers
 import com.tdvorak.nothingmodes.engine.model.DndMode
 import com.tdvorak.nothingmodes.engine.model.NightMode
 import com.tdvorak.nothingmodes.engine.model.Trigger
@@ -546,7 +547,7 @@ object CycleActions {
                                 it.enabled &&
                                     it.quickAction &&
                                     it.status == AutomationStatus.ARMED &&
-                                    it.trigger is Trigger.Manual
+                                    it.allTriggers.any { t -> t is Trigger.Manual }
                             }.sortedBy { it.priority }
                             .map { it.id.value }
                     }.getOrNull()

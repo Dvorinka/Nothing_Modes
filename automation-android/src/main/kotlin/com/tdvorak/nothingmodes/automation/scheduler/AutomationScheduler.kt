@@ -19,6 +19,8 @@ import com.tdvorak.nothingmodes.engine.model.GeofenceEndMode
 import com.tdvorak.nothingmodes.engine.model.NotifyRule
 import com.tdvorak.nothingmodes.engine.model.Transition
 import com.tdvorak.nothingmodes.engine.model.Trigger
+import com.tdvorak.nothingmodes.engine.model.TriggerLimits
+import com.tdvorak.nothingmodes.engine.model.allTriggers
 import com.tdvorak.nothingmodes.engine.runtime.SolarCalculator
 import com.tdvorak.nothingmodes.engine.model.inverse
 import com.tdvorak.nothingmodes.engine.runtime.CronSchedule
@@ -47,31 +49,37 @@ class AutomationScheduler(
     /** Schedule all triggers for an automation. */
     fun schedule(automation: Automation) {
         // ponytail: UI endTrigger options are broadcast/monitor-driven (AlarmDismissed, DeviceLocked, ScreenOff, Charger); schedule Time/Solar/Geofence endTriggers here when exposed.
-        when (val trigger = automation.trigger) {
-            is Trigger.Interval -> Unit // PersistentMonitorService owns elapsed-time deadlines.
-            is Trigger.Time -> scheduleTime(automation, trigger)
-            is Trigger.Solar -> scheduleSolar(automation, trigger)
-            is Trigger.TimeWindow -> scheduleWindow(automation, trigger)
-            is Trigger.Geofence -> scheduleGeofence(automation, trigger)
-            else -> Unit
+        automation.allTriggers.forEachIndexed { index, trigger ->
+            when (trigger) {
+                is Trigger.Interval -> Unit // PersistentMonitorService owns elapsed-time deadlines.
+                is Trigger.Time -> scheduleTime(automation, trigger, index)
+                is Trigger.Solar -> scheduleSolar(automation, trigger, index)
+                is Trigger.TimeWindow -> scheduleWindow(automation, trigger, index)
+                is Trigger.Geofence -> scheduleGeofence(automation, trigger, index)
+                else -> Unit
+            }
         }
     }
 
     /** Cancel all alarms and geofences for an automation. */
     fun cancel(automationId: AutomationId) {
-        alarmManager.cancel(timePendingIntent(automationId, isStart = true))
-        alarmManager.cancel(timePendingIntent(automationId, isStart = false))
-        alarmManager.cancel(windowPendingIntent(automationId, isStart = true))
-        alarmManager.cancel(windowPendingIntent(automationId, isStart = false))
+        for (index in 0 until TriggerLimits.MAX_TOTAL) {
+            alarmManager.cancel(timePendingIntent(automationId, isStart = true, triggerIndex = index))
+            alarmManager.cancel(timePendingIntent(automationId, isStart = false, triggerIndex = index))
+            alarmManager.cancel(windowPendingIntent(automationId, isStart = true, triggerIndex = index))
+            alarmManager.cancel(windowPendingIntent(automationId, isStart = false, triggerIndex = index))
+            for (conditionIndex in 0 until MAX_GEOFENCE_CHECKS) {
+                alarmManager.cancel(windowCheckPendingIntent(automationId, conditionIndex, index))
+            }
+            geofenceMonitor.removeGeofence(geofenceRegistrationId(automationId.value, index))
+            registeredGeofences.remove(geofenceRegistrationId(automationId.value, index))
+        }
         scheduledBefore[automationId.value]?.forEach { minutes ->
             alarmManager.cancel(beforePendingIntent(automationId, minutes))
         }
         scheduledBefore.remove(automationId.value)
         cancelGeofenceRecheck(automationId)
         alarmManager.cancel(solarRetryPendingIntent(automationId))
-        for (index in 0 until MAX_GEOFENCE_CHECKS) {
-            alarmManager.cancel(windowCheckPendingIntent(automationId, index))
-        }
         // Always attempt removal — the registeredGeofences set is lost on
         // process death but the OS-side geofence registration persists.
         geofenceMonitor.removeGeofence(automationId.value)
@@ -117,8 +125,10 @@ class AutomationScheduler(
     private fun scheduleGeofence(
         automation: Automation,
         trigger: Trigger.Geofence,
+        triggerIndex: Int,
     ) {
         val id = automation.id
+        val registrationId = geofenceRegistrationId(id.value, triggerIndex)
         // Geofence.Builder throws on out-of-range values — reject them here so
         // one bad config can't take down the whole reschedule loop.
         val valid =
@@ -140,17 +150,17 @@ class AutomationScheduler(
                 }
             }
         geofenceMonitor.addGeofence(
-            id.value,
+            registrationId,
             trigger.lat,
             trigger.lng,
             trigger.radiusM.toFloat(),
             transitions,
             trigger.loiteringDelayMs,
         )
-        registeredGeofences.add(id.value)
-        Log.i(TAG, "Geofence scheduled for ${id.value} at (${trigger.lat}, ${trigger.lng}) r=${trigger.radiusM}m")
+        registeredGeofences.add(registrationId)
+        Log.i(TAG, "Geofence scheduled for $registrationId at (${trigger.lat}, ${trigger.lng}) r=${trigger.radiusM}m")
         if (trigger.transition == Transition.ENTER) {
-            scheduleGeofenceWindowChecks(automation)
+            scheduleGeofenceWindowChecks(automation, triggerIndex)
         }
     }
 
@@ -159,14 +169,18 @@ class AutomationScheduler(
      * Never fires "now" — the check that just ran was the immediate one.
      */
     fun rearmGeofenceChecks(automation: Automation) {
-        val trigger = automation.trigger as? Trigger.Geofence ?: return
-        if (automation.enabled &&
-            automation.status == AutomationStatus.ARMED &&
-            trigger.transition == Transition.ENTER
-        ) {
-            scheduleGeofenceWindowChecks(automation, allowImmediate = false)
+        if (!automation.enabled || automation.status != AutomationStatus.ARMED) return
+        automation.allTriggers.forEachIndexed { index, trigger ->
+            if (trigger is Trigger.Geofence && trigger.transition == Transition.ENTER) {
+                scheduleGeofenceWindowChecks(automation, index, allowImmediate = false)
+            }
         }
     }
+
+    private fun geofenceRegistrationId(
+        automationId: String,
+        triggerIndex: Int,
+    ): String = if (triggerIndex == 0) automationId else "$automationId#$triggerIndex"
 
     /**
      * GMS only fires on boundary crossings — a device already inside the
@@ -178,6 +192,7 @@ class AutomationScheduler(
      */
     private fun scheduleGeofenceWindowChecks(
         automation: Automation,
+        triggerIndex: Int,
         allowImmediate: Boolean = true,
     ) {
         val windows =
@@ -217,13 +232,13 @@ class AutomationScheduler(
                     alarmManager.setExactAndAllowWhileIdle(
                         AlarmManager.RTC_WAKEUP,
                         nextStart.toInstant().toEpochMilli(),
-                        windowCheckPendingIntent(automation.id, index),
+                        windowCheckPendingIntent(automation.id, index, triggerIndex),
                     )
                 } else {
                     alarmManager.setAndAllowWhileIdle(
                         AlarmManager.RTC_WAKEUP,
                         nextStart.toInstant().toEpochMilli(),
-                        windowCheckPendingIntent(automation.id, index),
+                        windowCheckPendingIntent(automation.id, index, triggerIndex),
                     )
                 }
             } catch (e: SecurityException) {
@@ -235,16 +250,18 @@ class AutomationScheduler(
     private fun windowCheckPendingIntent(
         id: AutomationId,
         index: Int,
+        triggerIndex: Int,
     ): PendingIntent {
         val intent =
             Intent(context, AutomationAlarmReceiver::class.java).apply {
                 action = AutomationAlarmReceiver.ACTION_GEOFENCE_CHECK
-                data = Uri.parse("nothingmodes://alarm/${id.value}/geo_check/$index")
+                data = Uri.parse("nothingmodes://alarm/${id.value}/geo_check/$index/$triggerIndex")
                 putExtra(AutomationAlarmReceiver.EXTRA_AUTOMATION_ID, id.value)
+                putExtra(AutomationAlarmReceiver.EXTRA_TRIGGER_INDEX, triggerIndex)
             }
         return PendingIntent.getBroadcast(
             context,
-            requestCode(id.value, isStart = true) xor (0x4C00 + index),
+            requestCode(id.value, isStart = true) xor (0x4C00 + index + triggerIndex * 8),
             intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
@@ -253,6 +270,7 @@ class AutomationScheduler(
     private fun scheduleTime(
         automation: Automation,
         trigger: Trigger.Time,
+        triggerIndex: Int,
     ) {
         val id = automation.id
         val zone =
@@ -273,7 +291,7 @@ class AutomationScheduler(
                 Log.w(TAG, "One-shot time for ${id.value} is in the past; not scheduling")
                 return
             }
-            setAlarm(id, triggerAtMillis, isTime = true)
+            setAlarm(id, triggerAtMillis, isTime = true, triggerIndex = triggerIndex)
             scheduleBefore(automation, triggerAtMillis)
             return
         }
@@ -287,7 +305,7 @@ class AutomationScheduler(
         val now = ZonedDateTime.now(zone)
         val next = schedule.nextFire(now) ?: return
         val triggerAtMillis = next.toInstant().toEpochMilli()
-        setAlarm(id, triggerAtMillis, isTime = true)
+        setAlarm(id, triggerAtMillis, isTime = true, triggerIndex = triggerIndex)
         scheduleBefore(automation, triggerAtMillis)
     }
 
@@ -297,6 +315,7 @@ class AutomationScheduler(
     private fun scheduleSolar(
         automation: Automation,
         trigger: Trigger.Solar,
+        triggerIndex: Int,
     ) {
         val id = automation.id
         val location = resolveSolarLocation(trigger)
@@ -321,7 +340,7 @@ class AutomationScheduler(
             return
         }
         val triggerAtMillis = next.toInstant().toEpochMilli()
-        setAlarm(id, triggerAtMillis, isTime = true)
+        setAlarm(id, triggerAtMillis, isTime = true, triggerIndex = triggerIndex)
         alarmManager.cancel(solarRetryPendingIntent(id))
         scheduleBefore(automation, triggerAtMillis)
     }
@@ -389,8 +408,9 @@ class AutomationScheduler(
         id: AutomationId,
         triggerAtMillis: Long,
         isTime: Boolean,
+        triggerIndex: Int = 0,
     ) {
-        val pendingIntent = timePendingIntent(id, isStart = isTime)
+        val pendingIntent = timePendingIntent(id, isStart = isTime, triggerIndex = triggerIndex)
         try {
             if (canScheduleExactAlarms()) {
                 alarmManager.setExactAndAllowWhileIdle(
@@ -415,6 +435,7 @@ class AutomationScheduler(
     private fun scheduleWindow(
         automation: Automation,
         trigger: Trigger.TimeWindow,
+        triggerIndex: Int,
     ) {
         val id = automation.id
         val zone =
@@ -458,23 +479,23 @@ class AutomationScheduler(
                 alarmManager.setExactAndAllowWhileIdle(
                     AlarmManager.RTC_WAKEUP,
                     nextStart.toInstant().toEpochMilli(),
-                    windowPendingIntent(id, isStart = true),
+                    windowPendingIntent(id, isStart = true, triggerIndex = triggerIndex),
                 )
                 alarmManager.setExactAndAllowWhileIdle(
                     AlarmManager.RTC_WAKEUP,
                     nextEnd.toInstant().toEpochMilli(),
-                    windowPendingIntent(id, isStart = false),
+                    windowPendingIntent(id, isStart = false, triggerIndex = triggerIndex),
                 )
             } else {
                 alarmManager.setAndAllowWhileIdle(
                     AlarmManager.RTC_WAKEUP,
                     nextStart.toInstant().toEpochMilli(),
-                    windowPendingIntent(id, isStart = true),
+                    windowPendingIntent(id, isStart = true, triggerIndex = triggerIndex),
                 )
                 alarmManager.setAndAllowWhileIdle(
                     AlarmManager.RTC_WAKEUP,
                     nextEnd.toInstant().toEpochMilli(),
-                    windowPendingIntent(id, isStart = false),
+                    windowPendingIntent(id, isStart = false, triggerIndex = triggerIndex),
                 )
             }
             scheduleBefore(automation, nextStart.toInstant().toEpochMilli())
@@ -502,18 +523,20 @@ class AutomationScheduler(
     private fun timePendingIntent(
         id: AutomationId,
         isStart: Boolean,
+        triggerIndex: Int = 0,
     ): PendingIntent {
         val intent =
             Intent(context, AutomationAlarmReceiver::class.java).apply {
                 action = AutomationAlarmReceiver.ACTION_TIME_FIRED
                 // Distinct data URI per automation — requestCode is hash-based
                 // and can collide, but filterEquals includes data.
-                data = Uri.parse("nothingmodes://alarm/${id.value}/time")
+                data = Uri.parse("nothingmodes://alarm/${id.value}/time/$triggerIndex")
                 putExtra(AutomationAlarmReceiver.EXTRA_AUTOMATION_ID, id.value)
+                putExtra(AutomationAlarmReceiver.EXTRA_TRIGGER_INDEX, triggerIndex)
             }
         return PendingIntent.getBroadcast(
             context,
-            requestCode(id.value, isStart),
+            requestCode(id.value, isStart) xor (triggerIndex shl 8),
             intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
@@ -522,6 +545,7 @@ class AutomationScheduler(
     private fun windowPendingIntent(
         id: AutomationId,
         isStart: Boolean,
+        triggerIndex: Int = 0,
     ): PendingIntent {
         val intent =
             Intent(context, AutomationAlarmReceiver::class.java).apply {
@@ -531,12 +555,13 @@ class AutomationScheduler(
                     } else {
                         AutomationAlarmReceiver.ACTION_WINDOW_END
                     }
-                data = Uri.parse("nothingmodes://alarm/${id.value}/window/$isStart")
+                data = Uri.parse("nothingmodes://alarm/${id.value}/window/$isStart/$triggerIndex")
                 putExtra(AutomationAlarmReceiver.EXTRA_AUTOMATION_ID, id.value)
+                putExtra(AutomationAlarmReceiver.EXTRA_TRIGGER_INDEX, triggerIndex)
             }
         return PendingIntent.getBroadcast(
             context,
-            requestCode(id.value, isStart),
+            requestCode(id.value, isStart) xor (triggerIndex shl 8),
             intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )

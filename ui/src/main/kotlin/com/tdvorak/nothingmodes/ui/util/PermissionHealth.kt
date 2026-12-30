@@ -14,6 +14,7 @@ import com.tdvorak.nothingmodes.engine.model.Automation
 import com.tdvorak.nothingmodes.engine.model.CapabilityIds
 import com.tdvorak.nothingmodes.engine.model.CapabilityRequirements
 import com.tdvorak.nothingmodes.engine.model.Trigger
+import com.tdvorak.nothingmodes.engine.model.allTriggers
 import com.tdvorak.nothingmodes.strings.R as StringsR
 
 /**
@@ -47,7 +48,7 @@ fun permissionHealth(
     val enabled = automations.filter { it.enabled }
     val fixesByMode =
         enabled.map { mode ->
-            val ids = CapabilityRequirements.derive(mode.trigger, mode.actions, mode.conditions, mode.endActions, mode.endTrigger)
+            val ids = CapabilityRequirements.derive(mode.trigger, mode.actions, mode.conditions, mode.endActions, mode.endTrigger, mode.additionalTriggers)
             mode to ids.mapNotNullTo(mutableSetOf()) { id ->
                 // Cleanup accepts either access. Usage access already covers this mode.
                 if (id == CapabilityIds.ACTION_PERIODIC_CLEANUP && caps.hasUsageAccess) null
@@ -61,7 +62,7 @@ fun permissionHealth(
     // Explicit notification actions require the grant even for manually started modes.
     val backgroundAffectedModes =
         fixesByMode.mapNotNull { (mode, fixes) ->
-            mode.name.takeIf { mode.trigger !is Trigger.Manual || CapabilityFix.POST_NOTIFICATIONS in fixes }
+            mode.name.takeIf { mode.allTriggers.none { it is Trigger.Manual } || CapabilityFix.POST_NOTIFICATIONS in fixes }
         }
     val notificationActionModes = affectedBy(CapabilityFix.POST_NOTIFICATIONS)
     val notificationAffectedModes = notificationActionModes.ifEmpty { backgroundAffectedModes }
@@ -92,7 +93,7 @@ fun permissionHealth(
                 granted = caps.hasExactAlarm,
                 affectedModes =
                     enabled
-                        .filter { it.trigger is Trigger.Time || it.trigger is Trigger.TimeWindow || it.trigger is Trigger.Solar }
+                        .filter { a -> a.allTriggers.any { it is Trigger.Time || it is Trigger.TimeWindow || it is Trigger.Solar } }
                         .map { it.name },
                 fixLabel = context.getString(StringsR.string.perm_health_exact_alarms_fix),
                 fix = { ctx ->

@@ -1185,6 +1185,8 @@ fun ActionConfigContent(
             )
             Spacer(modifier = Modifier.height(NothingSpacing.xs))
             TokenChipRow(onInsert = { tok -> onActionChange(a.copy(text = a.text + tok)) })
+            Spacer(modifier = Modifier.height(NothingSpacing.sm))
+            SpeakTextOptionsEditor(action = a, onActionChange = onActionChange)
         }
 
         is Action.RunMode -> {
@@ -1230,20 +1232,7 @@ fun ActionConfigContent(
         is Action.ExpandStatusBar -> Unit
 
         is Action.SendBroadcast -> {
-            NothingInput(
-                value = a.action,
-                onValueChange = { onActionChange(a.copy(action = it)) },
-                label = stringResource(StringsR.string.cfg_intent_action),
-                infoText = stringResource(StringsR.string.cfg_intent_action_info),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(modifier = Modifier.height(NothingSpacing.sm))
-            AppPicker(
-                currentPackage = a.packageName,
-                onPkgChange = { onActionChange(a.copy(packageName = it.takeIf { pkg -> pkg.isNotBlank() } ?: "")) },
-            )
-            Spacer(modifier = Modifier.height(NothingSpacing.sm))
-            HelpText(text = stringResource(StringsR.string.cfg_intent_scope_help))
+            SendBroadcastEditor(action = a, onActionChange = onActionChange)
         }
 
         is Action.LaunchApp -> {

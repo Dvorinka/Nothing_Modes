@@ -10,6 +10,7 @@ import com.tdvorak.nothingmodes.automation.lifecycle.startForegroundServiceSafel
 import com.tdvorak.nothingmodes.capabilities.CapabilityDetector
 import com.tdvorak.nothingmodes.capabilities.CapabilityResolver
 import com.tdvorak.nothingmodes.engine.model.Automation
+import com.tdvorak.nothingmodes.engine.model.allTriggers
 import com.tdvorak.nothingmodes.engine.model.AutomationId
 import com.tdvorak.nothingmodes.engine.model.AutomationSchema
 import com.tdvorak.nothingmodes.engine.model.CapabilityRequirements
@@ -133,7 +134,7 @@ class ModeControlReceiver : BroadcastReceiver() {
         id: String,
     ): McpResponse {
         val mode = store.get(AutomationId(id)) ?: return McpResponse.error("mode not found")
-        if (!mode.enabled || mode.trigger !is com.tdvorak.nothingmodes.engine.model.Trigger.Manual) {
+        if (!mode.enabled || mode.allTriggers.none { it is com.tdvorak.nothingmodes.engine.model.Trigger.Manual }) {
             return McpResponse.error("mode is not enabled or is not manual")
         }
 
@@ -189,7 +190,7 @@ class ModeControlReceiver : BroadcastReceiver() {
                 return McpResponse.error("supply 'id' or 'json'")
             }
 
-        val capabilities = CapabilityRequirements.derive(automation.trigger, automation.actions, automation.conditions)
+        val capabilities = CapabilityRequirements.derive(automation.trigger, automation.actions, automation.conditions, additionalTriggers = automation.additionalTriggers)
         return McpResponse(
             ok = true,
             mode = automation.asMap(),
@@ -266,7 +267,7 @@ class ModeControlReceiver : BroadcastReceiver() {
             checks["actions"] = "${automation.actions.size} action(s) defined"
         }
 
-        val required = CapabilityRequirements.derive(automation.trigger, automation.actions, automation.conditions)
+        val required = CapabilityRequirements.derive(automation.trigger, automation.actions, automation.conditions, additionalTriggers = automation.additionalTriggers)
         val capabilities = ShizukuGateway(context).use { CapabilityDetector(context, it).detect() }
         val resolution = CapabilityResolver(capabilities).resolve(automation.id.value, required)
 
@@ -294,7 +295,7 @@ class ModeControlReceiver : BroadcastReceiver() {
     }
 
     private fun explain(automation: Automation): String {
-        val triggerText = ModeExplainer.explainTrigger(automation.trigger)
+        val triggerText = automation.allTriggers.joinToString(" or ") { ModeExplainer.explainTrigger(it) }
         val actionText = automation.actions.map { ModeExplainer.explainAction(it) }
         val conditionText = automation.conditions?.let { " when ${ModeExplainer.explainCondition(it)}" } ?: ""
         return "When $triggerText$conditionText, then ${actionText.joinToString(", then ")}."

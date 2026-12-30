@@ -22,18 +22,22 @@ sealed interface TriggerEvent {
         override val eventId: String,
         val automationId: com.tdvorak.nothingmodes.engine.model.AutomationId,
         val atMillis: Long,
+        /** Slot in [com.tdvorak.nothingmodes.engine.model.Automation.allTriggers]; null matches any. */
+        val triggerIndex: Int? = null,
     ) : TriggerEvent
 
     data class ModeWindowStart(
         override val eventId: String,
         val automationId: com.tdvorak.nothingmodes.engine.model.AutomationId,
         val atMillis: Long,
+        val triggerIndex: Int? = null,
     ) : TriggerEvent
 
     data class ModeWindowEnd(
         override val eventId: String,
         val automationId: com.tdvorak.nothingmodes.engine.model.AutomationId,
         val atMillis: Long,
+        val triggerIndex: Int? = null,
     ) : TriggerEvent
 
     data class NotificationPosted(
@@ -88,6 +92,12 @@ sealed interface TriggerEvent {
         val inForeground: Boolean,
     ) : TriggerEvent
 
+    /** An app started a foreground service or activity while not visible. */
+    data class AppBackgroundStarted(
+        override val eventId: String,
+        val pkg: String,
+    ) : TriggerEvent
+
     data class GeofenceTriggered(
         override val eventId: String,
         val lat: Double,
@@ -95,6 +105,7 @@ sealed interface TriggerEvent {
         val transition: com.tdvorak.nothingmodes.engine.model.Transition,
         /** The geofence registration ID — the automation ID that registered it. */
         val geofenceId: String? = null,
+        val triggerIndex: Int? = null,
     ) : TriggerEvent
 
     /**
@@ -106,6 +117,7 @@ sealed interface TriggerEvent {
     data class GeofenceWindowCheck(
         override val eventId: String,
         val automationId: com.tdvorak.nothingmodes.engine.model.AutomationId,
+        val triggerIndex: Int? = null,
     ) : TriggerEvent
 
     /** Snooze-alarm re-check for a deferred gated geofence end. */
