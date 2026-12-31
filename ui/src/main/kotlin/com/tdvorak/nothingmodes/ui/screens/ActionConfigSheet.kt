@@ -85,6 +85,7 @@ import com.tdvorak.nothingmodes.ui.components.specialAccessDisclosure
 import com.tdvorak.nothingmodes.ui.screens.MediaProjectionRequestActivity
 import com.tdvorak.nothingmodes.ui.theme.NothingCardCompact
 import com.tdvorak.nothingmodes.ui.theme.NothingCircleIconButton
+import com.tdvorak.nothingmodes.ui.theme.NothingCompactPillButton
 import com.tdvorak.nothingmodes.ui.theme.NothingColors
 import com.tdvorak.nothingmodes.ui.theme.NothingDragHandle
 import com.tdvorak.nothingmodes.ui.theme.NothingEnumSelector
@@ -111,6 +112,7 @@ fun ActionConfigSheet(
     caps: DeviceCapabilities = DeviceCapabilities(),
     onOpenGlyphStudio: (() -> Unit)? = null,
     onOpenGlyphMuseum: (() -> Unit)? = null,
+    onOpenAutomation: ((String) -> Unit)? = null,
     endAction: Boolean = false,
 ) {
     val initialPolicy = action as? Action.WithPolicy
@@ -123,6 +125,7 @@ fun ActionConfigSheet(
     var gateEditorIndex by remember { mutableStateOf<Int?>(null) }
     var gateEditorCondition by remember { mutableStateOf<Condition?>(null) }
     var gateEditorNegated by remember { mutableStateOf(false) }
+    var showGatePicker by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val sheetContext = LocalContext.current
 
@@ -235,11 +238,7 @@ fun ActionConfigSheet(
                     endAction = endAction,
                     mode = gateMode,
                     onModeChange = { gateMode = it },
-                    onAdd = { condition ->
-                        gateEditorIndex = null
-                        gateEditorNegated = false
-                        gateEditorCondition = condition
-                    },
+                    onOpenPicker = { showGatePicker = true },
                     onEdit = { index ->
                         gateEditorIndex = index
                         val row = gateConditions.getOrNull(index)
@@ -300,6 +299,16 @@ fun ActionConfigSheet(
             },
         )
     }
+
+    if (showGatePicker) {
+        GateConditionPickerSheet(
+            onConfirm = { selected ->
+                gateConditions = gateConditions + selected
+                showGatePicker = false
+            },
+            onDismiss = { showGatePicker = false },
+        )
+    }
 }
 
 internal fun gateConditionRows(condition: Condition?): List<Condition> =
@@ -342,14 +351,13 @@ private fun ActionGateEditor(
     endAction: Boolean,
     mode: ConditionMode,
     onModeChange: (ConditionMode) -> Unit,
-    onAdd: (Condition) -> Unit,
+    onOpenPicker: () -> Unit,
     onEdit: (Int) -> Unit,
     onToggleInvert: (Int) -> Unit,
     onRemove: (Int) -> Unit,
 ) {
     val units = rememberUnits()
     val gateContext = LocalContext.current
-    val items = remember { conditionCatalogItems() }
     val gateTimingText =
         stringResource(
             if (endAction) StringsR.string.cfg_gate_end_desc else StringsR.string.cfg_gate_start_desc,
@@ -410,48 +418,42 @@ private fun ActionGateEditor(
     }
 
     if (conditions.isNotEmpty()) {
-        val allLabel = stringResource(StringsR.string.cfg_reqs_all)
-        val anyLabel = stringResource(StringsR.string.cfg_reqs_any)
-        val noneLabel = stringResource(StringsR.string.cfg_reqs_none)
-        val options =
-            buildList {
-                add(allLabel)
-                if (conditions.size > 1 || mode == ConditionMode.ANY) add(anyLabel)
-                add(noneLabel)
-            }
-        val currentLabel =
-            when (mode) {
-                ConditionMode.ANY -> anyLabel
-                ConditionMode.NONE -> noneLabel
-                else -> allLabel
-            }
-        NothingEnumSelector(
-            label = stringResource(StringsR.string.cfg_reqs_met_when),
-            value = currentLabel,
-            options = options,
-            onSelect = { selected ->
-                onModeChange(
-                    when (selected) {
-                        anyLabel -> ConditionMode.ANY
-                        noneLabel -> ConditionMode.NONE
-                        else -> ConditionMode.ALL
-                    },
-                )
-            },
-            modifier = Modifier.fillMaxWidth(),
+        Text(
+            text = stringResource(StringsR.string.cfg_reqs_met_when),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontFamily = NothingFonts.mono(),
+            modifier = Modifier.padding(top = NothingSpacing.sm, bottom = NothingSpacing.xs),
         )
-        Spacer(modifier = Modifier.height(NothingSpacing.sm))
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(NothingSpacing.xs),
+        ) {
+            ConditionMode.entries.forEach { option ->
+                NothingFilterChip(
+                    text = localizedEnumLabel(gateContext, option),
+                    selected = mode == option,
+                    onClick = { onModeChange(option) },
+                    onCard = true,
+                    compact = true,
+                )
+            }
+        }
+        Spacer(Modifier.height(NothingSpacing.sm))
     }
 
-    NothingEnumSelector(
-        label = stringResource(if (conditions.isEmpty()) StringsR.string.cfg_add_req else StringsR.string.cfg_add_another_req),
-        value = stringResource(StringsR.string.cfg_choose_type),
-        options = items.map { it.label },
-        onSelect = { label ->
-            items.firstOrNull { it.label == label }?.let { onAdd(it.condition) }
-        },
+    NothingCompactPillButton(
+        text = stringResource(if (conditions.isEmpty()) StringsR.string.cfg_add_req else StringsR.string.cfg_add_another_req),
+        onClick = onOpenPicker,
+        active = true,
         modifier = Modifier.fillMaxWidth(),
-        infoText = stringResource(StringsR.string.cfg_req_info),
+    )
+    Text(
+        text = stringResource(StringsR.string.cfg_req_info),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        fontFamily = NothingFonts.mono(),
+        modifier = Modifier.padding(top = NothingSpacing.xs),
     )
 }
 

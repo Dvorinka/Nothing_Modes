@@ -1503,6 +1503,7 @@
     <string name="elog_kind_action_failed">Action failed</string>
     <string name="elog_kind_action_skipped">Action skipped</string>
     <string name="elog_kind_replayed">Replayed after unlock</string>
+    <string name="elog_kind_reasserted">Re-asserted after unlock</string>
     <string name="elog_kind_started">Automation started</string>
     <string name="elog_kind_ended">Automation ended</string>
     <string name="elog_kind_cooldown">Skipped - cooldown</string>
@@ -1516,6 +1517,7 @@
     <string name="elog_exp_action_failed">The automation started, but this action did not complete. The detail is the controller\'s error; permissions, Shizuku, or a missing device capability are the usual causes.</string>
     <string name="elog_exp_action_skipped">The automation fired, but this action\'s own only-if requirement was false or unavailable when that apply pass started. The rest of the automation still ran.</string>
     <string name="elog_exp_replayed">This action could not run while the phone was locked, so Nothing Modes completed it after unlock.</string>
+    <string name="elog_exp_reasserted">Nothing OS reverts setting writes made while locked, so Nothing Modes re-applied this automation\'s settings after unlock.</string>
     <string name="elog_exp_started">The mode became active and its start actions were applied.</string>
     <string name="elog_exp_ended">The mode ended. Restore and end actions were applied where configured.</string>
     <string name="elog_exp_cooldown">The trigger was seen again too soon. Cooldown prevents rapid repeated runs.</string>
@@ -3131,7 +3133,7 @@
     <string name="app_limit_reached_text">Daily limit of %1$d min reached. The mode ends the limit when it turns off.</string>
     <string name="svc_channel_modes">Running modes</string>
     <string name="svc_channel_modes_desc">Runs a mode you started</string>
-    <string name="svc_running_mode">Running a mode...</string>
+    <string name="svc_running_mode">Checking triggers...</string>
     <string name="svc_channel_triggers">Background triggers</string>
     <string name="svc_channel_triggers_desc">Keeps saved triggers running so your modes can fire</string>
     <string name="svc_watching_triggers">Watching your saved triggers</string>
@@ -3568,4 +3570,11 @@
     <string name="describe_then">Then</string>
     <string name="describe_save">Save routine</string>
     <string name="describe_edit_builder">Edit in builder</string>
+    <string name="builder_add_end_action">+ Add end action</string>
+    <string name="builder_end_actions_help">Runs once after this automation stops. Tap an item to edit it.</string>
+    <string name="detail_ends_at">Ends at %1$s</string>
+    <string name="detail_open_automation">Open automation</string>
+    <string name="qd_dim_only">Ultra Dim</string>
+    <string name="builder_nested_restores">Linked routine restores %1$d settings when this ends.</string>
+    <string name="builder_end_trigger_label">End trigger</string>
 </resources>

@@ -29,6 +29,7 @@ object BuilderResults {
     const val TRIGGER = "trigger_result"
     const val TRIGGER_EXTRA = "trigger_extra_result"
     const val ACTIONS = "action_results"
+    const val END_ACTIONS = "end_action_results"
     const val CONDITIONS = "condition_results"
 }
 
@@ -53,6 +54,10 @@ fun SavedStateHandle.postTriggerResult(
 
 fun SavedStateHandle.postActionResults(actions: List<Action>) {
     set(BuilderResults.ACTIONS, Json.encodeToString(actions))
+}
+
+fun SavedStateHandle.postEndActionResults(actions: List<Action>) {
+    set(BuilderResults.END_ACTIONS, Json.encodeToString(actions))
 }
 
 fun SavedStateHandle.postConditionResults(conditions: List<Condition>) {

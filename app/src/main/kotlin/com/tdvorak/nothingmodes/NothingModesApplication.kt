@@ -63,6 +63,11 @@ class NothingModesApplication : Application() {
             // pause deadline. The window itself never survives process death.
             UltraDimController.restorePersistedState(this)
             UltraDimNotifier.sync(this)
+            appScope.launch {
+                com.tdvorak.nothingmodes.engine.runtime.ActiveModeState.ultraDimOwned.collect {
+                    UltraDimNotifier.sync(this@NothingModesApplication)
+                }
+            }
             // Seed automations removed — user starts with a clean slate.
             // Reap cropped wallpapers orphaned by deleted automations, replaced
             // crops, or edits abandoned before the first save.

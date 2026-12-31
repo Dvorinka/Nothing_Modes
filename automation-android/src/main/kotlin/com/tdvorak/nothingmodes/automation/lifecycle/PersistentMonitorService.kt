@@ -92,6 +92,11 @@ class PersistentMonitorService : Service() {
     // Last mode-name set rendered into the ongoing notification.
     private var lastPublishedModeNames: List<String> = emptyList()
 
+    // Armed automations with battery-level/charging triggers. Battery
+    // broadcasts arrive all day; without a consumer they must not wake the
+    // foreground service and repost its notification every few minutes.
+    @Volatile private var batteryEventsNeeded: Boolean = true
+
     // Last observed BatteryManager.EXTRA_PLUGGED value; -1 = not yet seen.
     // Used to emit charger connect/disconnect transitions from the sticky
     // ACTION_BATTERY_CHANGED stream without double-firing.
@@ -323,7 +328,7 @@ class PersistentMonitorService : Service() {
                             deviceStateMonitor?.onBatteryChanged(intent)
                             dispatchChargerTransition(context, plugged, source)
 
-                            if (percent >= 0) {
+                            if (percent >= 0 && batteryEventsNeeded) {
                                 val serviceIntent =
                                     Intent(context, AutomationService::class.java).apply {
                                         action = AutomationService.ACTION_BATTERY_CHANGED
@@ -559,7 +564,13 @@ class PersistentMonitorService : Service() {
      */
     private fun refreshIntentTriggers() {
         monitorScope.launch {
-            val armed = runCatching { store.armed() }.getOrDefault(emptyList())
+            val armedResult = runCatching { store.armed() }
+            val armed = armedResult.getOrDefault(emptyList())
+            batteryEventsNeeded =
+                armedResult.fold(
+                    onSuccess = { TriggerDispatch.needsBatteryEvents(it) },
+                    onFailure = { true },
+                )
             val triggers = armed.flatMap { it.allTriggers + listOfNotNull(it.endTrigger) }
             usageStatsMonitor?.setAutomationDispatchEnabled(
                 triggers.any {

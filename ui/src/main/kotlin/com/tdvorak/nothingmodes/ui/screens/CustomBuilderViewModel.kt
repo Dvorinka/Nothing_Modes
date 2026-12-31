@@ -329,6 +329,12 @@ class CustomBuilderViewModel
             _saveError.value = null
         }
 
+        fun loadAllAutomations() {
+            viewModelScope.launch {
+                _allAutomations.value = runCatching { store.all() }.getOrDefault(emptyList())
+            }
+        }
+
         fun clearSaved() {
             _saved.value = false
         }
@@ -549,6 +555,7 @@ class CustomBuilderViewModel
                             schemaVersion = requiredSchemaVersion(routineActions, emptyList(), s.tags, null),
                         )
                     store.save(routine)
+                    _allAutomations.value = _allAutomations.value.filterNot { it.id == routineId } + routine
                     WidgetRefreshHelper.refresh(context)
                     mutateState(s.copy(actions = listOf(Action.RunMode(routineId.value))))
                     onDone("Routine \"$routineName\" saved — save this automation to link it")

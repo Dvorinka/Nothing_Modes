@@ -1502,6 +1502,7 @@
     <string name="elog_kind_action_failed">क्रिया: विफल रही है</string>
     <string name="elog_kind_action_skipped">कार्रवाई छोड़ दी गई</string>
     <string name="elog_kind_replayed">अनलॉक के बाद पुनः चलाया गया</string>
+    <string name="elog_kind_reasserted">अनलॉक के बाद पुनः लागू किया गया</string>
     <string name="elog_kind_started">स्वचालन प्रारंभ हुआ</string>
     <string name="elog_kind_ended">स्वचालन समाप्त हो गया</string>
     <string name="elog_kind_cooldown">छोड़ दिया गया - ठंडा होना</string>
@@ -1515,6 +1516,7 @@
     <string name="elog_exp_action_failed">स्वचालन शुरू हुआ, लेकिन यह कार्रवाई पूरी नहीं हुई. विवरण नियंत्रक की त्रुटि है; अनुमतियाँ, Shizuku, या अनुपलब्ध डिवाइस क्षमता सामान्य कारण हैं।</string>
     <string name="elog_exp_action_skipped">स्वचालन चालू हो गया, लेकिन यह कार्रवाई केवल तभी लागू होती है जब लागू पास शुरू होने पर आवश्यकता गलत या अनुपलब्ध थी। शेष स्वचालन अभी भी चल रहा था।</string>
     <string name="elog_exp_replayed">फ़ोन लॉक होने पर यह क्रिया नहीं चल सकी, इसलिए Nothing Modes ने अनलॉक के बाद इसे पूरा किया।</string>
+    <string name="elog_exp_reasserted">Nothing OS लॉक होने पर किए गए सेटिंग लेखन को वापस बदल देता है, इसलिए Nothing Modes ने अनलॉक के बाद इस ऑटोमेशन की सेटिंग्स फिर से लागू कीं।</string>
     <string name="elog_exp_started">मोड सक्रिय हो गया और इसकी आरंभिक क्रियाएं लागू हो गईं।</string>
     <string name="elog_exp_ended">विधा समाप्त हो गई. जहां कॉन्फ़िगर किया गया था वहां पुनर्स्थापना और समाप्ति क्रियाएं लागू की गईं।</string>
     <string name="elog_exp_cooldown">ट्रिगर बहुत जल्द फिर से देखा गया। कूलडाउन तेजी से बार-बार चलने को रोकता है।</string>
@@ -3130,7 +3132,7 @@
     <string name="app_limit_reached_text">%1$d मिनट की दैनिक सीमा पूरी हो गई। मोड बंद होने पर सीमा समाप्त हो जाती है।</string>
     <string name="svc_channel_modes">चल रहे मोड</string>
     <string name="svc_channel_modes_desc">आपके द्वारा प्रारंभ किया गया मोड चलाता है</string>
-    <string name="svc_running_mode">एक मोड चल रहा है...</string>
+    <string name="svc_running_mode">ट्रिगर्स जाँचे जा रहे हैं...</string>
     <string name="svc_channel_triggers">पृष्ठभूमि ट्रिगर</string>
     <string name="svc_channel_triggers_desc">सहेजे गए ट्रिगर्स को चालू रखता है ताकि आपके मोड सक्रिय हो सकें</string>
     <string name="svc_watching_triggers">आपके सहेजे गए ट्रिगर्स को देखना</string>
@@ -3567,4 +3569,11 @@
     <string name="describe_then">तब</string>
     <string name="describe_save">रूटीन सहेजें</string>
     <string name="describe_edit_builder">बिल्डर में संपादित करें</string>
+    <string name="builder_add_end_action">+ अंतिम क्रिया जोड़ें</string>
+    <string name="builder_end_actions_help">इस ऑटोमेशन के रुकने के बाद एक बार चलती है। संपादित करने के लिए आइटम पर टैप करें।</string>
+    <string name="detail_ends_at">%1$s पर समाप्त</string>
+    <string name="detail_open_automation">ऑटोमेशन खोलें</string>
+    <string name="qd_dim_only">Ultra Dim</string>
+    <string name="builder_nested_restores">लिंक की गई रूटीन समाप्त होने पर %1$d सेटिंग्स बहाल करती है।</string>
+    <string name="builder_end_trigger_label">समाप्ति ट्रिगर</string>
 </resources>

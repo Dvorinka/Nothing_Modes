@@ -249,18 +249,26 @@ class AutomationService : Service() {
             val activeIds = modeActivationProvider.activeModeIds().toSet()
             // Suppression state is in-memory only — rebuild it after process
             // death so inverted DND exceptions survive a restart (#77).
+            val activeAutomations = armed.filter { it.id.value in activeIds }
+            val effectivePlans =
+                runCatching { modeActivationProvider.activeEffectiveActions() }
+                    .getOrDefault(emptyMap())
             val (requested, allowed) =
-                com.tdvorak.nothingmodes.engine.runtime.exceptionPackages(
-                    armed.filter { it.id.value in activeIds },
-                )
+                com.tdvorak.nothingmodes.engine.runtime.exceptionPackages(activeAutomations)
             com.tdvorak.nothingmodes.engine.runtime.NotificationSuppression.configure(requested, allowed)
             com.tdvorak.nothingmodes.engine.runtime.AppLimits.configure(
-                com.tdvorak.nothingmodes.engine.runtime.limitPackages(
-                    armed.filter { it.id.value in activeIds },
-                ),
+                com.tdvorak.nothingmodes.engine.runtime.limitPackages(activeAutomations),
             )
+            val ownership =
+                com.tdvorak.nothingmodes.engine.runtime.ActiveModeState.ownership(
+                    activeAutomations,
+                    effectivePlans,
+                    store,
+                )
             com.tdvorak.nothingmodes.engine.runtime.ActiveModeState.publish(
-                armed.filter { it.id.value in activeIds }.map { it.name },
+                activeAutomations.map { it.name },
+                ownership.routineIds,
+                ownership.ultraDimOwned,
             )
             armed
                 .filter { ModeControlMath.shouldRepostControls(it, activeIds, helper.effectiveRules(it)) }
@@ -468,7 +476,7 @@ class AutomationService : Service() {
     private suspend fun drainLockedWrites(): Set<String> {
         if (!lockedWriteStore.hasPending()) return emptySet()
         return PendingUnlockDrain
-            .run(lockedWriteStore, actionExecutor, auditSink)
+            .run(lockedWriteStore, actionExecutor, auditSink, groupByAutomation = true)
             .flatMap { it.action.affectedSettings }
             .toSet()
     }
@@ -1273,7 +1281,15 @@ class AutomationService : Service() {
                     // Manual runs always confirm — the user tapped
                     // Run and expects to see what happened.
                     else -> {
-                        if (!outcome.isNestedRun) {
+                        // A routine referenced by an active mode is already
+                        // represented by that mode's card; firing it top-level
+                        // must not post a second controls/confirm notification.
+                        val ownedRoutine =
+                            !outcome.automation.isLifecycle &&
+                                com.tdvorak.nothingmodes.engine.runtime.ActiveModeState.isRoutineOwned(
+                                    outcome.automation.id.value,
+                                )
+                        if (!outcome.isNestedRun && !ownedRoutine) {
                             helper.postOnTrigger(
                                 outcome.automation,
                                 outcome.results,
@@ -1286,7 +1302,7 @@ class AutomationService : Service() {
                         // routine is just the caller's steps; the caller
                         // already owns the single control notification.
                         val suppressControls =
-                            outcome.isNestedRun && !outcome.automation.isLifecycle
+                            ownedRoutine || (outcome.isNestedRun && !outcome.automation.isLifecycle)
                         if (!suppressControls &&
                             helper.effectiveRules(outcome.automation).contains(com.tdvorak.nothingmodes.engine.model.NotifyRule.Controls)
                         ) {

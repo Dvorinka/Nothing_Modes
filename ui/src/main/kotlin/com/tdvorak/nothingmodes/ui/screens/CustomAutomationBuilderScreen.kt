@@ -194,7 +194,9 @@ fun CustomAutomationBuilderScreen(
     onAddCondition: (() -> Unit)? = null,
     onEditCondition: ((String) -> Unit)? = null,
     onAddAction: (() -> Unit)? = null,
+    onAddEndAction: (() -> Unit)? = null,
     onEditAction: ((String) -> Unit)? = null,
+    onOpenAutomation: ((String) -> Unit)? = null,
     viewModel: CustomBuilderViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -253,6 +255,16 @@ fun CustomAutomationBuilderScreen(
             )
         }
     val saveHint = saveSummary(context, resolution, state.actions)
+    val restorableActions =
+        state.actions.mapIndexedNotNull { i, a -> if (a.canRestore) i to a else null }
+    val hasEndSection =
+        state.effectiveType() == AutomationType.MODE ||
+            state.allTriggers.any { it.hasStateLifecycle } ||
+            state.endTrigger != null ||
+            state.endActions.isNotEmpty() ||
+            restorableActions.isNotEmpty()
+    val linkedRestoreCount =
+        remember(state.actions, allAutomations) { linkedRoutineRestoreCount(state.actions, allAutomations) }
 
     androidx.compose.runtime.LaunchedEffect(automationId, initialType, initialDraftJson) {
         if (automationId != null) {
@@ -263,6 +275,7 @@ fun CustomAutomationBuilderScreen(
             viewModel.applyInitialType(initialType)
         }
         viewModel.checkForDraft(automationId)
+        viewModel.loadAllAutomations()
     }
 
     // Picker screens post typed results into our SavedStateHandle - see
@@ -312,6 +325,9 @@ fun CustomAutomationBuilderScreen(
         }
     backStackEntry.collectBuilderResult<List<Action>>(BuilderResults.ACTIONS) { list ->
         list.forEach(viewModel::addAction)
+    }
+    backStackEntry.collectBuilderResult<List<Action>>(BuilderResults.END_ACTIONS) { list ->
+        list.forEach(viewModel::addEndAction)
     }
 
     // Intercept system back and the back-swipe gesture - prompt only when dirty.
@@ -619,45 +635,6 @@ fun CustomAutomationBuilderScreen(
                             }
                         }
                     }
-                    val endTriggerOptions: List<Pair<String, Trigger?>> =
-                        listOf(
-                            stringResource(
-                                if (allTriggers.any { it is Trigger.TimeWindow }) {
-                                    StringsR.string.builder_end_window_ends
-                                } else {
-                                    StringsR.string.builder_end_none
-                                },
-                            ) to null,
-                            stringResource(StringsR.string.builder_end_alarm_dismissed) to Trigger.AlarmDismissed(),
-                            stringResource(StringsR.string.builder_end_device_locked) to Trigger.DeviceLocked,
-                            stringResource(StringsR.string.builder_end_screen_off) to Trigger.ScreenStateTrigger(ScreenState.OFF),
-                            stringResource(StringsR.string.builder_end_charger_unplugged) to Trigger.ChargerConnected(connected = false),
-                        )
-                    Row(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(top = 2.dp)
-                                .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    ) {
-                        endTriggerOptions.forEach { (optionLabel, option) ->
-                            val selected =
-                                if (option == null) {
-                                    state.endTrigger == null
-                                } else {
-                                    state.endTrigger != null && state.endTrigger!!::class == option::class
-                                }
-                            NothingFilterChip(
-                                text = optionLabel,
-                                selected = selected,
-                                onCard = true,
-                                compact = true,
-                                onClick = { viewModel.updateEndTrigger(option) },
-                            )
-                        }
-                    }
-
                 }
             }
 
@@ -669,14 +646,16 @@ fun CustomAutomationBuilderScreen(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         NothingEyebrow(stringResource(StringsR.string.builder_02_only_if), Modifier.weight(1f))
-                        ConditionMode.entries.forEach { mode ->
-                            NothingFilterChip(
-                                text = localizedEnumLabel(context, mode),
-                                selected = state.conditionMode == mode,
-                                onClick = { viewModel.updateConditionMode(mode) },
-                                onCard = true,
-                                compact = true,
-                            )
+                        if (state.conditions.isNotEmpty()) {
+                            ConditionMode.entries.forEach { mode ->
+                                NothingFilterChip(
+                                    text = localizedEnumLabel(context, mode),
+                                    selected = state.conditionMode == mode,
+                                    onClick = { viewModel.updateConditionMode(mode) },
+                                    onCard = true,
+                                    compact = true,
+                                )
+                            }
                         }
                     }
                     if (state.conditions.isEmpty()) {
@@ -747,7 +726,7 @@ fun CustomAutomationBuilderScreen(
             item {
                 NothingSignalRailItem(
                     Icons.Outlined.Bolt,
-                    isLast = state.endActions.isEmpty() && state.actions.none { it.canRestore },
+                    isLast = !hasEndSection,
                 ) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         NothingEyebrow(stringResource(StringsR.string.builder_03_then_steps, state.actions.size), Modifier.weight(1f))
@@ -822,18 +801,26 @@ fun CustomAutomationBuilderScreen(
             // AFTER IT ENDS - every state-lifecycle trigger (time window, charger,
             // Bluetooth device, torch, ...) restores by default. Per action:
             // revert to previous / keep new value / set a specific end value.
-            // Also shown when imported endActions exist on a non-lifecycle
-            // trigger so they stay visible and editable. Hidden entirely when
-            // the mode has nothing to revert and no end actions.
-            val restorableActions =
-                state.actions.mapIndexedNotNull { i, a -> if (a.canRestore) i to a else null }
-            val hasEnd = state.allTriggers.any { it.hasStateLifecycle } || state.effectiveType() == AutomationType.MODE
-            if ((hasEnd && (restorableActions.isNotEmpty() || state.endActions.isNotEmpty())) ||
-                state.endActions.isNotEmpty()
-            ) {
+            // Always shown for Modes and lifecycle triggers so end actions can
+            // be added even after steps were split into a reusable Routine.
+            if (hasEndSection) {
                 item {
                     val units = rememberUnits()
                     val endLocal = state.allTriggers.filterIsInstance<Trigger.TimeWindow>().firstOrNull()?.endLocal
+                    val endTriggerOptions: List<Pair<String, Trigger?>> =
+                        listOf(
+                            stringResource(
+                                if (state.allTriggers.any { it is Trigger.TimeWindow }) {
+                                    StringsR.string.builder_end_window_ends
+                                } else {
+                                    StringsR.string.builder_end_none
+                                },
+                            ) to null,
+                            stringResource(StringsR.string.builder_end_alarm_dismissed) to Trigger.AlarmDismissed(),
+                            stringResource(StringsR.string.builder_end_device_locked) to Trigger.DeviceLocked,
+                            stringResource(StringsR.string.builder_end_screen_off) to Trigger.ScreenStateTrigger(ScreenState.OFF),
+                            stringResource(StringsR.string.builder_end_charger_unplugged) to Trigger.ChargerConnected(connected = false),
+                        )
                     NothingSignalRailItem(Icons.Outlined.CheckCircle, iconTone = NothingPodTone.GREEN, isLast = true) {
                         NothingEyebrow(
                             if (endLocal == null) {
@@ -842,15 +829,53 @@ fun CustomAutomationBuilderScreen(
                                 stringResource(StringsR.string.builder_04_ends_at, units.formatLocalTime(endLocal))
                             },
                         )
+                        Text(
+                            text = stringResource(StringsR.string.builder_end_trigger_label),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontFamily = NothingFonts.mono(),
+                            modifier = Modifier.padding(top = NothingSpacing.xs),
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            endTriggerOptions.forEach { (optionLabel, option) ->
+                                val selected =
+                                    if (option == null) {
+                                        state.endTrigger == null
+                                    } else {
+                                        state.endTrigger != null && state.endTrigger!!::class == option::class
+                                    }
+                                NothingFilterChip(
+                                    text = optionLabel,
+                                    selected = selected,
+                                    onCard = true,
+                                    compact = true,
+                                    onClick = { viewModel.updateEndTrigger(option) },
+                                )
+                            }
+                        }
                         val restorable = restorableActions
-                        if (restorable.isEmpty() && state.endActions.isEmpty()) {
+                        if (linkedRestoreCount > 0) {
                             Text(
-                                text = stringResource(StringsR.string.builder_no_revertible),
+                                text = stringResource(StringsR.string.builder_nested_restores, linkedRestoreCount),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = NothingColors.success,
                                 fontFamily = NothingFonts.mono(),
-                                modifier = Modifier.padding(vertical = NothingSpacing.sm),
+                                modifier = Modifier.padding(top = NothingSpacing.xs),
                             )
+                        }
+                        if (restorable.isEmpty() && state.endActions.isEmpty()) {
+                            if (linkedRestoreCount == 0) {
+                                Text(
+                                    text = stringResource(StringsR.string.builder_no_revertible),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontFamily = NothingFonts.mono(),
+                                    modifier = Modifier.padding(vertical = NothingSpacing.xs),
+                                )
+                            }
                         } else {
                             NothingDivider()
                             restorable.forEach { (index, action) ->
@@ -996,6 +1021,21 @@ fun CustomAutomationBuilderScreen(
                                     },
                                 )
                             }
+                        }
+                        Text(
+                            text = stringResource(StringsR.string.builder_end_actions_help),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontFamily = NothingFonts.mono(),
+                            modifier = Modifier.padding(top = NothingSpacing.sm),
+                        )
+                        if (onAddEndAction != null) {
+                            Spacer(Modifier.height(NothingSpacing.xs))
+                            NothingCompactPillButton(
+                                text = stringResource(StringsR.string.builder_add_end_action),
+                                onClick = { onAddEndAction() },
+                                active = true,
+                            )
                         }
                         if (state.actions.any { it.isGlyphAction }) {
                             Text(
@@ -1482,9 +1522,10 @@ fun CustomAutomationBuilderScreen(
         actionSheetAction?.let { action ->
             ActionConfigSheet(
                 action = action,
-            caps = caps,
+                caps = caps,
                 onOpenGlyphStudio = navController?.let { nav -> { nav.navigate("glyph_editor") } },
                 onOpenGlyphMuseum = navController?.let { nav -> { nav.navigate("glyph_museum") } },
+                onOpenAutomation = onOpenAutomation,
                 onDone = { updated ->
                     val parent = state.actions.getOrNull(editingActionIndex)
                     val parentGroup = parent?.ungatedSelf() as? Action.Group
@@ -1523,6 +1564,7 @@ fun CustomAutomationBuilderScreen(
                 caps = caps,
                 onOpenGlyphStudio = null,
                 onOpenGlyphMuseum = null,
+                onOpenAutomation = onOpenAutomation,
                 endAction = true,
                 onDone = { updated ->
                     if (editingEndActionIndex >= 0 &&

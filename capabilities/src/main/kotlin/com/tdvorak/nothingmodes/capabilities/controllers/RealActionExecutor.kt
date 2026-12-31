@@ -68,12 +68,16 @@ import com.tdvorak.nothingmodes.nothing.GlyphPreflight
 import com.tdvorak.nothingmodes.nothing.GlyphPresets
 import com.tdvorak.nothingmodes.nothing.NothingGlyphMatrixProvider
 import com.tdvorak.nothingmodes.nothing.NothingGlyphProvider
+import com.tdvorak.nothingmodes.shizuku.PrivilegedShell
 import com.tdvorak.nothingmodes.shizuku.PrivilegedShellFactory
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -83,6 +87,44 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
+
+/**
+ * Runs a privileged shell command, retrying once when Shizuku's inner job
+ * reports a transient cancellation while the caller is still active. A real
+ * cancellation of the calling coroutine propagates immediately.
+ */
+internal suspend fun executeShellWithRetry(
+    shell: PrivilegedShell,
+    command: List<String>,
+    onTransportFailure: () -> Unit,
+): ActionResult {
+    var retried = false
+    while (true) {
+        try {
+            val result = shell.run(command, priority = 0, timeoutMillis = 10_000)
+            return if (result.successful) {
+                ActionResult.Success
+            } else {
+                ActionResult.Failure("exit=${result.exitCode} stderr=${result.stderrText.take(200)}")
+            }
+        } catch (e: CancellationException) {
+            currentCoroutineContext().ensureActive()
+            if (!retried) {
+                retried = true
+                continue
+            }
+            onTransportFailure()
+            return ActionResult.Failure(e.message ?: "shell command failed")
+        } catch (e: Exception) {
+            if (!retried && e.message == "Job was cancelled") {
+                retried = true
+                continue
+            }
+            onTransportFailure()
+            return ActionResult.Failure(e.message ?: "shell command failed")
+        }
+    }
+}
 
 /**
  * Real ActionExecutor that maps typed actions to Android API controllers.
@@ -451,19 +493,11 @@ class RealActionExecutor(
 
     private suspend fun executeShell(command: List<String>): ActionResult {
         val sh = shellFactory?.resolve() ?: return ActionResult.ShizukuRequired
-        return try {
-            val result = sh.run(command, priority = 0, timeoutMillis = 10_000)
-            if (result.successful) {
-                ActionResult.Success
-            } else {
-                ActionResult.Failure("exit=${result.exitCode} stderr=${result.stderrText.take(200)}")
-            }
-        } catch (e: Exception) {
+        return executeShellWithRetry(sh, command) {
             // Transport-level failure (UserService died, bind timed out,
             // grant lost) — Shizuku is authorized-but-broken, which
             // resolve() can't see. Surface it; throttled internally.
             com.tdvorak.nothingmodes.shizuku.ShizukuStatusNotifier.notifyUnavailable(this.context)
-            ActionResult.Failure(e.message ?: "shell command failed")
         }
     }
 
