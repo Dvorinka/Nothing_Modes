@@ -1530,6 +1530,7 @@
     <string name="elog_kind_action_failed">Akce se nezdařila</string>
     <string name="elog_kind_action_skipped">Akce přeskočena</string>
     <string name="elog_kind_replayed">Přehráno po odemknutí</string>
+    <string name="elog_kind_reasserted">Znovu potvrzeno po odemknutí</string>
     <string name="elog_kind_started">Automatizace spuštěna</string>
     <string name="elog_kind_ended">Automatizace skončila</string>
     <string name="elog_kind_cooldown">Přeskočeno - cooldown</string>
@@ -1543,6 +1544,7 @@
     <string name="elog_exp_action_failed">Automatizace se spustila, ale tato akce nebyla dokončena. Detail je chyba regulátoru; oprávnění, Shizuku nebo chybějící funkce zařízení jsou obvyklé příčiny.</string>
     <string name="elog_exp_action_skipped">Automatizace se spustila, ale tato akce je vlastní pouze v případě, že požadavek byl nepravdivý nebo nedostupný, když se spustilo použití. Zbytek automatizace stále běžel.</string>
     <string name="elog_exp_replayed">Tuto akci nebylo možné spustit, když byl telefon uzamčen, takže ji Nothing Modes dokončil po odemknutí.</string>
+    <string name="elog_exp_reasserted">Nothing OS vrací zápisy nastavení z uzamčeného displeje, takže Nothing Modes po odemknutí znovu použil nastavení této automatizace.</string>
     <string name="elog_exp_started">Režim se stal aktivním a byly použity jeho akce spuštění.</string>
     <string name="elog_exp_ended">Režim skončil. Tam, kde byly nakonfigurovány, byly použity akce obnovení a ukončení.</string>
     <string name="elog_exp_cooldown">Spouštěč byl znovu spatřen příliš brzy. Prodleva zabraňuje rychlým opakovaným spuštěním.</string>
@@ -3186,7 +3188,7 @@
     <string name="app_limit_reached_text">Bylo dosaženo denního limitu %1$d min. Režim ukončí limit, když se vypne.</string>
     <string name="svc_channel_modes">Spuštěné režimy</string>
     <string name="svc_channel_modes_desc">Spustí režim, který jste spustili</string>
-    <string name="svc_running_mode">Spuštění režimu...</string>
+    <string name="svc_running_mode">Kontrola spouštěčů...</string>
     <string name="svc_channel_triggers">Spouštěče na pozadí</string>
     <string name="svc_channel_triggers_desc">Udržuje uložené spouštěče spuštěné, aby se vaše režimy mohly spustit</string>
     <string name="svc_watching_triggers">Sledování uložených spouštěčů</string>

@@ -26,9 +26,24 @@ class UltraDimNotifierTest {
 
     @After
     fun resetDimmer() {
+        com.tdvorak.nothingmodes.engine.runtime.ActiveModeState.publish(emptyList())
         UltraDimController.hide(context)
         notificationManager.cancel(ULTRA_DIM_NOTIFICATION_ID)
         shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    @Test
+    fun `active mode ownership suppresses the standalone ultra dim notification`() {
+        setPercent(60)
+        com.tdvorak.nothingmodes.engine.runtime.ActiveModeState.publish(
+            names = listOf("Sleep"),
+            ultraDimOwned = true,
+        )
+
+        UltraDimNotifier.sync(context)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(null, shadowOf(notificationManager).getNotification(ULTRA_DIM_NOTIFICATION_ID))
     }
 
     @Test

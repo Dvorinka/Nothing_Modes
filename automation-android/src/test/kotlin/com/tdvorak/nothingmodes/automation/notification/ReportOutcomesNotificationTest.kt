@@ -32,6 +32,7 @@ class ReportOutcomesNotificationTest {
     @After
     fun clearNotifications() {
         notificationManager.cancelAll()
+        com.tdvorak.nothingmodes.engine.runtime.ActiveModeState.publish(emptyList())
     }
 
     @Test
@@ -77,6 +78,31 @@ class ReportOutcomesNotificationTest {
         val notifications = shadowOf(notificationManager).allNotifications
         assertEquals(2, notifications.size)
         assertTrue(notifications.any { it.channelId == ModeNotificationHelper.CONTROLS_CHANNEL_ID })
+    }
+
+    @Test
+    fun `routine owned by an active mode suppresses its confirm and controls cards`() {
+        val routine = routine()
+        com.tdvorak.nothingmodes.engine.runtime.ActiveModeState.publish(
+            names = listOf("Sleep"),
+            routineIds = setOf(routine.id.value),
+        )
+        val outcome =
+            FireOutcome(
+                automation = routine,
+                actions = routine.actions,
+                results = listOf(ActionResult.Success),
+                eventId = "ev",
+                executionId = "exec",
+            )
+
+        AutomationService.reportOutcomes(
+            context,
+            TriggerEvent.ManualFired("ev", routine.id),
+            listOf(outcome),
+        )
+
+        assertTrue(shadowOf(notificationManager).allNotifications.isEmpty())
     }
 
     private fun routine(): Automation =

@@ -50,6 +50,13 @@ object UltraDimNotifier {
     ) {
         val appContext = context.applicationContext
         val nm = appContext.getSystemService(NotificationManager::class.java) ?: return
+        // An active mode's own card already carries Ultra Dim context and the
+        // global pill/Quick Deck expose its controls; a second ongoing card is
+        // noise. Manual/tile dimming still gets the standalone notification.
+        if (com.tdvorak.nothingmodes.engine.runtime.ActiveModeState.isUltraDimOwned()) {
+            nm.cancel(NOTIFICATION_ID)
+            return
+        }
         if (UltraDimController.isActive) {
             if (!NotificationManagerCompat.from(appContext).areNotificationsEnabled()) return
             ensureChannel(appContext, nm)

@@ -40,6 +40,7 @@ class AutomationNotificationListener : NotificationListenerService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val refreshGeneration = AtomicInteger()
     private val refreshMutex = Mutex()
+    private val logMutex = Mutex()
     private var database: NothingModesDatabase? = null
 
     override fun onCreate() {
@@ -58,6 +59,10 @@ class AutomationNotificationListener : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         val pkg = sbn.packageName ?: return
         val notification = sbn.notification ?: return
+        // Own notifications are control/status indicators. Persisting or
+        // dispatching them turns every controls refresh into a notification
+        // log entry and an unnecessary AutomationService wake-up.
+        if (pkg == packageName) return
         val category = notification.category ?: ""
 
         // Inverted DND exceptions (#77): while a mode carrying the action is
@@ -80,19 +85,31 @@ class AutomationNotificationListener : NotificationListenerService() {
         database?.let { db ->
             scope.launch {
                 val dao = db.notificationLogDao()
-                guardedAppend(
-                    prune = {
-                        dao.pruneBefore(System.currentTimeMillis() - LOG_RETENTION_MILLIS)
-                    },
-                ) {
-                    dao.insert(
-                        NotificationLogEntity(
-                            packageName = pkg,
-                            title = title,
-                            text = text,
-                            postTime = sbn.postTime,
-                        ),
-                    )
+                logMutex.withLock {
+                    guardedAppend(
+                        prune = {
+                            dao.pruneBefore(System.currentTimeMillis() - LOG_RETENTION_MILLIS)
+                        },
+                    ) {
+                        val updated =
+                            dao.updateRecent(
+                                packageName = pkg,
+                                title = title,
+                                text = text,
+                                postTime = sbn.postTime,
+                                sinceMillis = sbn.postTime - NOTIFICATION_LOG_COALESCE_MS,
+                            )
+                        if (updated == 0) {
+                            dao.insert(
+                                NotificationLogEntity(
+                                    packageName = pkg,
+                                    title = title,
+                                    text = text,
+                                    postTime = sbn.postTime,
+                                ),
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -220,5 +237,6 @@ class AutomationNotificationListener : NotificationListenerService() {
         const val EXTRA_CONVERSATION_ID = "notification_conversation_id"
         const val EXTRA_ONGOING = "notification_ongoing"
         private const val REFRESH_DEBOUNCE_MS = 500L
+        internal const val NOTIFICATION_LOG_COALESCE_MS = 5 * 60_000L
     }
 }

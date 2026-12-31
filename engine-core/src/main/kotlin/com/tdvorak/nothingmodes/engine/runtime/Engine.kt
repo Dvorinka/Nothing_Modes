@@ -756,7 +756,12 @@ class Engine(
             val (requested, allowed) = exceptionPackages(controlAutomations)
             NotificationSuppression.configure(requested = requested, allowed = allowed)
             AppLimits.configure(limitPackages(controlAutomations))
-            ActiveModeState.publish(activeAutomations.map { it.name })
+            val ownership = ActiveModeState.ownership(controlAutomations, effectivePlans, store)
+            ActiveModeState.publish(
+                activeAutomations.map { it.name },
+                ownership.routineIds,
+                ownership.ultraDimOwned,
+            )
         }
     }
 
@@ -973,7 +978,7 @@ class Engine(
     ): FireOutcome {
         val restoredKeys = endModeSideEffects(automation, batchNow)
         modeActivationSink.deactivate(automation.id, batchNow)
-        if (automation.isUsbDeskMode) refreshNotificationSuppression()
+        refreshNotificationSuppression()
         journal.finish(
             ExecutionCompletion(
                 executionId = executionId,
@@ -1070,6 +1075,7 @@ class Engine(
                 atMillis = batchNow,
             ),
         )
+        refreshNotificationSuppression()
     }
 
     suspend fun endAutomationManually(automation: Automation): Boolean {
@@ -1081,8 +1087,6 @@ class Engine(
             if (source == null || source == "usb") usbDeskPause.paused = true
         }
         endAutomation(automation)
-        if (!automation.isUsbDeskMode) return true
-        refreshNotificationSuppression()
         return snapshotStore.forAutomation(automation.id).isEmpty()
     }
 

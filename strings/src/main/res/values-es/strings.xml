@@ -1502,6 +1502,7 @@
     <string name="elog_kind_action_failed">La acción falló</string>
     <string name="elog_kind_action_skipped">Acción omitida</string>
     <string name="elog_kind_replayed">Reproducido después del desbloqueo</string>
+    <string name="elog_kind_reasserted">Reafirmado después del desbloqueo</string>
     <string name="elog_kind_started">Automatización iniciada</string>
     <string name="elog_kind_ended">La automatización terminó</string>
     <string name="elog_kind_cooldown">Omitido - tiempo de reutilización</string>
@@ -1515,6 +1516,7 @@
     <string name="elog_exp_action_failed">La automatización comenzó, pero esta acción no se completó. El detalle es el error del controlador; permisos, Shizuku o la falta de capacidad del dispositivo son las causas habituales.</string>
     <string name="elog_exp_action_skipped">La automatización se activó, pero esta acción solo era válida si el requisito era falso o no estaba disponible cuando se inició el pase de aplicación. El resto de la automatización todavía funcionaba.</string>
     <string name="elog_exp_replayed">Esta acción no se pudo ejecutar mientras el teléfono estaba bloqueado, por lo que Nothing Modes la completó después del desbloqueo.</string>
+    <string name="elog_exp_reasserted">Nothing OS revierte las escrituras de ajustes hechas con el teléfono bloqueado, así que Nothing Modes volvió a aplicar los ajustes de esta automatización tras el desbloqueo.</string>
     <string name="elog_exp_started">El modo se activó y se aplicaron sus acciones de inicio.</string>
     <string name="elog_exp_ended">El modo terminó. Se aplicaron acciones de restauración y finalización cuando estaban configuradas.</string>
     <string name="elog_exp_cooldown">El disparador se volvió a ver demasiado pronto. El tiempo de espera evita ejecuciones rápidas y repetidas.</string>
@@ -3130,7 +3132,7 @@
     <string name="app_limit_reached_text">Se alcanzó el límite diario de %1$d min. El modo finaliza el límite cuando se apaga.</string>
     <string name="svc_channel_modes">Modos en ejecución</string>
     <string name="svc_channel_modes_desc">Ejecuta un modo que iniciaste</string>
-    <string name="svc_running_mode">Ejecutando un modo...</string>
+    <string name="svc_running_mode">Comprobando activadores...</string>
     <string name="svc_channel_triggers">Desencadenantes de fondo</string>
     <string name="svc_channel_triggers_desc">Mantiene activados los activadores guardados para que tus modos puedan activarse</string>
     <string name="svc_watching_triggers">Observando tus activadores guardados</string>

@@ -14,10 +14,12 @@ import com.tdvorak.nothingmodes.engine.model.DndMode
 import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.engine.runtime.ActionExecutor
 import com.tdvorak.nothingmodes.engine.runtime.ActionResult
+import com.tdvorak.nothingmodes.engine.runtime.AuditEvent
+import com.tdvorak.nothingmodes.engine.runtime.AuditKind
+import com.tdvorak.nothingmodes.engine.runtime.AuditSink
 import com.tdvorak.nothingmodes.engine.runtime.Engine
 import com.tdvorak.nothingmodes.engine.runtime.InMemoryAutomationStore
 import com.tdvorak.nothingmodes.engine.runtime.ModeActivationProvider
-import com.tdvorak.nothingmodes.engine.runtime.NoopAuditSink
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -49,6 +51,7 @@ class UnlockReapplyTest {
                     ),
             )
         val executed = mutableListOf<Action>()
+        val auditEvents = mutableListOf<AuditEvent>()
         private val executor =
             ActionExecutor { action, _ ->
                 executed.add(action)
@@ -71,7 +74,7 @@ class UnlockReapplyTest {
                 pendingUnlockStore = this@Harness.pendingStore
                 lockedWriteStore = this@Harness.lockedStore
                 actionExecutor = executor
-                auditSink = NoopAuditSink
+                auditSink = AuditSink { auditEvents.add(it) }
             }
     }
 
@@ -99,6 +102,40 @@ class UnlockReapplyTest {
             assertEquals(DndMode.TOTAL, (harness.executed[0] as Action.SetDnd).mode)
             assertEquals(DndMode.PRIORITY, (harness.executed[1] as Action.SetDnd).mode)
             assertEquals(0, harness.executed.count { it is Action.SetBrightness })
+        }
+
+    @Test
+    fun `locked write replays group per automation into one reasserted row`() =
+        runTest {
+            val harness = Harness()
+            harness.store.save(harness.mode)
+            harness.lockedStore.enqueue(AutomationId("mode-night"), Action.SetDnd(DndMode.TOTAL))
+            harness.lockedStore.enqueue(AutomationId("mode-night"), Action.SetExtraDim(true))
+
+            harness.service.processUnlockQueuesAndReapply()
+
+            val replayed = harness.auditEvents.filter { it.kind == AuditKind.ACTION_REPLAYED }
+            assertEquals(1, replayed.size)
+            val detail = replayed.single().detail
+            assertTrue(detail.startsWith("reassert:"))
+            assertTrue(detail.contains("Do Not Disturb"))
+            assertTrue(detail.contains("Extra Dim"))
+        }
+
+    @Test
+    fun `failed locked write replays group into one failure row`() =
+        runTest {
+            val harness = Harness { ActionResult.Failure("Job was cancelled") }
+            harness.store.save(harness.mode)
+            harness.lockedStore.enqueue(AutomationId("mode-night"), Action.SetDnd(DndMode.TOTAL))
+            harness.lockedStore.enqueue(AutomationId("mode-night"), Action.SetExtraDim(true))
+
+            harness.service.processUnlockQueuesAndReapply()
+
+            val failed = harness.auditEvents.filter { it.kind == AuditKind.ACTION_FAILED }
+            assertEquals(1, failed.size)
+            assertTrue(failed.single().detail.startsWith("reassert:"))
+            assertEquals(0, harness.auditEvents.count { it.kind == AuditKind.ACTION_REPLAYED })
         }
 
     @Test

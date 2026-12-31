@@ -12,6 +12,7 @@ import com.tdvorak.nothingmodes.engine.model.AutomationType
 import com.tdvorak.nothingmodes.engine.model.CreatedBy
 import com.tdvorak.nothingmodes.engine.model.Trigger
 import com.tdvorak.nothingmodes.ui.screens.AuditEntry
+import com.tdvorak.nothingmodes.ui.screens.auditKindExplanation
 import com.tdvorak.nothingmodes.ui.screens.auditKindLabel
 import com.tdvorak.nothingmodes.ui.screens.computeExecutionStats
 import com.tdvorak.nothingmodes.ui.screens.isReportableAuditEvent
@@ -46,6 +47,18 @@ class ExecutionStatsAndHealthTest {
         assertEquals("Already active - duplicate edge ignored", auditKindLabel("SUPPRESSED_DUPLICATE", "already_active"))
         assertFalse(isReportableAuditEvent("SUPPRESSED_DUPLICATE", "already_active"))
         assertTrue(isReportableAuditEvent("SUPPRESSED_DUPLICATE", "other"))
+        assertEquals(
+            "Re-asserted after unlock",
+            auditKindLabel("ACTION_REPLAYED", "reassert: WI-FI: OFF"),
+        )
+        assertTrue(
+            auditKindExplanation("ACTION_REPLAYED", detail = "reassert: WI-FI: OFF")
+                .contains("re-applied"),
+        )
+        assertEquals(
+            "Replayed after unlock",
+            auditKindLabel("ACTION_REPLAYED", "unlock replay: Open app"),
+        )
     }
 
     @Test

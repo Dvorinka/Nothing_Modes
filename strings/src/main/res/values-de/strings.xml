@@ -1502,6 +1502,7 @@
     <string name="elog_kind_action_failed">Aktion fehlgeschlagen</string>
     <string name="elog_kind_action_skipped">Aktion übersprungen</string>
     <string name="elog_kind_replayed">Nach dem Entsperren erneut abgespielt</string>
+    <string name="elog_kind_reasserted">Nach dem Entsperren erneut gesetzt</string>
     <string name="elog_kind_started">Die Automatisierung hat begonnen</string>
     <string name="elog_kind_ended">Automatisierung beendet</string>
     <string name="elog_kind_cooldown">Übersprungen - Abklingzeit</string>
@@ -1515,6 +1516,7 @@
     <string name="elog_exp_action_failed">Die Automatisierung wurde gestartet, diese Aktion wurde jedoch nicht abgeschlossen. Das Detail ist der Fehler des Controllers; Berechtigungen, Shizuku oder eine fehlende Gerätefähigkeit sind die häufigsten Ursachen.</string>
     <string name="elog_exp_action_skipped">Die Automatisierung wurde ausgelöst, aber die Nur-falls-Anforderung dieser Aktion war falsch oder nicht verfügbar, als dieser Apply-Durchlauf gestartet wurde. Der Rest der Automatisierung lief noch.</string>
     <string name="elog_exp_replayed">Diese Aktion konnte nicht ausgeführt werden, während das Telefon gesperrt war, daher hat Nothing Modes sie nach dem Entsperren abgeschlossen.</string>
+    <string name="elog_exp_reasserted">Nothing OS setzt Schreibvorgänge im gesperrten Zustand zurück, daher hat Nothing Modes die Einstellungen dieser Automatisierung nach dem Entsperren erneut angewendet.</string>
     <string name="elog_exp_started">Der Modus wurde aktiv und seine Startaktionen wurden angewendet.</string>
     <string name="elog_exp_ended">Der Modus wurde beendet. Wiederherstellungs- und Endaktionen wurden dort angewendet, wo sie konfiguriert waren.</string>
     <string name="elog_exp_cooldown">Der Auslöser wurde zu früh wieder gesehen. Die Abklingzeit verhindert schnelle, wiederholte Ausführungen.</string>
@@ -3130,7 +3132,7 @@
     <string name="app_limit_reached_text">Tageslimit von %1$d min erreicht. Der Modus beendet das Limit, wenn er ausgeschaltet wird.</string>
     <string name="svc_channel_modes">Laufende Modi</string>
     <string name="svc_channel_modes_desc">Führt einen von Ihnen gestarteten Modus aus</string>
-    <string name="svc_running_mode">Einen Modus ausführen...</string>
+    <string name="svc_running_mode">Trigger werden geprüft...</string>
     <string name="svc_channel_triggers">Hintergrundauslöser</string>
     <string name="svc_channel_triggers_desc">Hält gespeicherte Trigger am Laufen, damit Ihre Modi ausgelöst werden können</string>
     <string name="svc_watching_triggers">Beobachten Sie Ihre gespeicherten Trigger</string>

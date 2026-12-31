@@ -1196,7 +1196,7 @@ fun AutomationDetailScreen(
                                 NothingListRow(
                                     title = auditKindLabel(entry.kind, entry.detail, context),
                                     titleColor = if (isFailure) NothingColors.accent else null,
-                                    infoText = auditKindExplanation(entry.kind, context),
+                                    infoText = auditKindExplanation(entry.kind, context, entry.detail),
                                     subtitle =
                                         (if (entry.detail.isNotEmpty()) "${entry.detail} - " else "") +
                                             units.formatTimestamp(entry.timestamp),

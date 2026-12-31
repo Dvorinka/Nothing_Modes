@@ -1502,6 +1502,7 @@
     <string name="elog_kind_action_failed">L\'action a échoué</string>
     <string name="elog_kind_action_skipped">Action ignorée</string>
     <string name="elog_kind_replayed">Rejoué après déverrouillage</string>
+    <string name="elog_kind_reasserted">Réaffirmé après déverrouillage</string>
     <string name="elog_kind_started">L\'automatisation a commencé</string>
     <string name="elog_kind_ended">Automatisation terminée</string>
     <string name="elog_kind_cooldown">Ignoré - temps de recharge</string>
@@ -1515,6 +1516,7 @@
     <string name="elog_exp_action_failed">L\'automatisation a démarré, mais cette action n\'a pas abouti. Le détail est l\'erreur du contrôleur ; les autorisations, Shizuku ou une capacité de périphérique manquante sont les causes habituelles.</string>
     <string name="elog_exp_action_skipped">L\'automatisation s\'est déclenchée, mais cette action n\'est propre que si l\'exigence était fausse ou indisponible au début de cette passe d\'application. Le reste de l\'automatisation fonctionnait toujours.</string>
     <string name="elog_exp_replayed">Cette action ne pouvait pas être exécutée lorsque le téléphone était verrouillé, donc Nothing Modes l\'a terminée après le déverrouillage.</string>
+    <string name="elog_exp_reasserted">Nothing OS annule les écritures de réglages effectuées lorsque l\'écran est verrouillé ; Nothing Modes a donc réappliqué les réglages de cette automatisation après le déverrouillage.</string>
     <string name="elog_exp_started">Le mode est devenu actif et ses actions de démarrage ont été appliquées.</string>
     <string name="elog_exp_ended">Le mode est terminé. Les actions de restauration et de fin ont été appliquées là où elles étaient configurées.</string>
     <string name="elog_exp_cooldown">Le déclencheur a été revu trop tôt. Le temps de recharge empêche les exécutions répétées et rapides.</string>
@@ -3130,7 +3132,7 @@
     <string name="app_limit_reached_text">Limite quotidienne de %1$d min atteinte. Le mode met fin à la limite lorsqu\'il s\'éteint.</string>
     <string name="svc_channel_modes">Modes en cours d\'exécution</string>
     <string name="svc_channel_modes_desc">Exécute un mode que vous avez démarré</string>
-    <string name="svc_running_mode">Exécution d\'un mode...</string>
+    <string name="svc_running_mode">Vérification des déclencheurs...</string>
     <string name="svc_channel_triggers">Déclencheurs en arrière-plan</string>
     <string name="svc_channel_triggers_desc">Maintient les déclencheurs enregistrés en cours d\'exécution afin que vos modes puissent se déclencher</string>
     <string name="svc_watching_triggers">Regarder vos déclencheurs enregistrés</string>

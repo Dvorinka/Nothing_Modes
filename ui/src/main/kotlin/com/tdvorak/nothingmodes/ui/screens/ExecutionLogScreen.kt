@@ -133,6 +133,9 @@ internal fun auditKindLabel(
     detail: String = "",
     context: Context? = null,
 ): String {
+    if (kind == "ACTION_REPLAYED" && detail.startsWith("reassert:")) {
+        return context?.getString(StringsR.string.elog_kind_reasserted) ?: "Re-asserted after unlock"
+    }
     if (context != null) {
         if (kind == "SUPPRESSED_DUPLICATE" && detail == "already_active") {
             return context.getString(StringsR.string.elog_kind_already_active)
@@ -203,7 +206,12 @@ internal fun computeExecutionStats(entries: List<AuditEntry>): ExecutionStats {
 internal fun auditKindExplanation(
     kind: String,
     context: Context? = null,
+    detail: String = "",
 ): String {
+    if (kind == "ACTION_REPLAYED" && detail.startsWith("reassert:")) {
+        return context?.getString(StringsR.string.elog_exp_reasserted)
+            ?: "Nothing OS reverts setting writes made while locked, so Nothing Modes re-applied this automation's settings after unlock."
+    }
     if (context != null) {
         val res =
             when (kind) {
@@ -270,7 +278,7 @@ internal fun auditReportContext(
         "Automation id: ${entry.automationId}",
         "Time: $formattedTime",
         "Detail: ${entry.detail.ifBlank { "-" }}",
-        "Meaning: ${auditKindExplanation(entry.kind)}",
+        "Meaning: ${auditKindExplanation(entry.kind, detail = entry.detail)}",
     ).joinToString("\n")
 
 
@@ -517,7 +525,7 @@ fun ExecutionLogScreen(
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                 )
                 Text(
-                    text = auditKindExplanation(entry.kind, diagCtx),
+                    text = auditKindExplanation(entry.kind, diagCtx, entry.detail),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
