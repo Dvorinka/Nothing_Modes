@@ -233,7 +233,7 @@ Thank you to every GitHub contributor, the Google Play closed testing group, and
 
 ## License
 
-GPL-3.0 for Nothing Modes' own code. Bundled third-party components keep their own licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The proprietary Nothing Glyph SDK is not GPL-3.0 licensed and is subject to Nothing's Glyph SDK End User License Agreement; see [docs/nothing-sdk.md](docs/nothing-sdk.md).
+GPL-3.0 for Nothing Modes' own code, with an additional permission under GPL-3.0 section 7 permitting combination with the proprietary Nothing Glyph SDK - see [LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md). Bundled third-party components keep their own licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The Nothing Glyph SDK itself is not GPL-3.0 licensed and is subject to Nothing's Glyph SDK End User License Agreement; see [docs/nothing-sdk.md](docs/nothing-sdk.md).
 
 ---
 
