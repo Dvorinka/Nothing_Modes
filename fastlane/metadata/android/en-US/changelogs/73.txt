@@ -1,0 +1,1 @@
+Improves the builder with end-action management, linked Run automation navigation, a multi-select condition picker and live mode status. Reduces notification and log noise by suppressing duplicate routine and Ultra Dim cards while a mode is active, gating battery wake-ups, cleaning notification logging, grouping unlock replays and retrying transient shell cancellations. - v0.30.0

@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.30.0]
+
+### Added
+- End-action management in the builder and graph, linked Run automation navigation from detail and action config, a multi-select condition picker, global live mode/dim pills, and clearer linked restore diagnostics.
+
+### Changed
+- Routine and Ultra Dim notifications are suppressed while an active mode already represents them, keeping a single ongoing mode card.
+- Foreground service progress wording now reads "Checking triggers..." instead of implying a mode is running.
+- Locked-write replays are grouped per automation per unlock as "Re-asserted after unlock" with all action details retained.
+
+### Fixed
+- Battery-change broadcasts only wake the automation service when an armed automation has a battery-level or charging trigger.
+- Own-package notifications are no longer persisted or dispatched by the notification listener, and repeated notification updates coalesce into one log row.
+- Transient Shizuku shell cancellations are retried once before reporting a failure.
+- Mode end paths always refresh active-mode ownership so notification suppression clears reliably.
+
 ## [0.29.0]
 
 ### Added
