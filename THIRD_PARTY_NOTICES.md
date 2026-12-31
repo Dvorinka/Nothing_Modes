@@ -28,7 +28,8 @@ Nothing Modes is licensed under **GPL-3.0**.
 - **Repository:** https://github.com/Nothing-Developer-Programme/GlyphMatrix-Developer-Kit
 - **Distribution:** AAR file (`glyph-matrix-sdk-2.0.aar`)
 - **License:** Nothing Developer Programme terms (see repository LICENSE.md)
-- **Usage:** Used as local AAR dependency. Not redistributed. No proprietary assets extracted.
+- **Usage:** Bundled as a local JAR (`nothing-integrations/libs/glyph-matrix-sdk-2.0.jar`) and compiled into the distributed APK/AAB. The SDK is proprietary and is NOT covered by Nothing Modes' GPL-3.0 license. No proprietary assets are extracted.
+- **Redistribution:** The Nothing Glyph SDK End User License Agreement restricts redistribution and commercial use without Nothing's prior written permission. Written permission from Nothing is required before publishing builds that include this SDK; see `docs/nothing-sdk.md`.
 - **Package:** `com.nothing.ketchum`
 
 ### Android Jetpack Libraries

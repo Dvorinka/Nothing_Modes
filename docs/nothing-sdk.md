@@ -13,7 +13,7 @@ Nothing provides a unified Glyph SDK (`com.nothing.ketchum`) that handles both l
 
 ## License
 
-The GlyphMatrix-Developer-Kit repo contains a `LICENSE.md` file. The SDK is provided under the Nothing Developer Programme terms. We use it as a dependency (AAR) only. We do not extract or redistribute proprietary Nothing assets.
+The GlyphMatrix-Developer-Kit repo contains a `LICENSE.md` file (Glyph SDK End User License Agreement). The SDK is proprietary and is provided under the Nothing Developer Programme terms, which restrict redistribution and commercial use without Nothing's prior written permission. Nothing Modes bundles the SDK JAR in `nothing-integrations/libs` and compiles it into the APK/AAB, so every distributed build includes Nothing's code. The SDK is not covered by the app's GPL-3.0 license; resolve this with Nothing in writing before further bundled releases. No proprietary Nothing assets are extracted.
 
 ## API Key
 
