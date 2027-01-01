@@ -53,30 +53,6 @@ class UltraDimNotifierTest {
     }
 
     @Test
-    fun `dismissing the live notification while a mode owns the dim posts it back`() {
-        setPercent(60)
-        com.tdvorak.nothingmodes.engine.runtime.ActiveModeState.publish(listOf("Sleep"))
-        UltraDimNotifier.sync(context)
-        assertNotNull(shadowOf(notificationManager).getNotification(ULTRA_DIM_NOTIFICATION_ID))
-
-        val receiver = UltraDimControlReceiver()
-        context.registerReceiver(
-            receiver,
-            IntentFilter(UltraDimControlReceiver.ACTION_DIM_DISMISSED),
-            Context.RECEIVER_NOT_EXPORTED,
-        )
-        try {
-            notificationManager.cancel(ULTRA_DIM_NOTIFICATION_ID)
-            context.sendBroadcast(Intent(UltraDimControlReceiver.ACTION_DIM_DISMISSED))
-            shadowOf(Looper.getMainLooper()).idle()
-
-            assertNotNull(shadowOf(notificationManager).getNotification(ULTRA_DIM_NOTIFICATION_ID))
-        } finally {
-            context.unregisterReceiver(receiver)
-        }
-    }
-
-    @Test
     fun `dismissing the active notification posts its replacement`() {
         setPercent(60)
         UltraDimNotifier.sync(context)

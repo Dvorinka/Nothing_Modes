@@ -15,6 +15,7 @@ import androidx.core.app.NotificationManagerCompat
 import com.tdvorak.nothingmodes.capabilities.controllers.UltraDimController
 import com.tdvorak.nothingmodes.engine.model.Action
 import com.tdvorak.nothingmodes.engine.model.AutomationId
+import com.tdvorak.nothingmodes.engine.runtime.AutomationStore
 import com.tdvorak.nothingmodes.widget.WidgetEntryPoint
 import dagger.hilt.EntryPoints
 import kotlinx.coroutines.CoroutineScope
@@ -41,6 +42,9 @@ import kotlinx.coroutines.withContext
 object UltraDimNotifier {
     private const val CHANNEL_ID = "ultra_dim"
     private const val NOTIFICATION_ID = 4100
+
+    /** Same cap the engine's activation planner uses for nested RunMode hops. */
+    private const val MAX_RUN_MODE_DEPTH = 8
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val handler = Handler(Looper.getMainLooper())
@@ -70,6 +74,9 @@ object UltraDimNotifier {
         // dropping the notification so the user keeps a way to re-enable it.
         scope.launch {
             val engaged = engagedPercent(appContext)
+            // The lookup above suspends; the dimmer may be back on by now, and
+            // this coroutine must not cancel or overwrite the live card.
+            if (UltraDimController.isActive) return@launch
             if (engaged == null) {
                 nm.cancel(NOTIFICATION_ID)
                 return@launch
@@ -105,35 +112,56 @@ object UltraDimNotifier {
             val effective =
                 runCatching { provider.activeEffectiveActions() }
                     .getOrDefault(emptyMap())
-            val store = entryPoint.automationStore()
-            suspend fun nestedPercent(
-                actions: List<Action>,
-                depth: Int,
-                seen: Set<String>,
-            ): Int? {
-                actions
-                    .filterIsInstance<Action.SetUltraDim>()
-                    .firstOrNull { it.percent > 0 }
-                    ?.let { return it.percent }
-                if (depth >= 8) return null
-                for (action in actions) {
-                    if (action is Action.RunMode && action.automationId !in seen) {
-                        val target = store.get(AutomationId(action.automationId)) ?: continue
-                        nestedPercent(target.actions, depth + 1, seen + action.automationId)
-                            ?.let { return it }
-                    }
-                }
-                return null
-            }
-            for (id in ids) {
-                val actions =
-                    effective[id]
-                        ?: store.get(AutomationId(id))?.actions
-                        ?: continue
-                nestedPercent(actions, 0, setOf(id))?.let { return@withContext it }
-            }
-            null
+            engagedPercentFrom(ids, effective, entryPoint.automationStore())
         }
+
+    /**
+     * Walks the active modes' actions for the dim level they ask for, following
+     * RunMode edges and the Group / Conditional / WithPolicy wrappers that
+     * stored plans keep. Split out of [engagedPercent] so it stays testable.
+     */
+    internal suspend fun engagedPercentFrom(
+        activeIds: List<String>,
+        effectiveActions: Map<String, List<Action>>,
+        store: AutomationStore,
+    ): Int? {
+        suspend fun nestedPercent(
+            actions: List<Action>,
+            depth: Int,
+            seen: Set<String>,
+        ): Int? {
+            actions
+                .filterIsInstance<Action.SetUltraDim>()
+                .firstOrNull { it.percent > 0 }
+                ?.let { return it.percent }
+            if (depth >= MAX_RUN_MODE_DEPTH) return null
+            for (action in actions) {
+                val nested =
+                    when (action) {
+                        is Action.RunMode -> {
+                            val id = action.automationId
+                            if (id.isBlank() || id in seen) continue
+                            val target = store.get(AutomationId(id)) ?: continue
+                            nestedPercent(target.actions, depth + 1, seen + id)
+                        }
+                        is Action.Group -> nestedPercent(action.actions, depth, seen)
+                        is Action.Conditional -> nestedPercent(listOf(action.action), depth, seen)
+                        is Action.WithPolicy -> nestedPercent(listOf(action.action), depth, seen)
+                        else -> null
+                    }
+                nested?.let { return it }
+            }
+            return null
+        }
+        for (id in activeIds) {
+            val actions =
+                effectiveActions[id]
+                    ?: store.get(AutomationId(id))?.actions
+                    ?: continue
+            nestedPercent(actions, 0, setOf(id))?.let { return it }
+        }
+        return null
+    }
 
     private fun pendingAction(
         context: Context,
