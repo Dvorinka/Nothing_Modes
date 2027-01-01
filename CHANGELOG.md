@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.30.1]
+
+### Changed
+- Updated the Nothing Glyph SDK redistribution notice and added a GPL-3.0 linking exception.
+
+### Fixed
+- Ultra Dim no longer rebuilds the full-screen overlay window on display property changes that do not alter bounds (brightness, refresh rate), skips redundant layout updates and duplicate notification syncs, ignores transient SystemUI foreground windows, and keeps the 1.5 s UsageStats poll only for the overlay fallback without the trusted accessibility host.
+
 ## [0.30.0]
 
 ### Added

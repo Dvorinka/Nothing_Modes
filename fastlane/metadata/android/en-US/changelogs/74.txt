@@ -1,0 +1,1 @@
+Reduces Ultra Dim overlay relayout and notification overhead, skips transient SystemUI foreground windows, and avoids extra usage polling when the accessibility overlay host is active. - v0.30.1
