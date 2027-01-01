@@ -63,8 +63,11 @@ class NothingModesApplication : Application() {
             // pause deadline. The window itself never survives process death.
             UltraDimController.restorePersistedState(this)
             UltraDimNotifier.sync(this)
+            // Re-sync on every active-mode edge: a mode that engages the dimmer
+            // posts the quiet "Turn on" entry, and the mode that just ended must
+            // drop it again.
             appScope.launch {
-                com.tdvorak.nothingmodes.engine.runtime.ActiveModeState.ultraDimOwned.collect {
+                com.tdvorak.nothingmodes.engine.runtime.ActiveModeState.activeNames.collect {
                     UltraDimNotifier.sync(this@NothingModesApplication)
                 }
             }

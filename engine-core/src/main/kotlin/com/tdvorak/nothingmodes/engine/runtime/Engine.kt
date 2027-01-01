@@ -756,11 +756,9 @@ class Engine(
             val (requested, allowed) = exceptionPackages(controlAutomations)
             NotificationSuppression.configure(requested = requested, allowed = allowed)
             AppLimits.configure(limitPackages(controlAutomations))
-            val ownership = ActiveModeState.ownership(controlAutomations, effectivePlans, store)
             ActiveModeState.publish(
                 activeAutomations.map { it.name },
-                ownership.routineIds,
-                ownership.ultraDimOwned,
+                ActiveModeState.ownership(controlAutomations, store),
             )
         }
     }

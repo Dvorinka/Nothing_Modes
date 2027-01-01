@@ -33,6 +33,10 @@ import kotlinx.coroutines.withContext
  * The notification shade is a trusted system surface, so these actions keep
  * working even on the fallback overlay path at high intensity where Android
  * drops touches to app windows.
+ *
+ * It stays posted even while an active mode owns the dimmer: the mode card
+ * carries only mode controls (end / pause runs / stop), so this is the only
+ * system-level surface for the dim itself — pause, shield, turn off, adjust.
  */
 object UltraDimNotifier {
     private const val CHANNEL_ID = "ultra_dim"
@@ -50,13 +54,6 @@ object UltraDimNotifier {
     ) {
         val appContext = context.applicationContext
         val nm = appContext.getSystemService(NotificationManager::class.java) ?: return
-        // An active mode's own card already carries Ultra Dim context and the
-        // global pill/Quick Deck expose its controls; a second ongoing card is
-        // noise. Manual/tile dimming still gets the standalone notification.
-        if (com.tdvorak.nothingmodes.engine.runtime.ActiveModeState.isUltraDimOwned()) {
-            nm.cancel(NOTIFICATION_ID)
-            return
-        }
         if (UltraDimController.isActive) {
             if (!NotificationManagerCompat.from(appContext).areNotificationsEnabled()) return
             ensureChannel(appContext, nm)

@@ -33,17 +33,47 @@ class UltraDimNotifierTest {
     }
 
     @Test
-    fun `active mode ownership suppresses the standalone ultra dim notification`() {
+    fun `an active mode owning the dim still gets the live notification`() {
         setPercent(60)
-        com.tdvorak.nothingmodes.engine.runtime.ActiveModeState.publish(
-            names = listOf("Sleep"),
-            ultraDimOwned = true,
-        )
+        // The mode card carries mode controls only (end / pause runs / stop),
+        // so the dim must keep its own system-level surface while a mode owns
+        // the dimmer — a mode owning the dim used to cancel this card.
+        com.tdvorak.nothingmodes.engine.runtime.ActiveModeState.publish(listOf("Sleep"))
 
         UltraDimNotifier.sync(context)
         shadowOf(Looper.getMainLooper()).idle()
 
-        assertEquals(null, shadowOf(notificationManager).getNotification(ULTRA_DIM_NOTIFICATION_ID))
+        val posted = shadowOf(notificationManager).getNotification(ULTRA_DIM_NOTIFICATION_ID)
+        assertNotNull(posted)
+        assertEquals(3, posted.actions.size)
+        assertEquals(
+            context.getString(StringsR.string.dim_turn_off),
+            posted.actions[2].title.toString(),
+        )
+    }
+
+    @Test
+    fun `dismissing the live notification while a mode owns the dim posts it back`() {
+        setPercent(60)
+        com.tdvorak.nothingmodes.engine.runtime.ActiveModeState.publish(listOf("Sleep"))
+        UltraDimNotifier.sync(context)
+        assertNotNull(shadowOf(notificationManager).getNotification(ULTRA_DIM_NOTIFICATION_ID))
+
+        val receiver = UltraDimControlReceiver()
+        context.registerReceiver(
+            receiver,
+            IntentFilter(UltraDimControlReceiver.ACTION_DIM_DISMISSED),
+            Context.RECEIVER_NOT_EXPORTED,
+        )
+        try {
+            notificationManager.cancel(ULTRA_DIM_NOTIFICATION_ID)
+            context.sendBroadcast(Intent(UltraDimControlReceiver.ACTION_DIM_DISMISSED))
+            shadowOf(Looper.getMainLooper()).idle()
+
+            assertNotNull(shadowOf(notificationManager).getNotification(ULTRA_DIM_NOTIFICATION_ID))
+        } finally {
+            context.unregisterReceiver(receiver)
+        }
     }
 
     @Test

@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test
 
 class ActiveModeOwnershipTest {
     @Test
-    fun `active mode publishes referenced routine and ultra dim ownership then clears on end`() =
+    fun `active mode publishes referenced routine ownership then clears on end`() =
         runTest {
             ActiveModeState.publish(emptyList())
             val store = InMemoryAutomationStore()
@@ -86,12 +86,11 @@ class ActiveModeOwnershipTest {
             assertEquals(listOf("Sleep"), ActiveModeState.activeNames.value)
             assertTrue("sleep-steps" in ActiveModeState.routineIds.value)
             assertTrue(ActiveModeState.isRoutineOwned("sleep-steps"))
-            assertTrue(ActiveModeState.isUltraDimOwned())
 
             engine.endAutomation(mode)
 
             assertTrue(ActiveModeState.activeNames.value.isEmpty())
+            assertTrue(ActiveModeState.routineIds.value.isEmpty())
             assertFalse(ActiveModeState.isRoutineOwned("sleep-steps"))
-            assertFalse(ActiveModeState.isUltraDimOwned())
         }
 }
