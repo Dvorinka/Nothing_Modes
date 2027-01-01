@@ -53,7 +53,14 @@ class UsageStatsMonitor(
                 if (!polling) return
                 // Run queryUsageStats on IO dispatcher to avoid blocking main thread
                 bgScope.launch { checkForegroundApp() }
-                val interval = if (UltraDimController.isActive) ACTIVE_POLL_INTERVAL_MS else POLL_INTERVAL_MS
+                // The accessibility host reports window changes itself; fast
+                // usage polling is only needed for the untrusted SAW fallback.
+                val interval =
+                    if (UltraDimController.isActive && !UltraDimController.hasTrustedHost) {
+                        ACTIVE_POLL_INTERVAL_MS
+                    } else {
+                        POLL_INTERVAL_MS
+                    }
                 handler.postDelayed(this, interval)
             }
         }

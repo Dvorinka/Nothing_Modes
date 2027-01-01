@@ -410,12 +410,14 @@ object UltraDimController {
             setSecureSurfaceHidden(appContext, false)
             return
         }
+        // SystemUI windows are transient (shade, dialogs); the accessibility
+        // host skips them too, otherwise the overlay would blink off whenever
+        // a system window briefly reports foreground.
+        if (pkg == "com.android.systemui") return
         val changed = lastForegroundPackage != pkg
-        if (pkg != "com.android.systemui") {
-            lastForegroundPackage = pkg
-        }
+        lastForegroundPackage = pkg
         setSecureSurfaceHidden(appContext, SecureSurfacePolicy.isShielded(pkg, shieldPackages(appContext)))
-        if (changed && pkg != "com.android.systemui") {
+        if (changed) {
             runCatching { onForegroundChangeCallback?.invoke(pkg) }
                 .onFailure { Log.w(TAG, "onForegroundChangeCallback failed", it) }
         }
@@ -591,6 +593,9 @@ object UltraDimController {
 
     @Volatile
     private var attachedHost: Host? = null
+    private var appliedWidth = 0
+    private var appliedHeight = 0
+    private var appliedAlpha = -1f
     private var displayListener: DisplayManager.DisplayListener? = null
     private var displayManager: DisplayManager? = null
 
@@ -710,7 +715,6 @@ object UltraDimController {
         // A newer hide() may have raced ahead — only draw when still wanted.
         if (percent <= 0 || isInteractionPaused) {
             removeView(context)
-            notifyChanged()
             return
         }
         val host =
@@ -723,9 +727,9 @@ object UltraDimController {
         val view = overlayView
         if (view != null && attachedHost?.windowType == host.windowType) {
             val lp = layoutParams(host)
-            view.layoutParams = lp
-            runCatching { host.windowManager.updateViewLayout(view, lp) }
-                .onFailure { Log.w(TAG, "updateViewLayout failed", it) }
+            if (lp.width != appliedWidth || lp.height != appliedHeight || lp.alpha != appliedAlpha) {
+                updateWindow(view, host, lp)
+            }
         } else {
             removeView(context)
             // A refused accessibility window must not kill the dimmer — drop
@@ -736,7 +740,20 @@ object UltraDimController {
                 fallbackHost(context)?.let { tryAddView(it) }
             }
         }
-        notifyChanged()
+    }
+
+    private fun updateWindow(
+        view: View,
+        host: Host,
+        lp: WindowManager.LayoutParams,
+    ) {
+        runCatching { host.windowManager.updateViewLayout(view, lp) }
+            .onSuccess {
+                appliedWidth = lp.width
+                appliedHeight = lp.height
+                appliedAlpha = lp.alpha
+            }
+            .onFailure { Log.w(TAG, "updateViewLayout failed", it) }
     }
 
     /** Builds and attaches the dim view on [host]; true when WindowManager accepted it. */
@@ -745,10 +762,14 @@ object UltraDimController {
             View(host.context).apply {
                 setBackgroundColor(Color.BLACK)
             }
+        val lp = layoutParams(host)
         return runCatching {
-            host.windowManager.addView(newView, layoutParams(host))
+            host.windowManager.addView(newView, lp)
             overlayView = newView
             attachedHost = host
+            appliedWidth = lp.width
+            appliedHeight = lp.height
+            appliedAlpha = lp.alpha
             watchDisplay(host)
         }.onFailure { Log.w(TAG, "addView failed on type ${host.windowType}", it) }
             .isSuccess
@@ -764,6 +785,9 @@ object UltraDimController {
                 .onFailure { Log.w(TAG, "removeView failed", it) }
         }
         attachedHost = null
+        appliedWidth = 0
+        appliedHeight = 0
+        appliedAlpha = -1f
     }
 
     /** Re-size the window when the display rotates or its real bounds change. */
@@ -777,12 +801,13 @@ object UltraDimController {
 
                 override fun onDisplayChanged(displayId: Int) {
                     if (displayId != Display.DEFAULT_DISPLAY) return
-                    overlayView?.let { view ->
-                        val lp = layoutParams(host)
-                        view.layoutParams = lp
-                        runCatching { host.windowManager.updateViewLayout(view, lp) }
-                            .onFailure { Log.w(TAG, "rotation relayout failed", it) }
-                    }
+                    // Fires for brightness, refresh-rate and other display
+                    // property changes too, not just rotation — only touch
+                    // the window when the screen bounds actually changed.
+                    val bounds = displayBounds(host)
+                    if (bounds.width() == appliedWidth && bounds.height() == appliedHeight) return
+                    val view = overlayView ?: return
+                    updateWindow(view, host, layoutParams(host))
                 }
             }
         dm.registerDisplayListener(listener, mainHandler)
