@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- Ultra Dim keeps its notification while an active mode owns the dimmer. The mode card carries only mode controls (end / pause runs / stop), so suppressing the dim card left the dimmer with no shade controls; a dismissed card now re-posts as well.
+
 ## [0.30.1]
 
 ### Changed

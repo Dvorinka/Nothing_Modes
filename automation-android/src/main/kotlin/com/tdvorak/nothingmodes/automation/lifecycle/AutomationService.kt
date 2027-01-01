@@ -250,25 +250,18 @@ class AutomationService : Service() {
             // Suppression state is in-memory only — rebuild it after process
             // death so inverted DND exceptions survive a restart (#77).
             val activeAutomations = armed.filter { it.id.value in activeIds }
-            val effectivePlans =
-                runCatching { modeActivationProvider.activeEffectiveActions() }
-                    .getOrDefault(emptyMap())
             val (requested, allowed) =
                 com.tdvorak.nothingmodes.engine.runtime.exceptionPackages(activeAutomations)
             com.tdvorak.nothingmodes.engine.runtime.NotificationSuppression.configure(requested, allowed)
             com.tdvorak.nothingmodes.engine.runtime.AppLimits.configure(
                 com.tdvorak.nothingmodes.engine.runtime.limitPackages(activeAutomations),
             )
-            val ownership =
-                com.tdvorak.nothingmodes.engine.runtime.ActiveModeState.ownership(
-                    activeAutomations,
-                    effectivePlans,
-                    store,
-                )
             com.tdvorak.nothingmodes.engine.runtime.ActiveModeState.publish(
                 activeAutomations.map { it.name },
-                ownership.routineIds,
-                ownership.ultraDimOwned,
+                com.tdvorak.nothingmodes.engine.runtime.ActiveModeState.ownership(
+                    activeAutomations,
+                    store,
+                ),
             )
             armed
                 .filter { ModeControlMath.shouldRepostControls(it, activeIds, helper.effectiveRules(it)) }
