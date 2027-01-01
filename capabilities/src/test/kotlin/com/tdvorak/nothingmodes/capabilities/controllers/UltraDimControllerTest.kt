@@ -278,6 +278,17 @@ class UltraDimControllerTest {
     }
 
     @Test
+    fun `systemui foreground windows do not pause the overlay`() {
+        setPercent(60)
+        UltraDimController.onForegroundPackageChanged(context, "com.spotify.music")
+
+        UltraDimController.onForegroundPackageChanged(context, "com.android.systemui")
+
+        assertFalse(UltraDimController.isInteractionPaused)
+        assertEquals("com.spotify.music", UltraDimController.lastForegroundPackage)
+    }
+
+    @Test
     fun `notification shield action adds the last non-self foreground app`() {
         setPercent(60)
         UltraDimController.onForegroundPackageChanged(context, "com.example.bank")
