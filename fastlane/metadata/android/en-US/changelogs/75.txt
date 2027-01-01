@@ -1,0 +1,1 @@
+Keeps the Ultra Dim notification while a mode owns the dimmer, so pause, shield, turn off and adjust stay reachable from the shade and a dismissed card comes back. - v0.30.2
